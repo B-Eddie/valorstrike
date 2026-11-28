@@ -47,6 +47,15 @@ const {serve, launch, boot} = require('./lib.cjs');
     await p.waitForFunction(() => window.__tpTarget.xm.sx.uo === 'reload', undefined, {timeout: 30000, polling: 250}); // gesture confirmed live
     for (let i = 1; i <= 4; i++) { await new Promise(r => setTimeout(r, 420)); await frame('reload-' + i); }
     await new Promise(r => setTimeout(r, 900)); await frame('after');
+    // fire clip (Operator is in XRW_FIRE): one shot -> bolt cycle
+    await p.evaluate(() => { const t = window.__tpTarget; t.xsh = (t.xsh || 0) + 1; });
+    await new Promise(r => setTimeout(r, 350)); await frame('fire-1');
+    await new Promise(r => setTimeout(r, 500)); await frame('fire-2');
+    await new Promise(r => setTimeout(r, 1400)); await frame('fire-end');
+    // per-gun donor LOAD check for all 12 TP guns (load-path coverage; engagement path is shared with Operator)
+    await p.evaluate(() => { for (const w of ['Bucky','Bulldog','Classic','Frenzy','Ghost','Judge','Marshal','Phantom','Sheriff','Stinger','Vandal']) window.__vs.xrwKickFn(w); });
+    await p.waitForFunction(() => { const d = window.__vs.xrw().don; return ['Bucky','Bulldog','Classic','Frenzy','Ghost','Judge','Marshal','Phantom','Sheriff','Stinger','Vandal'].every((w) => d[w] !== undefined && d[w] !== 'pending'); }, undefined, {timeout: 240000, polling: 2000}).catch(() => console.log(el(), 'donor wait timeout'));
+    console.log(el(), 'ALL-DONORS', JSON.stringify(await p.evaluate(() => window.__vs.xrw())));
     console.log(el(), 'DONE');
   } catch (e) { console.log(el(), 'PROBE-FAIL', String(e).slice(0, 200)); }
   finally { console.log('ERRORS', JSON.stringify(errors.slice(0,4))); await b.close(); srv.close(); }
