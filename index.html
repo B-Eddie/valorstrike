@@ -1980,7 +1980,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="srow x-sr"><span class="st-l">Dynamic resolution</span><div class="seg" id="xGov"><button data-v="1">On</button><button data-v="0" class="on">Off</button></div></div>
   <div class="srow">Show FPS and ping<div class="seg" data-key="fps"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
   <div class="st-sl"><div class="srow"><label for="sBri">Brightness</label><b id="vBri">1.00</b></div><input type="range" id="sBri" min="50" max="150" step="1" value="100" /></div>
-  <div class="srow x-sr"><span class="st-l">Resolution</span><div class="seg" id="xRes"><button data-v="std">Standard</button><button data-v="retina" class="on">Native (sharp)</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Resolution</span><div class="seg" id="xRes"><button data-v="std" class="on">Standard</button><button data-v="retina">Native (sharp)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Render scale</span><div class="seg" id="xRsc"><button data-v="auto">Auto (may lower to hold 60 FPS)</button><button data-v="1" class="on">100%</button><button data-v="0.85">85%</button><button data-v="0.8">80%</button><button data-v="0.7">70%</button><button data-v="0.5">50% (fastest)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Anti-aliasing</span><div class="seg" id="xAA"><button data-v="1" class="on">On</button><button data-v="0">Off (faster on weak graphics)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Shadows</span><div class="seg" id="xShd"><button data-v="off" class="on">Off (coolest)</button><button data-v="map">Map only</button><button data-v="all">Everything (hotter)</button></div></div>
@@ -12221,7 +12221,7 @@ function xObsTick(force) { const on = xObsShow(); if (XOB.el.classList.contains(
 // observer hardening: leaving the match (lobby / result screen hides #game) while dead drops the KILLED BY card, SPECTATING label, grey filter and any hidden teammate model
 (window.XHK || (window.XHK = [])).push(() => { try { if ((xKL.on || XOB.hm) && $("game").style.display === "none") xKLReset(); } catch (e) {} });
 // ---- Settings: FPS limit, resolution, render scale, anti-aliasing, aim assist, shadows ----
-const XS = { cap: "auto", res: xLowDev ? "std" : "retina", scale: "1", aa: xAA0, aim: "aim", shd: "off" }; // sharp by default: native device pixels (desktop) and never below 1:1 CSS pixels
+const XS = { cap: "auto", res: "std", scale: "1", aa: xAA0, aim: "aim", shd: "off" }; // 1 render px per CSS px by default (28 Nov 2026, user chose it after a side-by-side: Native 37 fps vs Standard 75 fps on an M1 + 5K screen); Native (sharp) is an opt-in in Video settings, never below 1:1 CSS pixels
 // ---- Keybinds: XS.keys maps logical action -> physical code; one capture-phase lookup at the keydown entry translates to the game's default codes ----
 const XKB = [["fwd", "Move forward", "KeyW"], ["back", "Move back", "KeyS"], ["left", "Move left", "KeyA"], ["right", "Move right", "KeyD"], ["walk", "Walk", "ShiftLeft"], ["crouch", "Crouch", "ControlLeft"], ["jump", "Jump", "Space"], ["use", "Use / Interact", "KeyF"], ["abC", "Ability C", "KeyC"], ["abQ", "Ability Q", "KeyQ"], ["abE", "Ability E", "KeyE"], ["abX", "Ultimate X", "KeyX"], ["reload", "Reload", "KeyR"], ["inspect", "Inspect", "KeyY"], ["drop", "Drop Spike", "KeyG"], ["ping", "Ping", "KeyZ"], ["comms", "Comms", "Period"], ["board", "Scoreboard", "Tab"], ["buy", "Buy menu", "KeyB"], ["pri", "Primary", "Digit1"], ["sec", "Secondary", "Digit2"], ["melee", "Melee", "Digit3"]];
 XKB.push(["spray", "Spray", "KeyT"]);
@@ -12730,7 +12730,7 @@ xSeg("xShd", (v) => { XS.shd = v; xVidSave(); xApplyShadows(); });
 // VIDEO tab: graphics quality presets over the perf knobs; any individual change after shows CUSTOM
 const xGQP = {
   low: { scale: "1", res: "std", prc: 1, shd: "off", shm: 512, aa: false, sky: false, lod: 25 }, // mobile default: 1:1 CSS pixels (no blurry sub-native scale unless the user picks one)
-  medium: { scale: "1", res: "retina", prc: 2, shd: "map", shm: 1024, aa: true, sky: true, lod: 40 }, // desktop default: native device pixels up to 2x, MSAA
+  medium: { scale: "1", res: "std", prc: 2, shd: "map", shm: 1024, aa: true, sky: true, lod: 40 }, // desktop default: 1:1 CSS pixels + MSAA (Native 2x cost ~2x the frame time on Retina; it stays one click away in Resolution / HIGH)
   high: { scale: "1", res: "retina", prc: 2, shd: "all", shm: 2048, aa: true, sky: true, lod: 60 },
 };
 function xSkyApply() { try { const on = XS.sky !== false; scene.traverse((o) => {

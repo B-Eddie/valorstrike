@@ -31,7 +31,7 @@ const api=new Function('env','with(env){'+names.map(pick).join('\n')+'\n'+blocks
  {const H=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),i=H.indexOf('const xGQP = {'),j=H.indexOf('\nfunction xSkyApply',i),k=H.indexOf('function xGQSync() {'),l=H.indexOf('\nfunction xGQUi',k);assert(i>0&&j>i&&k>0&&l>k);
   const L={},G={XS:{scale:'1',res:'std',shd:'off',aa:false,sky:false},localStorage:{setItem:(a,b)=>{L[a]=b;}},$:()=>({}),xSegOn(){}};vm.createContext(G);vm.runInContext(H.slice(i,j)+'\n'+H.slice(k,l)+';globalThis.sync=xGQSync;',G);
   G.sync();assert.deepEqual(L,{'vs.gq':'low','vs.gqb':'low'});G.XS.aa=true;G.sync();assert.deepEqual(L,{'vs.gq':'custom','vs.gqb':'low'},'switching AA on LOW must remember LOW as the base preset');
-  Object.assign(G.XS,{res:'retina',shd:'map',aa:true,sky:true});G.sync();assert.deepEqual(L,{'vs.gq':'medium','vs.gqb':'medium'});}
+  Object.assign(G.XS,{res:'std',shd:'map',aa:true,sky:true});G.sync();assert.deepEqual(L,{'vs.gq':'medium','vs.gqb':'medium'});}
  // Real Lotus geometry: normals within 0.7 deg, indices identical, bytes down, arrays dropped on upload with bounds/counts kept.
  const dir=path.join(root,'models/valorant/maps/lotus'),g=JSON.parse(fs.readFileSync(path.join(dir,'scene.gltf'),'utf8')),bufs=new Map();
  const T={5126:Float32Array,5125:Uint32Array,5123:Uint16Array},N={SCALAR:1,VEC2:2,VEC3:3};
