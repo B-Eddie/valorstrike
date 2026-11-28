@@ -4,7 +4,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),s=fs.readFileSync(__dirname+'/../index.html','utf8');
 const pick=(a,b)=>{const i=s.indexOf(a);assert(i>=0,a);return s.slice(i,s.indexOf(b,i)+b.length);};
 const presets=vm.runInNewContext('('+pick('const xGQP = {','\n};').slice('const xGQP = '.length,-1)+')');
-assert.equal(presets.medium.res,'retina');assert.equal(presets.medium.scale,'1');assert(presets.medium.prc>=2);assert.equal(presets.medium.aa,true);
+assert.equal(presets.medium.res,'std','desktop default renders 1:1 CSS pixels (28 Nov 2026)');assert.equal(presets.high.res,'retina','HIGH keeps native');assert.equal(presets.medium.scale,'1');assert(presets.medium.prc>=2);assert.equal(presets.medium.aa,true);
 assert(+presets.low.scale>=1,'even the low preset renders at least 1:1');
 const media={coarse:false,fine:true};const c={matchMedia:q=>({matches:/any-pointer: fine/.test(q)?media.fine:/pointer: coarse/.test(q)?media.coarse:false}),window:{ontouchstart:null},devicePixelRatio:2,XS:null,xAdPR:Infinity};vm.createContext(c);
 const low=pick('const xLowDev =','})();');vm.runInContext(low.replace('const xLowDev','var xLowDev'),c);assert.equal(c.xLowDev,false,'desktop/touch laptop uses the sharp preset');
@@ -33,6 +33,6 @@ assert.match(s,/id="xGov"><button data-v="1">On<\/button><button data-v="0" clas
 {const g=pick('function xCapGates(','}');assert(!/XGV/.test(g),'cap gating must not depend on the governor');const cg=new Function(g+';return xCapGates;')();
  assert.equal(cg(60,1000/60),false,'60 cap on 60 Hz throttles');assert.equal(cg(60,1000/75),true,'60 cap on 75 Hz must gate');assert.equal(cg(144,1000/60),false,'cap above refresh throttles');assert.equal(cg(0,1000/144),false,'no cap gates');
  assert.match(pick('function xGate() {','\n}'),/if \(!xCapGates\(cap, XRF\.ms\)\) \{ xAcc = 0; return false; \}/,'frame limiter does not use the cap-vs-refresh check');}
-assert.match(s,/data-v="retina" class="on"/);assert.match(s,/data-v="1" class="on">100%/);
+assert.match(s,/data-v="std" class="on">Standard/);assert.match(s,/data-v="1" class="on">100%/);
 assert.match(s,/renderer\.setPixelRatio\(Math\.min\(devicePixelRatio \|\| 1, 2\)\)/);
-console.log('Render quality: native-DPR MSAA default, governor default OFF (opt-in only: never a lower resolution unless chosen), off = no adaptive blur, cap >= refresh never throttles, touch laptops keep desktop preset, UI defaults match');
+console.log('Render quality: 1:1 CSS-pixel MSAA default (Native opt-in), governor default OFF (opt-in only: never a lower resolution unless chosen), off = no adaptive blur, cap >= refresh never throttles, touch laptops keep desktop preset, UI defaults match');
