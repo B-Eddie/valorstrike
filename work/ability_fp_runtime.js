@@ -135,9 +135,9 @@ function xAfLoad(ag) { // the agent's native FP arms + the shared ability clips 
     sc.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = false; o.raycast = XNR; o.renderOrder = 10; const conv = (m) => new THREE.MeshLambertMaterial({ name: m.name, color: m.color, map: m.map, side: THREE.DoubleSide }); o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material); } });
     const am = new THREE.AnimationMixer(sc), clips = {};
     (don.animations || []).forEach((c) => { clips[c.name] = c; });
-    if (rock) (rock.animations || []).forEach((c) => { if (!clips[c.name]) clips[c.name] = c; }); // Rocklan donor only fills clips nobody else ships
+    const rockNames = []; if (rock) (rock.animations || []).forEach((c) => { if (!clips[c.name]) { clips[c.name] = c; rockNames.push(c.name); } }); // Rocklan donor only fills clips nobody else ships
     (arms.animations || []).forEach((c) => { clips[c.name] = c; }); // the agent's own authored clip wins
-    const R = { ag, root, sc, am, clips, ac: {}, props: {}, sock: {}, cur: "", rcur: "" };
+    const R = { ag, root, sc, am, clips, ac: {}, props: {}, sock: {}, cur: "", rcur: "", rock: !!rock, rockNames };
     const cam = sc.getObjectByName("Camera"); am.update(0); sc.updateMatrixWorld(true);
     const pos = cam ? cam.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.67, 0); root.position.copy(pos).negate();
     root.visible = false; return R;
