@@ -2,3 +2,9 @@ work/valorant-source/
 work/__pycache__/
 work/map-source/
 .gstack/
+
+# Rocklan donor clips: local only, not redistributable
+models/valorant/animations/fp-rocklan-*.glb
+models/valorant/animations/tp-rocklan-*.glb
+local/
+.DS_Store
