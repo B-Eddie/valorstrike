@@ -19935,6 +19935,20 @@ function jxBindTick() { for (let i = JXB.length - 1; i >= 0; i--) { const b = JX
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // ---- TP ROCKLAN RELOAD ----
 // Third-person weapon-part animations: the gun's OWN authored motion (revolver cylinder, pump, bolt, magazine),
 // from the fan-extracted Rocklan GNTP_* set. The held guns bake to static meshes at load (xvStatic: one draw call
@@ -22655,9 +22669,14 @@ function xrwKick(w) { // start the donor + rigged source load once; undefined = 
   const D = XRW_GUNS[w];
   XRWB.load[w] = Promise.all([xvLoad(D.donor).catch(() => null), xvLoad(D.src).catch(() => null)]).then(([don, src]) => {
     const A = don && don.animations ? don.animations : [];
-    const pick = (re, no) => A.find((c) => re.test(c.name) && !(no && no.test(c.name))) || null;
+    // Every donor clip carries a STATIC Skeleton root track (~180 deg off the src rig's rest pose, verified
+    // constant across all 12 donors and all clips) and a Root track (identity-equivalent): no motion, just a
+    // conflicting absolute root pose that stood the whole gun muzzle-up in place of the held gun. Strip both;
+    // the real motion lives on the part bones (Bolt, Magazine, Trigger, ...), which match the src rig's rest.
+    const stripRoot = (c) => { if (!c.userData) c.userData = {}; if (c.userData.xrwRootStripped) return c; c.tracks = c.tracks.filter((tr) => { const b = tr.name.split('.')[0]; return b !== 'Skeleton' && b !== 'Root'; }); c.userData.xrwRootStripped = 1; return c; };
+    const pick = (re, no) => { const c = A.find((x) => re.test(x.name) && !(no && no.test(x.name))) || null; return c && stripRoot(c); };
     // FireAdd clips bake as absolute poses (per-bone track magnitudes sit at rest scale with motion only on the
-    // moving parts — the 180 deg root offset is in every clip, reloads included), so one is a fine fallback.
+    // moving parts), so one is a fine fallback.
     const K = src && src.scene ? { src, reload: pick(/Reload/i), equip: pick(/Equip/i), fire: pick(/Fire(?!.*Add)/i, /Zoomed/i) || pick(/Fire/i, /Zoomed/i) } : null;
     XRWB.don[w] = K && (K.reload || K.equip || K.fire) ? K : null;
   }, () => { XRWB.don[w] = null; });
