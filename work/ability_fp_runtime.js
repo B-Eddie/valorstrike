@@ -153,14 +153,15 @@ function xAfLoad(ag) { // the agent's native FP arms + the shared ability clips 
 // New objects take their uuids from a private generator (xNoRng): the match's seeded Math.random stream is untouched.
 function xAfWarm(R) {
   if (!R || !R.root || R.warm || typeof renderer === "undefined" || !renderer || !renderer.compileAsync || typeof scene === "undefined" || typeof camera === "undefined") return;
-  R.warm = 1; const nr = typeof xNoRng === "function" ? xNoRng : (f) => f();
+  R.warm = 1; const nr = typeof xNoRng === "function" ? xNoRng : (f) => f(); let fin = null; R.warmP = new Promise((r) => { fin = r; }); // the loading gate waits on this (capped there)
   nr(() => { try { for (const k of ["c", "q", "e", "x"]) { const sp = xAfSpec(R.ag, k); xAfProp(R, sp, XAF_SET[sp.s] || XAF_SET.nade); }
     if (R.bow) xAfBow(R, false); for (const k in R.props) R.props[k].g.visible = false;
     for (const k in XAF_GUN) if (XAF_GUN[k].ag === R.ag) { const M = xAfGunModel(R, k); M.g.visible = false; if (M.k && !M.wd) { M.wd = []; for (let i = 0; i < M.k.length; i++) { const g = xAfWind(i); M.wd.push(g); M.g.add(g); } } } } catch (e) {} });
   const t0 = performance.now(), done = () => { for (const k in R.props) if (!R.props[k].ok) return false; for (const k in R.guns || {}) if (!R.guns[k].ok) return false; return !R.bow || !!R.bow.userData.ok; };
-  const go = () => { if (!done() && performance.now() - t0 < 20000) return setTimeout(go, 250);
+  const go = () => { if (!done() && performance.now() - t0 < 20000) return setTimeout(go, 250); const ps = [];
     nr(() => { try { const roots = [R.root]; for (const k in R.guns || {}) if (!R.guns[k].g.parent) roots.push(R.guns[k].g); // the kunai ring floats in camera space, outside the rig
-      for (const o of roots) { const p = renderer.compileAsync(o, camera, scene); if (p && p.catch) p.catch(() => {}); if (typeof xWarmTex === "function") xWarmTex(o); } } catch (e) {} }); };
+      for (const o of roots) { const p = renderer.compileAsync(o, camera, scene); if (p && p.catch) { p.catch(() => {}); ps.push(p); } if (typeof xWarmTex === "function") xWarmTex(o); } } catch (e) {} });
+    Promise.all(ps).then(fin, fin); };
   go();
 }
 function xAfReady(ag) { const R = XAF.rig[ag]; return R && R.sc ? R : null; }
