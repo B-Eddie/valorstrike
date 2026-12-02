@@ -98,7 +98,7 @@ if(typeof xvAgent==='function') { const original=xvAgent; xvAgent=function(M,kit
   for(const n in R.clips) {
     const c=R.clips[n],meta=R.meta[n],a=X.mx.clipAction(c);
     if(meta.additive){a.blendMode=THREE.AdditiveAnimationBlendMode;a.setEffectiveWeight(0);R.add[n]=a;}
-    else {const key=aliases[n]||'rm_'+n;R.actions[n]=key;X.a[key]=a;if(X.w[key]==null)X.w[key]=0;}
+    else {const key=aliases[n]||'rm_'+n;R.actions[n]=key;X.a[key]=a;X.ak=null;if(X.w[key]==null)X.w[key]=0;}
   }
   // Name lists cached once: the per-frame passes walk arrays instead of for-in over ~115 action / ~45 additive keys.
   R.names=Object.keys(R.actions);R.keys=R.names.map(n=>R.actions[n]);R.cycleNames=R.names.filter(n=>R.meta[n].naturalSpeed>0);

@@ -4663,7 +4663,10 @@ function xUbAnim(b, M, sp, dt) {
 }
 function xUbW(X, T, dt, k) {
   const r = 1 - Math.exp(-dt * k);
-  for (const n in X.a) { const a = X.a[n], t = T[n] || 0; let w = X.w[n] + (t - X.w[n]) * r; if (t === 0 && w < 0.002) w = 0;
+  // hitch lane (2 Dec 2026): X.a holds ~150 actions (a dictionary object), so for-in built a fresh key array per unit per frame; the
+  // names are cached in the same (insertion) order and dropped wherever actions are added (xvAgent's mk, the movement overlay)
+  const AK = X.ak && X.akA === X.a ? X.ak : (X.akA = X.a, X.ak = Object.keys(X.a));
+  for (let i = 0; i < AK.length; i++) { const n = AK[i], a = X.a[n], t = T[n] || 0; let w = X.w[n] + (t - X.w[n]) * r; if (t === 0 && w < 0.002) w = 0;
     if (w > 0 && !a.isScheduled()) a.play(); if (w === 0 && X.w[n] > 0) a.stop();
     X.w[n] = w; a.setEffectiveWeight(w); }
 }
@@ -19997,7 +20000,7 @@ function xvAgent(M, kit) {
     const mat = (s) => { if (!mats.has(s)) { const m = new THREE.MeshLambertMaterial({ name:s.name, color:s.color, map:s.map, side:THREE.DoubleSide, transparent:s.transparent, alphaTest:s.alphaTest }); m.userData.agent = 1; xRimM(m, M.rim, null); mats.set(s,m); M.mats.push(m); } return mats.get(s); }; o.material = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material);
   }); M.m.add(wr);
   const mx = new THREE.AnimationMixer(sc), bone = (n) => sc.getObjectByName(n), X = {mx,a:{},w:{},ub:1,nativeContact:true,sc,b:{pelvis:bone('Pelvis'),spine_01:bone('Spine1'),spine_02:bone('Spine2'),spine_03:bone('Spine3'),spine_04:bone('Spine4')},cs:bone('Splitter'),cb:0,yaw:0,pit:0,sn:0,shots:0,hp:null,uo:null,ut:0,lo:null,lt:0,air:false,py:null,px:null,pz:null,cur:'idle',ad:{}};
-  const mk = (n,set,once) => { const c = kit[set][XUB_ST[n]], a = mx.clipAction(c); if (once) { a.setLoop(THREE.LoopOnce,1); a.clampWhenFinished = true; } X.a[n] = a; X.w[n] = 0; };
+  const mk = (n,set,once) => { const c = kit[set][XUB_ST[n]], a = mx.clipAction(c); if (once) { a.setLoop(THREE.LoopOnce,1); a.clampWhenFinished = true; } X.a[n] = a; X.ak = null; X.w[n] = 0; };
   XUB_LO.forEach((n) => mk(n,'L',n==='jump'||n==='land')); XUB_UPN.forEach((n) => mk(n,'U',n==='reload'||n==='cast'||n==='throw')); XUB_FU.forEach((n) => mk(n,'C',n!=='plant'));
   [['fire','Pistol_Shoot'],['hit','Hit_Chest'],['hitHead','Hit_Head']].forEach(([n,c]) => { const a=mx.clipAction(kit.A[c]); a.blendMode=THREE.AdditiveAnimationBlendMode; a.setLoop(THREE.LoopOnce,1); X.ad[n]=a; });
   X.a.idle.play(); X.a.aim.play(); X.w.idle = X.w.aim = 1; mx.update(.01); xUbCarry(X); M.m.updateMatrixWorld(true); X.cull = xvCull(cull);
@@ -29773,7 +29776,7 @@ if(typeof xvAgent==='function') { const original=xvAgent; xvAgent=function(M,kit
   for(const n in R.clips) {
     const c=R.clips[n],meta=R.meta[n],a=X.mx.clipAction(c);
     if(meta.additive){a.blendMode=THREE.AdditiveAnimationBlendMode;a.setEffectiveWeight(0);R.add[n]=a;}
-    else {const key=aliases[n]||'rm_'+n;R.actions[n]=key;X.a[key]=a;if(X.w[key]==null)X.w[key]=0;}
+    else {const key=aliases[n]||'rm_'+n;R.actions[n]=key;X.a[key]=a;X.ak=null;if(X.w[key]==null)X.w[key]=0;}
   }
   // Name lists cached once: the per-frame passes walk arrays instead of for-in over ~115 action / ~45 additive keys.
   R.names=Object.keys(R.actions);R.keys=R.names.map(n=>R.actions[n]);R.cycleNames=R.names.filter(n=>R.meta[n].naturalSpeed>0);
