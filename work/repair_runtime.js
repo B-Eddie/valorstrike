@@ -149,39 +149,42 @@ function xrSupports(R,sc,sim){
    const o0=j*ND;for(let k=0;k<ND;k++){const d=lx*DXYZ[k*3]+ly*DXYZ[k*3+1]+lz*DXYZ[k*3+2];if(d>SD[o0+k]){SD[o0+k]=d;const q=SP[o0+k];if(q)q.set(lx,ly,lz);else SP[o0+k]=new V3(lx,ly,lz);}}}}
  for(let j=0;j<nj;j++){const a=L[j];if(!a.b)continue;const f=[];for(let k=0;k<ND;k++){const q=SP[j*ND+k];if(q)f.push(q);}a.sup=f.length?f:null;delete a.supD;}
 }
-function xrClearance(R){const v=XR_V[6]||(XR_V[6]=new THREE.Vector3()),jp=XR_V[7]||(XR_V[7]=new THREE.Vector3());for(const a of R.list){if(!a.sup){a.rd=a.r;continue;}a.b.updateWorldMatrix(true,false);a.b.getWorldPosition(jp);let lo=jp.y;for(const s of a.sup){if(!s)continue;v.copy(s).applyMatrix4(a.b.matrixWorld);if(v.y<lo)lo=v.y;}const c=jp.y-lo;a.rd=Number.isFinite(c)?Math.min(XR_MAXCLEAR,Math.max(a.r,c)):a.r;}}
-function xrGround(R,force){const g=R.ground||(typeof groundAt==='function'?groundAt:null);for(const a of R.list){if(!force&&(R.frame+a.n.length)%4)continue;let f=R.refY-.9;if(g)try{const v=g(a.p.x,a.p.z,.08,R.refY+.15);if(Number.isFinite(v))f=v;}catch(e){}a.floor=Math.max(f,R.refY-3);}}
+function xrClearance(R){const v=XR_V[6]||(XR_V[6]=new THREE.Vector3()),jp=XR_V[7]||(XR_V[7]=new THREE.Vector3());for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];if(!a.sup){a.rd=a.r;continue;}a.b.updateWorldMatrix(true,false);a.b.getWorldPosition(jp);let lo=jp.y;for(let iS_=0,SS_=a.sup;iS_<SS_.length;iS_++){const s=SS_[iS_];if(!s)continue;v.copy(s).applyMatrix4(a.b.matrixWorld);if(v.y<lo)lo=v.y;}const c=jp.y-lo;a.rd=Number.isFinite(c)?Math.min(XR_MAXCLEAR,Math.max(a.r,c)):a.r;}}
+function xrGround(R,force){const g=R.ground||(typeof groundAt==='function'?groundAt:null);for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];if(!force&&(R.frame+a.n.length)%4)continue;let f=R.refY-.9;if(g)try{const v=g(a.p.x,a.p.z,.08,R.refY+.15);if(Number.isFinite(v))f=v;}catch(e){}a.floor=Math.max(f,R.refY-3);}}
 function xrSolve(R,dt){
  const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps,g=9.81*h*h,maxStep=.35;R.frame++;xrGround(R,false);xrClearance(R);
  for(let s=0;s<steps;s++){
-  for(const a of R.list){let vx=(a.p.x-a.old.x)*.99,vy=(a.p.y-a.old.y)*.99,vz=(a.p.z-a.old.z)*.99;const m=Math.hypot(vx,vy,vz);if(m>maxStep){const k=maxStep/m;vx*=k;vy*=k;vz*=k;}a.old.copy(a.p);a.p.x+=vx;a.p.y+=vy-g;a.p.z+=vz;}
+  for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];let vx=(a.p.x-a.old.x)*.99,vy=(a.p.y-a.old.y)*.99,vz=(a.p.z-a.old.z)*.99;const m=Math.hypot(vx,vy,vz);if(m>maxStep){const k=maxStep/m;vx*=k;vy*=k;vz*=k;}a.old.copy(a.p);a.p.x+=vx;a.p.y+=vy-g;a.p.z+=vz;}
   for(let it=0;it<10;it++){
-   for(const L of R.links){const A=L.A,B=L.B,dx=B.p.x-A.p.x,dy=B.p.y-A.p.y,dz=B.p.z-A.p.z,len=Math.sqrt(dx*dx+dy*dy+dz*dz);if(len<1e-7)continue;const t=len<L.lo?L.lo:len>L.hi?L.hi:len;if(t===len)continue;const k=(len-t)/len*.5;A.p.x+=dx*k;A.p.y+=dy*k;A.p.z+=dz*k;B.p.x-=dx*k;B.p.y-=dy*k;B.p.z-=dz*k;}
+   for(let iL_=0,LL_=R.links;iL_<LL_.length;iL_++){const L=LL_[iL_];const A=L.A,B=L.B,dx=B.p.x-A.p.x,dy=B.p.y-A.p.y,dz=B.p.z-A.p.z,len=Math.sqrt(dx*dx+dy*dy+dz*dz);if(len<1e-7)continue;const t=len<L.lo?L.lo:len>L.hi?L.hi:len;if(t===len)continue;const k=(len-t)/len*.5;A.p.x+=dx*k;A.p.y+=dy*k;A.p.z+=dz*k;B.p.x-=dx*k;B.p.y-=dy*k;B.p.z-=dz*k;}
    if(R.time<2)xrKnees(R); // death parity: the knee nudge adds 4 mm per iteration for ever on a folded leg; after the fall it only kept a lying body creeping across the floor
-   for(const a of R.list){const lim=a.floor+(a.rd||a.r);if(a.p.y<lim){a.p.y=lim;if(a.old.y<lim)a.old.y=lim+(a.old.y-lim)*.2;a.old.x+=(a.p.x-a.old.x)*.35;a.old.z+=(a.p.z-a.old.z)*.35;}}
+   for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];const lim=a.floor+(a.rd||a.r);if(a.p.y<lim){a.p.y=lim;if(a.old.y<lim)a.old.y=lim+(a.old.y-lim)*.2;a.old.x+=(a.p.x-a.old.x)*.35;a.old.z+=(a.p.z-a.old.z)*.35;}}
   }
  }
- for(const a of R.list)if(!Number.isFinite(a.p.x)||!Number.isFinite(a.p.y)||!Number.isFinite(a.p.z))return false;
+ for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];if(!Number.isFinite(a.p.x)||!Number.isFinite(a.p.y)||!Number.isFinite(a.p.z))return false;}
  return true;
 }
 // Knees bend forward only: when a shin folds the wrong way about the pelvis axis, nudge the knee
 // (only the knee, by a bounded amount) toward the front of its hip-foot line.
 function xrKnees(R){const P=R.P,up=XR_V[0].copy(P.Spine2.p).sub(P.Pelvis.p),right=XR_V[1].copy(P.R_Hip.p).sub(P.L_Hip.p),fwd=XR_V[2].crossVectors(up,right);if(fwd.lengthSq()<1e-10||right.lengthSq()<1e-10)return;fwd.normalize();right.normalize();const t=XR_V[3],n=XR_V[4],ax=XR_V[5];for(const s of ['L_','R_']){const hip=P[s+'Hip'].p,K=P[s+'Knee'],knee=K.p,foot=P[s+'Foot'].p;t.copy(knee).sub(hip);n.copy(foot).sub(knee);if(t.cross(n).dot(right)<=0)continue;ax.copy(foot).sub(hip);const l=ax.length();if(l<1e-5)continue;ax.multiplyScalar(1/l);t.copy(fwd).addScaledVector(ax,-fwd.dot(ax));if(t.lengthSq()<1e-8)continue;t.normalize();knee.addScaledVector(t,.004);K.old.addScaledVector(t,.004);}}
 const XR_V=[0,1,2,3,4,5].map(()=>new THREE.Vector3()),XR_Q=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion()];
+function xrSetWorldQ(b,w){const pq=XR_Q[1];b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(pq);b.quaternion.copy(pq.invert().multiply(w));b.updateMatrixWorld(false);}
+function xrAimBone(A){const v0=XR_V[0],v1=XR_V[1],v2=XR_V[2],q=XR_Q[0],wq=XR_Q[2];const b=A.bone;b.updateWorldMatrix(true,false);const bp=b.getWorldPosition(v0),cur=v1.copy(A.off).applyMatrix4(b.matrixWorld).sub(bp),want=v2.copy(A.T.p).sub(bp);if(cur.lengthSq()<1e-10||want.lengthSq()<1e-10)return;q.setFromUnitVectors(cur.normalize(),want.normalize());b.getWorldQuaternion(wq);xrSetWorldQ(b,wq.premultiply(q));}
 function xrPose(R){
- const P=R.P,root=R.root,[v0,v1,v2,v3]=XR_V,[q,pq,wq]=XR_Q;
- const setWorldQ=(b,w)=>{b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(pq);b.quaternion.copy(pq.invert().multiply(w));b.updateMatrixWorld(false);};
+ // hitch lane (2 Dec 2026): scratch read by index and the two helpers made once (array destructuring and two closures per ragdoll per
+ // frame); same objects, same operations
+ const P=R.P,root=R.root,v0=XR_V[0],v1=XR_V[1],v2=XR_V[2],q=XR_Q[0],wq=XR_Q[2],setWorldQ=xrSetWorldQ;
  // Root: orientation from the hip frame, position so the pelvis joint lands on its particle.
  xrBasis(XR_BA.copy(P.Spine2.p).sub(P.Pelvis.p),XR_BB.copy(P.R_Hip.p).sub(P.L_Hip.p),q).multiply(R.hipQ);setWorldQ(root,wq.copy(q).multiply(R.q0));
  root.updateMatrixWorld(true);const pel=P.Pelvis.b.getWorldPosition(v0),delta=v1.copy(P.Pelvis.p).sub(pel),rw=root.getWorldPosition(v2).add(delta);root.position.copy(root.parent.worldToLocal(rw));root.updateMatrixWorld(true);
- const aim=(A)=>{const b=A.bone;b.updateWorldMatrix(true,false);const bp=b.getWorldPosition(v0),cur=v1.copy(A.off).applyMatrix4(b.matrixWorld).sub(bp),want=v2.copy(A.T.p).sub(bp);if(cur.lengthSq()<1e-10||want.lengthSq()<1e-10)return;q.setFromUnitVectors(cur.normalize(),want.normalize());b.getWorldQuaternion(wq);setWorldQ(b,wq.premultiply(q));};
- for(const A of R.aims){if(A.bone===R.chest)continue;aim(A);if(A.bone.name==='Spine1'){xrBasis(XR_BA.copy(P.Neck.p).sub(P.Spine4.p),XR_BB.copy(P.R_Shoulder.p).sub(P.L_Shoulder.p),q).multiply(R.chestQ);setWorldQ(R.chest,wq.copy(q).multiply(R.c0));}}
+ const aim=xrAimBone;
+ for(let i=0,AS=R.aims;i<AS.length;i++){const A=AS[i];if(A.bone===R.chest)continue;aim(A);if(A.bone.name==='Spine1'){xrBasis(XR_BA.copy(P.Neck.p).sub(P.Spine4.p),XR_BB.copy(P.R_Shoulder.p).sub(P.L_Shoulder.p),q).multiply(R.chestQ);setWorldQ(R.chest,wq.copy(q).multiply(R.c0));}}
  root.updateMatrixWorld(true);xrDrape(R);
 }
 const XR_DRAPE_GAP=.03;
 function xrDrape(R){
- if(!R.drape||!R.drape.length)return;const [p,c,d,w]=XR_V,[q,pq,wq]=XR_Q;
- for(const D of R.drape){const b=D.bone,lim=D.J.floor+XR_DRAPE_GAP;D.child.getWorldPosition(c);b.getWorldPosition(p);d.copy(c).sub(p);const len=d.length();if(len<1e-6)continue;let dy;
+ if(!R.drape||!R.drape.length)return;const p=XR_V[0],c=XR_V[1],d=XR_V[2],w=XR_V[3],q=XR_Q[0],pq=XR_Q[1],wq=XR_Q[2];
+ for(let iD_=0,DR_=R.drape;iD_<DR_.length;iD_++){const D=DR_[iD_];const b=D.bone,lim=D.J.floor+XR_DRAPE_GAP;D.child.getWorldPosition(c);b.getWorldPosition(p);d.copy(c).sub(p);const len=d.length();if(len<1e-6)continue;let dy;
   // death parity: a long chain (Sova's cloak) standing up off a body lying on the floor (its root's authored offset follows the chest, which can
   // roll) is laid back down on the floor; a root deep under the floor lifts its child at most to 67 deg instead of straight up (a 1 m spike).
   if(c.y<lim){dy=Math.min(lim-p.y,len*.92);if(dy<=d.y)continue;}else if(len>.12&&d.y>len*.45&&p.y-D.J.floor<.45){dy=Math.max(lim-p.y,-len*.98);if(dy>=d.y)continue;}else continue;const hx=d.x,hz=d.z,hl=Math.hypot(hx,hz),h=Math.sqrt(Math.max(0,len*len-dy*dy));
@@ -199,9 +202,9 @@ function xrRagdollTick(M,dt,wall){
  dt=Number.isFinite(dt)?Math.max(0,Math.min(dt,.05)):0;if(Number.isFinite(wall)&&wall>dt&&wall<=4)dt=wall;if(!dt)return true;R.time+=dt;
  let ok=true;try{for(let left=dt;ok&&left>1e-6;left-=.05)ok=xrSolve(R,Math.min(.05,left));}catch(e){ok=false;}
  if(!ok){R.list.forEach((a,i)=>{a.p.copy(R.good[i]);a.old.copy(R.good[i]);});try{xrPose(R);}catch(e){}return false;}
- R.list.forEach((a,i)=>R.good[i].copy(a.p));
+ for(let i=0,LA=R.list;i<LA.length;i++)R.good[i].copy(LA[i].p);
  try{xrPose(R);}catch(e){return false;}
- let e=0;for(const a of R.list)e+=a.p.distanceToSquared(a.old);R.rest=e<1e-7*R.list.length?R.rest+dt:0;
+ let e=0;for(let i=0,LA=R.list;i<LA.length;i++){const a=LA[i];e+=a.p.distanceToSquared(a.old);}R.rest=e<1e-7*R.list.length?R.rest+dt:0;
  return R.time<3.2&&R.rest<.4;
 }
 // eventperf (user 2026-10-29 "check every event for lag"): the first corpses of a match were built by cold code - xrRagdoll /
