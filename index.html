@@ -11034,7 +11034,10 @@ function jTick(dt) {
     : J.pick === "Sova" ? [["jC", J.c || J.dr, J.dr ? Math.ceil(J.dr.t) + " s" : J.c + "", J.dr ? 1 - J.dr.t / 7 : J.cd.c / 0.6], cq, ["jE", J.e, J.e ? "1" : Math.ceil(J.cd.e) + " s", J.cd.e / 50], ["jX", J.hf > 0 || J.ult >= u, J.hf > 0 ? J.hf + " shots" : J.ult + "/" + u, J.hf > 0 ? J.cd.x / 0.9 : 1 - J.ult / u]]
     : [["jC", J.c, J.c + "", J.cd.c / 0.6], ["jQ", J.q, J.q + "", J.cd.q / 0.6], ["jE", J.e || !!J.tw, J.tw ? (J.tw.arm > 0 ? "WINDUP" : Math.ceil(J.tw.t) + " s") : J.e ? "1" : J.tk + "/2 kills", J.tw ? Math.max(0, J.tw.arm) : J.cd.e / 0.4], ["jX", J.bsOn || J.ult >= u, J.bsOn ? J.bs + " knives" : J.ult + "/" + u, J.bsOn ? J.cd.x / 0.33 : 1 - J.ult / u]];
   const PK = { jC: "c", jQ: "q", jE: "e" }, mx = K().mx || {}, pc = (id) => { const v = J[PK[id]]; return typeof v === "number" ? Math.max(0, v | 0) : v ? 1 : 0; }, pm = (id) => Math.min(4, Math.max(pc(id), mx[PK[id]] || (J.pick === "Omen" && id === "jE" ? 2 : 1)));
-  xAbTm(); const st = JSON.stringify(sl.map((x) => [x[1], x[2], Math.round(x[3] * 40), PK[x[0]] ? pc(x[0]) + "/" + pm(x[0]) : 0])); if (st === J.hs) return; J.hs = st;
+  xAbTm(); const st = JSON.stringify(sl.map((x) => [!!x[1], x[2], Math.round(x[3] * 40), PK[x[0]] ? pc(x[0]) + "/" + pm(x[0]) : 0])); if (st === J.hs) return; J.hs = st;
+  // hitch: the key holds only whether a slot is on (all the DOM reads of it): it held the raw value, i.e. the live device object for
+  // Killjoy X (J.ld), Raze X (RS.ss), Sova C (J.dr), Omen (J.om / J.fts), so every HUD tick JSON-serialised its mesh and textures
+  // (Object3D.toJSON -> canvas toDataURL: 830 ms on the first Lockdown frame, then hundreds of ms each tick while it was up).
   sl.forEach(([id, ok, txt, cd]) => {
     // combat lane: the slot's children are looked up once (re-found if moved) and each text / class / --p is written only when it
     // differs from what the DOM holds now (was: three querySelector + every slot's text, --p and pip classes rewritten on any
@@ -12442,7 +12445,10 @@ window.xWarmShaders = function () {
 function xWarmFade() { const ch = [], hid = []; try {
   const L = bots.concat(allies); if (typeof xDbOK !== "undefined" && xDbOK && duelBot) L.push(duelBot);
   for (let i = 0; i < L.length; i++) { const c = L[i] && L[i].xm; if (!c || !c.mats) continue; for (let j = 0; j < c.mats.length; j++) { const m = c.mats[j]; if (m && !m.transparent && m.side === THREE.DoubleSide && ch.indexOf(m) < 0) { m.transparent = true; m.needsUpdate = true; ch.push(m); } } }
-  if (ch.length) { scene.traverse((o) => { if (!o.visible && o !== scene) { hid.push(o); o.visible = true; } }); renderer.compile(scene, camera); }
+  if (ch.length) { scene.traverse((o) => { if (!o.visible && o !== scene) { hid.push(o); o.visible = true; } }); renderer.compile(scene, camera);
+    // a software renderer builds a program only when it is first queried (xPrimeSoft): query the fade programs here too, or the first fade
+    // still waits on them live (CS_Cable 63 ms at Raze X). They are few (agent materials share their programs).
+    if (xPrimeSoft()) { const seen = new Set(); for (const m of ch) { const P = renderer.properties.get(m); if (P && P.programs) P.programs.forEach((p) => { if (p && !seen.has(p) && p.getUniforms) { seen.add(p); p.getUniforms(); p.getAttributes(); } }); } } }
 } catch (e) {} for (const o of hid) o.visible = false; for (const m of ch) { m.transparent = false; m.needsUpdate = true; } }
 // hitch 2f: the player's ability rig is compiled behind the gate (xAfWarm: compileAsync of hidden props) but not drawn there,
 // and three reads a program's link status and uniform / attribute locations lazily on its first draw: that first query
@@ -12454,7 +12460,7 @@ function xPrimeSoft() { if (xPrimeSoft.v === undefined) { let n = ""; try { cons
 function xPrimeProgs() { try { const q = (p) => { if (p && p.getUniforms) { p.getUniforms(); p.getAttributes(); } };
   if (!xPrimeSoft()) { const ps = renderer.info.programs; if (ps) for (let i = 0; i < ps.length; i++) q(ps[i]); return; }
   const R = typeof XAF !== "undefined" && XAF.rig ? XAF.rig[(J && J.pick) || "Jett"] : null; if (!R || !R.root) return;
-  const roots = [R.root], seen = new Set(); for (const k in R.guns || {}) if (R.guns[k].g && !R.guns[k].g.parent) roots.push(R.guns[k].g);
+  const roots = [R.root], seen = new Set(); for (const k in R.guns || {}) if (R.guns[k].g && !R.guns[k].g.parent) roots.push(R.guns[k].g); if (R.dev) roots.push(R.dev);
   for (const o of roots) o.traverse((x) => { if (!x.material) return; for (const m of [].concat(x.material)) { if (!m || seen.has(m)) continue; seen.add(m); const P = renderer.properties.get(m);
     if (P && P.programs) P.programs.forEach(q); } });
 } catch (e) {} }
@@ -12510,7 +12516,7 @@ function xWarmStaged(alive) {
     try { xwsTexWalk(scene, skip, addT); } catch (e) {} for (const m of warm) scene.remove(m); });
   const vf = []; try { if (typeof VF_WARMQ !== "undefined") vf.push(...VF_WARMQ); } catch (e) {}
   try { for (const F of XVFP.c.values()) if (F && F.root) vf.push(F.root); } catch (e) {} try { for (const F of VF_RIGS.values()) if (F && F.root) vf.push(F.root); } catch (e) {} try { if (XV.fp && XV.fp.root) vf.push(XV.fp.root); } catch (e) {}
-  try { if (typeof XAF !== "undefined") for (const k in XAF.rig) { const A = XAF.rig[k]; if (A && A.root) { vf.push(A.root); for (const g in A.guns || {}) if (A.guns[g].g && !A.guns[g].g.parent) vf.push(A.guns[g].g); } } } catch (e) {} // the ability rig + its props / ult gun (first cast)
+  try { if (typeof XAF !== "undefined") for (const k in XAF.rig) { const A = XAF.rig[k]; if (A && A.root) { vf.push(A.root); for (const g in A.guns || {}) if (A.guns[g].g && !A.guns[g].g.parent) vf.push(A.guns[g].g); if (A.dev) vf.push(A.dev); } } } catch (e) {} // the ability rig + its props / ult gun / world devices (first cast)
   for (const r of vf) { try { xwsTexWalk(r, null, addT); xwsGeoWalk(r, null, addG, true); } catch (e) {} }
   try { scene.onBeforeRender(renderer, scene, camera, null); } catch (e) {} // the frame's own culling (native map chunks) for this camera
   try { scene.updateMatrixWorld(); xwsGeoWalk(scene, camera, addG, false); } catch (e) {}
@@ -23215,13 +23221,26 @@ function xAfWarm(R) {
   nr(() => { try { for (const k of ["c", "q", "e", "x"]) { const sp = xAfSpec(R.ag, k); xAfProp(R, sp, XAF_SET[sp.s] || XAF_SET.nade); }
     if (R.bow) xAfBow(R, false); for (const k in R.props) R.props[k].g.visible = false;
     for (const k in XAF_GUN) if (XAF_GUN[k].ag === R.ag) { const M = xAfGunModel(R, k); M.g.visible = false; if (M.k && !M.wd) { M.wd = []; for (let i = 0; i < M.k.length; i++) { const g = xAfWind(i); M.wd.push(g); M.g.add(g); } } } } catch (e) {} });
-  const t0 = performance.now(), done = () => { for (const k in R.props) if (!R.props[k].ok) return false; for (const k in R.guns || {}) if (!R.guns[k].ok) return false; return !R.bow || !!R.bow.userData.ok; };
+  const dv = xAfDevs(R);
+  const t0 = performance.now(), done = () => { for (const k in R.props) if (!R.props[k].ok) return false; for (const k in R.guns || {}) if (!R.guns[k].ok) return false; for (const d of dv) if (!d.ok) return false; return !R.bow || !!R.bow.userData.ok; };
   const go = () => { if (!done() && performance.now() - t0 < 20000) return setTimeout(go, 250); const ps = [];
     nr(() => { try { const roots = [R.root]; for (const k in R.guns || {}) if (!R.guns[k].g.parent) roots.push(R.guns[k].g); // the kunai ring floats in camera space, outside the rig
+      if (dv.length) { R.dev = new THREE.Group(); R.dev.name = "xaf-warm-devices"; for (const d of dv) if (d.src) { const o = d.src.clone(true); o.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.raycast = XNR; } }); R.dev.add(o); } roots.push(R.dev); }
       for (const o of roots) { const p = renderer.compileAsync(o, camera, scene); if (p && p.catch) { p.catch(() => {}); ps.push(p); } if (typeof xWarmTex === "function") xWarmTex(o); } } catch (e) {} });
     Promise.all(ps).then(fin, fin); };
   go();
 }
+// hitch 2f: a thrown / placed ability device (Raze satchel, boom bot, paint shell, rocket; Killjoy's devices; ...) is drawn in the
+// world by xvDevice as a static, unskinned copy of its glb (xvStatic) that shares the held prop's materials, so its first throw
+// linked a second program variant live (Raze Q satchel glass: 2 programs, 41 ms). Load the player's world devices with the rig
+// (same XV_DEVICE cache xvDevice reads, same build) and compile a copy of each (R.dev, never added to the scene) with the rig.
+var XAF_DEVW = ["turret", "alarmbot", "lockdown", "boom-bot", "blast-pack", "paintshell", "trademark", "rendezvous", "spycam", "trapwire", "shock-dart", "recon-bolt"], XAF_DEVX = { Raze: ["showstopper"], Skye: ["trailblazer", "guiding-light"] };
+function xAfDevs(R) { const out = []; try { if (typeof XV_DEVICE === "undefined" || typeof xvLoad !== "function" || typeof xvStatic !== "function" || typeof XV === "undefined" || !XV.config) return out;
+  const sl = []; for (const k of ["c", "q", "e", "x"]) { const sp = (XAF_K[R.ag] || {})[k]; if (sp && sp.prop && XAF_DEVW.indexOf(sp.prop) >= 0 && sl.indexOf(sp.prop) < 0) sl.push(sp.prop); } for (const s of XAF_DEVX[R.ag] || []) sl.push(s);
+  for (const slug of sl) { if (!XV_DEVICE[slug] && performance.now() < (XV_DEVFAIL[slug] || 0)) continue;
+    if (!XV_DEVICE[slug]) XV_DEVICE[slug] = xvLoad(slug).then((gl) => xvStatic(gl, XV.config[slug])).catch((e) => { delete XV_DEVICE[slug]; XV_DEVFAIL[slug] = performance.now() + XV_DEVRETRY; throw e; });
+    const d = { ok: false, src: null }; out.push(d); XV_DEVICE[slug].then((s) => { d.src = s; d.ok = true; }, () => { d.ok = true; }); }
+} catch (e) {} return out; }
 function xAfReady(ag) { const R = XAF.rig[ag]; return R && R.sc ? R : null; }
 function xAfSide(c, side) { // a clip restricted to one arm's tracks (L_ or R_ bones), for the two-handed bow pose
   const k = c.name + "|" + side; xAfSide.c = xAfSide.c || {}; if (xAfSide.c[k]) return xAfSide.c[k];
@@ -24251,7 +24270,7 @@ const XFW = () => ({
   Sova: [[typeof svxShockBurst === "function" && svxShockBurst, "p"], [typeof svxReconPulse === "function" && svxReconPulse, "p,en"], [typeof svxFuryBeam === "function" && svxFuryBeam, "o,d,hitPoint"], [typeof svxOwlLaunch === "function" && svxOwlLaunch, "p,d"], [typeof svxBoltFlight === "function" && svxBoltFlight, "m,kind"], [typeof svxBoltFlight === "function" && svxBoltFlight, "m,kindR"], [typeof svxBoltFlight === "function" && svxBoltFlight, "m,kindD"]],
   Sage: [[typeof sgxBarrierWall === "function" && sgxBarrierWall, "p,yaw,opts"], [typeof sgxSlowOrb === "function" && sgxSlowOrb, "x,y,z"], [typeof sgxSlowField === "function" && sgxSlowField, "p,r,seconds"], [typeof sgxHeal === "function" && sgxHeal, "x,y,z"], [typeof sgxResurrection === "function" && sgxResurrection, "p"]],
   Raze: [[typeof rzxBoomBot === "function" && rzxBoomBot, ""], [typeof rzxBbDeploy === "function" && rzxBbDeploy, "p"], [typeof rzxBbLock === "function" && rzxBbLock, "p"], [typeof rzxBoomBotBlast === "function" && rzxBoomBotBlast, "p,r"], [typeof rzxBlastPack === "function" && rzxBlastPack, "p"], [typeof rzxPackBlast === "function" && rzxPackBlast, "p,r"], [typeof rzxPaintBlast === "function" && rzxPaintBlast, "p,sub"], [typeof rzxShowBlast === "function" && rzxShowBlast, "p,r"], [typeof rsBotMesh === "function" && rsBotMesh, "p"]],
-  Killjoy: [[typeof kjxNanoActivate === "function" && kjxNanoActivate, "p,r,secs"], [typeof kjxAlarmbotPlace === "function" && kjxAlarmbotPlace, "p,yaw"], [typeof kjxAlarmbotAlert === "function" && kjxAlarmbotAlert, "p"], [typeof kjxAlarmbotBoom === "function" && kjxAlarmbotBoom, "p"], [typeof kjxTurretDeploy === "function" && kjxTurretDeploy, "p,yaw"], [typeof kjxTurretFire === "function" && kjxTurretFire, "o,d,len"], [typeof nanoMat === "function" && typeof zoneGeo !== "undefined" && (() => new THREE.Mesh(zoneGeo, nanoMat())), "@"]],
+  Killjoy: [[typeof kjxNanoActivate === "function" && kjxNanoActivate, "p,r,secs"], [typeof kjxAlarmbotPlace === "function" && kjxAlarmbotPlace, "p,yaw"], [typeof kjxAlarmbotAlert === "function" && kjxAlarmbotAlert, "p"], [typeof kjxAlarmbotBoom === "function" && kjxAlarmbotBoom, "p"], [typeof kjxTurretDeploy === "function" && kjxTurretDeploy, "p,yaw"], [typeof kjxTurretFire === "function" && kjxTurretFire, "o,d,len"], [typeof kjxLockdown === "function" && kjxLockdown, "p,r,windup"], [typeof kjxDetain === "function" && kjxDetain, "p,target,secs"], [typeof nanoMat === "function" && typeof zoneGeo !== "undefined" && (() => new THREE.Mesh(zoneGeo, nanoMat())), "@"]],
   Omen: [[typeof omxParanoiaBolt === "function" && omxParanoiaBolt, "o,d,t"], [typeof omxCoverDome === "function" && omxCoverDome, "p,r,seconds"], [typeof omxStepMark === "function" && omxStepMark, "p"], [typeof omxStepVanish === "function" && omxStepVanish, "p"], [typeof omxStepArrive === "function" && omxStepArrive, "p"], [typeof omxShadowsTP === "function" && omxShadowsTP, "p,opts"]],
   Skye: [[typeof skxTrailblazer === "function" && skxTrailblazer, "x,y,z,yaw"], [typeof skxTrailLeap === "function" && skxTrailLeap, "p"], [typeof skxHawk === "function" && skxHawk, "x,y,z,yaw"], [typeof skxHawkFlash === "function" && skxHawkFlash, "p"], [typeof skxRegrowth === "function" && skxRegrowth, "x,y,z,radius"], [typeof skxSeeker === "function" && skxSeeker, "x,y,z"], [typeof skxSeekerBurst === "function" && skxSeekerBurst, "p"]],
   Chamber: [[typeof chxTrademarkPlace === "function" && chxTrademarkPlace, "p"], [typeof chxSlowField === "function" && chxSlowField, "p,r,secs"], [typeof chxAnchorPlace === "function" && chxAnchorPlace, "p"], [typeof chxRendezvous === "function" && chxRendezvous, "p,opts"]],

@@ -157,13 +157,26 @@ function xAfWarm(R) {
   nr(() => { try { for (const k of ["c", "q", "e", "x"]) { const sp = xAfSpec(R.ag, k); xAfProp(R, sp, XAF_SET[sp.s] || XAF_SET.nade); }
     if (R.bow) xAfBow(R, false); for (const k in R.props) R.props[k].g.visible = false;
     for (const k in XAF_GUN) if (XAF_GUN[k].ag === R.ag) { const M = xAfGunModel(R, k); M.g.visible = false; if (M.k && !M.wd) { M.wd = []; for (let i = 0; i < M.k.length; i++) { const g = xAfWind(i); M.wd.push(g); M.g.add(g); } } } } catch (e) {} });
-  const t0 = performance.now(), done = () => { for (const k in R.props) if (!R.props[k].ok) return false; for (const k in R.guns || {}) if (!R.guns[k].ok) return false; return !R.bow || !!R.bow.userData.ok; };
+  const dv = xAfDevs(R);
+  const t0 = performance.now(), done = () => { for (const k in R.props) if (!R.props[k].ok) return false; for (const k in R.guns || {}) if (!R.guns[k].ok) return false; for (const d of dv) if (!d.ok) return false; return !R.bow || !!R.bow.userData.ok; };
   const go = () => { if (!done() && performance.now() - t0 < 20000) return setTimeout(go, 250); const ps = [];
     nr(() => { try { const roots = [R.root]; for (const k in R.guns || {}) if (!R.guns[k].g.parent) roots.push(R.guns[k].g); // the kunai ring floats in camera space, outside the rig
+      if (dv.length) { R.dev = new THREE.Group(); R.dev.name = "xaf-warm-devices"; for (const d of dv) if (d.src) { const o = d.src.clone(true); o.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.raycast = XNR; } }); R.dev.add(o); } roots.push(R.dev); }
       for (const o of roots) { const p = renderer.compileAsync(o, camera, scene); if (p && p.catch) { p.catch(() => {}); ps.push(p); } if (typeof xWarmTex === "function") xWarmTex(o); } } catch (e) {} });
     Promise.all(ps).then(fin, fin); };
   go();
 }
+// hitch 2f: a thrown / placed ability device (Raze satchel, boom bot, paint shell, rocket; Killjoy's devices; ...) is drawn in the
+// world by xvDevice as a static, unskinned copy of its glb (xvStatic) that shares the held prop's materials, so its first throw
+// linked a second program variant live (Raze Q satchel glass: 2 programs, 41 ms). Load the player's world devices with the rig
+// (same XV_DEVICE cache xvDevice reads, same build) and compile a copy of each (R.dev, never added to the scene) with the rig.
+var XAF_DEVW = ["turret", "alarmbot", "lockdown", "boom-bot", "blast-pack", "paintshell", "trademark", "rendezvous", "spycam", "trapwire", "shock-dart", "recon-bolt"], XAF_DEVX = { Raze: ["showstopper"], Skye: ["trailblazer", "guiding-light"] };
+function xAfDevs(R) { const out = []; try { if (typeof XV_DEVICE === "undefined" || typeof xvLoad !== "function" || typeof xvStatic !== "function" || typeof XV === "undefined" || !XV.config) return out;
+  const sl = []; for (const k of ["c", "q", "e", "x"]) { const sp = (XAF_K[R.ag] || {})[k]; if (sp && sp.prop && XAF_DEVW.indexOf(sp.prop) >= 0 && sl.indexOf(sp.prop) < 0) sl.push(sp.prop); } for (const s of XAF_DEVX[R.ag] || []) sl.push(s);
+  for (const slug of sl) { if (!XV_DEVICE[slug] && performance.now() < (XV_DEVFAIL[slug] || 0)) continue;
+    if (!XV_DEVICE[slug]) XV_DEVICE[slug] = xvLoad(slug).then((gl) => xvStatic(gl, XV.config[slug])).catch((e) => { delete XV_DEVICE[slug]; XV_DEVFAIL[slug] = performance.now() + XV_DEVRETRY; throw e; });
+    const d = { ok: false, src: null }; out.push(d); XV_DEVICE[slug].then((s) => { d.src = s; d.ok = true; }, () => { d.ok = true; }); }
+} catch (e) {} return out; }
 function xAfReady(ag) { const R = XAF.rig[ag]; return R && R.sc ? R : null; }
 function xAfSide(c, side) { // a clip restricted to one arm's tracks (L_ or R_ bones), for the two-handed bow pose
   const k = c.name + "|" + side; xAfSide.c = xAfSide.c || {}; if (xAfSide.c[k]) return xAfSide.c[k];
