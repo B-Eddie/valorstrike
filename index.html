@@ -3810,7 +3810,10 @@ function openPre(m) {
     if (t >= found) { clearInterval(preTimer); $("preT").textContent = preMode === "surf" || preMode === "aim" ? "Map ready" : (preMode === "five" && window.xSwift ? "SWIFTPLAY · " : "") + "Match found"; $("preS").textContent = preMode === "aim" ? "Solo range · 60 s round. Press GO." : preMode === "surf" ? "Solo time trial · no enemies. Press GO." : preMode === "rifle" ? "You and a bot vs 2 bots. Press GO." : preMode === "five" ? "You and 4 bots vs 5 bots. Press GO." : "You and 2 bots vs 3 attackers. Press GO."; blip(520, 0.25, "sine"); }
   }, 1000);
 }
-$("againBtn").onclick = () => (mode === "aim" ? startAim() : mode === "five" ? startFive() : mode === "surf" ? startSurf() : mode === "duel" ? startDuel() : mode === "rifle" ? startRifle() : start());
+// hitch lane (2 Dec 2026): Play again (and a multiplayer start) go through the same match load as agent select (agents ready, weapon
+// and ability rigs, shader / texture warm-up), quick: usually everything is cached and the overlay never shows
+function xFiveGated(pre) { const L = window.xMatchLoad; if (typeof L !== "function") return pre ? pre : startFive(); let map = "ascent"; try { map = FV.map; } catch (e) {} return L(pre ? () => pre : startFive, map, undefined, !!pre, undefined, true); }
+$("againBtn").onclick = () => (mode === "aim" ? startAim() : mode === "five" ? xFiveGated() : mode === "surf" ? startSurf() : mode === "duel" ? startDuel() : mode === "rifle" ? startRifle() : start());
 $("lobbyBtn").onclick = () => { annClear(); clearTimeout(RF.to); clearTimeout(FV.to); clearInterval(RF.t); picking = false; fireHeld = false; XSN.m.clear(); $("xPick").classList.remove("on"); $("xBan").style.display = "none"; setScope(false); $("result").style.display = "none"; $("game").style.display = "none"; $("lobby").style.display = "flex"; score.you = 0; score.bots = 0; matchOver = false; };
 
 // perf: HUD writes only when the value changed
@@ -14399,7 +14402,7 @@ function mpStart5() {
   FV.pick = MP.map || "ascent"; window.xQPick = null; FV.dm = false; FV.tdm = false; FV.srOn = 0; window.xSwift = false; MP.starting = 1;
   MP.conns.forEach((c) => mpSend(c.conn, { t: "starting" })); // clients suspend their 10 s silence watchdog (capped) while the map builds
   mpMsg("Loading the map…"); mpUI();
-  running = false; xGo(startFive); window.xSwift = sw;
+  running = false; let xP = null; xGo(() => (xP = startFive())); window.xSwift = sw; if (xReady) xFiveGated(xP || true); // hitch lane: startFive itself stays synchronous (xSwift); the load gate follows it
   mpWaitStart(() => {
     MP.starting = 0; if (MP.role !== "host") return;
     MP.st = "game"; MP.m5 = 1;
@@ -14477,7 +14480,7 @@ function mpCliStart5(m) {
   const sw = window.xSwift; FV.pick = m.map; window.xQPick = null; FV.dm = false; FV.tdm = false; FV.srOn = 0; window.xSwift = false;
   MP.me = m.you; MP.team = m.team; MP.cl = true; MP.inT = 0;
   try { $("result").style.display = "none"; } catch (e) {}
-  running = false; xGo(startFive); window.xSwift = sw;
+  running = false; let xP = null; xGo(() => (xP = startFive())); window.xSwift = sw; if (xReady) xFiveGated(xP || true); // hitch lane: startFive itself stays synchronous (xSwift); the load gate follows it
   mpWaitStart(() => {
     if (MP.role !== "client") return;
     MP.loadT = 0; MP.m5 = 1; MP.st = "game";
@@ -32316,8 +32319,12 @@ xReady = true; // every mode is initialised; lobby launches may now start them
   var TIPS = ["Stop moving before you shoot: running bullets go wide.", "Check corners one at a time instead of peeking two angles.", "Buy as a team. A full save beats a half buy.", "Listen for footsteps; walk to stay silent.", "Crosshair at head height, always.", "After a plant, play for time, not kills."];
   var el = document.getElementById("xLd"), bar = document.getElementById("xLdBar"), tipEl = document.getElementById("xLdTip"), t0 = 0, tipT = 0, ti = 0, hideT = 0;
   function xLdSet(id, k, v) { var e = document.getElementById(id); if (e) e[k] = v; }
-  function show(map, mode, title) {
-    clearTimeout(hideT); clearInterval(tipT);
+  // hitch lane (2 Dec 2026): quick = a start that usually finds everything cached (Play again, a multiplayer start): input is
+  // blocked at once as before, but the overlay only appears if the load is still running 150 ms later, and it hides as soon as
+  // the warm-up is done (no 1.2 s minimum)
+  var onT = 0;
+  function show(map, mode, title, quick) {
+    clearTimeout(hideT); clearInterval(tipT); clearTimeout(onT);
     var known = !!PAL[map]; // "random" (or an unknown key) is resolved while loading; fill() shows the real map then
     var tab = document.querySelector("#xQueue [role=tab].on");
     xLdSet("xLdMode", "textContent", (mode || (tab ? tab.textContent : "UNRATED")).toUpperCase());
@@ -32330,14 +32337,14 @@ xReady = true; // every mode is initialised; lobby launches may now start them
     tipT = setInterval(function () { ti = (ti + 1) % TIPS.length; tipEl.textContent = TIPS[ti]; }, 2500);
     bar.style.transition = "none"; bar.style.transform = "scaleX(0)"; void bar.offsetWidth;
     bar.classList.add("is-loading");bar.style.transform="scaleX(.25)";
-    el.classList.add("on"); t0 = performance.now();
+    t0 = performance.now(); if (quick) onT = setTimeout(function () { el.classList.add("on"); }, 150); else el.classList.add("on");
   }
-  function ready() {
-    bar.classList.remove("is-loading");bar.style.transition = "transform .2s linear"; bar.style.transform = "scaleX(1)";
-    hideT = setTimeout(function () { el.classList.remove("on"); clearInterval(tipT); window.xLdOn = false; try { if (window.xLdKeys) window.xLdKeys(true); } catch (e) {} }, Math.max(250, 1200 - (performance.now() - t0)));
+  function ready(quick) {
+    clearTimeout(onT); bar.classList.remove("is-loading");bar.style.transition = "transform .2s linear"; bar.style.transform = "scaleX(1)";
+    hideT = setTimeout(function () { el.classList.remove("on"); clearInterval(tipT); window.xLdOn = false; try { if (window.xLdKeys) window.xLdKeys(true); } catch (e) {} }, quick ? 0 : Math.max(250, 1200 - (performance.now() - t0)));
   }
   function failed() {
-    clearTimeout(hideT); clearInterval(tipT);bar.classList.remove("is-loading");bar.style.transition="none";bar.style.transform="scaleX(0)";
+    clearTimeout(hideT); clearInterval(tipT); clearTimeout(onT);bar.classList.remove("is-loading");bar.style.transition="none";bar.style.transform="scaleX(0)";
     el.classList.remove("on");window.xLdOn=false;try{if(window.xLdKeys)window.xLdKeys(true);}catch(e){}
   }
   // fill map + teams from the match that was actually built
@@ -32360,8 +32367,8 @@ xReady = true; // every mode is initialised; lobby launches may now start them
   var curMap = function () { try { return FV.map; } catch (e) { return "ascent"; } };
   var built = function (k) { try { return !FMAP[k] || FMAP[k].built; } catch (e) { return true; } };
   var loadId = 0;
-  var run = function (fn, map, mode, sync, title) {
-    var id = ++loadId;show(map, mode, title);try { if (window.xCrash) xCrash.begin((mode || title || "match") + " " + map); } catch (e) {} // crash report: a match load starts
+  var run = function (fn, map, mode, sync, title) { var quick = arguments[5];
+    var id = ++loadId;show(map, mode, title, quick);try { if (window.xCrash) xCrash.begin((mode || title || "match") + " " + map); } catch (e) {} // crash report: a match load starts
     var wait = agents(id, mode); if (wait) wait.catch(function () {});
     var warm = function (v) { // compile shaders + upload textures behind the overlay, not on the first playable frame
       if (id !== loadId || typeof window.xWarmShaders !== "function") return v;try { if (window.xCrash) xCrash.stage("warm"); } catch (e) {}
@@ -32390,7 +32397,7 @@ xReady = true; // every mode is initialised; lobby launches may now start them
         setTimeout(fin, 6000);
         try { window.xvFPRigs().then(fin, fin); } catch (e) { fin(); } });
     };
-    var go = function () { return (wait ? wait.then(fn) : Promise.resolve().then(fn)).then(guns).then(rigs).then(warm).then(function(v){if(id===loadId){if(!title)fill();ready();try{if(window.xCrash)xCrash.stage("playable");}catch(e){}}return v;},function(err){if(id===loadId){failed();try{if(window.xCrash&&!(err&&err.name==='AbortError'))xCrash.log('match-load-failed',err,true);}catch(e){}}if(err&&err.name==='AbortError')return;throw err;}); };
+    var go = function () { return (wait ? wait.then(fn) : Promise.resolve().then(fn)).then(guns).then(rigs).then(warm).then(function(v){if(id===loadId){if(!title)fill();ready(quick);try{if(window.xCrash)xCrash.stage("playable");}catch(e){}}return v;},function(err){if(id===loadId){failed();try{if(window.xCrash&&!(err&&err.name==='AbortError'))xCrash.log('match-load-failed',err,true);}catch(e){}}if(err&&err.name==='AbortError')return;throw err;}); };
     return sync || built(map) ? go() : new Promise(function(resolve,reject){requestAnimationFrame(function(){requestAnimationFrame(function(){go().then(resolve,reject);});});});
   };
   window.xCancelMatchLoad = function(){++loadId;failed();};
