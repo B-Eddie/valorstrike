@@ -12437,7 +12437,20 @@ window.xWarmShaders = function () {
   try { renderer.render(scene, camera); } catch (e) {}
   try { if (typeof xfwFlush === "function") xfwFlush(); } catch (e) {} // FX WARM: the warm casts / reveal overlays end after the warm frame
   xWarmFade(); xPrimeProgs();
+  try { xNavWarm(); } catch (e) {}
 };
+// hitch lane (2 Dec 2026): the nav's lazily built lookups (the movement leash grid, the node cell grid) are built here behind
+// the gate - the same pure builds nmLeash / nmNear would make on the first frames of the match (leash grid ~14 ms there)
+function xNavWarm() {
+  const C = typeof NM !== "undefined" && NM.current; if (!C || !C.nav) return;
+  const VM_ = window.ValorantFeel; if (VM_ && VM_.leashGrid && !C.leash) C.leash = VM_.leashGrid(C.nav.nodes, C.nav.valid, C.nav.adj);
+  if (!C.cg && C.cells) nmCellGrid(C);
+  // the buy-phase bots' set-up (xbbInit: plan, route out of spawn, spot by the wall; ~10 bots x shapecasts + A*, the bulk of
+  // the 130-290 ms first live frame) is the dt-0 half of the first frame's xbbTick: the loop is frozen while the overlay is up,
+  // so the same calls run here in the same order on the same state, and the first frame finds every bot's set-up done.
+  // Only when the round's bot seed is already drawn (xbvSeed would otherwise take its Math.random draw earlier than before)
+  try { if (typeof xbbOn === "function" && xbbOn() && (window.xBotSeed != null || FV.you + FV.them !== 0 || XBV.fresh)) xbbTick(0); } catch (e) {}
+}
 // hitch 2f: a dead body fades out 3 s after death (xVisB: its agent materials go transparent), and three draws a transparent
 // DoubleSide material in two passes (BackSide, then FrontSide) with their own programs, so the first fade of the match linked
 // two new programs live (350-580 ms; CS_Terra / CS_Cable / CS_Nox named in the probes). renderer.compile makes the same two
