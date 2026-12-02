@@ -6,7 +6,12 @@ function xrmDirections(f, side) {
   const a = (Math.atan2(-side, f) / (Math.PI / 4) + 8) % 8, i = Math.floor(a), u = a - i;
   return [[XRM.dirs[i], 1-u], [XRM.dirs[(i+1)%8], u]];
 }
-function xrmGround(sp, crouch, f, side, knife) {
+// Hitch lane (2 Dec 2026): xrmGround ran per agent per frame on a gaits object, two direction pairs, their iterators and a
+// concatenated key per target; the keys now come from a table built once and the gaits are four locals in the object's old key
+// order (walk, powerWalk, run, sprint) - same keys inserted into T in the same order with the same values. A direction the
+// table cannot name (NaN heading) takes the old code.
+var XRM_GK=null;function xrmGroundKeys(){if(XRM_GK)return XRM_GK;const K=[];for(let i=0;i<8;i++){const d=XRM.dirs[i];K.push(['walk'+d,'powerWalk'+d,'run'+d,'sprint'+d,'crouchWalk'+d]);}return XRM_GK=K;}
+function xrmGroundSlow(sp, crouch, f, side, knife) {
   const T = {}, moving = xrmClamp((sp-.12)/.3), sprint = knife ? xrmClamp((sp-4.5)/.8) : 0;
   // PowerWalk supplies the intermediate gait instead of speeding a single forward run in every direction.
   const run = xrmClamp((sp-4.05)/.65), power = xrmClamp((sp-3.5)/.55)*(1-run);
@@ -15,6 +20,19 @@ function xrmGround(sp, crouch, f, side, knife) {
   for (const [d,w] of xrmDirections(f,side)) if(w>1e-8) {
     for(const gait in gaits) if(gaits[gait]>0) T[gait+d]=(1-crouch)*moving*gaits[gait]*w;
     T['crouchWalk'+d]=crouch*moving*w;
+  }
+  return T;
+}
+function xrmGround(sp, crouch, f, side, knife) {
+  const a = (Math.atan2(-side, f) / (Math.PI / 4) + 8) % 8, i = Math.floor(a), u = a - i;
+  if (!(i >= 0 && i < 8) || XRM.dirs.length !== 8) return xrmGroundSlow(sp, crouch, f, side, knife);
+  const T = {}, moving = xrmClamp((sp-.12)/.3), sprint = knife ? xrmClamp((sp-4.5)/.8) : 0;
+  const run = xrmClamp((sp-4.05)/.65), power = xrmClamp((sp-3.5)/.55)*(1-run);
+  const gw = (1-power-run)*(1-sprint), gp = power*(1-sprint), gr = run*(1-sprint), K = xrmGroundKeys();
+  T.idle = (1-crouch)*(1-moving); T.crouch = crouch*(1-moving);
+  for (let j = 0; j < 2; j++) { const w = j ? u : 1-u; if (!(w>1e-8)) continue; const k = K[j ? (i+1)%8 : i];
+    if (gw>0) T[k[0]]=(1-crouch)*moving*gw*w; if (gp>0) T[k[1]]=(1-crouch)*moving*gp*w; if (gr>0) T[k[2]]=(1-crouch)*moving*gr*w; if (sprint>0) T[k[3]]=(1-crouch)*moving*sprint*w;
+    T[k[4]]=crouch*moving*w;
   }
   return T;
 }
@@ -155,28 +173,32 @@ function xrmAdditives(X,T,dt,sp,enabled) {
     else if(a.isScheduled())a.stop();
   }
 }
+var XRM_NOT={},XRM_NOROPE={},XRM_ROPEN=['ropeIdle','ropeUp','ropeDown'],XRM_FALLN=['fall','crouchFall'],XRM_JK={};
+function xrmJumpKey(d){const k=XRM_JK[d];if(typeof k==='string')return k;return typeof d==='string'&&d.length<4?(XRM_JK[d]='jump'+d):'jump'+d;}
 function xrmWeights(X,targets,dt) {
   const R=X.rm,F=R.frame,b=F.b,sp=F.sp,rope=!!((b.xkr&&b.xk!=null)||b.rope>0),air=X.air&&!rope; // b.rope: Split's ascenders (rope_runtime.js u.rope, row [25])
   const full=xrmClamp(Math.max((targets.plant||0)+(targets.death1||0)+(targets.death2||0),(X.w.plant||0)+(X.w.death1||0)+(X.w.death2||0)));
   if(full>.001||X.dd){
     // Full-body events retain the base animator's crouch/yaw, timing and target weights.
     R.crouch=X.cb;R.suppressPosture=true;R.landAge=R.stopAge=Infinity;R.wasAir=X.air;R.rope=false;R.lastSpeed=sp;
-    for(const key of R.keys)if(!XUB_LO.includes(key))targets[key]=0;
-    xrmAdditives(X,{},dt,sp,false);return;
+    for(let i=0,K=R.keys;i<K.length;i++){const key=K[i];if(targets[key]!==undefined&&!XUB_LO.includes(key))targets[key]=0;}
+    xrmAdditives(X,XRM_NOT,dt,sp,false);return;
   }
   R.crouch+=((b.cr?1:0)-R.crouch)*(1-Math.exp(-dt*10));
   // Native crouch correction and both halves of the waist use the same amount, including crouch-jumps.
   X.cb=R.crouch;
-  if(Math.hypot(F.f,F.side)>1e-5)R.dir=[F.f,F.side];
-  const [f,side]=R.dir,T=xrmGround(sp,R.crouch,f,side,F.knife);
-  R.rope=rope;R.ropeTargets={};R.takeoff=0;
+  // Hitch lane: R.dir is written in place (own array per agent, read only here) and R.ropeTargets is a fresh object only on a rope
+  // (it is read only while R.rope; off a rope it is one shared empty object nothing writes to).
+  if(Math.hypot(F.f,F.side)>1e-5){const D=R.dir;if(D&&D.length===2){D[0]=F.f;D[1]=F.side;}else R.dir=[F.f,F.side];}
+  const f=R.dir[0],side=R.dir[1],T=xrmGround(sp,R.crouch,f,side,F.knife);
+  R.rope=rope;R.ropeTargets=rope?{}:XRM_NOROPE;R.takeoff=0;
   if(rope){
     for(const n in T)delete T[n];X.air=true;X.airH=Math.max(1,X.airH||0);X.lnd=0;R.landAge=Infinity;R.turn=null;
     // letting go mid-climb falls straight into the airborne loop (no takeoff: the air branch only sets these on leaving the ground)
     R.jumpDirs=[['',1]];R.airAge=Math.max(R.airAge||0,.16);
     T[F.dy>1e-4?'ropeUp':F.dy< -1e-4?'ropeDown':'ropeIdle']=1;
     if(sp>.15){R.ropeTargets.ropeHorizontal=xrmClamp(Math.abs(side)/Math.max(1e-6,Math.hypot(f,side)));R.ropeTargets[f>=0?'ropeForward':'ropeBack']=xrmClamp(Math.abs(f)/Math.max(1e-6,Math.hypot(f,side)));}
-    for(const n of ['ropeIdle','ropeUp','ropeDown'])if(R.actions[n]){
+    for(const n of XRM_ROPEN)if(R.actions[n]){
       const m=R.meta[n];xrmPoseTime(X,n,m.duration>0?(R.phase*m.duration):0);
     }
     R.phase=(R.phase+dt*Math.max(.25,Math.abs(F.dy/dt)/3.5))%1;
@@ -185,12 +207,12 @@ function xrmWeights(X,targets,dt) {
     if(!R.wasAir){R.airAge=0;R.jumpDirs=sp<.35?[['',1]]:xrmJumpDirections(f,side);}
     R.airAge+=dt;
     const takeoff=F.dy>0?1-xrmClamp(R.airAge/.16):0;R.takeoff=takeoff;
-    for(const [d,w] of R.jumpDirs)T['jump'+d]=(1-R.crouch)*takeoff*w;
+    for(let j=0;j<R.jumpDirs.length;j++){const J=R.jumpDirs[j];T[xrmJumpKey(J[0])]=(1-R.crouch)*takeoff*J[1];}
     T.crouchJump=R.crouch*takeoff;
     T.fall=(1-R.crouch)*(1-takeoff);T.crouchFall=R.crouch*(1-takeoff);
-    for(const n of R.jumpDirs.map(([d])=>'jump'+d).concat('crouchJump')){const m=R.meta[n];if(m){const p=m.phase||{},start=Math.max(0,(p.firstExtension||.16)-.08),time=start+Math.min(.16,R.airAge);xrmPoseTime(X,n,time);if(n==='crouchJump')R.crouchJumpTime=time;else R.jumpTime=time;}}
+    for(let j=0,nj=R.jumpDirs.length;j<=nj;j++){const n=j<nj?xrmJumpKey(R.jumpDirs[j][0]):'crouchJump',m=R.meta[n];if(m){const p=m.phase||{},start=Math.max(0,(p.firstExtension||.16)-.08),time=start+Math.min(.16,R.airAge);xrmPoseTime(X,n,time);if(n==='crouchJump')R.crouchJumpTime=time;else R.jumpTime=time;}}
     // In-place falling cycles follow capsule translation; never add the source jump's whole wind-up as world motion.
-    for(const n of ['fall','crouchFall']){const m=R.meta[n];if(m)xrmPoseTime(X,n,Math.min(m.duration-1e-6,R.airAge));}
+    for(const n of XRM_FALLN){const m=R.meta[n];if(m)xrmPoseTime(X,n,Math.min(m.duration-1e-6,R.airAge));}
     X.lnd=0;
   }
   if(!air&&!rope&&R.wasAir){R.landAge=0;const L=xUbLandStart(F.vyMin||-6.9,sp);R.landStrength=L.w;}
@@ -198,8 +220,11 @@ function xrmWeights(X,targets,dt) {
   if(!air&&!rope&&R.lastSpeed>.8&&(R.lastSpeed-sp)/Math.max(dt,1e-5)>8&&R.stopAge>.22){R.stopAge=0;R.stopStrength=xrmClamp(R.lastSpeed/5.4)*.35;}
   R.stopAge+=dt;R.lastSpeed=sp;
   R.suppressPosture=full>.001||!!X.uo||!!X.dd;
-  for(const n of XUB_LO)targets[n]=0;
-  for(const key of R.keys)targets[key]=0;
+  // Hitch lane (2 Dec 2026): a target is zeroed only where the frame's target object already has it. xUbW reads T[n] || 0 for
+  // every action (absent = 0), so the weights are the same; writing a zero for each of the ~100 movement keys into the frame's
+  // small fresh target object turned it into a dictionary that grew every frame (~7 KB of garbage per agent per frame).
+  for(let i=0;i<XUB_LO.length;i++)if(targets[XUB_LO[i]]!==undefined)targets[XUB_LO[i]]=0;
+  for(let i=0,K=R.keys;i<K.length;i++)if(targets[K[i]]!==undefined)targets[K[i]]=0;
   for(const n in T)if(R.actions[n])targets[R.actions[n]]=(T[n]||0)*(1-full);
   // Authored directional hips supply their own yaw; retain the original aim-pitch code.
   X.yaw=0;
@@ -229,8 +254,8 @@ function xrmInstallAnimator(){
     const X=M&&M.sx,R=X&&X.rm;if(!R||!(dt>0))return original.apply(this,arguments);
     const P=b.g.position,dx=X.px==null?0:P.x-X.px,dz=X.pz==null?0:P.z-X.pz,dy=X.py==null?0:P.y-X.py,ry=b.g.rotation.y;
     const dyaw=R.heading==null?0:Math.atan2(Math.sin(ry-R.heading),Math.cos(ry-R.heading));R.heading=ry;
-    R.frame={b,sp:Math.max(0,sp),dy,dyaw,vyMin:X.vyMin,f:dx*Math.sin(ry)+dz*Math.cos(ry),side:dx*Math.cos(ry)-dz*Math.sin(ry),knife:M.w==='Knife'};
-    try{return original.apply(this,arguments);}finally{R.frame=null;}
+    const Fr=R.frs||(R.frs={b:null,sp:0,dy:0,dyaw:0,vyMin:undefined,f:0,side:0,knife:false});/* hitch lane: one frame record per agent, filled in place (read only inside this call) */Fr.b=b;Fr.sp=Math.max(0,sp);Fr.dy=dy;Fr.dyaw=dyaw;Fr.vyMin=X.vyMin;Fr.f=dx*Math.sin(ry)+dz*Math.cos(ry);Fr.side=dx*Math.cos(ry)-dz*Math.sin(ry);Fr.knife=M.w==='Knife';R.frame=Fr;
+    try{return original.apply(this,arguments);}finally{R.frame=null;if(R.frs)R.frs.b=null;}
   };xUbAnim.movementOnly=true;
 }
 xrmInstallAnimator();
@@ -254,6 +279,11 @@ function xrmPlantSetup(X) {
     v:Array.from({length:9},()=>new THREE.Vector3()),footQ:new THREE.Quaternion(),
     G:{ik:Array.from({length:9},()=>new THREE.Vector3()),q:[new THREE.Quaternion(),new THREE.Quaternion()]}};
 }
+// Hitch lane (2 Dec 2026): the per-frame some() / forEach() closures and their arrays, written as loops (same reads, same order,
+// same short-circuit).
+var XRM_FU=['plant','death1','death2'];
+function xrmFullW(W){for(let i=0;i<3;i++)if((W[XRM_FU[i]]||0)>.001)return true;return false;}
+function xrmBadBone(B){for(let i=0;i<B.length;i++){const q=B[i].quaternion;if(!Number.isFinite(q.x+q.y+q.z+q.w))return true;}return false;}
 function xrmPlantRelease(P) { if(P){P.side=null;P.age=0;P.active=false;P.clamped=false;} }
 function xrmPlantPoint(L,out) {
   const W=L.probe;if(!W)return L.hand.getWorldPosition(out);
@@ -262,25 +292,25 @@ function xrmPlantPoint(L,out) {
 }
 function xrmPlantRestore(X) {
   const P=X&&X.rm&&X.rm.plant;if(!P||!P.restore)return;
-  P.bones.forEach((b,i)=>b.quaternion.copy(P.saved[i]));P.restore=false;
+  for(let i=0,B=P.bones;i<B.length;i++)B[i].quaternion.copy(P.saved[i]);P.restore=false;
 }
 function xrmPlantPose(M,P) {
   const X=M.sx,R=X.rm,dt=X.poseDt,root=M.m.getWorldPosition(P.v[0]);
   const shift=P.hasLast?P.last.distanceTo(root):0,vertical=P.hasLast?Math.abs(P.last.y-root.y):0;
   P.last.copy(root);P.hasLast=true;
-  const full=['plant','death1','death2'].some(n=>(X.w[n]||0)>.001);
+  const full=xrmFullW(X.w);
   const blocked=!(dt>0&&dt<=.05)||X.air||R.wasAir||R.rope||R.turn||R.suppressPosture||R.plantBlockedTargets||full||X.uo||X.lo||X.dd||M.dead;
   if(blocked||!(X.spS>.35)||shift>Math.max(.22,2*(X.spS||0)*dt+.08)||vertical>.04||typeof xgIK!=='function'||typeof xgWorldQ!=='function'||typeof xgSetWorldQ!=='function'){
     xrmPlantRelease(P);return;
   }
-  const [left,right]=P.legs;left.hand.getWorldPosition(P.v[1]);right.hand.getWorldPosition(P.v[2]);
+  const left=P.legs[0],right=P.legs[1];left.hand.getWorldPosition(P.v[1]);right.hand.getWorldPosition(P.v[2]);
   let side=P.v[1].y<=P.v[2].y?'L':'R';
   // Five millimetres of hysteresis avoids bouncing between nearly level support feet.
   if(P.side&&Math.abs(P.v[1].y-P.v[2].y)<.005)side=P.side;
   const L=side==='L'?left:right,foot=side==='L'?P.v[1]:P.v[2];
   if(P.side!==side){
     P.side=side;L.probe=null;let low=Infinity;
-    for(const W of L.probes){L.probe=W;xrmPlantPoint(L,P.v[3]);if(P.v[3].y<low){low=P.v[3].y;L.best=W;}}
+    for(let j=0,Q=L.probes;j<Q.length;j++){const W=Q[j];L.probe=W;xrmPlantPoint(L,P.v[3]);if(P.v[3].y<low){low=P.v[3].y;L.best=W;}}
     L.probe=L.best||null;xrmPlantPoint(L,P.anchor);P.age=0;
   }
   P.age+=dt;P.active=false;P.clamped=false;
@@ -304,16 +334,16 @@ function xrmPlantPose(M,P) {
   }
   const dir=P.v[7].subVectors(target,hip).normalize(),pole=P.v[8].subVectors(knee,hip);pole.addScaledVector(dir,-pole.dot(dir));
   if(pole.lengthSq()<1e-8)pole.set(0,0,1).transformDirection(M.m.matrixWorld);pole.normalize();
-  xgWorldQ(L.hand,P.footQ);P.bones.forEach((b,i)=>P.before[i].copy(b.quaternion));
+  xgWorldQ(L.hand,P.footQ);for(let i=0,B=P.bones;i<B.length;i++)P.before[i].copy(B[i].quaternion);
   try {
     xgIK(L,target,pole,P.G);xgSetWorldQ(L.hand,P.footQ);
-    if(P.bones.some(b=>!Number.isFinite(b.quaternion.x+b.quaternion.y+b.quaternion.z+b.quaternion.w)))throw Error('invalid locomotion contact');
+    if(xrmBadBone(P.bones))throw Error('invalid locomotion contact');
     P.restore=true;P.active=true;P.target=(P.target||new THREE.Vector3()).copy(target);
-  } catch(e) {P.bones.forEach((b,i)=>b.quaternion.copy(P.before[i]));xrmPlantRelease(P);}
+  } catch(e) {for(let i=0,B=P.bones;i<B.length;i++)B[i].quaternion.copy(P.before[i]);xrmPlantRelease(P);}
   M.m.updateMatrixWorld(true);
 }
 if(typeof xUbW==='function'){const original=xUbW;xUbW=function(X,T){
-  if(X.rm)X.rm.plantBlockedTargets=['plant','death1','death2'].some(n=>(T[n]||0)>.001);
+  if(X.rm)X.rm.plantBlockedTargets=xrmFullW(T);
   return original.apply(this,arguments);
 };}
 if(typeof xUbPre==='function'){const original=xUbPre;xUbPre=function(M){
@@ -322,7 +352,7 @@ if(typeof xUbPre==='function'){const original=xUbPre;xUbPre=function(M){
 if(typeof xUbPost==='function'){const original=xUbPost;xUbPost=function(M){
   const X=M&&M.sx,P=X&&X.rm&&xrmPlantSetup(X);
   // Capture the unmodified mixer pose, before other post passes save their own IK offsets.
-  if(P)P.bones.forEach((b,i)=>P.saved[i].copy(b.quaternion));
+  if(P)for(let i=0,B=P.bones;i<B.length;i++)P.saved[i].copy(B[i].quaternion);
   const result=original.apply(this,arguments);if(P)xrmPlantPose(M,P);return result;
 };}
 // ---- END ROCKLAN MOVEMENT ----
