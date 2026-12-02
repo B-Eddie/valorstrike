@@ -32334,6 +32334,7 @@ xReady = true; // every mode is initialised; lobby launches may now start them
   var onT = 0;
   function show(map, mode, title, quick) {
     clearTimeout(hideT); clearInterval(tipT); clearTimeout(onT);
+    ldQuick = !!quick;
     var known = !!PAL[map]; // "random" (or an unknown key) is resolved while loading; fill() shows the real map then
     var tab = document.querySelector("#xQueue [role=tab].on");
     xLdSet("xLdMode", "textContent", (mode || (tab ? tab.textContent : "UNRATED")).toUpperCase());
@@ -32348,7 +32349,8 @@ xReady = true; // every mode is initialised; lobby launches may now start them
     bar.classList.add("is-loading");bar.style.transform="scaleX(.25)";
     t0 = performance.now(); if (quick) onT = setTimeout(function () { el.classList.add("on"); }, 150); else el.classList.add("on");
   }
-  function ready(quick) {
+  var ldQuick = false; // set by show(): the current load is quick (ready() hides the overlay at once)
+  function ready() { var quick = ldQuick;
     clearTimeout(onT); bar.classList.remove("is-loading");bar.style.transition = "transform .2s linear"; bar.style.transform = "scaleX(1)";
     hideT = setTimeout(function () { el.classList.remove("on"); clearInterval(tipT); window.xLdOn = false; try { if (window.xLdKeys) window.xLdKeys(true); } catch (e) {} }, quick ? 0 : Math.max(250, 1200 - (performance.now() - t0)));
   }
@@ -32406,7 +32408,7 @@ xReady = true; // every mode is initialised; lobby launches may now start them
         setTimeout(fin, 6000);
         try { window.xvFPRigs().then(fin, fin); } catch (e) { fin(); } });
     };
-    var go = function () { return (wait ? wait.then(fn) : Promise.resolve().then(fn)).then(guns).then(rigs).then(warm).then(function(v){if(id===loadId){if(!title)fill();ready(quick);try{if(window.xCrash)xCrash.stage("playable");}catch(e){}}return v;},function(err){if(id===loadId){failed();try{if(window.xCrash&&!(err&&err.name==='AbortError'))xCrash.log('match-load-failed',err,true);}catch(e){}}if(err&&err.name==='AbortError')return;throw err;}); };
+    var go = function () { return (wait ? wait.then(fn) : Promise.resolve().then(fn)).then(guns).then(rigs).then(warm).then(function(v){if(id===loadId){if(!title)fill();ready();try{if(window.xCrash)xCrash.stage("playable");}catch(e){}}return v;},function(err){if(id===loadId){failed();try{if(window.xCrash&&!(err&&err.name==='AbortError'))xCrash.log('match-load-failed',err,true);}catch(e){}}if(err&&err.name==='AbortError')return;throw err;}); };
     return sync || built(map) ? go() : new Promise(function(resolve,reject){requestAnimationFrame(function(){requestAnimationFrame(function(){go().then(resolve,reject);});});});
   };
   window.xCancelMatchLoad = function(){++loadId;failed();};
