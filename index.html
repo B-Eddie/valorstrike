@@ -30232,7 +30232,14 @@ function xcBots(dt) {
 { const f0 = fiveTick; fiveTick = function (dt) { const r = f0.apply(this, arguments); try { xcBots(dt); } catch (e) {} return r; }; }
 { const d0 = duelTick; duelTick = function (dt) { const r = d0.apply(this, arguments); try { xcBots(dt); } catch (e) {} return r; }; }
 // Bots walk around whoever is in their way (every bot walk goes through xSmV).
-if (typeof xSmV === "function") { const sm0 = xSmV; xSmV = function (u, dt, vx, vz, speed) { try { const M = xcVF(); if (M && (vx || vz) && u && u.g && xcActive() && xcOwnBot(u) && xcLive(u) && !(u.rope > 0)) { const s = M.bodySteer(xcBody(u), xcOthers(u, xcUnits()), vx, vz); vx = s[0]; vz = s[1]; } } catch (e) {} return sm0.call(this, u, dt, vx, vz, speed); }; }
+// Hitch lane (2 Dec 2026): this ran for every bot walk on two fresh arrays (xcUnits' list + xcOthers' list, ~1 200 / s with ten
+// bots: garbage the scavenger collected on the frames bots swarm); it fills two reused scratch arrays instead - same units,
+// same order (= xcOthers(u, xcUnits())), and bodySteer only reads them during the call.
+const XC_SU = [], XC_SO = [];
+if (typeof xSmV === "function") { const sm0 = xSmV; xSmV = function (u, dt, vx, vz, speed) { try { const M = xcVF(); if (M && (vx || vz) && u && u.g && xcActive() && xcOwnBot(u) && xcLive(u) && !(u.rope > 0)) { const B = xcBody(u), U = XC_SU, O = XC_SO; U.length = 0; O.length = 0;
+  try { for (let i = 0; i < bots.length; i++) if (xcLive(bots[i])) U.push(bots[i]); for (let i = 0; i < allies.length; i++) if (xcLive(allies[i])) U.push(allies[i]); } catch (e) {}
+  for (let i = 0; i < U.length; i++) if (U[i] !== u) O.push(xcBody(U[i])); const pl = xcPlayerBody(); if (pl) O.push(pl);
+  const s = M.bodySteer(B, O, vx, vz); U.length = 0; O.length = 0; vx = s[0]; vz = s[1]; } } catch (e) {} return sm0.call(this, u, dt, vx, vz, speed); }; }
 window.xCollide = { xcPlayer, xcBots, xcBody, xcAt, xcUnits, xcLive, xcLiveP };
 // ---- END CHARACTER COLLISION ----
 // ---- SPIKE PLANT DEFUSE ANIM ----
