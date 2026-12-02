@@ -21464,10 +21464,14 @@ function xrRagdollTick(M,dt,wall){
 // matrixWorld / boneMatrices from the unchanged local transforms, as the next render does), xrSolve moves only the scratch
 // particles, and every bone xrPose turns is put back to its exact position / quaternion / scale afterwards. Each rig's
 // sample list stays cached (per geometry, as a death would have left it). Contact points and corpses are unchanged.
-const XR_WARM={n:12,ms:400,runs:0,calls:0,last:0};
+const XR_WARM={n:12,ms:400,solves:240,sms:120,runs:0,calls:0,last:0};
 function xrWarm(){const t0=performance.now();let calls=0;try{const L=(typeof XSOL!=='undefined'?XSOL.mx:[]).filter(M=>M&&M.valorant&&!M.dead&&M.sx&&M.sx.sc&&M.m);if(!L.length)return 0;
  for(let k=0;k<Math.max(XR_WARM.n,L.length);k++){if(k>=L.length&&performance.now()-t0>XR_WARM.ms)break;const M=L[k%L.length];const bones=[];M.sx.sc.traverse(b=>{if(b.isBone)bones.push([b,b.position.clone(),b.quaternion.clone(),b.scale.clone()]);});
-  try{const R=xrRagdoll(M);calls++;if(R){xrSolve(R,1/60);xrPose(R);}}catch(e){}
+  try{const R=xrRagdoll(M);calls++;if(R){xrSolve(R,1/60);xrPose(R);
+   // hitch lane (2 Dec 2026): one solve per build left the per-frame solver (xrSolve / xrGround / xrClearance / xrKnees) cold at the
+   // first kill (Chrome: it ran unoptimised for the first bodies, ~16 MB of boxed numbers in 4 s); the first warm body (a throwaway
+   // ragdoll: only its own particles move, the bones are restored below) is solved XR_WARM.solves more frames, capped at XR_WARM.sms
+   if(k===0){const t1=performance.now();for(let s=0;s<XR_WARM.solves&&performance.now()-t1<XR_WARM.sms;s++){xrSolve(R,1/60);if(s%8===7)xrPose(R);}}}}catch(e){}
   for(const [b,p,q,s]of bones){b.position.copy(p);b.quaternion.copy(q);b.scale.copy(s);}M.m.updateMatrixWorld(true);}
  }catch(e){}XR_WARM.runs++;XR_WARM.calls+=calls;XR_WARM.last=performance.now()-t0;return calls;}
 if(typeof window!=='undefined'){const warm=window.xWarmShaders;if(typeof warm==='function')window.xWarmShaders=function(){const go=running&&!xPC;const r=warm.apply(this,arguments);if(go){if(typeof xNoRng==='function')xNoRng(xrWarm);else xrWarm();}return r;};}
