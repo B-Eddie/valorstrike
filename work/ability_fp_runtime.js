@@ -161,7 +161,7 @@ function xAfWarm(R) {
   const t0 = performance.now(), done = () => { for (const k in R.props) if (!R.props[k].ok) return false; for (const k in R.guns || {}) if (!R.guns[k].ok) return false; for (const d of dv) if (!d.ok) return false; return !R.bow || !!R.bow.userData.ok; };
   const go = () => { if (!done() && performance.now() - t0 < 20000) return setTimeout(go, 250); const ps = [];
     nr(() => { try { const roots = [R.root]; for (const k in R.guns || {}) if (!R.guns[k].g.parent) roots.push(R.guns[k].g); // the kunai ring floats in camera space, outside the rig
-      if (dv.length) { R.dev = new THREE.Group(); R.dev.name = "xaf-warm-devices"; for (const d of dv) if (d.src) { const o = d.src.clone(true); o.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.raycast = XNR; } }); R.dev.add(o); } roots.push(R.dev); }
+      if (dv.length) { R.dev = new THREE.Group(); R.dev.name = "xaf-warm-devices"; for (const d of dv) if (d.src) { const o = d.src.clone(true); o.userData.xdw = d.slug; o.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.raycast = XNR; } }); R.dev.add(o); } roots.push(R.dev); }
       for (const o of roots) { const p = renderer.compileAsync(o, camera, scene); if (p && p.catch) { p.catch(() => {}); ps.push(p); } if (typeof xWarmTex === "function") xWarmTex(o); } } catch (e) {} });
     Promise.all(ps).then(fin, fin); };
   go();
@@ -173,10 +173,30 @@ function xAfWarm(R) {
 var XAF_DEVW = ["turret", "alarmbot", "lockdown", "boom-bot", "blast-pack", "paintshell", "trademark", "rendezvous", "spycam", "trapwire", "shock-dart", "recon-bolt"], XAF_DEVX = { Raze: ["showstopper"], Skye: ["trailblazer", "guiding-light"] };
 function xAfDevs(R) { const out = []; try { if (typeof XV_DEVICE === "undefined" || typeof xvLoad !== "function" || typeof xvStatic !== "function" || typeof XV === "undefined" || !XV.config) return out;
   const sl = []; for (const k of ["c", "q", "e", "x"]) { const sp = (XAF_K[R.ag] || {})[k]; if (sp && sp.prop && XAF_DEVW.indexOf(sp.prop) >= 0 && sl.indexOf(sp.prop) < 0) sl.push(sp.prop); } for (const s of XAF_DEVX[R.ag] || []) sl.push(s);
+  return xDevLoad(sl);
+} catch (e) {} return out; }
+function xDevLoad(sl) { const out = []; try { if (typeof XV_DEVICE === "undefined" || typeof xvLoad !== "function" || typeof xvStatic !== "function" || typeof XV === "undefined" || !XV.config) return out;
   for (const slug of sl) { if (!XV_DEVICE[slug] && performance.now() < (XV_DEVFAIL[slug] || 0)) continue;
     if (!XV_DEVICE[slug]) XV_DEVICE[slug] = xvLoad(slug).then((gl) => xvStatic(gl, XV.config[slug])).catch((e) => { delete XV_DEVICE[slug]; XV_DEVFAIL[slug] = performance.now() + XV_DEVRETRY; throw e; });
-    const d = { ok: false, src: null }; out.push(d); XV_DEVICE[slug].then((s) => { d.src = s; d.ok = true; }, () => { d.ok = true; }); }
+    const d = { ok: false, src: null, slug }; out.push(d); XV_DEVICE[slug].then((s) => { d.src = s; d.ok = true; }, () => { d.ok = true; }); }
 } catch (e) {} return out; }
+// hitch P1 (2 Dec 2026): the bots' world devices. Enemy and ally bots throw / place the same devices as the player (boom bots,
+// satchels, Killjoy's turret / alarm bot / Lockdown, Sova's darts, Cypher's, Chamber's, Skye's): xvDevice builds each as the
+// static copy above on its first cast, so a bot's first device linked its programs live. The loading gate's rigs step
+// loads the world devices of every agent in the match roster the player's rig did not already warm, compiles one copy of
+// each (XDW.g, never in the scene) and uploads it (xWarmStaged); a software renderer queries its programs (xPrimeProgs).
+var XDW = { done: new Set(), g: null, cap: 8000 };
+function xDevWarm() { try { if (typeof renderer === "undefined" || !renderer || !renderer.compileAsync || typeof XAF_K === "undefined") return null;
+  const ags = []; const add = (a) => { if (a && ags.indexOf(a) < 0) ags.push(a); }; add((J && J.pick) || "Jett"); for (const b of bots.concat(allies)) { try { add(xBAg(b)); } catch (e) {} }
+  const R = typeof XAF !== "undefined" && XAF.rig ? XAF.rig[(J && J.pick) || "Jett"] : null, mine = new Set();
+  if (R && R.dev) R.dev.traverse((o) => { if (o.userData.xdw) mine.add(o.userData.xdw); });
+  const sl = []; for (const ag of ags) { for (const k of ["c", "q", "e", "x"]) { const sp = (XAF_K[ag] || {})[k]; if (sp && sp.prop && XAF_DEVW.indexOf(sp.prop) >= 0 && sl.indexOf(sp.prop) < 0) sl.push(sp.prop); } for (const x of XAF_DEVX[ag] || []) if (sl.indexOf(x) < 0) sl.push(x); }
+  const want = sl.filter((x) => !XDW.done.has(x) && !mine.has(x)); if (!want.length) return null;
+  const dv = xDevLoad(want), t0 = performance.now(), nr = typeof xNoRng === "function" ? xNoRng : (f) => f();
+  return new Promise((fin) => { const go = () => { if (dv.some((d) => !d.ok) && performance.now() - t0 < XDW.cap) return setTimeout(go, 100); let p = null;
+    nr(() => { try { if (!XDW.g) { XDW.g = new THREE.Group(); XDW.g.name = "xdw-warm-devices"; } for (let i = 0; i < dv.length; i++) { const d = dv[i]; if (!d.src) continue; XDW.done.add(want[i]); const o = d.src.clone(true); o.userData.xdw = want[i]; o.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.raycast = XNR; } }); XDW.g.add(o); }
+      p = renderer.compileAsync(XDW.g, camera, scene); if (typeof xWarmTex === "function") xWarmTex(XDW.g); } catch (e) {} });
+    Promise.resolve(p).then(fin, fin); }; go(); }); } catch (e) { return null; } }
 function xAfReady(ag) { const R = XAF.rig[ag]; return R && R.sc ? R : null; }
 function xAfSide(c, side) { // a clip restricted to one arm's tracks (L_ or R_ bones), for the two-handed bow pose
   const k = c.name + "|" + side; xAfSide.c = xAfSide.c || {}; if (xAfSide.c[k]) return xAfSide.c[k];
