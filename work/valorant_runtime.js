@@ -431,7 +431,8 @@ function xvFPPreload(onProgress){const ag=(J&&J.pick)||'Jett',L=xvFPList(),total
 // (xWarmShaders -> vfWarmFlush) draws them once in the viewmodel pass behind the overlay.
 function xvFPRigs(){const ag=(J&&J.pick)||'Jett',w=fpaWeap();XVFP.warm=xvFPKey(ag,w);
   const af=(typeof xAfLoad==='function'&&running&&player&&typeof jOn==='function'&&jOn())?Promise.resolve(xAfLoad(ag)).then(R=>R&&R.warmP).catch(()=>null):null; // the ability rig (arms, props, ult gun) too: its first cast then uploads nothing
-  return Promise.all([af].concat([w,'Knife','Classic'].map(x=>{const key=xvFPKey(ag,x);if(XV.failures[key])return null;return xvFPGet(ag,x).catch(e=>{XV.failures[key]=String(e);});})));}
+  const xr=(typeof xrwKick==='function'&&typeof XRW_GUNS!=='undefined')?Object.keys(XRW_GUNS).map(g=>{try{xrwKick(g);}catch(e){}return XRWB.load[g];}):[]; // hitch 2f: the third-person reload rigs too (their parse + compile landed on the first frames after the gate, 1.2-1.9 s)
+  return Promise.all([af].concat(xr,[w,'Knife','Classic'].map(x=>{const key=xvFPKey(ag,x);if(XV.failures[key])return null;return xvFPGet(ag,x).catch(e=>{XV.failures[key]=String(e);});})));}
 // Knife light swings run Valorant's looping three-swing combo (wiki Melee: "the primary slash has a three swing combo that
 // loops"): the authored clips chain (Attack 1 ends with the hand out right, Attack 2 slashes back across to the left,
 // Attack 3 returns right; each starts where the previous ends), so a swing within XVK.chain s of the previous light swing continues the combo,

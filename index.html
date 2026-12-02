@@ -12433,7 +12433,31 @@ window.xWarmShaders = function () {
   xPC = false; try { xPrecompile(); } catch (e) {}
   try { renderer.render(scene, camera); } catch (e) {}
   try { if (typeof xfwFlush === "function") xfwFlush(); } catch (e) {} // FX WARM: the warm casts / reveal overlays end after the warm frame
+  xWarmFade(); xPrimeProgs();
 };
+// hitch 2f: a dead body fades out 3 s after death (xVisB: its agent materials go transparent), and three draws a transparent
+// DoubleSide material in two passes (BackSide, then FrontSide) with their own programs, so the first fade of the match linked
+// two new programs live (350-580 ms; CS_Terra / CS_Cable / CS_Nox named in the probes). renderer.compile makes the same two
+// passes: compile every agent material once as transparent here, then put it back exactly.
+function xWarmFade() { const ch = [], hid = []; try {
+  const L = bots.concat(allies); if (typeof xDbOK !== "undefined" && xDbOK && duelBot) L.push(duelBot);
+  for (let i = 0; i < L.length; i++) { const c = L[i] && L[i].xm; if (!c || !c.mats) continue; for (let j = 0; j < c.mats.length; j++) { const m = c.mats[j]; if (m && !m.transparent && m.side === THREE.DoubleSide && ch.indexOf(m) < 0) { m.transparent = true; m.needsUpdate = true; ch.push(m); } } }
+  if (ch.length) { scene.traverse((o) => { if (!o.visible && o !== scene) { hid.push(o); o.visible = true; } }); renderer.compile(scene, camera); }
+} catch (e) {} for (const o of hid) o.visible = false; for (const m of ch) { m.transparent = false; m.needsUpdate = true; } }
+// hitch 2f: the player's ability rig is compiled behind the gate (xAfWarm: compileAsync of hidden props) but not drawn there,
+// and three reads a program's link status and uniform / attribute locations lazily on its first draw: that first query
+// waited for the link on the first cast (230-580 ms: Sova / Sage C, Phoenix Q); so did hidden effect pools compiled by xPrecompile.
+// Query them here. A GPU has already compiled them (compile / compileAsync behind the gate), so every program is queried; a software renderer
+// (SwiftShader / llvmpipe) only builds a program when it is first queried or drawn (26 s for all of them behind the gate), so
+// there only the player's ability rig is queried, the part whose first use is certain (its casts).
+function xPrimeSoft() { if (xPrimeSoft.v === undefined) { let n = ""; try { const gl = renderer.getContext(), e = gl.getExtension("WEBGL_debug_renderer_info"); n = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ""); } catch (e) {} xPrimeSoft.v = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n); } return xPrimeSoft.v; }
+function xPrimeProgs() { try { const q = (p) => { if (p && p.getUniforms) { p.getUniforms(); p.getAttributes(); } };
+  if (!xPrimeSoft()) { const ps = renderer.info.programs; if (ps) for (let i = 0; i < ps.length; i++) q(ps[i]); return; }
+  const R = typeof XAF !== "undefined" && XAF.rig ? XAF.rig[(J && J.pick) || "Jett"] : null; if (!R || !R.root) return;
+  const roots = [R.root], seen = new Set(); for (const k in R.guns || {}) if (R.guns[k].g && !R.guns[k].g.parent) roots.push(R.guns[k].g);
+  for (const o of roots) o.traverse((x) => { if (!x.material) return; for (const m of [].concat(x.material)) { if (!m || seen.has(m)) continue; seen.add(m); const P = renderer.properties.get(m);
+    if (P && P.programs) P.programs.forEach(q); } });
+} catch (e) {} }
 // ---- WARM STAGED ----
 // iOS warm crash (Jeff, 3 Nov 2026: Safari 27 on an iPhone killed the tab in the loading gate's warm step, ~35 s into Ascent,
 // no JS error - a WebContent process kill). The warm step (xWarmShaders -> xPrecompile + one draw) uploaded every texture and
@@ -20140,7 +20164,8 @@ function xvFPPreload(onProgress){const ag=(J&&J.pick)||'Jett',L=xvFPList(),total
 // (xWarmShaders -> vfWarmFlush) draws them once in the viewmodel pass behind the overlay.
 function xvFPRigs(){const ag=(J&&J.pick)||'Jett',w=fpaWeap();XVFP.warm=xvFPKey(ag,w);
   const af=(typeof xAfLoad==='function'&&running&&player&&typeof jOn==='function'&&jOn())?Promise.resolve(xAfLoad(ag)).then(R=>R&&R.warmP).catch(()=>null):null; // the ability rig (arms, props, ult gun) too: its first cast then uploads nothing
-  return Promise.all([af].concat([w,'Knife','Classic'].map(x=>{const key=xvFPKey(ag,x);if(XV.failures[key])return null;return xvFPGet(ag,x).catch(e=>{XV.failures[key]=String(e);});})));}
+  const xr=(typeof xrwKick==='function'&&typeof XRW_GUNS!=='undefined')?Object.keys(XRW_GUNS).map(g=>{try{xrwKick(g);}catch(e){}return XRWB.load[g];}):[]; // hitch 2f: the third-person reload rigs too (their parse + compile landed on the first frames after the gate, 1.2-1.9 s)
+  return Promise.all([af].concat(xr,[w,'Knife','Classic'].map(x=>{const key=xvFPKey(ag,x);if(XV.failures[key])return null;return xvFPGet(ag,x).catch(e=>{XV.failures[key]=String(e);});})));}
 // Knife light swings run Valorant's looping three-swing combo (wiki Melee: "the primary slash has a three swing combo that
 // loops"): the authored clips chain (Attack 1 ends with the hand out right, Attack 2 slashes back across to the left,
 // Attack 3 returns right; each starts where the previous ends), so a swing within XVK.chain s of the previous light swing continues the combo,
