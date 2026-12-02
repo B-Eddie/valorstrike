@@ -97,7 +97,8 @@ const XB_E=[0,0];
 function xbAimErr(u,aim,D){if(!u||!u.xhE)return;const B=xbBrain(u);if(!B)return;const e=BotBrain.crosshairAt(u.xhE,B,u.see||u.ts||0,XB_E),k=D&&D.ae?D.ae/1.3:1,hl=Math.hypot(aim.x,aim.z)||1,hx=-aim.z/hl,hz=aim.x/hl;
  const yaw=Math.atan2(aim.x,aim.z),t=performance.now()/1000;let lg=0;if(u.xaT!=null&&t>u.xaT&&t-u.xaT<.5){const w=Math.atan2(Math.sin(yaw-u.xaY),Math.cos(yaw-u.xaY))/(t-u.xaT);lg=Math.max(-3,Math.min(3,w))*BotBrain.trackLag(B,u.see||u.ts||0);}u.xaY=yaw;u.xaT=t;u.xLag=lg;
  aim.x+=hx*(e[0]*k+lg);aim.z+=hz*(e[0]*k+lg);aim.y+=e[1]*k;aim.normalize();}
-function xbvKey(){return FV.you+'|'+FV.them+'|'+FV.map+'|'+(FV.atk?1:0);}
+/* hitch 2a: the key string is rebuilt only when one of its four parts changes (was a new string per call, several calls per bot per frame) */
+function xbvKey(){const a=FV.you,b=FV.them,c=FV.map,d=FV.atk?1:0,M=xbvKey.m||(xbvKey.m={a:null,b:null,c:null,d:null,s:null});if(M.s===null||M.a!==a||M.b!==b||M.c!==c||M.d!==d){M.a=a;M.b=b;M.c=c;M.d=d;M.s=a+'|'+b+'|'+c+'|'+d;}return M.s;}
 function xbvTeamTaken(team,u,field){const out=[];for(const v of team){if(v===u)continue;const q=XBV.plans.get(v);if(q&&q[field])out.push(q[field]);}return out;}
 // one spread standing spot near a site centre; null when the nav has nothing better than the centre itself
 function xbvSpot(C,center,taken,rand,o){const i=BotRoutes.spot(C.nav,center,taken,rand,Object.assign({ok:j=>!C.playable||!!C.playable[j]},o));if(i<0)return null;const p=C.nav.nodes[i];return [p[0],p[1],p[2]];}
@@ -445,7 +446,7 @@ function xbbBl(C,i){if(XBYM.blC!==C){XBYM.blC=C;XBYM.bl=new Map();}let v=XBYM.bl
 // The buy-phase walk graph = server bots.js buyAdj: nav links without the rope links (C.ropeLinks, rope_runtime nmRopes);
 // a buy-phase bot only walks, so a route over a rope would strand it below a ledge (Split Vent room).
 function xbbAdj(C){const L=C.ropeLinks;if(!L||!L.size)return C.nav.adj;if(C.xbbAdj&&C.xbbAdj.src===C.nav.adj)return C.xbbAdj.adj;const adj=C.nav.adj.map((l,a)=>l.filter(b=>!L.has(a+'>'+b)));C.xbbAdj={src:C.nav.adj,adj};return adj;}
-function xbbTeam(C,atk){const k=xbvKey()+'|'+(atk?1:0);if(XBYM.k!==xbvKey()){XBYM.k=xbvKey();XBYM.T={};}let T=XBYM.T[k];if(T)return T;
+function xbbTeam(C,atk){const vk=xbvKey();if(XBYM.k!==vk){XBYM.k=vk;XBYM.T={};}if(XBYM.kk0!==vk){XBYM.kk0=vk;XBYM.kk=[vk+'|0',vk+'|1'];}/* hitch 2a: the two side keys are built once per key */const k=XBYM.kk[atk?1:0];let T=XBYM.T[k];if(T)return T;
  const M=C.meta,a=atk?M.attacker:M.defender,walls=window.SpawnBarriers?SpawnBarriers.pieces(C.key).filter(q=>q.side===(atk?'atk':'def')):[];
  const ak=(atk?1:0)+'|'+walls.length;if(XBYM.AC!==C){XBYM.AC=C;XBYM.A=new Map();}let area=XBYM.A.get(ak);if(!area){area=BotBrain.buyArea(C.nav.nodes,xbbAdj(C),nmNear(C,a[0],a[2],a[1]),walls,i=>!C.playable||!!C.playable[i]);XBYM.A.set(ak,area);}
  /* perf-1 (round-start hitch): the spawn's walkable region depends only on the map and the side's walls (read-only after it is built), so it is built once per map and side instead of at every round start (xbvKey changes with the score: ~10 ms per round) */
@@ -456,7 +457,7 @@ function xbbOk(C,T,y0){return (x,z)=>{{const nr=BotBrain.buyNear(T.walls,x,z);if
  let y;try{y=nmHeight(C,x,z,n[1]+.3);}catch(e){return null;}if(!(Math.abs(y-n[1])<.45)||nmBlocked(C,x,z,.5,y)||!nmLeash(C,x,z,y,n[0],n[2]))return null;
  for(let k=0;k<4;k++)if(nmBlocked(C,x+XBB_RING[k][0],z+XBB_RING[k][1],.4,y))return null;/* no step lip within the arrival slack: a .5 capsule can clear a low step that a body stopping .15 m off the spot stands in */
  for(let k=1;k<4;k++){const t=k/4;if(nmBlocked(C,n[0]+(x-n[0])*t,n[2]+(z-n[2])*t,.4,y))return null;}return [y,i];};}
-function xbbInit(C,u,team,atk){const T=xbbTeam(C,atk),key=XBYM.k+'|'+(atk?1:0);if(u.xbb&&u.xbb.key===key)return u.xbb;u.smMotor=null;u.svx=u.svz=0;/* a new buy phase starts from rest (the round reset put it in spawn) */const p=u.g.position,N=C.nav.nodes;
+function xbbInit(C,u,team,atk){const T=xbbTeam(C,atk),key=XBYM.kk[atk?1:0];if(u.xbb&&u.xbb.key===key)return u.xbb;u.smMotor=null;u.svx=u.svz=0;/* a new buy phase starts from rest (the round reset put it in spawn) */const p=u.g.position,N=C.nav.nodes;
  const rand=BotRoutes.rng(BotRoutes.hash('buy|'+(u.name||'')+'|'+key+'|'+xbvSeed())),start=nmNear(C,p.x,p.z,p.y),B={key,st:BotBrain.buyNew(xbBrain(u),rand),spot:null,face:[0,atk?-1:1],route:[],rg:null,stuck:0,last:[p.x,p.z],fails:0,bad:null,esc:null,off:!(start>=0&&T.area.f[start])||!T.walls.length};
  if(!B.off){let site=null;try{const P=xbvPlan(u,team,atk,C),g=P.stages&&P.stages[0]?P.stages[0].site:atk?FV.sp.site:P.site;site=(g==='mid'?xbvMid(C):C.meta.sites[g])||C.meta.sites[Object.keys(C.meta.sites)[0]];}catch(e){}/* a mid player lines up at the exit toward mid (= server sitePoint) */
   const path=site?nmPath(C,start,nmNear(C,site[0],site[2],site[1]),C.ropeLinks&&C.ropeLinks.size?C.ropeLinks:null):null;/* walked: no rope on the way out (= server buyWalkW) */let exit=site?BotBrain.buyExit(N,path,T.walls):null;
