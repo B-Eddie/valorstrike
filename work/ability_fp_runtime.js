@@ -142,8 +142,26 @@ function xAfLoad(ag) { // the agent's native FP arms + the shared ability clips 
     const pos = cam ? cam.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.67, 0); root.position.copy(pos).negate();
     root.visible = false; return R;
   });
-  XAF.rig[ag] = P; P.then((R) => { XAF.rig[ag] = R; }, (e) => { XAF.err = String(e); XAF.rig[ag] = { failed: String(e) }; });
+  XAF.rig[ag] = P; P.then((R) => { XAF.rig[ag] = R; xAfWarm(R); }, (e) => { XAF.err = String(e); XAF.rig[ag] = { failed: String(e) }; });
   return P;
+}
+// Hitch lane (2 Dec 2026): the rig's programs were linked on the first cast / plant (its Lambert arms with the scene's fog and
+// shadows: the gun viewmodel pass draws the same arms without fog, a different program; the palm orb; a loaded prop or ult gun
+// was even fetched then). Once the rig is built (a match is running, normally behind the loading overlay) every ability's held
+// item and the agent's ult gun / kunai ring are built hidden (as the first cast would), then the whole rig is compiled against
+// the live scene (compileAsync: KHR_parallel_shader_compile links off the main thread) and its textures uploaded.
+// New objects take their uuids from a private generator (xNoRng): the match's seeded Math.random stream is untouched.
+function xAfWarm(R) {
+  if (!R || !R.root || R.warm || typeof renderer === "undefined" || !renderer || !renderer.compileAsync || typeof scene === "undefined" || typeof camera === "undefined") return;
+  R.warm = 1; const nr = typeof xNoRng === "function" ? xNoRng : (f) => f();
+  nr(() => { try { for (const k of ["c", "q", "e", "x"]) { const sp = xAfSpec(R.ag, k); xAfProp(R, sp, XAF_SET[sp.s] || XAF_SET.nade); }
+    if (R.bow) xAfBow(R, false); for (const k in R.props) R.props[k].g.visible = false;
+    for (const k in XAF_GUN) if (XAF_GUN[k].ag === R.ag) { const M = xAfGunModel(R, k); M.g.visible = false; if (M.k && !M.wd) { M.wd = []; for (let i = 0; i < M.k.length; i++) { const g = xAfWind(i); M.wd.push(g); M.g.add(g); } } } } catch (e) {} });
+  const t0 = performance.now(), done = () => { for (const k in R.props) if (!R.props[k].ok) return false; for (const k in R.guns || {}) if (!R.guns[k].ok) return false; return !R.bow || !!R.bow.userData.ok; };
+  const go = () => { if (!done() && performance.now() - t0 < 20000) return setTimeout(go, 250);
+    nr(() => { try { const roots = [R.root]; for (const k in R.guns || {}) if (!R.guns[k].g.parent) roots.push(R.guns[k].g); // the kunai ring floats in camera space, outside the rig
+      for (const o of roots) { const p = renderer.compileAsync(o, camera, scene); if (p && p.catch) p.catch(() => {}); if (typeof xWarmTex === "function") xWarmTex(o); } } catch (e) {} }); };
+  go();
 }
 function xAfReady(ag) { const R = XAF.rig[ag]; return R && R.sc ? R : null; }
 function xAfSide(c, side) { // a clip restricted to one arm's tracks (L_ or R_ bones), for the two-handed bow pose
