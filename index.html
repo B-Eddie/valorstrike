@@ -12459,6 +12459,9 @@ function xWarmFade() { const ch = [], hid = []; try {
 function xPrimeSoft() { if (xPrimeSoft.v === undefined) { let n = ""; try { const gl = renderer.getContext(), e = gl.getExtension("WEBGL_debug_renderer_info"); n = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ""); } catch (e) {} xPrimeSoft.v = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n); } return xPrimeSoft.v; }
 function xPrimeProgs() { try { const q = (p) => { if (p && p.getUniforms) { p.getUniforms(); p.getAttributes(); } };
   if (!xPrimeSoft()) { const ps = renderer.info.programs; if (ps) for (let i = 0; i < ps.length; i++) q(ps[i]); return; }
+  // hitch 2b / Phoenix E: the effect programs (unnamed: ShaderMaterial / RawShaderMaterial pools and kill / cast bursts) are few and are
+  // drawn first by a kill or a cast (32 ms at the first kill, 2 slow queries at Phoenix E): query them on a software renderer too.
+  { const ps = renderer.info.programs; if (ps) for (let i = 0; i < ps.length; i++) if (ps[i] && ps[i].name === "") q(ps[i]); }
   const R = typeof XAF !== "undefined" && XAF.rig ? XAF.rig[(J && J.pick) || "Jett"] : null; if (!R || !R.root) return;
   const roots = [R.root], seen = new Set(); for (const k in R.guns || {}) if (R.guns[k].g && !R.guns[k].g.parent) roots.push(R.guns[k].g); if (R.dev) roots.push(R.dev); if (typeof XDW !== "undefined" && XDW.g) roots.push(XDW.g);
   for (const o of roots) o.traverse((x) => { if (!x.material) return; for (const m of [].concat(x.material)) { if (!m || seen.has(m)) continue; seen.add(m); const P = renderer.properties.get(m);
