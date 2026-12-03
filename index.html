@@ -4360,8 +4360,10 @@ Object.assign(XGB, {
 }
 const XGC = {}; // one built template per weapon; every viewmodel / bot / drop gets a clone sharing its geometry + materials
 function xNRall(g) { g.traverse((o) => { if (o.isMesh) o.raycast = XNR; }); return g; }
-function xGun(w) {
+const XGP = {}; // weapon -> stand-in guns built ahead in the post-round phase (round-end lane, xvPrep); the round start takes them instead of cloning ~10 on one frame
+function xGun(w, prep) {
   const k = XGB[w] ? w : "Vandal";
+  if (!prep) { const q = XGP[k]; if (q && q.length) return q.pop(); }
   let T = XGC[k]; if (!T) { T = new THREE.Group(); T.userData.mz = XGB[k](T, XTN(k), gunDark); XGC[k] = T; }
   let g = null; try { g = T.clone(); } catch (e) { g = null; }
   if (!g || !g.traverse) { g = new THREE.Group(); g.userData.mz = XGB[k](g, XTN(k), gunDark); }
@@ -20084,7 +20086,9 @@ function xvRig(kit, rim, prep) {
 function xvTake(kit, rim) { const m = XVP.get(kit), P = m && m.get(rim); if (!P) return null; m.delete(rim); return P; }
 function xvPrep() { // one rig a frame for the units the next round respawns (same names -> same agent kits and team rim colours)
   const L = allies.concat(bots); for (let i = 0; i < L.length; i++) { const b = L[i], ag = xvAgentName(b.name), kit = XVA.kits[ag], rim = (b.g && b.g.userData.tm) || 0xff4655; if (!kit) continue;
-    let m = XVP.get(kit); if (!m) XVP.set(kit, m = new Map()); if (m.has(rim)) continue; m.set(rim, xvRig(kit, rim, true)); return; } }
+    let m = XVP.get(kit); if (!m) XVP.set(kit, m = new Map()); if (m.has(rim)) continue; m.set(rim, xvRig(kit, rim, true)); return; }
+  const want = {}; for (let i = 0; i < L.length; i++) { const w = xWeapOf(L[i]), k = XGB[w] ? w : "Vandal"; want[k] = (want[k] || 0) + 1; } // their weapons now (the likeliest next round); a miss builds as before
+  for (const k in want) { if (typeof XGM === "undefined" || !XGM || !XGM.T[k]) continue; const q = XGP[k] || (XGP[k] = []); if (q.length < want[k]) { q.push(xGun(k, true)); return; } } }
 function xvAgent(M, kit) {
   XUB.up ||= new THREE.Vector3(0,1,0); XUB.rt ||= new THREE.Vector3(1,0,0);
   if (M.dead || M.valorant) return;
