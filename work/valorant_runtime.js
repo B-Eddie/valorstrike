@@ -280,6 +280,28 @@ function xvShareSkeletons(sc) {
 // round's rigs can be built during the 7 s post-round phase (xvPrep, one per frame) instead of ~10 at once on the
 // round-start frame (Chromium: 35-45 ms of a 100-140 ms frame). xvAgent takes a prepared rig for the same kit and rim
 // colour when the unit's root is fresh (no parent: the same world matrices as a build there), else builds one the same way.
+// Enemy outline (outline lane 2026-12-03). VALORANT draws a continuous, constant-width line in the enemy colour (Settings: red /
+// yellow / purple = XEC.u, live) around every visible enemy silhouette, about 2-3 px at 1080p, including where a limb crosses the
+// body, and only where the enemy itself is visible. Inverted hull: right after an enemy part draws (onAfterRender, main camera
+// only) the same geometry and skeleton draws again with back faces only, each vertex pushed out along its screen-space normal by
+// XOL.w pixels (2.5 px per 1080 drawing-buffer rows, at least 1) and 3 cm away from the camera
+// (shallow creases stay clean, a limb in front of the body still gets its line). The body's own depth hides the hull except a band just outside its
+// silhouette, walls / smokes hide it like the body, and nothing is added to the scene graph (no extra objects for traversals,
+// shadows or raycasts). Alpha-cut parts (hair cards) keep their cut-outs; blended parts get no hull.
+const XOL = { w: { value: 1 }, r: { value: new THREE.Vector2(1, 1) }, vp: new THREE.Vector4(), mats: new WeakMap(), base: null,
+  vs: 'uniform float xW;\nuniform vec2 xR;\n#ifdef XOL_CUT\nvarying vec2 vU;\n#endif\n#include <common>\n#include <skinning_pars_vertex>\nvoid main() {\n#ifdef XOL_CUT\nvU = uv;\n#endif\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <project_vertex>\nvec4 xP = mvPosition; xP.xyz += normalize(xP.xyz) * 0.03; gl_Position = projectionMatrix * xP;\nvec2 xD = (projectionMatrix * vec4(normalize(normalMatrix * objectNormal), 0.0)).xy * xR; float xL = length(xD);\nif (xL > 1e-6) gl_Position.xy += xD / xL * (2.0 * xW) / xR * gl_Position.w;\n}',
+  fs: 'uniform vec3 xC;\n#ifdef XOL_CUT\nuniform sampler2D xMap;\nuniform float xA;\nvarying vec2 vU;\n#endif\nvoid main() {\n#ifdef XOL_CUT\nif (texture2D(xMap, vU).a < xA) discard;\n#endif\ngl_FragColor = vec4(xC, 1.0);\n#include <colorspace_fragment>\n}' };
+function xOlMat(s) { // the hull material for an enemy part drawn with material s; null = no hull (blended / hidden part)
+  if (!s || s.transparent || s.visible === false || !XEC.u) return null; let h = XOL.mats.get(s); if (h !== undefined) return h;
+  const cut = !!(s.map && s.alphaTest > 0);
+  if (!cut && XOL.base) h = XOL.base;
+  else { h = new THREE.ShaderMaterial({ name: 'xol', uniforms: { xC: XEC.u, xW: XOL.w, xR: XOL.r, xMap: { value: cut ? s.map : null }, xA: { value: cut ? s.alphaTest : 0 } },
+    vertexShader: XOL.vs, fragmentShader: XOL.fs, side: THREE.BackSide, fog: false, lights: false, defines: cut ? { XOL_CUT: 1 } : {} }); if (!cut) XOL.base = h; }
+  XOL.mats.set(s, h); return h; }
+function xOlDraw(r, sc, cam, geo, mat, grp) { // onAfterRender of an enemy part
+  if (cam !== camera) return; const h = xOlMat(mat); if (!h) return;
+  r.getCurrentViewport(XOL.vp); XOL.r.value.set(XOL.vp.z, XOL.vp.w); XOL.w.value = Math.max(1, 2.5 * XOL.vp.w / 1080);
+  r.renderBufferDirect(cam, sc, geo, h, this, grp); }
 const XVP = new Map(); // kit -> rim -> prepared rig (one each)
 function xvRig(kit, rim, prep) {
   const sc = THREE.SkeletonUtils.clone(kit.gl.scene), wr = new THREE.Group(); wr.name = 'valorant-agent'; wr.add(sc); xvShareSkeletons(sc);
@@ -287,6 +309,7 @@ function xvRig(kit, rim, prep) {
   const mats = new Map(), list = [], order = []; sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; list.push(o); o.raycast = XNR; o.geometry.userData.shared = true;
     const mat = (s) => { if (!mats.has(s)) { const m = new THREE.MeshLambertMaterial({ name:s.name, color:s.color, map:s.map, side:THREE.DoubleSide, transparent:s.transparent, alphaTest:s.alphaTest }); m.userData.agent = 1; xRimM(m, rim, null); mats.set(s,m); order.push(m); } return mats.get(s); }; o.material = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material);
   });
+  if (rim === 0xff4655) for (const o of list) o.onAfterRender = xOlDraw; // enemy outline (XOL)
   const mx = new THREE.AnimationMixer(sc), bone = (n) => sc.getObjectByName(n), X = {mx,a:{},w:{},ub:1,nativeContact:true,sc,b:{pelvis:bone('Pelvis'),spine_01:bone('Spine1'),spine_02:bone('Spine2'),spine_03:bone('Spine3'),spine_04:bone('Spine4')},cs:bone('Splitter'),cb:0,yaw:0,pit:0,sn:0,shots:0,hp:null,uo:null,ut:0,lo:null,lt:0,air:false,py:null,px:null,pz:null,cur:'idle',ad:{}};
   const mk = (n,set,once) => { const c = kit[set][XUB_ST[n]], a = mx.clipAction(c); if (once) { a.setLoop(THREE.LoopOnce,1); a.clampWhenFinished = true; } X.a[n] = a; X.ak = null; X.w[n] = 0; };
   XUB_LO.forEach((n) => mk(n,'L',n==='jump'||n==='land')); XUB_UPN.forEach((n) => mk(n,'U',n==='reload'||n==='cast'||n==='throw')); XUB_FU.forEach((n) => mk(n,'C',n!=='plant'));
