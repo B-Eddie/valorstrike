@@ -11326,7 +11326,7 @@ function fSurvLoss(atk, alive) { if (!alive || FV.sw || FV.sr) return false; ret
 // trigger, so the round is decided once, as a detonation, after everyone in range is dead.
 const SPIKE_R = 32.5;
 function fPost(dt, s) { // post-round phase (7 s; 2.2 s after the deciding round): the round is scored, the world stays live - everyone moves, looks, shoots and casts; the round timer holds; a planted Spike keeps its fuse and still detonates (kills, decides nothing)
-  XNF++;
+  XNF++; try { xvPrep(); } catch (e) { xE(e); } // the next round's agent rigs, one a frame
   if (s.st === "plant" && s.t > 0) { s.t -= dt; if (s.t <= 0) { SFX.boom(); fDetonate(s); } }
   const tl = timeLeft; timeLeft = Math.max(tl, 1); try { tick(dt); } finally { timeLeft = tl; } // tick's own clock never ends a round here
 }
@@ -20060,6 +20060,31 @@ function xvShareSkeletons(sc) {
   for (const o of list) { const k = kept.find((s) => same(s, o.skeleton)); if (k) { if (k !== o.skeleton) { o.skeleton = k; n++; } } else kept.push(o.skeleton); }
   return n;
 }
+// Round-end lane: the M-independent half of an agent rig build (clone, materials, mixer + actions, first pose), so the next
+// round's rigs can be built during the 7 s post-round phase (xvPrep, one per frame) instead of ~10 at once on the
+// round-start frame (Chromium: 35-45 ms of a 100-140 ms frame). xvAgent takes a prepared rig for the same kit and rim
+// colour when the unit's root is fresh (no parent: the same world matrices as a build there), else builds one the same way.
+const XVP = new Map(); // kit -> rim -> prepared rig (one each)
+function xvRig(kit, rim, prep) {
+  const sc = THREE.SkeletonUtils.clone(kit.gl.scene), wr = new THREE.Group(); wr.name = 'valorant-agent'; wr.add(sc); xvShareSkeletons(sc);
+  sc.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(sc), scale = 1.92 / (bx.max.y - bx.min.y); wr.scale.setScalar(scale); wr.position.y = -bx.min.y * scale;
+  const mats = new Map(), list = [], order = []; sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; list.push(o); o.raycast = XNR; o.geometry.userData.shared = true;
+    const mat = (s) => { if (!mats.has(s)) { const m = new THREE.MeshLambertMaterial({ name:s.name, color:s.color, map:s.map, side:THREE.DoubleSide, transparent:s.transparent, alphaTest:s.alphaTest }); m.userData.agent = 1; xRimM(m, rim, null); mats.set(s,m); order.push(m); } return mats.get(s); }; o.material = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material);
+  });
+  const mx = new THREE.AnimationMixer(sc), bone = (n) => sc.getObjectByName(n), X = {mx,a:{},w:{},ub:1,nativeContact:true,sc,b:{pelvis:bone('Pelvis'),spine_01:bone('Spine1'),spine_02:bone('Spine2'),spine_03:bone('Spine3'),spine_04:bone('Spine4')},cs:bone('Splitter'),cb:0,yaw:0,pit:0,sn:0,shots:0,hp:null,uo:null,ut:0,lo:null,lt:0,air:false,py:null,px:null,pz:null,cur:'idle',ad:{}};
+  const mk = (n,set,once) => { const c = kit[set][XUB_ST[n]], a = mx.clipAction(c); if (once) { a.setLoop(THREE.LoopOnce,1); a.clampWhenFinished = true; } X.a[n] = a; X.ak = null; X.w[n] = 0; };
+  XUB_LO.forEach((n) => mk(n,'L',n==='jump'||n==='land')); XUB_UPN.forEach((n) => mk(n,'U',n==='reload'||n==='cast'||n==='throw')); XUB_FU.forEach((n) => mk(n,'C',n!=='plant'));
+  [['fire','Pistol_Shoot'],['hit','Hit_Chest'],['hitHead','Hit_Head']].forEach(([n,c]) => { const a=mx.clipAction(kit.A[c]); a.blendMode=THREE.AdditiveAnimationBlendMode; a.setLoop(THREE.LoopOnce,1); X.ad[n]=a; });
+  X.a.idle.play(); X.a.aim.play(); X.w.idle = X.w.aim = 1; mx.update(.01); xUbCarry(X);
+  const P = { sc, wr, bx, X, mats: order, list, cull: null };
+  if (prep) { wr.updateMatrixWorld(true); P.cull = xvCull(list); // = the fresh unit root (identity, no parent) a build at the round start sits in
+    try { renderer.compile(wr, camera, scene); } catch (e) {} } // programs looked up now, not on the round-start frame (same materials, same scene lights / fog)
+  return P;
+}
+function xvTake(kit, rim) { const m = XVP.get(kit), P = m && m.get(rim); if (!P) return null; m.delete(rim); return P; }
+function xvPrep() { // one rig a frame for the units the next round respawns (same names -> same agent kits and team rim colours)
+  const L = allies.concat(bots); for (let i = 0; i < L.length; i++) { const b = L[i], ag = xvAgentName(b.name), kit = XVA.kits[ag], rim = (b.g && b.g.userData.tm) || 0xff4655; if (!kit) continue;
+    let m = XVP.get(kit); if (!m) XVP.set(kit, m = new Map()); if (m.has(rim)) continue; m.set(rim, xvRig(kit, rim, true)); return; } }
 function xvAgent(M, kit) {
   XUB.up ||= new THREE.Vector3(0,1,0); XUB.rt ||= new THREE.Vector3(1,0,0);
   if (M.dead || M.valorant) return;
@@ -20067,18 +20092,11 @@ function xvAgent(M, kit) {
   if (M.gun && M.gun.parent) { M.m.add(M.gun); M.gun.position.set(-.1, 1.22, .32); }
   if (M.sx && M.sx.sc && M.sx.sc.parent) M.m.remove(M.sx.sc.parent);
   const old = XSOL.mx.indexOf(M); if (old >= 0) XSOL.mx.splice(old, 1);
-  const sc = THREE.SkeletonUtils.clone(kit.gl.scene), wr = new THREE.Group(); wr.name = 'valorant-agent'; wr.add(sc); xvShareSkeletons(sc);
-  sc.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(sc), scale = 1.92 / (bx.max.y - bx.min.y); wr.scale.setScalar(scale); wr.position.y = -bx.min.y * scale;
+  const P = (!M.m.parent && xvTake(kit, M.rim)) || xvRig(kit, M.rim, false), sc = P.sc, wr = P.wr, bx = P.bx, X = P.X, bone = (n) => sc.getObjectByName(n);
   const inGun = (o) => { for (let p = o; p; p = p.parent) if (p === M.gun) return true; return false; };
   M.m.traverse((o) => { if (o.isMesh && o !== M.ring && !inGun(o)) o.visible = false; });
-  const mats = new Map(), cull = []; sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; cull.push(o); o.raycast = XNR; o.geometry.userData.shared = true;
-    const mat = (s) => { if (!mats.has(s)) { const m = new THREE.MeshLambertMaterial({ name:s.name, color:s.color, map:s.map, side:THREE.DoubleSide, transparent:s.transparent, alphaTest:s.alphaTest }); m.userData.agent = 1; xRimM(m, M.rim, null); mats.set(s,m); M.mats.push(m); } return mats.get(s); }; o.material = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material);
-  }); M.m.add(wr);
-  const mx = new THREE.AnimationMixer(sc), bone = (n) => sc.getObjectByName(n), X = {mx,a:{},w:{},ub:1,nativeContact:true,sc,b:{pelvis:bone('Pelvis'),spine_01:bone('Spine1'),spine_02:bone('Spine2'),spine_03:bone('Spine3'),spine_04:bone('Spine4')},cs:bone('Splitter'),cb:0,yaw:0,pit:0,sn:0,shots:0,hp:null,uo:null,ut:0,lo:null,lt:0,air:false,py:null,px:null,pz:null,cur:'idle',ad:{}};
-  const mk = (n,set,once) => { const c = kit[set][XUB_ST[n]], a = mx.clipAction(c); if (once) { a.setLoop(THREE.LoopOnce,1); a.clampWhenFinished = true; } X.a[n] = a; X.ak = null; X.w[n] = 0; };
-  XUB_LO.forEach((n) => mk(n,'L',n==='jump'||n==='land')); XUB_UPN.forEach((n) => mk(n,'U',n==='reload'||n==='cast'||n==='throw')); XUB_FU.forEach((n) => mk(n,'C',n!=='plant'));
-  [['fire','Pistol_Shoot'],['hit','Hit_Chest'],['hitHead','Hit_Head']].forEach(([n,c]) => { const a=mx.clipAction(kit.A[c]); a.blendMode=THREE.AdditiveAnimationBlendMode; a.setLoop(THREE.LoopOnce,1); X.ad[n]=a; });
-  X.a.idle.play(); X.a.aim.play(); X.w.idle = X.w.aim = 1; mx.update(.01); xUbCarry(X); M.m.updateMatrixWorld(true); X.cull = xvCull(cull);
+  for (const m of P.mats) M.mats.push(m); M.m.add(wr);
+  M.m.updateMatrixWorld(true); X.cull = P.cull || xvCull(P.list);
   const hand = bone('R_Hand'); if (hand && M.gun) { const hold = new THREE.Group(), p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(); new THREE.Matrix4().copy(M.m.matrixWorld).invert().multiply(hand.matrixWorld).decompose(p,q,s); hold.quaternion.copy(q.invert()); hold.scale.set(1/s.x,1/s.y,1/s.z); hand.add(hold); hold.add(M.gun); M.gun.position.set(0,0,.03); M.gun.rotation.set(0,Math.PI,0); M.weaponHolder=hold; } // gun models are authored muzzle -Z: PI faces the muzzle the way the character looks
   X.contactRoot=wr;X.contactLift=kit.contactLift;X.contactProbes=kit.contactProbes.map(p=>({o:sc.getObjectByName(p.mesh),indices:p.indices})).filter(p=>p.o&&p.o.isSkinnedMesh);X.contactV=new THREE.Vector3();X.contactInv=new THREE.Matrix4();X.contactShift=new THREE.Vector3();X.contactScale=new THREE.Vector3();X.contactFloor=bx.min.y;X.acts=X.a; M.ub=1; M.sx=X; M.valorant=1; M.xAt=[]; M.solOwn=()=>{M.solOwn=null;}; XSOL.mx.push(M);
   if (M.xvWait) { M.xvWait = 0; if (M.gun) M.gun.visible = true; } // the weapon waited, hidden, for the body
