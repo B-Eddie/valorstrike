@@ -7,10 +7,11 @@
 // ~0.20 m), jump launch 6.902 m/s under 20.45 m/s^2 gravity (1.165 m apex, 0.675 s airtime), crouch-walk 2.5 m/s with the
 // knife (0.37x) and a 0.276 s crouch. Walk is 0.6x (Riot's 2020 weapon data: Classic run 5.73 / walk 3.43 m/s). Air speed
 // never exceeds melee speed (patch 12.09) and landing keeps momentum (no landing slowdown in VALORANT).
-// Air steering is a feel approximation: 12 m/s^2 redirects a rifle run through 90 degrees in ~0.64 s,
-// within one ordinary jump, while remaining weaker than grounded acceleration (18.75 m/s^2).
+// Air steering (48 m/s^2) is fitted to footage: the per-frame lateral flow of a real VALORANT practice-range clip with a key overlay
+// (knife, jump + A/D/S/W peeks, no mouse) was replayed through this motor and the air acceleration with the least error is 48-54
+// (12 leaves 2x the error; see work/validation/air-control/REPORT.md). It redirects a rifle run through 45 degrees in ~0.10 s.
 // Keep the measured vertical arc and momentum-preserving landing; do not add air drag or a landing movement lock.
-const C={stepHeight:.4,knifeSpeed:6.75,walk:.6,crouch:2.5/6.75,accelTime:.288,crouchAccelTime:.472,frictionScale:7.3625,frictionFlat:46.5,airAcceleration:12,jumpSpeed:6.902,gravity:20.45,landSpreadTime:.225,landSpread:7,crouchEye:.4,crouchDown:.276,crouchUp:.276,deadzone:.275,operatorDeadzone:.15,eyeHeight:1.6,referenceAspect:16/9,horizontalFov:103};
+const C={stepHeight:.4,knifeSpeed:6.75,walk:.6,crouch:2.5/6.75,accelTime:.288,crouchAccelTime:.472,frictionScale:7.3625,frictionFlat:46.5,airAcceleration:48,jumpSpeed:6.902,gravity:20.45,landSpreadTime:.225,landSpread:7,crouchEye:.4,crouchDown:.276,crouchUp:.276,deadzone:.275,operatorDeadzone:.15,eyeHeight:1.6,referenceAspect:16/9,horizontalFov:103};
 // Crouch eye drop 0.40 m (Stark, 'VALORANT Physics: Explained': 10 crouches step the crosshair down a 400 u square = 40 u per
 // crouch; was 0.45). The crouched capsule (1.8 - ch) and the crouched head hitbox (server/src/hitboxes.js CROUCH) follow it.
 // No landing movement lock (VALORANT has none; STARK measures momentum kept on landing): the old unread landingLock / P.lp is gone.
@@ -229,7 +230,7 @@ function step(P,input,dt,world){
   // Air steering keeps the speed while it turns (VALORANT: "the velocity vector retains its magnitude while changing direction";
   // Unreal's falling CalcVelocity: add the input acceleration, then clamp to the larger of the input's speed and the speed already
   // held, never past the cap). Holding A / D while turning the mouse carries a jump around a corner at full speed; a fixed key
-  // redirects a rifle run through 45 deg in ~0.40 s. Reversing still slows at airAcceleration, no input coasts, and a unit
+  // redirects a rifle run through 45 deg in ~0.10 s. Reversing still slows at airAcceleration, no input coasts, and a unit
   // faster than the cap (an ability's boost, a tag mid-air) eases down to the capped target as before.
   else{const vx0=P.vx||0,vz0=P.vz||0,cap=Math.min(C.knifeSpeed*(input.tag||1),Math.max(P.takeoffSpeed||0,max,.1)),s0=Math.hypot(vx0,vz0);
    if(!l)v={vx:vx0,vz:vz0,dx:vx0*h,dz:vz0*h};
