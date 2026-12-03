@@ -3,7 +3,7 @@
 // silhouette, limbs crossing the body included, and nothing through walls. The game does it with an inverted hull drawn right after
 // each enemy part (XOL / xOlMat / xOlDraw in work/valorant_runtime.js). This test lifts XEC, XAC, xRimM and the XOL block out of
 // index.html into a minimal page (three r170 from vendor/, the real Jett rig, the game's sRGB / ACES output) and checks:
-//  * 7 m and 16 m: a line in exactly the enemy colour hugs the silhouette (>= 85 % of the body's outer boundary pixels at 7 m have an
+//  * 7 m and 16 m: > 75 % of the enemy-colour pixels lie outside the body (the rest: limb-over-body lines); a line in exactly the enemy colour hugs the silhouette (>= 85 % of the body's outer boundary pixels at 7 m have an
 //    enemy-colour pixel within 2 px outside them), and it is thin: <= 3.5 px wide at 1080 rows (median run across the line)
 //  * the enemy colour setting drives it live (yellow)
 //  * a cover box in front of the legs stays untouched (no line through walls)
@@ -55,7 +55,7 @@ const srv = http.createServer((q, res) => { const p = decodeURIComponent(q.url.s
   await pg.goto('http://127.0.0.1:8879/'); await pg.waitForFunction(() => window.ready, null, { timeout: 180000 });
   const r = await pg.evaluate(() => window.run()); await b.close(); srv.close(); console.log(JSON.stringify(r));
   assert.deepEqual(errs, [], 'page errors / shader errors');
-  for (const d of ['d7', 'd16']) { const o = r[d]; assert.ok(o.red > 0 && o.redOut / o.red > 0.9, d + ': the line is drawn outside the body (' + o.redOut + '/' + o.red + ')');
+  for (const d of ['d7', 'd16']) { const o = r[d]; assert.ok(o.red > 0 && o.redOut / o.red > 0.75, d + ': the line is mostly outside the body (inner lines where a limb crosses the body are VALORANT-like) (' + o.redOut + '/' + o.red + ')');
     assert.ok(o.medRun * 1080 / o.H <= 3.5, d + ': line <= 3.5 px at 1080 rows (median run ' + o.medRun + ' px at ' + o.H + ')'); }
   assert.ok(r.d7.cover >= 0.85, '7 m: continuous silhouette line (' + r.d7.hit + '/' + r.d7.edge + ' boundary px)');
   assert.ok(r.d16.cover >= 0.7, '16 m: continuous silhouette line (' + r.d16.hit + '/' + r.d16.edge + ' boundary px)');
