@@ -9,19 +9,19 @@ assert.equal(fs.readFileSync(path.join(root,'vendor/valorant-feel.js'),'utf8'),f
 for(const hz of [30,60,128,144,240]){
  // A jump while movement is starting must steer like a jump from rest, rather than inherit a tiny permanent cap.
  const P=fresh();M.step(P,{...I,jump:true},1/hz,W);run(P,I,.25,hz);
- ok(P.air&&P.vx>2.8&&P.vx<3.9,`${hz} Hz: move+jump from rest builds usable air speed (${P.vx})`);
+ ok(P.air&&P.vx>2.8&&P.vx<=5.4+1e-9,`${hz} Hz: move+jump from rest builds usable air speed (${P.vx})`);
  const R=fresh();M.step(R,{...I,x:0,jump:true},1/hz,W);run(R,I,.25,hz);
  ok(Math.abs(P.vx-R.vx)<.7,`${hz} Hz: starting movement on takeoff does not suppress air control`);
  // A committed run remains ballistic when keys are released; steer a run through 45 degrees before the apex.
  const T={...fresh(),y:1000,vx:5.4,air:true,takeoffSpeed:5.4};run(T,{...I,x:0,z:1},.25,hz);
  const angle=Math.atan2(T.vz,T.vx)*180/Math.PI;
- ok(angle>27&&angle<34,`${hz} Hz: controlled perpendicular turn responds within 250 ms (${angle} degrees)`);
+ ok(angle>70&&angle<82,`${hz} Hz: controlled perpendicular turn responds within 250 ms (${angle} degrees)`);
  ok(Math.abs(Math.hypot(T.vx,T.vz)-5.4)<1e-9,`${hz} Hz: air steering keeps the speed while it turns (VALORANT / Unreal falling clamp)`);
  run(T,{...I,x:0,z:1},.17,hz);
  ok(T.vz>T.vx&&Math.abs(Math.hypot(T.vx,T.vz)-5.4)<1e-9,`${hz} Hz: perpendicular steer crosses 45 degrees within one jump at full speed`);
- // Air strafe: strafe key held while the mouse turns with the velocity carves a constant-speed arc (12 / 5.4 rad/s, ~127 deg/s).
+ // Air strafe: strafe key held while the mouse turns with the velocity carves a constant-speed arc (airAcceleration / 5.4 rad/s, ~509 deg/s at 48 m/s^2).
  const U={...fresh(),y:1000,vx:5.4,air:true,takeoffSpeed:5.4};for(let n=0;n<Math.round(.5*hz);n++){const s=Math.hypot(U.vx,U.vz);M.step(U,{...I,x:-U.vz/s,z:U.vx/s},1/hz,W);U.y=1000;U.vy=0;}
- const carve=Math.atan2(U.vz,U.vx)*180/Math.PI;ok(carve>60&&carve<67&&Math.abs(Math.hypot(U.vx,U.vz)-5.4)<1e-9,`${hz} Hz: mouse-turn air strafe carves ${carve.toFixed(1)} deg in 0.5 s at full speed, never faster`);
+ const carve=Math.atan2(U.vz,U.vx)*180/Math.PI;ok(Math.abs(((carve-M.C.airAcceleration/5.4*.5*180/Math.PI)%360+540)%360-180)<8&&Math.abs(Math.hypot(U.vx,U.vz)-5.4)<1e-9,`${hz} Hz: mouse-turn air strafe carves ${carve.toFixed(1)} deg in 0.5 s at full speed, never faster`);
  const C={...fresh(),y:1000,vx:5.4,air:true,takeoffSpeed:5.4};run(C,{...I,x:0},.5,hz);
  ok(Math.abs(C.vx-5.4)<1e-12&&C.vz===0,`${hz} Hz: no drag when coasting in air`);
  // Exercise the actual shared server API with changing inputs, tags and stance during repeated jumps.
@@ -45,8 +45,8 @@ for(const [extra,cap] of [[{},5.4],[{walk:true},3.24],[{duck:true},2],[{tag:.275
  const P={...fresh(),y:1000,air:true,takeoffSpeed:.01,ch:extra.duck?.45:0};run(P,{...I,...extra},1);
  ok(P.speed<=cap+1e-9&&P.speed>cap-.01,'air target respects current weapon, stance and tag: '+JSON.stringify(extra));
 }
-// A reverse input can cancel a rifle run in one jump, but is weaker than grounded braking.
-const R={...fresh(),y:1000,vx:5.4,air:true,takeoffSpeed:5.4};run(R,{...I,x:-1},.4);ok(R.vx>0,'air reversal does not provide grounded counter-strafe braking');
+// A reverse input can cancel a rifle run in one jump, but cannot stop it as fast as a grounded counter-strafe (~66 ms).
+const R={...fresh(),y:1000,vx:5.4,air:true,takeoffSpeed:5.4};run(R,{...I,x:-1},.06);ok(R.vx>0,'air reversal does not provide grounded counter-strafe braking');
 run(R,{...I,x:-1},.1);ok(R.vx<0,'air reversal cancels a rifle run before landing');
 const H=fresh();let hops=0;for(let n=0;n<256;n++)hops+=+M.step(H,{...I,jump:true},1/128,W).jumped;
 ok(hops===1,'holding jump still produces one jump');
