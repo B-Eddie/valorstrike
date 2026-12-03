@@ -19,7 +19,7 @@ for(const hz of [30,60,128,144,240]){
  ok(Math.abs(Math.hypot(T.vx,T.vz)-5.4)<1e-9,`${hz} Hz: air steering keeps the speed while it turns (VALORANT / Unreal falling clamp)`);
  run(T,{...I,x:0,z:1},.17,hz);
  ok(T.vz>T.vx&&Math.abs(Math.hypot(T.vx,T.vz)-5.4)<1e-9,`${hz} Hz: perpendicular steer crosses 45 degrees within one jump at full speed`);
- // Air strafe: strafe key held while the mouse turns with the velocity carves a constant-speed arc (airAcceleration / 5.4 rad/s, ~509 deg/s at 48 m/s^2).
+ // Air strafe: strafe key held while the mouse turns with the velocity carves a constant-speed arc (airAcceleration / 5.4 rad/s, ~541 deg/s at 51 m/s^2).
  const U={...fresh(),y:1000,vx:5.4,air:true,takeoffSpeed:5.4};for(let n=0;n<Math.round(.5*hz);n++){const s=Math.hypot(U.vx,U.vz);M.step(U,{...I,x:-U.vz/s,z:U.vx/s},1/hz,W);U.y=1000;U.vy=0;}
  const carve=Math.atan2(U.vz,U.vx)*180/Math.PI;ok(Math.abs(((carve-M.C.airAcceleration/5.4*.5*180/Math.PI)%360+540)%360-180)<8&&Math.abs(Math.hypot(U.vx,U.vz)-5.4)<1e-9,`${hz} Hz: mouse-turn air strafe carves ${carve.toFixed(1)} deg in 0.5 s at full speed, never faster`);
  const C={...fresh(),y:1000,vx:5.4,air:true,takeoffSpeed:5.4};run(C,{...I,x:0},.5,hz);
