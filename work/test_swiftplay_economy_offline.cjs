@@ -42,7 +42,7 @@ console.log('Offline Swiftplay: 800 / +2400 (+600) / +4250 / +4250, Endgame 5000
 // 5. the real page (page_harness): Swiftplay rounds 1 -> 2 -> 3, credits and ult points as above (skip with SW_NO_PAGE=1)
 if(!process.env.SW_NO_PAGE){const {boot}=require('./page_harness.cjs');const H=boot({real3:true,seed:7}),xe=H.xe;
  const adv=async ms=>{for(let t=0;t<ms;t+=50){H.advance(Math.min(50,ms-t)-1e-6);await new Promise(r=>setImmediate(r));}};
- const live=async()=>{for(let i=0;i<200&&!xe('running');i++)await adv(200);assert(xe('running'),'round live');};
+ const live=async()=>{for(let i=0;i<200&&!xe('(running&&!FV.post)');i++)await adv(200);assert(xe('(running&&!FV.post)'),'round live');}; // live = running outside the post-round phase (FV.post: the world stays live 7 s after a round end)
  (async()=>{xe('J.pick="Jett";FV.pick="ascent";FV.srOn=0;FV.repOn=0;window.xSwift=1;xLob0=false;startFive();true');await adv(400);await live();
   assert.equal(xe('FV.sw'),true);assert.equal(xe('FV.cr'),800,'round 1: 800');assert.equal(xe('J.ult'),2,'Jett (8-point ult) starts the half with 2');
   const bu=JSON.parse(xe('JSON.stringify(Object.values(window.xBotUC))'));assert(bu.length>=9&&bu.every(v=>v>=2),'every bot starts the half with >= 2 ult points: '+bu);
