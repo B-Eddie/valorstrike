@@ -1,7 +1,7 @@
 // ---- LOCALIZED HIT FEEDBACK ----
 // Valorant's outgoing hit feedback (patch 1.07 + combat report), no crosshair hit marker and no damage numbers by default:
 //  * the instant you fire: a tiny client-predicted spark at the game-space contact point; it stays put and is NOT a hit confirm
-//  * on a confirmed hit (online: the server 'h' event; offline: the local sim result): a blood puff attached to the struck bone,
+//  * on a confirmed hit (online: the server 'h' event; offline: the local sim result): a white-hot starburst attached to the struck bone (no blood),
 //    so it moves with the enemy (crouch carries a chest hit down); headshots use a distinct, smaller head variant
 //  * audio: body tick, headshot ding, shield-break crack, escalating kill chime; prerendered buffers, voice-capped, one shared bus
 //  * a short procedural flinch of the struck agent model (no material cloning or tint); tagging slow is the existing xTag / server tagUntil

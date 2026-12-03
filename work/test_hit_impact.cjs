@@ -22,7 +22,7 @@ fx.emit(point,bone,false,false);fx.emit(point,bone,true,false);fx.tick(0,camera)
 const ib=fx.items.findIndex(e=>e.age<e.life&&e.kind===1),ih=fx.items.findIndex(e=>e.age<e.life&&e.kind===2);assert(ib>=0&&ih>=0,'body and head variants');
 const sizeOf=i=>{fx.cores.getMatrixAt(i,matrix);matrix.decompose(pos,q,scl);return scl.x;};
 assert(sizeOf(ih)<sizeOf(ib),'headshot VFX is smaller than the body VFX so the head stays trackable');
-const colOf=i=>{const c=new T.Color();fx.cores.getColorAt(i,c);return c;};assert(colOf(ih).g>colOf(ib).g+.3,'head core is a distinct pale variant, body core is blood red');
+const colOf=i=>{const c=new T.Color();fx.cores.getColorAt(i,c);return c;};assert(colOf(ih).b>colOf(ib).b+.2&&colOf(ib).r>.9&&colOf(ib).g>.8,'head core is a distinct white star, body core a warm white-yellow flash (no blood)');
 assert.equal(fx.items[ih].anchor,bone);
 const children=scene.children.length,geometry=fx.shards.geometry,cap=[fx.cores.count,fx.shards.count];
 for(let i=0;i<1000;i++){fx.emit(point,bone,i%2===0,i%3===0);fx.tick(.001,camera);}
