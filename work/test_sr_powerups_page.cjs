@@ -15,7 +15,7 @@ const {boot}=require('./page_harness.cjs');
  assert.deepEqual(P.pool,[...S.SR_POOL],'pool == server');assert.deepEqual(P.names,{...S.SR_NAMES},'names == server');
  // B. offline
  const adv=async ms=>{for(let t=0;t<ms;t+=50){H.advance(Math.min(50,ms-t)-1e-6);await new Promise(r=>setImmediate(r));}};
- const live=async()=>{for(let k=0;k<200&&!xe('running&&FV.buy<=0');k++)await adv(200);assert(xe('running'),'round live');};
+ const live=async()=>{for(let k=0;k<200&&!xe('running&&!FV.post&&FV.buy<=0');k++)await adv(200);assert(xe('running'),'round live');}; // not in the post-round phase (FV.post: the world stays live 7 s after a round end)
  xe('J.pick="Jett";FV.pick="ascent";window.xSwift=0;FV.repOn=0;xLob0=false;startSR();true');await adv(400);await live();xe('FV.buy=0;true');
  const set=J_('xSrPw.set');assert.equal(set.length,5);assert(set.includes('ult'));assert.equal(set.filter(t=>t==='decay'||t==='paranoia').length,1,'one of Decay / Paranoia');
  assert(J_('SR.orbs.map(o=>o.type)').every(t=>set.includes(t)),'orbs typed from the set');
