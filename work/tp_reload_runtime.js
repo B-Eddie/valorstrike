@@ -11,11 +11,15 @@
 // impossible and 15x rate adaptation would alias to a blur); a released trigger plays out the current cycle.
 // Donor glbs are LOCAL-ONLY converted assets (work/build_rocklan_tp_reload.cjs, models/valorant/animations/
 // tp-rocklan-reload-<gun>.glb); where a donor is absent the procedural gun carries on. 12 of 20 reloadable guns
-// have GNTP data; Ares / Guardian / Odin / Shorty / Spectre (GN_* first-person clips only in the pack) and
-// Bandit / Warden / Outlaw (not in the pack) stay procedural.
+// have GNTP data; the other 8 use their GN_<Gun> weapon-part clips (below).
 var XRWB = { gen: 0, don: {}, load: {}, state: typeof WeakMap !== 'undefined' ? new WeakMap() : new Map() };
 var XRW_GUNS = {};
 ['Bucky', 'Bulldog', 'Classic', 'Frenzy', 'Ghost', 'Judge', 'Marshal', 'Operator', 'Phantom', 'Sheriff', 'Stinger', 'Vandal'].forEach((w) => { XRW_GUNS[w] = { donor: 'animations/tp-rocklan-reload-' + w.toLowerCase(), src: w.toLowerCase() }; });
+// No GNTP data for these 8 (feel lane 2026-12-03): their own GN_<Gun> clips (the first-person weapon-part Equip / Fire / Reload in the
+// pack, tracked) drive the same rigged stand-in. Every GN_<Gun> track targets a bone the <gun>.glb rig carries (checked for all 8: same
+// part names, Skeleton / Root stripped below), and the parts move in the gun's own space, so the third-person gun runs its real
+// magazine / bolt / cylinder motion instead of staying static.
+['Ares', 'Bandit', 'Guardian', 'Odin', 'Outlaw', 'Shorty', 'Spectre', 'Warden'].forEach((w) => { XRW_GUNS[w] = { donor: 'animations/GN_' + w, src: w.toLowerCase(), gn: 1 }; });
 var XRW_FIRE = { Bucky: 1, Marshal: 1, Operator: 1 }; // pump / lever / bolt: the action cycling is the visible part, one shot a second or slower
 var XRW_LOOP = { Stinger: 0.062, Ghost: 0.148, Judge: 0.285 }; // fire interval in seconds (server weapons.json): the action loops while shots land inside 1.6x it
 function xrwKick(w) { // start the donor + rigged source load once; undefined = in flight, null = unavailable

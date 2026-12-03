@@ -36,7 +36,10 @@ let checks=0;const ok=(c,m)=>{assert(c,m);checks++;};
  // ---- client block ----
  const src=fs.readFileSync(root+'/work/tp_reload_runtime.js','utf8');
  ok(/'Sheriff'/.test(src)&&/'Vandal'/.test(src)&&/'Bucky'/.test(src)&&/tp-rocklan-reload-' \+ w.toLowerCase\(\)/.test(src),'12-gun donor table');
- ok(!/'Ares'|'Guardian'|'Odin'|'Shorty'|'Spectre'|'Bandit'|'Warden'|'Outlaw'/.test(src.replace(/weapon folders ship[\s\S]*?procedural only\)\./,'')),'no donor entries for the 8 source-gap guns');
+ ok(/\['Ares', 'Bandit', 'Guardian', 'Odin', 'Outlaw', 'Shorty', 'Spectre', 'Warden'\]\.forEach\(\(w\) => \{ XRW_GUNS\[w\] = \{ donor: 'animations\/GN_' \+ w/.test(src),'GN_<Gun> fallback donors for the 8 guns without GNTP data');
+ { const fs=require('fs'),path=require('path'),gl=(p)=>{const b=fs.readFileSync(p),n=b.readUInt32LE(12);return JSON.parse(b.slice(20,20+n).toString());};
+   for(const w of ['Ares','Bandit','Guardian','Odin','Outlaw','Shorty','Spectre','Warden']){const M=path.join(__dirname,'..','models','valorant');const d=gl(path.join(M,'animations','GN_'+w+'.glb')),r=gl(path.join(M,w.toLowerCase()+'.glb'));const rn=new Set(r.nodes.map((n)=>n.name));
+     const A=d.animations||[];ok(A.some((a)=>/Reload/.test(a.name)),w+' GN reload clip');for(const a of A)for(const c of a.channels)if(!/Socket$/.test(d.nodes[c.target.node].name))ok(rn.has(d.nodes[c.target.node].name),w+' '+a.name+' track '+d.nodes[c.target.node].name+' binds to the '+w.toLowerCase()+' rig');} }
  ok(/Stinger: 0.062/.test(src)&&/Ghost: 0.148/.test(src)&&/Judge: 0.285/.test(src),'loop intervals match server weapons.json fire rates');
  // online row edge -> xAmRn counter (+ elapsed offset for mid-reload joins, cut on cancel)
  {const c={MP:{me:9},bots:[],allies:[{nid:3}],window:{},WEAP:{Vandal:{rld:2.5}}};c.mpCliSnap=function(){};
