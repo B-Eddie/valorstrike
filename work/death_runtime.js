@@ -17,7 +17,7 @@
 //    killer's head while keeping the own body in the frame (70 / 30 blend); the viewmodel and crosshair hide. Then the existing teammate spectate takes over (the KILLED BY card's 2 s); with no
 //    teammate to follow (Deathmatch, last alive) the death camera holds until the respawn / round end.
 //  - Combat report: the KILLED BY card shows the killer's agent portrait; N hides / shows it and the combat report while dead.
-const XDP = { keep: 6, sink: 0.8, sinkD: 0.6, T: 0.6, back: 2.4, up: 0.9, pad: 0.3, toss: 0.5, arc: 0.22, drops: [], dc: null, pc: null, crOff: false, mode: null, buy: false, fr: null, v: null };
+const XDP = { keep: 6, sink: 0.8, sinkD: 0.6, c0: 1.1, u0: 0.5, c1: 1.5, u1: 2.6, Tp: 0.55, Tl: 0.8, fol: 10, lk0: 0.6, seq: 2.75, pad: 0.3, toss: 0.5, arc: 0.22, drops: [], dc: null, pc: null, crOff: false, mode: null, buy: false, fr: null, v: null };
 function xdpRoundMode() {
   try { if (typeof NET !== "undefined" && NET.socket && typeof MP !== "undefined" && MP.st === "game") return !!MP.m5 && !FV.dm && !FV.esc; } catch (e) {}
   try { return mode === "five" && !FV.dm && !FV.esc; } catch (e) { return false; }
@@ -125,14 +125,24 @@ function xdpRayFree(E, dir, max) { // free distance from E along unit dir (nativ
   try { const C = typeof nmActive === "function" ? nmActive() : null; if (C && C.bvh) { const r = XDP.ray || (XDP.ray = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3())); r.origin.copy(E); r.direction.copy(dir); const h = nmRayFirst(C.bvh, r, THREE.DoubleSide); /* perf2 allocation-free port of MeshBVH.raycastFirst (shared hit: read at once) */ return h && Number.isFinite(h.distance) ? Math.min(max, h.distance) : max; } } catch (e) {}
   for (let s = 0.2; s <= max; s += 0.2) if (xdpBlocked(E.x + dir.x * s, E.z + dir.z * s, E.y - 1.4)) return Math.max(0, s - 0.2); return max;
 }
+// deathfx lane (2026-12-02, Jeff: "when players die the camera pan looks wrong"; measured from VALORANT clips, qa/deathfx/PROGRESS.md M1-M3):
+// the death frame CUTS (no pan out of the eyes) to a camera XDP.c0 m behind (away from the killer) / XDP.u0 m above the eyes, looking between the
+// killer's head and the own body; over XDP.Tp s it cranes (ease-out) to XDP.c1 m back / XDP.u1 m above the corpse and turns over XDP.Tl s to look
+// straight at it (~60 deg down: the near top-down view VALORANT holds). It follows the corpse while it falls (damped), clamped XDP.pad m short of geometry.
+function xdpAnchor(D) { // the corpse point the camera frames: the own corpse's pelvis once it exists, else the body under the eyes
+  const A = D.A || (D.A = new THREE.Vector3(D.E.x, D.E.y - 0.75, D.E.z));
+  try { const c = XDP.pc && XDP.pc.xm, sc = c && c.sx && c.sx.sc, p = sc && (D.pel || (D.pel = sc.getObjectByName("Pelvis") || sc.getObjectByName("Splitter"))); if (p) { p.updateWorldMatrix(true, false); D.T.setFromMatrixPosition(p.matrixWorld); return D.T; } } catch (e) {}
+  return A;
+}
 function xdpCamStart(by) {
   if (!player || XDP.dc) return; let dm = false; try { dm = mode === "duel"; } catch (e) {} if (dm) return;
   const E = new THREE.Vector3(player.x, 1.6 - (player.ch || 0) + (player.y || 0), player.z), k = xdpKiller(by);
   const K = k && k.g ? { x: k.g.position.x, y: k.g.position.y || 0, z: k.g.position.z } : null;
   let ax, az; if (K) { ax = E.x - K.x; az = E.z - K.z; const l = Math.hypot(ax, az); if (l > 1e-3) { ax /= l; az /= l; } else { ax = Math.sin(yaw); az = Math.cos(yaw); } } else { ax = Math.sin(yaw); az = Math.cos(yaw); }
-  const dir = new THREE.Vector3(ax * XDP.back, XDP.up, az * XDP.back), len = dir.length(); dir.multiplyScalar(1 / len);
-  const free = xdpRayFree(E, dir, len), d = Math.max(0, Math.min(len, free - XDP.pad)), C = E.clone().addScaledVector(dir, d);
-  XDP.dc = { t: 0, by, k, E, C, q0: camera.quaternion.clone(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), L: new THREE.Vector3(), P: new THREE.Vector3(), K };
+  const off = (b, u) => new THREE.Vector3(ax * b, u, az * b), clamp = (O, V) => { const len = V.length(), dir = V.clone().multiplyScalar(1 / len), free = xdpRayFree(O, dir, len); return dir.multiplyScalar(Math.max(0, Math.min(len, free - XDP.pad))); };
+  const O0 = E, O1 = new THREE.Vector3(E.x, E.y - 0.75 + 0.3, E.z); // the corpse settles ~0.75 m under the eyes: the end offset is cleared from there (+0.3 m, off the floor)
+  const V0 = clamp(O0, off(XDP.c0, XDP.u0)), V1 = clamp(O1, off(XDP.c1, XDP.u1 - 0.3)); V1.y += 0.3; const C = E.clone().add(V0);
+  XDP.dc = { t: 0, by, k, E, C, V1, q: new THREE.Quaternion(), m: new THREE.Matrix4(), L: new THREE.Vector3(), P: new THREE.Vector3(), T: new THREE.Vector3(), F: null, K };
   xdpPlayerCorpse(K); try { document.body.classList.add("x-dcam"); } catch (e) {}
 }
 function xdpCamEnd() { XDP.dc = null; try { document.body.classList.remove("x-dcam"); } catch (e) {} }
@@ -140,12 +150,14 @@ function xdpCamEnd() { XDP.dc = null; try { document.body.classList.remove("x-dc
 function xDcCam(dt) {
   const D = XDP.dc; if (!D) return false; if (!player || player.hp > 0) { xdpCamEnd(); return false; }
   if (XOB.fp || XOB.orb) { xdpCamEnd(); return false; } // the teammate spectate took over
-  D.t += Math.max(0, Math.min(0.1, Number.isFinite(dt) ? dt : 0)); const k0 = Math.min(1, D.t / XDP.T), k = k0 * k0 * (3 - 2 * k0);
-  const L = D.L; if (D.k && D.k.g && D.k.alive !== false) L.set(D.k.g.position.x, (D.k.g.position.y || 0) + 1.5, D.k.g.position.z); else if (D.K) L.set(D.K.x, D.K.y + 1.5, D.K.z); else L.set(D.E.x, D.E.y - 1.3, D.E.z); // the killer's head, else the own body
-  const P = D.P.copy(D.E).lerp(D.C, k); if (P.y < L.y + 0.1 && D.K) P.y = Math.min(L.y + 0.1, P.y + 1.2 * k); // above what it looks at (VALORANT dev note)
-  if (D.K) { // frame the killer AND the own body: look 70 % at the killer's head, 30 % at the corpse (looking straight at the killer left the body under the frame)
-    const B = D.B || (D.B = new THREE.Vector3()), a = (D.A || (D.A = new THREE.Vector3())).subVectors(L, P).normalize(); B.set(D.E.x, D.E.y - 1.35, D.E.z).sub(P).normalize(); L.copy(P).addScaledVector(a.multiplyScalar(0.7).addScaledVector(B, 0.3).normalize(), 5); }
-  camera.position.copy(P); D.m.lookAt(P, L, camera.up); D.q.setFromRotationMatrix(D.m); camera.quaternion.slerpQuaternions(D.q0, D.q, k);
+  const h = Math.max(0, Math.min(0.1, Number.isFinite(dt) ? dt : 0)); D.t += h;
+  const kp = Math.min(1, D.t / XDP.Tp), sp = 1 - (1 - kp) * (1 - kp) * (1 - kp), kl = Math.min(1, D.t / XDP.Tl), sl = kl * kl * (3 - 2 * kl);
+  const A = xdpAnchor(D), F = D.F || (D.F = A.clone()); F.lerp(A, D.t <= h ? 1 : 1 - Math.exp(-XDP.fol * h)); // damped follow of the falling corpse
+  const P = D.P; P.copy(D.C).lerp(D.L.copy(F).add(D.V1), sp); // cut position -> above / behind the (moving) corpse
+  const L = D.L; if (D.k && D.k.g && D.k.alive !== false) L.set(D.k.g.position.x, (D.k.g.position.y || 0) + 1.5, D.k.g.position.z); else if (D.K) L.set(D.K.x, D.K.y + 1.5, D.K.z); else L.copy(F);
+  { const a = (D.Ad || (D.Ad = new THREE.Vector3())).subVectors(L, P).normalize(), B = (D.B || (D.B = new THREE.Vector3())).subVectors(F, P).normalize(), w = XDP.lk0 * (1 - sl); // killer share fades out: the corpse ends centred
+    L.copy(P).addScaledVector(a.multiplyScalar(w).addScaledVector(B, 1 - w).normalize(), 5); }
+  camera.position.copy(P); D.m.lookAt(P, L, camera.up); camera.quaternion.setFromRotationMatrix(D.m);
   try { gun.visible = false; knife.visible = false; if (typeof XV !== "undefined" && XV.fp && XV.fp.root) XV.fp.root.visible = false; } catch (e) {}
   return true;
 }

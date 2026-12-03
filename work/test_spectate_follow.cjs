@@ -16,7 +16,7 @@ const A=['Sage','Jett','Omen','Sova'].map(name=>({name,alive:true,g:{}})),B=['Re
 const c={document:{createElement:()=>new El(),body:{appendChild(){}},pointerLockElement:null,exitPointerLock(){}},allies:A,player:{hp:0},bots:B,FV:{dm:false},MP:{m5:false},say(){},renderer:{domElement:{style:{}}},mode:'five',console,xAg:()=>'',xTPToggle(){}};vm.createContext(c);
 vm.runInContext(cut('let xHS = false; const xKL','// observer pass: first-person').replace('let xHS','var xHS').replace('const xKL =','var xKL =').replace(/^const xKLm/m,'var xKLm').replace(/addEventListener\("mousedown"[^\n]*\n/,''),c);
 const spec=()=>{const a=c.xSpec(.1);return a&&a.name;};
-vm.runInContext('xKLDie("Raze","Vandal")',c);assert.equal(c.xSpec(2.5)?.name,'Sage','first living teammate after the killed-by card');
+vm.runInContext('xKLDie("Raze","Vandal")',c);assert.equal(c.xSpec(2.7),null,'death sequence still running at 2.7 s (VALORANT 2.75 s)');assert.equal(c.xSpec(0.1)?.name,'Sage','first living teammate after the killed-by card');
 c.xKL.si++;assert.equal(spec(),'Jett','Space: next teammate');
 A[0].alive=false;assert.equal(spec(),'Jett','a teammate earlier in the list dies: still on Jett (was Omen)');
 c.xKL.si++;assert.equal(spec(),'Omen','Space steps from Jett');c.xKL.si--;assert.equal(spec(),'Jett','right click steps back');
@@ -27,10 +27,10 @@ A[2].alive=false;assert.equal(spec(),null,'whole team dead: nobody (never the ki
 c.xKL.si++;assert.equal(spec(),null,'Space never reaches an enemy');c.xKL.si--;assert.equal(spec(),null);
 assert.doesNotMatch(c.xKL.sn.textContent,/ENEMY|SPIKE CAM/);
 const reset=()=>{A.forEach(a=>a.alive=true);B.forEach(b=>b.alive=true);c.xKLReset();};
-reset();vm.runInContext('xKLDie("Raze","Vandal")',c);assert.equal(c.xSpec(2.5)?.name,'Sage','a new death starts from the first living teammate');
-reset();c.FV.dm=true;vm.runInContext('xKLDie("Raze","Vandal")',c);assert.equal(c.xSpec(2.5),null,'respawn modes (FV.dm): no spectating, teammates alive or not');
+reset();vm.runInContext('xKLDie("Raze","Vandal")',c);assert.equal(c.xSpec(2.8)?.name,'Sage','a new death starts from the first living teammate');
+reset();c.FV.dm=true;vm.runInContext('xKLDie("Raze","Vandal")',c);assert.equal(c.xSpec(2.8),null,'respawn modes (FV.dm): no spectating, teammates alive or not');
 c.MP.m5=true;assert.equal(spec(),'Sage','online 5v5 (FV.dm + MP.m5): a teammate');A.forEach(a=>a.alive=false);assert.equal(spec(),null,'online 5v5, team wiped: never an enemy');c.FV.dm=false;c.MP.m5=false;
-for(let i=0;i<20;i++){reset();A.forEach((a,j)=>a.alive=j===i%4);vm.runInContext('xKLDie("Raze","Vandal")',c);const x=c.xSpec(2.5);assert.ok(x&&A.includes(x),'only teammates ('+i+')');c.xKL.si+=i;assert.ok(A.includes(c.xSpec(.1)));}
+for(let i=0;i<20;i++){reset();A.forEach((a,j)=>a.alive=j===i%4);vm.runInContext('xKLDie("Raze","Vandal")',c);const x=c.xSpec(2.8);assert.ok(x&&A.includes(x),'only teammates ('+i+')');c.xKL.si+=i;assert.ok(A.includes(c.xSpec(.1)));}
 console.log('Spectate follow: stays on the followed teammate, steps from them, next after their death; team wiped: nobody (no enemy cam); respawn modes never spectate');
 
 // ---- 2. real page on a raised native floor ----
