@@ -67,24 +67,40 @@ function xrHitboxes(b,M){
 const XR_JOINTS=['Pelvis','Spine2','Spine4','Neck','Head','L_Shoulder','L_Elbow','L_Hand','R_Shoulder','R_Elbow','R_Hand','L_Hip','L_Knee','L_Foot','L_Toe','R_Hip','R_Knee','R_Foot','R_Toe'];
 const XR_LINKS=[['Pelvis','Spine2'],['Spine2','Spine4'],['Spine4','Neck'],['Neck','Head'],['Head','HeadEnd'],['Spine4','L_Shoulder'],['Spine4','R_Shoulder'],['L_Shoulder','L_Elbow'],['L_Elbow','L_Hand'],['R_Shoulder','R_Elbow'],['R_Elbow','R_Hand'],['Pelvis','L_Hip'],['Pelvis','R_Hip'],['L_Hip','L_Knee'],['L_Knee','L_Foot'],['L_Foot','L_Toe'],['R_Hip','R_Knee'],['R_Knee','R_Foot'],['R_Foot','R_Toe'],
  // rigid pelvis and chest blocks
- ['L_Hip','R_Hip'],['L_Hip','Spine2'],['R_Hip','Spine2'],['L_Shoulder','R_Shoulder'],['L_Shoulder','Spine2'],['R_Shoulder','Spine2'],['L_Shoulder','Neck'],['R_Shoulder','Neck'],['Neck','HeadEnd',.92,1.02],
- // joint limits as distance ranges (fraction of the rest distance)
- ['Pelvis','Spine4',.82,1.02],['Spine2','Neck',.86,1.02],['Spine4','Head',.84,1.03],['Spine4','HeadEnd',.8,1.04],['L_Shoulder','L_Hand',.32,1],['R_Shoulder','R_Hand',.32,1],['L_Hip','L_Foot',.45,1],['R_Hip','R_Foot',.45,1],['L_Knee','L_Toe',.86,1.08],['R_Knee','R_Toe',.86,1.08],['Spine4','L_Knee',.55,1.25],['Spine4','R_Knee',.55,1.25],['Spine2','L_Elbow',.45,1.6],['Spine2','R_Elbow',.45,1.6],['L_Knee','R_Knee',.35,2.2],['L_Foot','R_Foot',.25,3]];
+ ['L_Hip','R_Hip'],['L_Hip','Spine2'],['R_Hip','Spine2'],['L_Shoulder','R_Shoulder'],['L_Shoulder','Spine2'],['R_Shoulder','Spine2'],['L_Shoulder','Neck'],['R_Shoulder','Neck'],['Neck','HeadEnd'],
+ ['PelvisF','Pelvis'],['PelvisF','L_Hip'],['PelvisF','R_Hip'],['PelvisF','Spine2'],['ChestF','Spine4'],['ChestF','L_Shoulder'],['ChestF','R_Shoulder'],['ChestF','Neck'],['ChestF','Spine2'],
+ // joint limits as distance ranges (fraction of the rest distance); spine / neck / hip / shoulder ranges are angular now (xrLimits)
+ ['L_Shoulder','L_Hand',.32,1],['R_Shoulder','R_Hand',.32,1],['L_Hip','L_Foot',.45,1],['R_Hip','R_Foot',.45,1],['L_Knee','L_Toe',.86,1.08],['R_Knee','R_Toe',.86,1.08],['L_Knee','R_Knee',.35,2.2],['L_Foot','R_Foot',.25,3]];
 const XR_AIM=[['Spine1','Spine4'],['Neck','Head'],['Head','HeadEnd'],['L_Clavicle','L_Shoulder'],['L_Shoulder','L_Elbow'],['L_Elbow','L_Hand'],['R_Clavicle','R_Shoulder'],['R_Shoulder','R_Elbow'],['R_Elbow','R_Hand'],['L_Hip','L_Knee'],['L_Knee','L_Foot'],['L_Foot','L_Toe'],['R_Hip','R_Knee'],['R_Knee','R_Foot'],['R_Foot','R_Toe']];
 const XR_RADIUS={Head:.11,HeadEnd:.1,Pelvis:.12,Spine2:.12,Spine4:.12,Neck:.07,L_Hand:.04,R_Hand:.04,L_Toe:.03,R_Toe:.03,L_Foot:.05,R_Foot:.05};
 // combat lane: scratch vectors / matrix (was 4 Vector3 + a Matrix4 per call, 2-3 calls per corpse per frame); the same operations in the same
 // order, so q is bit-identical. up / right are read before any scratch is written (callers may pass XR_BA / XR_BB).
 const XR_B={u:new THREE.Vector3(),r:new THREE.Vector3(),t:new THREE.Vector3(),f:new THREE.Vector3(),m:new THREE.Matrix4()},XR_BA=new THREE.Vector3(),XR_BB=new THREE.Vector3();
 function xrBasis(up,right,q){const B=XR_B,u=B.u.copy(up).normalize(),r=B.r.copy(right).sub(B.t.copy(u).multiplyScalar(right.dot(u))).normalize(),f=B.f.crossVectors(r,u);return q.setFromRotationMatrix(B.m.makeBasis(r,u,f));}
+// ragdoll lane (2026-12-03, Jeff: "the death looks like they become boneless. fix it so it looks the same as valorant"; work/qa/ragdoll):
+// the distance ranges alone left every joint free in direction and twist - the pelvis block (Spine2 5 cm over Pelvis, Pelvis in the hips'
+// plane) mirror-flipped and spun the root 180 deg, the chest twisted 180 deg about the spine, the head swung 80-160 deg and the bones' own
+// twist piled up frame on frame (test_ragdoll_joints). Two virtual particles (PelvisF / ChestF, 0.1 m in front of the pelvis / chest) make
+// both blocks solid with a front (the root and the knee nudge read the pelvis frame from them), and xrLimits keeps the spine (swing cone +
+// twist of the shoulders against the hips), the neck (cone about the head's pose at death) and the shoulders inside human ranges once per
+// 120 Hz step, before the distance pass (degrees; absolute in the block's anatomical frame - world up / facing at death - and widened to
+// include the pose at death). Elbows / knees reach from straight to elF / knF. The spine / neck / head bones swing from their pose at
+// death each frame, and the cloth drape never turns a bone that carries the chest. Hip / knee-hinge limits turned the leg against the floor and pumped energy into the body (corpses kept twitching or flew):
+// not used; legs keep the distance ranges + knee nudge.
+const XR_LIM={spF:[-28,62],spL:28,spT:30,nkF:[-38,40],nkL:32,knF:148,elF:148,shB:55,shX:38,stop:.5,every:10,cap:.3};
 const XR_KICK={p:.45,h:1.75,hs:.6,d0:.6,d1:1.2,dmin:.9,live:1.2}; // deathfx: kick m/s (pelvis, + head share, + headshot head), velocity damping from d0 to d1 s down to dmin per 1/120 s step, full-rate solve for the first live s
 function xrRagdoll(M,ground){
  M.m.updateMatrixWorld(true);const sc=M.sx.sc,P={},list=[],root=sc.getObjectByName('Splitter')||sc.getObjectByName('Pelvis');
  for(const n of XR_JOINTS){const b=sc.getObjectByName(n);if(!b)return null;const p=b.getWorldPosition(new THREE.Vector3());P[n]={n,b,p,old:p.clone(),r:XR_RADIUS[n]||.05,floor:-Infinity};list.push(P[n]);}
  {const h=P.Head.p,dir=h.clone().sub(P.Neck.p);if(dir.lengthSq()<1e-8)dir.set(0,1,0);dir.normalize();const p=h.clone().add(dir.multiplyScalar(.2));P.HeadEnd={n:'HeadEnd',b:null,p,old:p.clone(),r:.1,floor:-Infinity,local:P.Head.b.worldToLocal(p.clone())};list.push(P.HeadEnd);}
+ {const ry=M.m.getWorldQuaternion(new THREE.Quaternion()),fw=new THREE.Vector3(0,0,1).applyQuaternion(ry);fw.y=0;if(fw.lengthSq()<1e-6)fw.set(0,0,1);fw.normalize();
+  for(const [n,c,l,r]of [['PelvisF','Pelvis','L_Hip','R_Hip'],['ChestF','Spine4','L_Shoulder','R_Shoulder']]){const rt=P[r].p.clone().sub(P[l].p).normalize(),f=fw.clone().addScaledVector(rt,-fw.dot(rt)).normalize(),p=P[c].p.clone().addScaledVector(f,.1);P[n]={n,b:null,p,old:p.clone(),r:.02,floor:-Infinity};list.push(P[n]);}}
  const links=[];for(const [a,b,lo=1,hi=1]of XR_LINKS){const A=P[a],B=P[b];if(!A||!B)continue;const rest=A.p.distanceTo(B.p);if(rest<1e-4)continue;links.push({A,B,lo:rest*lo,hi:rest*hi});}
- const aims=[];for(const [bn,tn]of XR_AIM){const bone=sc.getObjectByName(bn),T=P[tn];if(!bone||!T)continue;bone.updateWorldMatrix(true,false);const off=T.b?bone.worldToLocal(T.b.getWorldPosition(new THREE.Vector3())):bone.worldToLocal(T.p.clone());aims.push({bone,T,off});}
- const q0=root.getWorldQuaternion(new THREE.Quaternion()),hipQ=xrBasis(P.Spine2.p.clone().sub(P.Pelvis.p),P.R_Hip.p.clone().sub(P.L_Hip.p),new THREE.Quaternion()).invert();
- const chest=sc.getObjectByName('Spine4'),c0=chest.getWorldQuaternion(new THREE.Quaternion()),chestQ=xrBasis(P.Neck.p.clone().sub(P.Spine4.p),P.R_Shoulder.p.clone().sub(P.L_Shoulder.p),new THREE.Quaternion()).invert();
+ // elbows / knees: reach from straight (2 deg) to XR_LIM.elF / knF of flexion, from the bone lengths (was 32-45 %..100 % of the death pose's reach: a bent run pose could never straighten, and arms folded past 160 deg)
+ for(const L of links)for(const [a,m,b,fl]of [['L_Shoulder','L_Elbow','L_Hand',XR_LIM.elF],['R_Shoulder','R_Elbow','R_Hand',XR_LIM.elF],['L_Hip','L_Knee','L_Foot',XR_LIM.knF],['R_Hip','R_Knee','R_Foot',XR_LIM.knF]])if(L.A===P[a]&&L.B===P[b]){const u=P[a].p.distanceTo(P[m].p),v=P[m].p.distanceTo(P[b].p),d=f=>Math.sqrt(u*u+v*v+2*u*v*Math.cos(f*Math.PI/180));L.lo=d(fl);L.hi=d(2);}
+ const aims=[];for(const [bn,tn]of XR_AIM){const bone=sc.getObjectByName(bn),T=P[tn];if(!bone||!T)continue;bone.updateWorldMatrix(true,false);const off=T.b?bone.worldToLocal(T.b.getWorldPosition(new THREE.Vector3())):bone.worldToLocal(T.p.clone());aims.push({bone,T,off,q0:/^(Spine1|Neck|Head)$/.test(bn)?bone.quaternion.clone():null});}
+ const q0=root.getWorldQuaternion(new THREE.Quaternion()),hipQ=xrBasis(xrUpOf(P,'Pelvis','PelvisF','L_Hip','R_Hip',new THREE.Vector3()),P.R_Hip.p.clone().sub(P.L_Hip.p),new THREE.Quaternion()).invert();
+ const chest=sc.getObjectByName('Spine4'),c0=chest.getWorldQuaternion(new THREE.Quaternion()),chestQ=xrBasis(xrUpOf(P,'Spine4','ChestF','L_Shoulder','R_Shoulder',new THREE.Vector3()),P.R_Shoulder.p.clone().sub(P.L_Shoulder.p),new THREE.Quaternion()).invert();
  // Fall away from the facing direction (or along the killing shot when known), capped so a bad hit vector cannot launch the body.
  const ry=M.m.getWorldQuaternion(new THREE.Quaternion()),fwd=new THREE.Vector3(0,0,1).applyQuaternion(ry);fwd.y=0;if(fwd.lengthSq()<1e-6)fwd.set(0,0,1);fwd.normalize();
  const push=(M.ragHit&&Number.isFinite(M.ragHit.x)&&Number.isFinite(M.ragHit.z))?new THREE.Vector3(M.ragHit.x,0,M.ragHit.z):fwd.clone().negate();if(push.lengthSq()<1e-6)push.copy(fwd).negate();push.normalize();
@@ -98,9 +114,10 @@ function xrRagdoll(M,ground){
  // body lying flat pushes them through the floor. Each (bone -> child) pair whose child dips under the
  // floor of its nearest simulated ancestor is swung up about the bone (xrDrape). Hands own their fingers.
  const drape=[],sim=new Set(list.map(a=>a.b).filter(Boolean)),aimed=new Set(aims.map(A=>A.bone));
- root.traverse(b=>{if(!b.isBone||b===root||sim.has(b)||aimed.has(b)||!b.parent||!b.parent.isBone)return;const par=b.parent;if(par!==P.L_Hand.b&&par!==P.R_Hand.b&&(sim.has(par)||aimed.has(par)||par===root))return;let a=par;while(a&&!sim.has(a))a=a.parent;const J=a&&list.find(j=>j.b===a);if(!J||b.position.lengthSq()<1e-8)return;drape.push({bone:par,child:b,J});});
- const R={P,list,links,aims,drape,root,q0,hipQ,chest,c0,chestQ,ground,time:0,frame:0,refY:base,rest:0,fwd};try{xrSupports(R,sc,sim);}catch(e){for(const a of list){a.sup=null;delete a.supD;}}xrGround(R,true);return R;
+ root.traverse(b=>{if(!b.isBone||b===root||sim.has(b)||aimed.has(b)||!b.parent||!b.parent.isBone)return;const par=b.parent;if(par!==P.L_Hand.b&&par!==P.R_Hand.b&&(sim.has(par)||aimed.has(par)||par===root))return;let a=par;while(a&&!sim.has(a))a=a.parent;const J=a&&list.find(j=>j.b===a);if(!J||b.position.lengthSq()<1e-8)return;if(xrHasSim(par,sim,aimed))return;drape.push({bone:par,child:b,J});}); // ragdoll lane: never swing a bone that carries simulated joints (Spine3 under the chest: a cloth flap swung it after the chest was posed, the chest / arms / head popped up to 84 deg for a frame and the spine twist crept frame on frame)
+ const R={P,list,links,aims,drape,root,q0,hipQ,chest,c0,chestQ,ground,time:0,frame:0,refY:base,rest:0,fwd,lim:null};xrLimitsInit(R);try{xrSupports(R,sc,sim);}catch(e){for(const a of list){a.sup=null;delete a.supD;}}xrGround(R,true);return R;
 }
+function xrHasSim(b,sim,aimed){let f=false;b.traverse(c=>{if(c!==b&&(sim.has(c)||aimed.has(c)))f=true;});return f;}
 // Contact volume: a joint particle is a point, but the skin around it (a thick back, a cloak, a heel)
 // reaches further. Once at death, sample the skinned surface near each simulated joint and keep its
 // extreme points (14 directions, bone-local). Each frame the lowest of them sets that joint's
@@ -163,6 +180,7 @@ function xrSolve(R,dt){
   const dmp=R.time<XR_KICK.d0?.99:R.time<XR_KICK.d1?.99-(.99-XR_KICK.dmin)*(R.time-XR_KICK.d0)/(XR_KICK.d1-XR_KICK.d0):XR_KICK.dmin; // deathfx: the body comes to rest like VALORANT's (~0.7 s) instead of creeping for 2-3 s
   for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];let vx=(a.p.x-a.old.x)*dmp,vy=(a.p.y-a.old.y)*dmp,vz=(a.p.z-a.old.z)*dmp;const m=Math.hypot(vx,vy,vz);if(m>maxStep){const k=maxStep/m;vx*=k;vy*=k;vz*=k;}a.old.copy(a.p);a.p.x+=vx;a.p.y+=vy-g;a.p.z+=vz;}
   for(let it=0;it<10;it++){
+   if(it%XR_LIM.every===0)xrLimits(R); // ragdoll lane: joint ranges before the distance pass (was xrKnees after it, a 4 mm 'bend forward' nudge, off after 1.2 s)
    for(let iL_=0,LL_=R.links;iL_<LL_.length;iL_++){const L=LL_[iL_];const A=L.A,B=L.B,dx=B.p.x-A.p.x,dy=B.p.y-A.p.y,dz=B.p.z-A.p.z,len=Math.sqrt(dx*dx+dy*dy+dz*dz);if(len<1e-7)continue;const t=len<L.lo?L.lo:len>L.hi?L.hi:len;if(t===len)continue;const k=(len-t)/len*.5;A.p.x+=dx*k;A.p.y+=dy*k;A.p.z+=dz*k;B.p.x-=dx*k;B.p.y-=dy*k;B.p.z-=dz*k;}
    if(R.time<XR_KICK.d1)xrKnees(R); // death parity: the knee nudge adds 4 mm per iteration for ever on a folded leg; after the fall it only kept a lying body creeping across the floor
    for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];const lim=a.floor+(a.rd||a.r);if(a.p.y<lim){a.p.y=lim;if(a.old.y<lim)a.old.y=lim+(a.old.y-lim)*.2;a.old.x+=(a.p.x-a.old.x)*.35;a.old.z+=(a.p.z-a.old.z)*.35;}}
@@ -173,8 +191,51 @@ function xrSolve(R,dt){
 }
 // Knees bend forward only: when a shin folds the wrong way about the pelvis axis, nudge the knee
 // (only the knee, by a bounded amount) toward the front of its hip-foot line.
-function xrKnees(R){const P=R.P,up=XR_V[0].copy(P.Spine2.p).sub(P.Pelvis.p),right=XR_V[1].copy(P.R_Hip.p).sub(P.L_Hip.p),fwd=XR_V[2].crossVectors(up,right);if(fwd.lengthSq()<1e-10||right.lengthSq()<1e-10)return;fwd.normalize();right.normalize();const t=XR_V[3],n=XR_V[4],ax=XR_V[5];for(const s of ['L_','R_']){const hip=P[s+'Hip'].p,K=P[s+'Knee'],knee=K.p,foot=P[s+'Foot'].p;t.copy(knee).sub(hip);n.copy(foot).sub(knee);if(t.cross(n).dot(right)<=0)continue;ax.copy(foot).sub(hip);const l=ax.length();if(l<1e-5)continue;ax.multiplyScalar(1/l);t.copy(fwd).addScaledVector(ax,-fwd.dot(ax));if(t.lengthSq()<1e-8)continue;t.normalize();knee.addScaledVector(t,.004);K.old.addScaledVector(t,.004);}}
+function xrKnees(R){const P=R.P,up=P.PelvisF?xrUpOf(P,'Pelvis','PelvisF','L_Hip','R_Hip',XR_V[0]):XR_V[0].copy(P.Spine2.p).sub(P.Pelvis.p),right=XR_V[1].copy(P.R_Hip.p).sub(P.L_Hip.p),fwd=XR_V[2].crossVectors(up,right);if(fwd.lengthSq()<1e-10||right.lengthSq()<1e-10)return;fwd.normalize();right.normalize();const t=XR_V[3],n=XR_V[4],ax=XR_V[5];for(const s of ['L_','R_']){const hip=P[s+'Hip'].p,K=P[s+'Knee'],knee=K.p,foot=P[s+'Foot'].p;t.copy(knee).sub(hip);n.copy(foot).sub(knee);if(t.cross(n).dot(right)<=0)continue;ax.copy(foot).sub(hip);const l=ax.length();if(l<1e-5)continue;ax.multiplyScalar(1/l);t.copy(fwd).addScaledVector(ax,-fwd.dot(ax));if(t.lengthSq()<1e-8)continue;t.normalize();knee.addScaledVector(t,.004);K.old.addScaledVector(t,.004);}}
 const XR_V=[0,1,2,3,4,5].map(()=>new THREE.Vector3()),XR_Q=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion()];
+// ragdoll lane: joint ranges (XR_LIM). A block's frame: right = R - L, front = F - C (made square to right), up = right x front.
+function xrUpOf(P,c,f,l,r,out){const R=P[r].p,L=P[l].p,C=P[c].p,F=P[f].p,rx=R.x-L.x,ry=R.y-L.y,rz=R.z-L.z,fx=F.x-C.x,fy=F.y-C.y,fz=F.z-C.z;return out.set(ry*fz-rz*fy,rz*fx-rx*fz,rx*fy-ry*fx).normalize();}
+const XL={pr:new THREE.Vector3(),pu:new THREE.Vector3(),pf:new THREE.Vector3(),cr:new THREE.Vector3(),cu:new THREE.Vector3(),cf:new THREE.Vector3(),a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),v:new THREE.Vector3(),o:new THREE.Vector3(),q:new THREE.Quaternion(),qi:new THREE.Quaternion(),q0:new THREE.Quaternion(),s2:new THREE.Vector3(),ax:new THREE.Vector3(),ar:new THREE.Vector3(),au:new THREE.Vector3(),af:new THREE.Vector3(),br:new THREE.Vector3(),bu:new THREE.Vector3(),bf:new THREE.Vector3(),D:Math.PI/180};
+function xrFrame(P,c,f,l,r,R_,U,F_){const L=P[l].p;R_.copy(P[r].p).sub(L).normalize();F_.copy(P[f].p).sub(P[c].p);F_.addScaledVector(R_,-F_.dot(R_)).normalize();U.crossVectors(R_,F_);}
+function xrRot(a,piv,q){const v=XL.v.copy(a.p).sub(piv).applyQuaternion(q);a.p.copy(piv).add(v);}
+// anatomical frame of a block: its frame turned by the fixed offset that makes it world up / the agent's facing at death (the shoulders'
+// roll of a run pose is not the chest's up); M = 9 numbers, the anatomical axes in the block frame
+function xrAnat(M,r,u,f,R_,U,F_){R_.set(0,0,0).addScaledVector(r,M[0]).addScaledVector(u,M[1]).addScaledVector(f,M[2]);U.set(0,0,0).addScaledVector(r,M[3]).addScaledVector(u,M[4]).addScaledVector(f,M[5]);F_.crossVectors(R_,U).negate();}
+function xrAnatOf(r,u,f,fw){const U=XL.a.set(0,1,0),F=XL.b.copy(fw),R_=new THREE.Vector3().crossVectors(F,U);return [R_.dot(r),R_.dot(u),R_.dot(f),U.dot(r),U.dot(u),U.dot(f)];}
+const XR_PB=['Pelvis','L_Hip','R_Hip','PelvisF'],XR_CB=['Spine4','Neck','L_Shoulder','R_Shoulder','ChestF'];
+// spine twist: shoulders vs hips about the spine (Pelvis -> Neck), signed; the axis is left in XL.ax
+function xrTwistP(P){const ax=XL.ax.copy(P.Neck.p).sub(P.Pelvis.p).normalize(),a=XL.a.copy(P.R_Hip.p).sub(P.L_Hip.p),b=XL.b.copy(P.R_Shoulder.p).sub(P.L_Shoulder.p);a.addScaledVector(ax,-a.dot(ax));b.addScaledVector(ax,-b.dot(ax));const c=XL.o.crossVectors(a,b).dot(ax);return Math.atan2(c,a.dot(b));}
+function xrLimitsInit(R){const P=R.P,D=XL.D,K=XR_LIM,cl=x=>Math.max(-1,Math.min(1,x));if(!P.PelvisF||!P.ChestF)return;
+ xrFrame(P,'Pelvis','PelvisF','L_Hip','R_Hip',XL.pr,XL.pu,XL.pf);xrFrame(P,'Spine4','ChestF','L_Shoulder','R_Shoulder',XL.cr,XL.cu,XL.cf);
+ const t0=xrTwistP(P),m={sp:[K.spF[1]*D,-K.spF[0]*D,K.spL*D,K.spL*D],spT:[Math.min(-K.spT*D,t0-3*D),Math.max(K.spT*D,t0+3*D)],pa:xrAnatOf(XL.pr,XL.pu,XL.pf,R.fwd),ca:xrAnatOf(XL.cr,XL.cu,XL.cf,R.fwd)};xrAnat(m.ca,XL.cr,XL.cu,XL.cf,XL.br,XL.bu,XL.bf); // spine swing: 0 at death in the anatomical frames
+ // neck: about the head direction at death (in the chest frame)
+ const d=XL.c.copy(P.HeadEnd.p).sub(P.Neck.p).normalize();m.nk0=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(d.dot(XL.cr),d.dot(XL.cu),d.dot(XL.cf)),new THREE.Vector3(0,1,0));m.nk0i=m.nk0.clone().invert();m.nk=[K.nkF[1]*D,-K.nkF[0]*D,K.nkL*D,K.nkL*D];
+ for(const s of ['L_','R_']){const sg=s==='L_'?-1:1;
+  const a=XL.c.copy(P[s+'Elbow'].p).sub(P[s+'Shoulder'].p).normalize();m[s+'sB']=Math.sin(Math.min(89*D,Math.max(K.shB*D,Math.asin(cl(-a.dot(XL.bf)))+3*D)));m[s+'sX']=Math.sin(Math.min(89*D,Math.max(K.shX*D,Math.asin(cl(-a.dot(XL.br)*sg))+3*D)));}
+ R.lim=m;}
+// swing cone about local y (x = right / outward, z = front): elliptical limits Lf / Lb (toward +z / -z) and Lr / Ll (+x / -x), radians;
+// the direction is turned back toward the cone along its own azimuth by at most XR_LIM.cap per call (a big jump would kick the body). false when inside.
+function xrCone(x,y,z,L,out){const h=Math.sqrt(x*x+z*z);if(h<1e-7)return false;const phi=Math.atan2(h,y),cx=x/h,cz=z/h,a=cx/(cx>=0?L[2]:L[3]),b=cz/(cz>=0?L[0]:L[1]),r=1/Math.sqrt(a*a+b*b);if(phi<=r)return false;const pn=Math.max(r,phi-XR_LIM.cap),sn=Math.sin(pn);out.set(cx*sn,Math.cos(pn),cz*sn);return true;}
+// limits widened (in the quadrant it sits in) so the pose at death is inside
+function xrConeFit(x,y,z,L){const h=Math.sqrt(x*x+z*z);if(h<1e-7)return L;const phi=Math.atan2(h,y)+3*XL.D,cx=x/h,cz=z/h,i=cz>=0?0:1,j=cx>=0?2:3,a=cx/L[j],b=cz/L[i],r=1/Math.sqrt(a*a+b*b);if(phi<=r)return L;const k=Math.min(phi,3)/r;L[i]=Math.min(3,L[i]*k);L[j]=Math.min(3,L[j]*k);return L;}
+function xrLimits(R){const m=R.lim;if(!m)return;let x0=0,y0=0,z0=0;const LS=R.list,nl=LS.length,S=m.snap||(m.snap=new Float64Array(nl*3));for(let i=0;i<nl;i++){const p=LS[i].p;x0+=p.x;y0+=p.y;z0+=p.z;S[i*3]=p.x;S[i*3+1]=p.y;S[i*3+2]=p.z;}xrLimits1(R,m);
+ // the corrections turn a limb about its parent only: take their net shift back off every particle so a limit never pushes the body along (it flew / slid without this)
+ let x1=0,y1=0,z1=0;for(let i=0;i<nl;i++){const p=LS[i].p;x1+=p.x;y1+=p.y;z1+=p.z;}const dx=(x1-x0)/nl,dy=(y1-y0)/nl,dz=(z1-z0)/nl;if(dx||dy||dz)for(let i=0;i<nl;i++){const p=LS[i].p;p.x-=dx;p.y-=dy;p.z-=dz;}
+ // a joint stop takes XR_LIM.stop of the motion into it (inelastic, with a little angular damping); the rest of the correction moves old with p so a limit adds no energy
+ const k=1-XR_LIM.stop;for(let i=0;i<nl;i++){const a=LS[i],p=a.p,ex=p.x-S[i*3],ey=p.y-S[i*3+1],ez=p.z-S[i*3+2];if(ex||ey||ez){a.old.x+=ex*k;a.old.y+=ey*k;a.old.z+=ez*k;}}}
+function xrLimits1(R,m){const P=R.P,D=XL.D,K=XR_LIM,pr=XL.pr,pu=XL.pu,pf=XL.pf,cr=XL.cr,cu=XL.cu,cf=XL.cf,v=XL.c,o=XL.o,q=XL.q,qi=XL.qi,piv=XL.v;
+ const ar=XL.ar,au=XL.au,af=XL.af,br=XL.br,bu=XL.bu,bf=XL.bf,PF=()=>{xrFrame(P,'Pelvis','PelvisF','L_Hip','R_Hip',pr,pu,pf);xrAnat(m.pa,pr,pu,pf,ar,au,af);},CF=()=>{xrFrame(P,'Spine4','ChestF','L_Shoulder','R_Shoulder',cr,cu,cf);xrAnat(m.ca,cr,cu,cf,br,bu,bf);};PF();CF();
+ const S2=XL.s2.copy(P.Spine2.p),rotB=(names,pv,qq)=>{for(let i=0;i<names.length;i++){const a=P[names[i]];const w=o.copy(a.p).sub(pv).applyQuaternion(qq);a.p.copy(pv).add(w);}};
+ // spine: chest up in the pelvis frame, then twist; half the correction to each block, about Spine2
+ if(xrCone(bu.dot(ar),bu.dot(au),bu.dot(af),m.sp,v)){const t=XL.a.set(0,0,0).addScaledVector(ar,v.x).addScaledVector(au,v.y).addScaledVector(af,v.z);q.setFromUnitVectors(bu,t);q.slerp(qi.identity(),.5);rotB(XR_CB,S2,q);rotB(XR_PB,S2,q.invert());PF();CF();}
+ {const tw=xrTwistP(P);let e=tw>m.spT[1]?tw-m.spT[1]:tw<m.spT[0]?tw-m.spT[0]:0;e=Math.max(-XR_LIM.cap,Math.min(XR_LIM.cap,e));if(e){const ax=XL.ax;q.setFromAxisAngle(ax,-e/2);rotB(XR_CB,S2,q);q.setFromAxisAngle(ax,e/2);rotB(XR_PB,S2,q);PF();CF();}}
+ // neck: head direction in the chest frame; the head turns about the neck
+ {const d=XL.a.copy(P.HeadEnd.p).sub(P.Neck.p).normalize(),l=o.set(d.dot(cr),d.dot(cu),d.dot(cf)).applyQuaternion(m.nk0);if(xrCone(l.x,l.y,l.z,m.nk,v)){v.applyQuaternion(m.nk0i);const t=o.set(0,0,0).addScaledVector(cr,v.x).addScaledVector(cu,v.y).addScaledVector(cf,v.z);q.setFromUnitVectors(d,t);piv.copy(P.Neck.p);for(const n of ['Head','HeadEnd']){const a=P[n];const w=XL.a.copy(a.p).sub(piv).applyQuaternion(q);a.p.copy(piv).add(w);}}}
+ // shoulders: the upper arm not far behind the chest or across it
+ for(let si=0;si<2;si++){const s=si?'R_':'L_',sg=si?1:-1,Sh=P[s+'Shoulder'],El=P[s+'Elbow'],Hd=P[s+'Hand'],a=XL.a.copy(El.p).sub(Sh.p).normalize();let b=-a.dot(bf),x=-a.dot(br)*sg;const B=m[s+'sB'],X=m[s+'sX'];if(b<=B&&x<=X)continue;
+  v.copy(a);if(b>B){v.addScaledVector(bf,b-B);}if(-v.dot(br)*sg>X){v.addScaledVector(br,(-v.dot(br)*sg-X)*sg);}v.normalize();q.setFromUnitVectors(a,v);piv.copy(Sh.p);for(const e of [El,Hd]){const w=o.copy(e.p).sub(piv).applyQuaternion(q);e.p.copy(piv).add(w);}}
+}
+
 function xrSetWorldQ(b,w){const pq=XR_Q[1];b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(pq);b.quaternion.copy(pq.invert().multiply(w));b.updateMatrixWorld(false);}
 function xrAimBone(A){const v0=XR_V[0],v1=XR_V[1],v2=XR_V[2],q=XR_Q[0],wq=XR_Q[2];const b=A.bone;b.updateWorldMatrix(true,false);const bp=b.getWorldPosition(v0),cur=v1.copy(A.off).applyMatrix4(b.matrixWorld).sub(bp),want=v2.copy(A.T.p).sub(bp);if(cur.lengthSq()<1e-10||want.lengthSq()<1e-10)return;q.setFromUnitVectors(cur.normalize(),want.normalize());b.getWorldQuaternion(wq);xrSetWorldQ(b,wq.premultiply(q));}
 function xrPose(R){
@@ -182,10 +243,10 @@ function xrPose(R){
  // frame); same objects, same operations
  const P=R.P,root=R.root,v0=XR_V[0],v1=XR_V[1],v2=XR_V[2],q=XR_Q[0],wq=XR_Q[2],setWorldQ=xrSetWorldQ;
  // Root: orientation from the hip frame, position so the pelvis joint lands on its particle.
- xrBasis(XR_BA.copy(P.Spine2.p).sub(P.Pelvis.p),XR_BB.copy(P.R_Hip.p).sub(P.L_Hip.p),q).multiply(R.hipQ);setWorldQ(root,wq.copy(q).multiply(R.q0));
+ xrBasis(P.PelvisF?xrUpOf(P,'Pelvis','PelvisF','L_Hip','R_Hip',XR_BA):XR_BA.copy(P.Spine2.p).sub(P.Pelvis.p),XR_BB.copy(P.R_Hip.p).sub(P.L_Hip.p),q).multiply(R.hipQ);setWorldQ(root,wq.copy(q).multiply(R.q0));
  root.updateMatrixWorld(true);const pel=P.Pelvis.b.getWorldPosition(v0),delta=v1.copy(P.Pelvis.p).sub(pel),rw=root.getWorldPosition(v2).add(delta);root.position.copy(root.parent.worldToLocal(rw));root.updateMatrixWorld(true);
  const aim=xrAimBone;
- for(let i=0,AS=R.aims;i<AS.length;i++){const A=AS[i];if(A.bone===R.chest)continue;aim(A);if(A.bone.name==='Spine1'){xrBasis(XR_BA.copy(P.Neck.p).sub(P.Spine4.p),XR_BB.copy(P.R_Shoulder.p).sub(P.L_Shoulder.p),q).multiply(R.chestQ);setWorldQ(R.chest,wq.copy(q).multiply(R.c0));}}
+ for(let i=0,AS=R.aims;i<AS.length;i++){const A=AS[i];if(A.bone===R.chest)continue;if(A.q0)A.bone.quaternion.copy(A.q0);aim(A); /* ragdoll lane: the spine / neck / head swing from their pose at death each frame (frame-on-frame swings let their twist pile up: heads spun 90-180 deg about the neck); limbs keep the frame-on-frame swing (they leave the death direction by up to 180 deg, where a swing from it is ill-defined and flipped the skin's contact volume) */if(A.bone.name==='Spine1'){xrBasis(P.ChestF?xrUpOf(P,'Spine4','ChestF','L_Shoulder','R_Shoulder',XR_BA):XR_BA.copy(P.Neck.p).sub(P.Spine4.p),XR_BB.copy(P.R_Shoulder.p).sub(P.L_Shoulder.p),q).multiply(R.chestQ);setWorldQ(R.chest,wq.copy(q).multiply(R.c0));}}
  root.updateMatrixWorld(true);xrDrape(R);
 }
 const XR_DRAPE_GAP=.03;
