@@ -1356,7 +1356,7 @@ if (!NO3) {
     xe("xScopeT(); true"); settle(); a = st();
     if (a.ads !== 1 || Math.abs(a.fov - fz(1.25)) > 0.05 || a.sc !== "none" || !a.gun) err.push("vandal ads: " + JSON.stringify(a));
     { const ov = JSON.parse(xe('JSON.stringify({ o: document.getElementById("xAdsT").style.opacity, d: document.getElementById("xAdsT").style.display, c: document.getElementById("xAdsT").className })'));
-      if (ov.o !== "1" || ov.d !== "block" || !/\br\b/.test(ov.c)) err.push("rifle ADS edge falloff not shown: " + JSON.stringify(ov)); }
+      if (ov.d !== "none") err.push("rifle ADS must not draw the edge tunnel (VALORANT red-dot ADS has none; feel lane 2026-12-03): " + JSON.stringify(ov)); }
     xe("ammo = 20; fcd = 0; shoot(); true"); if (st().ads !== 1) err.push("rifle shot dropped ADS");
     xe("xScopeT(); true"); settle(); a = st(); if (a.ads !== 0 || Math.abs(a.fov - 75) > 0.05) err.push("vandal off: " + JSON.stringify(a));
     // Marshal 3.5x lens; death snaps out; lobby leaves no scope

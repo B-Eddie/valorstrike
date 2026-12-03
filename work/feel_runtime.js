@@ -106,8 +106,34 @@ function vfViewTick(F,dt){const P=player,V=VF_VIEW;if(!F||!P)return;dt=Math.max(
  V.swayX=VF.model.damp(V.swayX,Math.max(-1,Math.min(1,VM.sx||0)),18,dt);V.swayY=VF.model.damp(V.swayY,Math.max(-1,Math.min(1,VM.sy||0)),18,dt);const k=Math.max(0,Math.min(1,xAD.k||0)),handling=1-.8*k;
  // The world camera stays level. The native animation owns recoil/equip/reload; this is a restrained root offset.
  F.root.scale.setScalar(1);F.root.position.copy(F.origin);F.root.position.x+=.045+handling*(-V.swayX*.01-V.moveX*.005-sideLag*.009+Math.sin(V.phase)*.003*V.bob);F.root.position.y-=.035+handling*(Math.abs(Math.cos(V.phase))*.004*V.bob+V.land*.025);F.root.position.y+=handling*(V.vyo-Math.abs(forwardLag)*.003);F.root.position.z+=handling*(V.moveZ*.002+forwardLag*.004);F.root.rotation.set(handling*(-V.swayY*.007+forwardLag*.003),Math.PI/2-handling*V.swayX*.008,handling*Math.max(-.012,Math.min(.012,-V.swayX*.01-V.moveX*.006-sideLag*.012+Math.sin(V.phase)*.002*V.bob)));
- if(k>0){F.root.updateMatrixWorld(true);const optic=F.ws.getObjectByName('Reflex')||F.ws.getObjectByName('Scope');if(optic){const p=optic.getWorldPosition(new THREE.Vector3());F.root.position.x-=p.x*k;F.root.position.y-=(p.y+.025)*k;}else{F.root.position.x-=.12*k;F.root.position.y+=.045*k;}F.root.position.z+=.07*k;}
+ if(k>0){F.root.updateMatrixWorld(true);if(!vfAdsAlign(F,k)){const optic=F.vfOptic!==undefined?F.vfOptic:(F.vfOptic=F.ws.getObjectByName('Reflex')||F.ws.getObjectByName('Scope')||null);if(optic){const p=optic.getWorldPosition(VFA.p);F.root.position.x-=p.x*k;F.root.position.y-=(p.y+.025)*k;}else{F.root.position.x-=.12*k;F.root.position.y+=.045*k;}}F.root.position.z+=.07*k;}
+ vfAdsHolo(F,k);
 }
+// ADS sight alignment (feel lane, 2026-12-03). The viewmodel pass camera sits at the view-scene origin looking down -Z, so view-scene
+// world space IS camera space. VALORANT's weapon rig carries a ScopeTarget bone on every ADS optic (GN_RedDot_S0 on Vandal / Phantom /
+// Bulldog / Guardian / Spectre / Stinger / Ares / Odin): the eye point behind the lens, oriented along the sight line. At full ADS the
+// sight line must be the camera's forward ray: rear point and front point both project to the screen centre, no roll. The old pass
+// only translated the receiver's 'Reflex' bone (+ a 2.5 cm guess) toward the centre, so the idle pose's yaw / pitch / cant stayed:
+// the gun read as slightly rotated and off-axis. Here the root is rotated about the sight point by the slerp (k) of the rotation that
+// takes the sight's forward / up axes onto the camera's, then translated so the sight point lands on the centre ray (depth untouched).
+// The sight's own forward / up axes are found once per rig: forward = the ScopeTarget-local axis nearest the muzzle direction, up = the
+// local axis nearest the camera's up (orthogonal to forward), both snapped to the bone's axes so the authored sight line is used exactly.
+var VFA={p:new THREE.Vector3(),a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),m:new THREE.Matrix4(),q:new THREE.Quaternion(),i:new THREE.Quaternion(),r:new THREE.Quaternion()};
+function vfAxisSnap(v){const ax=Math.abs(v.x),ay=Math.abs(v.y),az=Math.abs(v.z);return ax>=ay&&ax>=az?new THREE.Vector3(Math.sign(v.x),0,0):ay>=az?new THREE.Vector3(0,Math.sign(v.y),0):new THREE.Vector3(0,0,Math.sign(v.z));}
+function vfAdsSight(F){if(F.vfSight!==undefined)return F.vfSight;const S=F.ws&&(F.ws.getObjectByName('ScopeTarget')||F.ws.getObjectByName('ScopeTargetSocket'))||null;
+ if(!S){F.vfSight=null;return null;}const M=F.ws.getObjectByName('MuzzlePoint')||F.ws.getObjectByName('Muzzle')||F.ws.getObjectByName('BarrelSocket');if(!M){F.vfSight=null;return null;}
+ F.root.updateMatrixWorld(true);const o=S.getWorldPosition(new THREE.Vector3()),f=vfAxisSnap(S.worldToLocal(M.getWorldPosition(new THREE.Vector3())).normalize());
+ const u0=S.worldToLocal(o.clone().add(new THREE.Vector3(0,1,0))).normalize();u0.addScaledVector(f,-u0.dot(f));const u=vfAxisSnap(u0);if(Math.abs(u.dot(f))>.5){F.vfSight=null;return null;}
+ return F.vfSight={S,f,u};}
+function vfAdsAlign(F,k){const A=vfAdsSight(F);if(!A)return false;const S=A.S,p=VFA.p,fw=VFA.a,up=VFA.b,rt=VFA.c;
+ S.getWorldPosition(p);S.localToWorld(fw.copy(A.f).multiplyScalar(.2)).sub(p).normalize();S.localToWorld(up.copy(A.u).multiplyScalar(.2)).sub(p);up.addScaledVector(fw,-up.dot(fw)).normalize();rt.crossVectors(fw,up);
+ VFA.m.makeBasis(rt,up,fw.negate()).transpose();VFA.r.setFromRotationMatrix(VFA.m);VFA.q.copy(VFA.i).slerp(VFA.r,k);
+ const R=F.root;R.position.sub(p).applyQuaternion(VFA.q).add(p);R.quaternion.premultiply(VFA.q);R.updateMatrixWorld(true);S.getWorldPosition(p);R.position.x-=p.x*k;R.position.y-=p.y*k;R.updateMatrixWorld(true);return true;}
+// The holo frame (#xAdsH) is drawn only for the GN_RedDot_S0 optic (a 'Lens' bone beside ScopeTarget; the Warden's scope and the snipers
+// have none), at the lens' projection through the viewmodel camera, fading in over the last 60 % of the ADS ease (k .4 -> 1).
+function vfAdsHolo(F,k){const el=VFA.el||(VFA.el=document.getElementById('xAdsH'));if(!el)return;const A=k>.4&&F.root.visible?vfAdsSight(F):null,L=A?(A.L!==undefined?A.L:(A.L=F.ws.getObjectByName('Lens')||null)):null;
+ if(!L){if(VFA.on){VFA.on=0;VFA.o=VFA.t=null;el.style.display='none';el.style.opacity='0';}return;}const o=Math.min(1,(k-.4)/.6),v=L.getWorldPosition(VFA.p).project(VF_VIEW.camera),x=Math.round((v.x+1)*innerWidth*5)/10,y=Math.round((1-v.y)*innerHeight*5)/10;
+ if(!VFA.on){VFA.on=1;el.style.display='block';}const t='translate3d('+x+'px,'+y+'px,0)',op=String(Math.round(o*100)/100);if(VFA.t!==t){VFA.t=t;el.style.transform=t;}if(VFA.o!==op){VFA.o=op;el.style.opacity=op;}}
 // Preload the selected loadout to reduce fallback frames during weapon switches.
 var VF_RIGS=new Map(),VF_PENDING=new Map();{const load=xvFPLoad;xvFPLoad=function(ag,w){const key=xvFPKey(ag,w);if(VF_RIGS.has(key)){const F=VF_RIGS.get(key);VF_RIGS.delete(key);VF_RIGS.set(key,F);return Promise.resolve(F);}if(VF_PENDING.has(key))return VF_PENDING.get(key);const pending=load(ag,w).then(F=>{VF_RIGS.set(key,F);while(VF_RIGS.size>6){const [k,old]=VF_RIGS.entries().next().value;if(old===XV.fp){VF_RIGS.delete(k);VF_RIGS.set(k,old);continue;}VF_RIGS.delete(k);vfDisposeRig(old);}return F;}).finally(()=>VF_PENDING.delete(key));VF_PENDING.set(key,pending);return pending;};}
 // Spikes (drawcalls; program count 46 -> 51 mid-match): the viewmodel pass draws VF_VIEW.scene under its own two lights, so

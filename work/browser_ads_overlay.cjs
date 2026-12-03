@@ -1,7 +1,7 @@
 // ADS downsight overlay check in real Chromium: offline 5v5 on Ascent, arm each gun, right-click, settle the eased zoom, then read
 // the ADS screen layer (#xAdsT: class + opacity + display), the sniper lens (#scope: reticle class + display), the crosshair and the
-// gun, and screenshot each state. Expected (VALORANT): rifles / SMGs / heavies keep the crosshair + gun optic and add an edge falloff
-// (s 1.15x, r 1.25x, g Guardian 1.5x); snipers swap to the black lens with their own reticle (o Operator, m Marshal, l Outlaw) and hide
+// gun, and screenshot each state. Expected (VALORANT): rifles / SMGs / heavies keep the crosshair + gun optic and show the red-dot holo
+// frame (#xAdsH, feel lane 2026-12-03: no edge tunnel - only the Warden's 2x scope keeps #xAdsT .g); snipers swap to the black lens with their own reticle (o Operator, m Marshal, l Outlaw) and hide
 // the gun; pistols / shotguns / Bucky never zoom. Hip after every unscope: no layer, no lens, crosshair back.
 //   PW=<path to playwright> node work/browser_ads_overlay.cjs [outDir]   (serves the repo on 127.0.0.1:8877)
 const PW = process.env.PW || 'playwright';
@@ -27,11 +27,11 @@ const checks = []; const check = (n, ok, d) => { checks.push([n, ok ? 'pass' : '
   await page.waitForFunction(() => window.__xe('running&&!window.xLdOn&&bots.length>0'), null, { timeout: 600000, polling: 2000 });
   await X(`[...document.querySelectorAll('button')].filter(b=>/^got it$/i.test(b.textContent.trim())&&b.offsetParent).forEach(b=>b.click());{const h=hurt;hurt=function(t){if(t===player)return;return h.apply(this,arguments);};}clearTimeout(FV.to);FV.buy=0;FV.menu=false;1`);
   const arm = w => X(`xdArm(${JSON.stringify(w)});player.hp=100;reloading=0;fcd=0;VM.sw=0;xCU=0;running=true;paused=false;1`);
-  await X(`window.__adsSt=()=>JSON.stringify((()=>{const a=document.getElementById('xAdsT'),s=document.getElementById('scope'),c=document.getElementById('cross');return{w:xSCw(),ads,fov:+camera.fov.toFixed(1),ov:{c:a.className,o:a.style.opacity,d:getComputedStyle(a).display},sc:{c:s.className,d:getComputedStyle(s).display,o:s.style.opacity},cross:getComputedStyle(c).display,gun:!!gun.visible};})());1`);
+  await X(`window.__adsSt=()=>JSON.stringify((()=>{const a=document.getElementById('xAdsT'),s=document.getElementById('scope'),c=document.getElementById('cross');const hh=document.getElementById('xAdsH');return{w:xSCw(),ads,fov:+camera.fov.toFixed(1),ov:{c:a.className,o:a.style.opacity,d:getComputedStyle(a).display},ho:{o:hh.style.opacity,d:getComputedStyle(hh).display},sc:{c:s.className,d:getComputedStyle(s).display,o:s.style.opacity},cross:getComputedStyle(c).display,gun:!!gun.visible};})());1`);
   const st = (pre = '') => X(pre + `__adsSt()`).then(JSON.parse); // pre runs in the same task as the read: no game frame in between
   const settle = () => page.waitForFunction(() => window.__xe('xSC.t>=1&&(xAD.at||0)>=1'), null, { timeout: 30000, polling: 50 }).then(() => page.waitForTimeout(120));
   // one gun per class (rifle, SMG, scoped rifle, each sniper reticle, a pistol, the Bucky alt fire)
-  const EXP = { Vandal: 'r', Spectre: 's', Guardian: 'g', Operator: 'o', Marshal: 'm', Outlaw: 'l', Sheriff: '', Bucky: '' };
+  const EXP = { Vandal: 'h', Spectre: 'h', Guardian: 'h', Operator: 'o', Marshal: 'm', Outlaw: 'l', Sheriff: '', Bucky: '' };
   const SN = { Operator: 1, Marshal: 1, Outlaw: 1 };
   for (const w of Object.keys(EXP)) {
     await arm(w); await settle(); const h = await st();
@@ -40,19 +40,18 @@ const checks = []; const check = (n, ok, d) => { checks.push([n, ok ? 'pass' : '
     const m = await st(`xScopeT();xADu(0.03);`); await settle(); const a = await st();
     const e = EXP[w];
     if (SN[w]) check(`${w} scoped: lens .${e}, gun hidden, crosshair hidden, no rifle layer`, a.ads === 2 && a.sc.d === 'block' && new RegExp('\\b' + e + '\\b').test(a.sc.c) && a.sc.o === '1' && !a.gun && a.cross === 'none' && a.ov.d === 'none', a);
-    else if (e) { check(`${w} ADS: edge layer .${e} at full, crosshair + gun kept, no lens`, a.ads === 1 && a.ov.d === 'block' && a.ov.o === '1' && new RegExp('\\b' + e + '\\b').test(a.ov.c) && a.sc.d === 'none' && a.cross !== 'none' && a.gun, a);
-      check(`${w} ADS eases in (mid-transition opacity < 1)`, +m.ov.o < 1, m); }
+    else if (e) { check(`${w} ADS: holo frame at full, no edge tunnel, crosshair + gun kept, no lens`, a.ads === 1 && a.ho.d === 'block' && a.ho.o === '1' && a.ov.d === 'none' && a.sc.d === 'none' && a.cross !== 'none' && a.gun, a);
+      check(`${w} ADS eases in (holo not yet full 30 ms in)`, !(m.ho.d === 'block' && m.ho.o === '1'), m); }
     else if (w === 'Classic') check(`Classic right-click = burst, no zoom / layer`, a.ads === 0 && a.ov.d === 'none' && a.sc.d === 'none', a);
     else check(`${w}: no zoom, no layer, no lens`, Math.abs(a.fov - h.fov) < 0.2 && a.ov.d === 'none' && a.sc.d === 'none', a); // Bucky right-click = slug alt fire (ads 1, no zoom)
     await page.screenshot({ path: path.join(OUT, `ads-${w}.jpg`), type: 'jpeg', quality: 85 });
     if (w === 'Operator') { await X(`xScopeT();1`); await settle(); const z = await st(); check('Operator 5x keeps lens .o', z.ads === 2 && z.sc.d === 'block' && /\bo\b/.test(z.sc.c), z); await page.screenshot({ path: path.join(OUT, 'ads-Operator-5x.jpg'), type: 'jpeg', quality: 85 }); }
     if (a.ads && e) { const mo = await st(`xScopeT();xADu(0.03);`); await settle(); const o = await st();
-      if (!SN[w]) check(`${w} ADS eases out (layer still fading 30 ms after release)`, mo.ov.d === 'block' && +mo.ov.o > 0 && +mo.ov.o < 1, mo);
-      check(`${w} unscoped: layer gone, lens gone, crosshair back, gun back`, o.ads === 0 && o.ov.d === 'none' && o.sc.d === 'none' && o.cross !== 'none' && o.gun, o); }
+      check(`${w} unscoped: holo gone, layer gone, lens gone, crosshair back, gun back`, o.ads === 0 && o.ho.d === 'none' && o.ov.d === 'none' && o.sc.d === 'none' && o.cross !== 'none' && o.gun, o); }
   }
   // forced unscope (reload) snaps the layer off
   await arm('Vandal'); await X(`xScopeT();1`); await settle(); await X(`reloading=2;for(const f of window.XHK)try{f();}catch(e){}1`); await page.waitForTimeout(60);
-  { const r = await st(); check('Vandal reload: ADS dropped, layer off at once', r.ads === 0 && r.ov.d === 'none', r); }
+  { const r = await st(); check('Vandal reload: ADS dropped, layer + holo off', r.ads === 0 && r.ov.d === 'none' && r.ho.d === 'none', r); }
   check('no page errors', !errs.length, errs);
   fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({ checks, errs }, null, 1));
   await browser.close(); srv.close(); const bad = checks.filter(c => c[1] !== 'pass').length; console.log(`${checks.length - bad}/${checks.length} pass`); process.exit(bad ? 1 : 0);
