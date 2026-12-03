@@ -21481,13 +21481,14 @@ function xrBasis(up,right,q){const B=XR_B,u=B.u.copy(up).normalize(),r=B.r.copy(
 // plane) mirror-flipped and spun the root 180 deg, the chest twisted 180 deg about the spine, the head swung 80-160 deg and the bones' own
 // twist piled up frame on frame (test_ragdoll_joints). Two virtual particles (PelvisF / ChestF, 0.1 m in front of the pelvis / chest) make
 // both blocks solid with a front (the root and the knee nudge read the pelvis frame from them), and xrLimits keeps the spine (swing cone +
-// twist of the shoulders against the hips), the neck (cone about the head's pose at death) and the shoulders inside human ranges once per
-// 120 Hz step, before the distance pass (degrees; absolute in the block's anatomical frame - world up / facing at death - and widened to
+// twist of the shoulders against the hips), the neck (cone about the head's pose at death) and the shoulders inside human ranges on every
+// other 120 Hz step (60 Hz, before that step's distance pass; per step it cost ~8 % of the solve) (degrees; absolute in the block's anatomical frame - world up / facing at death - and widened to
 // include the pose at death). Elbows / knees reach from straight to elF / knF. The spine / neck / head bones swing from their pose at
 // death each frame, and the cloth drape never turns a bone that carries the chest. Hip / knee-hinge limits turned the leg against the floor and pumped energy into the body (corpses kept twitching or flew):
 // not used; legs keep the distance ranges + knee nudge.
-const XR_LIM={spF:[-28,62],spL:28,spT:30,nkF:[-38,40],nkL:32,knF:148,elF:148,shB:55,shX:38,stop:.5,every:10,cap:.3};
-const XR_KICK={p:.45,h:1.75,hs:.6,d0:.6,d1:1.2,dmin:.9,live:1.2}; // deathfx: kick m/s (pelvis, + head share, + headshot head), velocity damping from d0 to d1 s down to dmin per 1/120 s step, full-rate solve for the first live s
+// The solver runs XR_LIM.it = 9 distance iterations per step (was 10): pays for xrLimits, so a corpse costs what it did (8 let skin sink).
+const XR_LIM={spF:[-28,62],spL:28,spT:30,nkF:[-38,40],nkL:32,knF:125,elF:148,shB:55,shX:38,stop:.5,cap:.3,it:9};
+const XR_KICK={p:1,h:2.1,hs:.6,d0:.6,d1:1.2,dmin:.9,live:1.2}; // deathfx: kick m/s (pelvis, + head share, + headshot head), velocity damping from d0 to d1 s down to dmin per 1/120 s step, full-rate solve for the first live s
 function xrRagdoll(M,ground){
  M.m.updateMatrixWorld(true);const sc=M.sx.sc,P={},list=[],root=sc.getObjectByName('Splitter')||sc.getObjectByName('Pelvis');
  for(const n of XR_JOINTS){const b=sc.getObjectByName(n);if(!b)return null;const p=b.getWorldPosition(new THREE.Vector3());P[n]={n,b,p,old:p.clone(),r:XR_RADIUS[n]||.05,floor:-Infinity};list.push(P[n]);}
@@ -21507,6 +21508,8 @@ function xrRagdoll(M,ground){
  // over by the killing shot - tilted ~45 deg by 0.2 s, on the floor by ~0.4 s, still by ~0.7 s, head ~1 m along the shot - where ours toppled
  // slowly (0.35 m/s pelvis / 1.85 m/s head: down at 0.5-0.7 s, 0.3-0.6 m) and crept for 2-3 s. Kick XR_KICK.p m/s at the pelvis rising to
  // XR_KICK.p+XR_KICK.h at the head (a headshot adds XR_KICK.hs at the head, the head snaps back). Faster kicks sink the landing into the floor (test_ragdoll / test_death_parity C floor checks): this is the strongest that lands clean.
+ // ragdoll lane: 1 m/s at the pelvis / +2.1 m/s at the head (was .45 / 1.75) - the stiffened body pivots as one piece instead of folding at the
+ // waist, so the weaker kick left the head only 0.1-0.3 m along the shot (test_death_parity C); this lands the head 0.3-1.2 m along it, every floor check clean.
  const base=P.Pelvis.p.y,top=Math.max(.5,P.Head.p.y-base),hs=M.ragHs?XR_KICK.hs:0;for(const a of list){const k=Math.max(0,Math.min(1,(a.p.y-base)/top));a.old.addScaledVector(push,-(XR_KICK.p+XR_KICK.h*k+hs*k*k*k)/120);}
 
  // Unsimulated chains below the root (fingers, hair, skirts, straps) keep their authored offsets, so a
@@ -21578,8 +21581,8 @@ function xrSolve(R,dt){
  for(let s=0;s<steps;s++){
   const dmp=R.time<XR_KICK.d0?.99:R.time<XR_KICK.d1?.99-(.99-XR_KICK.dmin)*(R.time-XR_KICK.d0)/(XR_KICK.d1-XR_KICK.d0):XR_KICK.dmin; // deathfx: the body comes to rest like VALORANT's (~0.7 s) instead of creeping for 2-3 s
   for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];let vx=(a.p.x-a.old.x)*dmp,vy=(a.p.y-a.old.y)*dmp,vz=(a.p.z-a.old.z)*dmp;const m=Math.hypot(vx,vy,vz);if(m>maxStep){const k=maxStep/m;vx*=k;vy*=k;vz*=k;}a.old.copy(a.p);a.p.x+=vx;a.p.y+=vy-g;a.p.z+=vz;}
-  for(let it=0;it<10;it++){
-   if(it%XR_LIM.every===0)xrLimits(R); // ragdoll lane: joint ranges before the distance pass (was xrKnees after it, a 4 mm 'bend forward' nudge, off after 1.2 s)
+  for(let it=0;it<XR_LIM.it;it++){
+   if(it===0)xrLimits(R); // ragdoll lane: joint ranges before the distance pass (was xrKnees after it, a 4 mm 'bend forward' nudge, off after 1.2 s)
    for(let iL_=0,LL_=R.links;iL_<LL_.length;iL_++){const L=LL_[iL_];const A=L.A,B=L.B,dx=B.p.x-A.p.x,dy=B.p.y-A.p.y,dz=B.p.z-A.p.z,len=Math.sqrt(dx*dx+dy*dy+dz*dz);if(len<1e-7)continue;const t=len<L.lo?L.lo:len>L.hi?L.hi:len;if(t===len)continue;const k=(len-t)/len*.5;A.p.x+=dx*k;A.p.y+=dy*k;A.p.z+=dz*k;B.p.x-=dx*k;B.p.y-=dy*k;B.p.z-=dz*k;}
    if(R.time<XR_KICK.d1)xrKnees(R); // death parity: the knee nudge adds 4 mm per iteration for ever on a folded leg; after the fall it only kept a lying body creeping across the floor
    for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];const lim=a.floor+(a.rd||a.r);if(a.p.y<lim){a.p.y=lim;if(a.old.y<lim)a.old.y=lim+(a.old.y-lim)*.2;a.old.x+=(a.p.x-a.old.x)*.35;a.old.z+=(a.p.z-a.old.z)*.35;}}
