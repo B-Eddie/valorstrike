@@ -4101,7 +4101,7 @@ function kill(b, hs, by, w) {
   by = by || "You"; if (!b.alive) return;
   b.alive = false; scene.remove(b.g); sbKill(by, b.name, hs); kfeed(by, b.name, hs, w);
   if (by === "You") { jKill(); rySoul(b); }
-  if (by === "You") { stats.k++; if (hs) stats.hs = (stats.hs || 0) + 1; showStats(); if (mode === "five") FV.cr = Math.min(9000, FV.cr + 200); } else fKC(by);
+  if (by === "You") { stats.k++; if (hs) stats.hs = (stats.hs || 0) + 1; showStats(); if (mode === "five" && !FV.post) FV.cr = Math.min(9000, FV.cr + 200); } else fKC(by); // kill credits are part of the round's payout: none for a kill in the post-round phase
   if (bots.every((x) => !x.alive)) end(true, "All enemies eliminated");
 }
 
@@ -4839,7 +4839,7 @@ function xClDuck(on) {
 }
 function xClTick() {
   let on = false, n = 0;
-  if (running && player && player.hp > 0 && allies.length && (mode === "retake" || mode === "rifle" || (mode === "five" && xFvOK && !FV.dm))) {
+  if (running && player && player.hp > 0 && allies.length && (mode === "retake" || mode === "rifle" || (mode === "five" && xFvOK && !FV.dm && !FV.post))) {
     let a = false; for (let i = 0; i < allies.length; i++) if (allies[i].alive) { a = true; break; }
     if (!a) for (let i = 0; i < bots.length; i++) if (bots[i].alive) n++;
     on = !a && n > 0;
@@ -5756,7 +5756,7 @@ function getLossBonus(team) { // credits `team` gets next round if it loses it: 
   const en = team === 1 || team === "enemy" || team === "them" || team === "bots" || (team === "atk" ? !FV.atk : team === "def" ? !!FV.atk : false);
   const st = (en ? FV.lsT : FV.lsY) || 0; return LOSS_B[Math.min(st + 1, 3) - 1]; }
 window.getLossBonus = getLossBonus;
-function fKC(n) { if (XTKILL) return; if (mode === "five" && FV.bs[n]) FV.bs[n].cr = capC(FV.bs[n].cr + 200); }
+function fKC(n) { if (XTKILL) return; if (mode === "five" && FV.bs[n] && !FV.post) FV.bs[n].cr = capC(FV.bs[n].cr + 200); }
 // Swiftplay (wiki Swiftplay / Credits; Riot 2022 year-end post): credits are set by the round in the half, the same for both
 // teams, no loss-streak bonus: round 1 800 (fEco), round 2 +2400 (+600 to the team that won round 1), rounds 3 and 4 +4250;
 // kill 200 / plant 300 still paid; Endgame (4-4) 5000. = server/src/modes.js VARIANT_RULES.swift.
@@ -8804,6 +8804,7 @@ function fSpawn() {
   xAgSet(bots); xAgSet(allies);
 }
 function fRound() {
+  FV.post = false;
   if (FV.rep) repRound();
   if (!FV.alive) { FV.pri = null; FV.sec = "Classic"; FV.arm = 0; FV.rgn = undefined; } // died last round: back to a Classic
   const pz0 = FV.atk ? xSpawn(FV.map).atk : xSpawn(FV.map).def;
@@ -11264,6 +11265,7 @@ function fiveTick(dt) {
   if (window.xLdOn) dt = 0; // loading screen up: start/buy timer frozen
   if (FV.dm) return dmTick(dt);
   const s = FV.sp;
+  if (FV.post) return fPost(dt, s);
   if (FV.buy > 0) { // 20 s buy phase: everyone frozen in spawn, invisible barrier at the spawn edge
     FV.buy -= dt;
     if (player.hp > 0 && !FV.menu) moveP(dt, 6.75, false);
@@ -11323,18 +11325,28 @@ function fSurvLoss(atk, alive) { if (!alive || FV.sw || FV.sr) return false; ret
 // outer radius 3250 uu = 32.5 m (valorant.gs/rules). No kill credit. FV.det holds off the elimination checks the deaths would
 // trigger, so the round is decided once, as a detonation, after everyone in range is dead.
 const SPIKE_R = 32.5;
+function fPost(dt, s) { // post-round phase (7 s; 2.2 s after the deciding round): the round is scored, the world stays live - everyone moves, looks, shoots and casts; the round timer holds; a planted Spike keeps its fuse and still detonates (kills, decides nothing)
+  XNF++;
+  if (s.st === "plant" && s.t > 0) { s.t -= dt; if (s.t <= 0) { SFX.boom(); fDetonate(s); } }
+  const tl = timeLeft; timeLeft = Math.max(tl, 1); try { tick(dt); } finally { timeLeft = tl; } // tick's own clock never ends a round here
+}
 function fDetonate(s) { FV.det = 1; try { [player].concat(allies, bots).filter(fAlive).forEach((u) => { const q = fPos(u), dy = s.y == null ? 0 : (q.y || 0) - s.y; if (Math.hypot(q.x - s.x, dy, q.z - s.z) > SPIKE_R) return; if (u === player) pDie("Spike", "Spike"); else if (allies.includes(u)) allyDie(u, "Spike", "Spike"); else kill(u, false, "Spike", "Spike"); }); } catch (e) {} FV.det = 0; }
 function fCheck(win, text, title) {
   if (!running || FV.det) return;
+  if (FV.post) return; // post-round phase: the round is already decided (a kill, death or detonation in it decides nothing more)
   if (!title && FV.sp.st === "plant" && win !== FV.atk) return; // attackers wiped after plant: the spike still has to be defused
-  running = false; fireHeld = false; buyMenu(false);
+  const post = !MP.on; // offline: VALORANT's post-round phase stays live (valorant.gs/rules "Post round 7s"): move, look, shoot, abilities until the next buy phase; online rounds keep their own (host-scored) flow
+  FV.post = post; if (!post) { running = false; fireHeld = false; } buyMenu(false); if (post) $("defuse").style.display = "none";
   if (FV.surr) {} else if (win) FV.you++; else FV.them++; // surrender: final score stays as it stood
   FV.lsY = win ? 0 : (FV.lsY || 0) + 1; FV.lsT = win ? (FV.lsT || 0) + 1 : 0; // loss streaks: 1900 / 2400 / 2900
   const lb = (s) => LOSS_B[Math.min(s, 3) - 1];
   const swR = FV.sw ? ((FV.you + FV.them) % 4) + 1 : 0; // Swiftplay: the next round's number in its half (1 = after the swap: fEco)
   const pay = (c, w2, surv, ls) => swR ? (swR === 1 ? c : fSwCr(c, swR, w2)) : capC(c + (w2 ? 3000 : surv ? 1000 : lb(ls)));
-  FV.cr = pay(FV.cr, win, fSurvLoss(FV.atk, player.hp > 0), FV.lsY); FV.alive = player.hp > 0; FV.arm = FV.alive ? player.armor || 0 : 0; FV.rgn = FV.alive ? player.rgn : undefined;
-  bots.concat(allies).forEach((u) => { const st = FV.bs[u.name], w2 = allies.includes(u) ? win : !win; if (!st) return; st.cr = pay(st.cr, w2, fSurvLoss(allies.includes(u) ? FV.atk : !FV.atk, !!u.alive), allies.includes(u) ? FV.lsY : FV.lsT); st.alive = u.alive; st.arm = u.alive ? u.armor || 0 : 0; st.rgn = u.alive ? u.rgn : undefined; });
+  const keep = () => { FV.alive = player.hp > 0; FV.arm = FV.alive ? player.armor || 0 : 0; FV.rgn = FV.alive ? player.rgn : undefined; // who keeps their gun / armor: judged when the next round loads (dying in the post-round phase loses them)
+    bots.concat(allies).forEach((u) => { const st = FV.bs[u.name]; if (!st) return; st.alive = u.alive; st.arm = u.alive ? u.armor || 0 : 0; st.rgn = u.alive ? u.rgn : undefined; }); };
+  FV.cr = pay(FV.cr, win, fSurvLoss(FV.atk, player.hp > 0), FV.lsY);
+  bots.concat(allies).forEach((u) => { const st = FV.bs[u.name], w2 = allies.includes(u) ? win : !win; if (!st) return; st.cr = pay(st.cr, w2, fSurvLoss(allies.includes(u) ? FV.atk : !FV.atk, !!u.alive), allies.includes(u) ? FV.lsY : FV.lsT); });
+  keep();
   const n = FV.you + FV.them, over = FV.surr ? true : FV.sw ? Math.max(FV.you, FV.them) >= 5 : FV.sr ? Math.max(FV.you, FV.them) >= (FV.srWin || 4) : Math.max(FV.you, FV.them) >= FIVE_WIN, ot = !FV.sr && !FV.sw && !over && n === 24, swap = !over && (FV.sw ? n === 4 : FV.sr ? n === 3 : n === 12); // Unrated: first to 13; at 12-12 one Endgame (Sudden Death) round on the same sides decides (wiki Unrated; Competitive's win-by-two Overtime is not this mode)
   const swEnd = FV.sw && n === 8 && !over; // Swiftplay 4-4: Endgame (sudden death) round 9, 5000 each (ults: 2 per half only, set in fSwHalf)
   xRes(win, text, over, !FV.surr && FV.you > FV.them, title);
@@ -11343,6 +11355,7 @@ function fCheck(win, text, title) {
   xHud();
   FV.to = setTimeout(() => {
     $("xBan").style.display = "none";
+    if (FV.post) { FV.post = false; keep(); if (over) { running = false; fireHeld = false; } }
     if (!over) { if (swap) { FV.atk = !FV.atk; FV.lsY = FV.lsT = 0; if (!ot) fEco(); }
       if (swEnd) { FV.cr = 5000; Object.values(FV.bs).forEach((s) => s.cr = 5000); FV.lsY = FV.lsT = 0; }
       if (ot) { FV.cr = 5000; Object.values(FV.bs).forEach((s) => s.cr = 5000); FV.lsY = FV.lsT = 0; } // Endgame round 25: 5000 credits each, loss streaks reset, same sides, ult points carry over (wiki Unrated names no ult rule)
