@@ -1,18 +1,23 @@
-// Valorant-style outgoing hit VFX (patch 1.07 model). Opaque-ish normal blending so red blood reads on bright walls; fades by shrinking.
+// Valorant-style outgoing hit VFX (patch 1.07 model). Opaque-ish normal blending so the flash reads on bright walls; fades by shrinking.
 // Sized to read on screen (a 5 cm puff was ~2 px at 15 m: "hit sparks aren't showing"), with a minimum angular size at range.
 // Fixed pools: two instanced draw calls, no per-hit GPU/DOM allocation.
 //  kind 0 SPARK  client-predicted contact: tiny, world-space, never attached, never a damage confirmation
-//  kind 1 BODY   confirmed body/leg hit: blood-shaped puff attached to the struck bone, moves with it (crouch, strafe)
-//  kind 2 HEAD   confirmed headshot: distinct pale core + thin red streaks, deliberately SMALLER than BODY so the head stays trackable
+//  kind 1 BODY   confirmed body/leg hit: starburst attached to the struck bone, moves with it (crouch, strafe)
+//  kind 2 HEAD   confirmed headshot: distinct white star, deliberately SMALLER than BODY so the head stays trackable
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory;else {let C;root.HitImpact=function(scene,count){C=C||factory(root.THREE);return new C(scene,count);};}})(typeof globalThis!=='undefined'?globalThis:this,function(T){
   'use strict';
   const SHARDS=8;
   // Sizes are metres at the hit; ang is the smallest angular size (radians) the core keeps at range, so a far hit still
   // reads on screen like Valorant's (body core ~0.75 deg, about 11 px at 1080p / 75 deg FOV); streaks and reach scale with it.
   //          life   core   coreStretch  shards reach  shardLen shardW  core rgb            shard rgb           rise   ang
-  const KIND=[{life:.08,core:.045,cy:1,n:3,reach:.06,len:.06,w:.014,cr:[1,.92,.62],sr:[1,.8,.4],gain:.8,rise:0,ang:.0045},
-              {life:.22,core:.16,cy:1.15,n:6,reach:.2,len:.15,w:.03,cr:[1,.22,.1],sr:[1,.14,.06],gain:1,rise:-.06,ang:.0135},
-              {life:.20,core:.1,cy:1,n:7,reach:.13,len:.1,w:.016,cr:[1,.95,.85],sr:[1,.16,.08],gain:1,rise:.03,ang:.009}];
+  // Look (feel lane 2026-12-03): VALORANT draws no blood. A confirmed hit is a white-hot starburst: pale core, thin yellow-orange rays
+  // from the centre (ref: VALORANT range frame 720p, r/VALORANT "what each visual indicator means": bright core ~10 px, rays ~23 px
+  // tip to tip at ~15 m, core rgb ~(254,253,220), rays (253,214,157) into orange; pcgamer hit-reg frame: the head hit is a small
+  // white star). Head stays smaller than body (patch 1.07). Short life (0.2 s body: shorter stopped reading on screen in play tests).
+  //          life   core   coreStretch  rays  reach(unused) rayLen rayW   core rgb            ray rgb             rise   ang
+  const KIND=[{life:.07,core:.04,cy:1,n:4,reach:0,len:.07,w:.012,cr:[1,.95,.8],sr:[1,.85,.5],gain:.85,rise:0,ang:.004},
+              {life:.2,core:.13,cy:1,n:8,reach:0,len:.34,w:.05,cr:[1,.94,.66],sr:[1,.8,.36],gain:1,rise:0,ang:.015},
+              {life:.16,core:.085,cy:1,n:7,reach:0,len:.22,w:.032,cr:[1,.99,.92],sr:[1,.92,.6],gain:1,rise:0,ang:.0105}];
   const PULL=.3; // drawn this far toward the eye along the eye ray (same screen spot): the struck model it is attached to never buries it
   return class HitImpact {
     constructor(scene,count=24){
@@ -52,9 +57,9 @@
         this.col.setRGB(K.cr[0],K.cr[1],K.cr[2]).multiplyScalar(fade);this.cores.setColorAt(i,this.col);
         for(let j=0;j<SHARDS;j++){
           const index=i*SHARDS+j;if(j>=K.n){this.shards.setMatrixAt(index,this.zero);continue;}
-          const angle=j/K.n*Math.PI*2+(e.seed*2.399963),reach=K.reach*g*(.55+.6*t),x=Math.cos(angle),y=Math.sin(angle);
+          const angle=j/K.n*Math.PI*2+(e.seed*2.399963),rl=K.len*g*(.75+.45*t)*shrink*(j&1?.62:1),reach=rl*.5,x=Math.cos(angle),y=Math.sin(angle); /* ray: base at the centre, point outward; alternate rays shorter (star) */
           this.obj.position.copy(e.point).add(this.v).addScaledVector(this.right,x*reach).addScaledVector(this.up,y*reach+K.rise*g*t);
-          this.spin.setFromAxisAngle(this.axis,angle);this.obj.quaternion.copy(this.q).multiply(this.spin);this.obj.scale.set(K.len*g*(1-t*.5)*shrink,K.w*g*shrink,1);this.obj.updateMatrix();this.shards.setMatrixAt(index,this.obj.matrix);
+          this.spin.setFromAxisAngle(this.axis,angle+Math.PI); /* wedge apex (local -x) points outward */this.obj.quaternion.copy(this.q).multiply(this.spin);this.obj.scale.set(rl,K.w*g*shrink,1);this.obj.updateMatrix();this.shards.setMatrixAt(index,this.obj.matrix);
           this.col.setRGB(K.sr[0],K.sr[1],K.sr[2]).multiplyScalar(fade);this.shards.setColorAt(index,this.col);
         }
       }
