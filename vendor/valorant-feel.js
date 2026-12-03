@@ -7,11 +7,11 @@
 // ~0.20 m), jump launch 6.902 m/s under 20.45 m/s^2 gravity (1.165 m apex, 0.675 s airtime), crouch-walk 2.5 m/s with the
 // knife (0.37x) and a 0.276 s crouch. Walk is 0.6x (Riot's 2020 weapon data: Classic run 5.73 / walk 3.43 m/s). Air speed
 // never exceeds melee speed (patch 12.09) and landing keeps momentum (no landing slowdown in VALORANT).
-// Air steering (48 m/s^2) is fitted to footage: the per-frame lateral flow of a real VALORANT practice-range clip with a key overlay
-// (knife, jump + A/D/S/W peeks, no mouse) was replayed through this motor and the air acceleration with the least error is 48-54
-// (12 leaves 2x the error; see work/validation/air-control/REPORT.md). It redirects a rifle run through 45 degrees in ~0.10 s.
+// Air steering (51 m/s^2) is fitted to footage: the per-frame lateral flow of a real VALORANT practice-range clip with a key overlay
+// (knife, jump + A/D/S/W peeks, no mouse) was replayed through this motor and the air acceleration with the least error is 51 (bootstrap 50 +/- 2.4;
+// pooled with a second, mouse-synced bhop clip that is flat within noise; 12 leaves 2x the error; see work/validation/air-control/POOLED-2026-12-03.md). It redirects a rifle run through 45 degrees in ~0.10 s.
 // Keep the measured vertical arc and momentum-preserving landing; do not add air drag or a landing movement lock.
-const C={stepHeight:.4,knifeSpeed:6.75,walk:.6,crouch:2.5/6.75,accelTime:.288,crouchAccelTime:.472,frictionScale:7.3625,frictionFlat:46.5,airAcceleration:48,jumpSpeed:6.902,gravity:20.45,landSpreadTime:.225,landSpread:7,crouchEye:.4,crouchDown:.276,crouchUp:.276,deadzone:.275,operatorDeadzone:.15,eyeHeight:1.6,referenceAspect:16/9,horizontalFov:103};
+const C={stepHeight:.4,knifeSpeed:6.75,walk:.6,crouch:2.5/6.75,accelTime:.288,crouchAccelTime:.472,frictionScale:7.3625,frictionFlat:46.5,airAcceleration:51,jumpSpeed:6.902,gravity:20.45,landSpreadTime:.225,landSpread:7,crouchEye:.4,crouchDown:.276,crouchUp:.276,deadzone:.275,operatorDeadzone:.15,eyeHeight:1.6,referenceAspect:16/9,horizontalFov:103};
 // Crouch eye drop 0.40 m (Stark, 'VALORANT Physics: Explained': 10 crouches step the crosshair down a 400 u square = 40 u per
 // crouch; was 0.45). The crouched capsule (1.8 - ch) and the crouched head hitbox (server/src/hitboxes.js CROUCH) follow it.
 // No landing movement lock (VALORANT has none; STARK measures momentum kept on landing): the old unread landingLock / P.lp is gone.
