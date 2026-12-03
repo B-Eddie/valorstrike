@@ -48,17 +48,22 @@ const fails=[];const ok=(c,m)=>{if(!c)fails.push(m);};
   ok(P.dc,'death camera started on the player\'s death');ok(P.pc&&P.pce,'the player\'s own corpse spawned (dies with the same corpse physics)');
   ok(/42 dmg/.test(P.tk||''),'KILLED BY card: damage taken from the killer ('+P.tk+')');
   ok(/agents\/portraits\/[a-z]+\.png/.test(P.bg||''),'KILLED BY card: killer agent portrait ('+P.bg+')');
-  await adv(150);ok(xe('document.body.classList.contains("x-dcam")&&gun.visible===false&&knife.visible===false'),'death camera hides the viewmodel and crosshair');
+  // VALORANT (deathfx lane, clips in qa/deathfx/PROGRESS.md M1-M4): the death frame CUTS to a 3rd-person camera behind / above the body
+  // (no pan out of the eyes), which cranes up over the corpse to a steep downward view (~60 deg) by ~0.8 s; no greyscale; teammate cam at 2.75 s
+  await adv(34);{const c0=JSON.parse(xe('JSON.stringify({p:camera.position.toArray(),f:renderer.domElement.style.filter||""})'));const pull0=Math.hypot(c0.p[0]-P.E[0],c0.p[1]-P.E[1],c0.p[2]-P.E[2]);
+   ok(pull0>=0.8,'death frame cuts out of the eyes (no pan): '+pull0.toFixed(2)+' m after 1-2 frames');ok(!/saturate|brightness|grayscale/.test(c0.f),'no greyscale / darkening on the death view ('+c0.f+')');}
+  await adv(116);ok(xe('document.body.classList.contains("x-dcam")&&gun.visible===false&&knife.visible===false'),'death camera hides the viewmodel and crosshair');
   await adv(650);
-  const C=JSON.parse(xe('JSON.stringify({p:camera.position.toArray(),d:camera.getWorldDirection(new THREE.Vector3()).toArray(),dc:!!XDP.dc,t:XDP.dc&&XDP.dc.t})'));
+  const C=JSON.parse(xe('JSON.stringify({p:camera.position.toArray(),d:camera.getWorldDirection(new THREE.Vector3()).toArray(),dc:!!XDP.dc,t:XDP.dc&&XDP.dc.t,b:xdpAnchor(XDP.dc).toArray()})'));
   {const [x,y,z]=C.p,pull=Math.hypot(x-P.E[0],y-P.E[1],z-P.E[2]);ok(C.dc&&pull>=1.5,'camera pulled out of the body >= 1.5 m within 0.8 s: '+pull.toFixed(2));
    const ang=(q)=>{const v=[q[0]-x,q[1]-y,q[2]-z],l=Math.hypot(...v);return Math.acos(Math.max(-1,Math.min(1,(v[0]*C.d[0]+v[1]*C.d[1]+v[2]*C.d[2])/l)))*180/Math.PI;};
-   const ak=ang(P.k),ab=ang([P.E[0],P.E[1]-1.35,P.E[2]]);ok(ak<25,'death camera turned to the killer\'s head ('+ak.toFixed(1)+' deg off centre)');ok(ab<34,'own body inside the frame ('+ab.toFixed(1)+' deg off centre, vertical half-fov 37.5)');
-   ok(y>=P.k[1]+0.05,'camera above the point it looks at');}
+   const pitch=Math.asin(-C.d[1])*180/Math.PI,ab=ang(C.b);ok(pitch>=45&&pitch<=80,'looks steeply down at the corpse ('+pitch.toFixed(1)+' deg down)');ok(ab<12,'own corpse centred ('+ab.toFixed(1)+' deg off centre)');
+   ok(y>=C.b[1]+1.8,'camera high above the corpse ('+(y-C.b[1]).toFixed(2)+' m)');}
   xe('dispatchEvent(Object.assign(new Event("keydown"),{code:"KeyN"}));true');ok(xe('document.body.classList.contains("x-cr-off")'),'N hides the combat report while dead');
   xe('dispatchEvent(Object.assign(new Event("keydown"),{code:"KeyN"}));true');ok(!xe('document.body.classList.contains("x-cr-off")'),'N shows it again');
-  await adv(1500);
-  ok(xe('xKL.sp&&!!XOB.fp&&!XDP.dc&&!document.body.classList.contains("x-dcam")'),'teammate spectate takes over at 2 s and ends the death camera');
+  {let g=0;while(xe('xKL.st')<2.6&&g++<200)await adv(25);ok(xe('!xKL.sp&&!!XDP.dc'),'death camera still holds at '+xe('xKL.st').toFixed(2)+' s of the sequence (VALORANT 2.75 s, patch 2.03)');
+   g=0;while(xe('xKL.st')<2.85&&g++<200)await adv(25);}
+  ok(xe('xKL.sp&&!!XOB.fp&&!XDP.dc&&!document.body.classList.contains("x-dcam")'),'teammate spectate cuts in at 2.75 s and ends the death camera');
   ok(xe('XDEAD.length>=2&&XDEAD.every(e=>e.c.m.parent)'),'all corpses of the round kept');
   // every corpse transform finite, none under the floor
   ok(xe('XDEAD.every(e=>{const p=e.c.m.position;return [p.x,p.y,p.z].every(Number.isFinite)})'),'corpse transforms finite');
@@ -122,5 +127,5 @@ const fails=[];const ok=(c,m)=>{if(!c)fails.push(m);};
    for(const [b,l]of lengths)if(b.name!=='Splitter'&&Math.abs(b.position.length()-l)>1e-5){ok(false,slug+': bone stretched '+b.name);break;}
   }}
  if(fails.length){console.error('FAILED:\n - '+fails.join('\n - '));process.exit(1);}
- console.log('Death parity: corpse falls away from the killer and stays for the round, one gun thrown to the floor (offline pickup / online server row), death camera pulls out to the killer, portrait + N report, spectate after 2 s, round reset clears, DM sinks out; 5 rigs land along the shot');
+ console.log('Death parity: corpse falls away from the killer and stays for the round, one gun thrown to the floor (offline pickup / online server row), death camera cuts behind the body and cranes over the corpse, portrait + N report, spectate after 2.75 s, round reset clears, DM sinks out; 5 rigs land along the shot');
 })().catch(e=>{console.error(e);process.exit(1);});
