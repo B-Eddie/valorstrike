@@ -12,7 +12,7 @@ const root=path.join(__dirname,'..'),h=fs.readFileSync(path.join(root,'index.htm
  assert.equal(JSON.stringify(c.SR_LOAD),JSON.stringify(M.SR_LOADOUT),'page SR_LOAD = server SR_LOADOUT');
  const {boot}=require('./page_harness.cjs');const H=boot({real3:true,seed:9}),xe=H.xe;
  const adv=async ms=>{for(let t=0;t<ms;t+=50){H.advance(Math.min(50,ms-t)-1e-6);await new Promise(r=>setImmediate(r));}};
- const live=async()=>{for(let k=0;k<200&&!xe('running');k++)await adv(200);assert(xe('running'),'round live');};
+ const live=async()=>{for(let k=0;k<200&&!xe('(running&&!FV.post)');k++)await adv(200);assert(xe('(running&&!FV.post)'),'round live');}; // live = running outside the post-round phase (FV.post)
  const end=w=>{xe(`FV.buy=0;FV.det=0;FV.sp.st="";fCheck(${w},"Test");true`);};
  xe('J.pick="Jett";FV.pick="ascent";window.xSwift=0;FV.repOn=0;xLob0=false;startSR();true');await adv(400);await live();
  assert.equal(xe('FV.sr'),true);const L=M.SR_LOADOUT;

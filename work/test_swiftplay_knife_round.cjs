@@ -21,7 +21,7 @@ const col=cat.collections.find(c=>c.skins&&c.skins.Knife&&c.id!=='standard');ass
   xvLoad=function(name){return Promise.resolve(__mk(name));};
   xskModelData=function(a){return Promise.resolve({descriptor:{Constraints:[],FPExclusiveObjects:[]},fp:null});};true`);
  const round=()=>xe('FV.you+FV.them');
- const live=async tag=>{for(let i=0;i<200&&!xe('running');i++)await adv(200);noErr(tag);assert(xe('running'),tag+': next round started (running) - a throw in fRound leaves the game hung');};
+ const live=async tag=>{for(let i=0;i<200&&!xe('(running&&!FV.post)');i++)await adv(200);noErr(tag);assert(xe('(running&&!FV.post)'),tag+': next round started (running) - a throw in fRound leaves the game hung');};
  // one Swiftplay round with knife variant `id`: buy (fBuy -> onSkin), switch to the knife (swapW -> onSkin), end the round
  // (fCheck -> timer -> fRound -> onSkin), and check the next round is live, with the knife still switchable.
  const play=async(id,plant)=>{const tag='Swiftplay knife '+id+(plant?' (XGM.sk.Knife = undefined planted)':'');
@@ -33,7 +33,7 @@ const col=cat.collections.find(c=>c.skins&&c.skins.Knife&&c.id!=='standard');ass
   xe('swapW("knife");xskApplyAll(true);true');await adv(200);noErr(tag+' swapW knife');assert.equal(xe('rw'),'knife',tag+' knife out');
   xe('swapW("pis");swapW("knife");true');await adv(100);noErr(tag+' swapW again');
   const r0=round();xe('FV.buy=0;FV.det=0;FV.sp.st="";fCheck(true,"Test round end");true');assert.equal(round(),r0+1,tag+' round scored');
-  assert.equal(xe('running'),false,tag+' between rounds');
+  assert.equal(xe('(running&&!FV.post)'),false,tag+' between rounds (post-round phase: FV.post)');
   if(plant)xe('XGM.sk.Knife=undefined;true');
   await live(tag+' after the round end');assert.equal(round(),r0+1);
   xe('player.hp=100;swapW("knife");true');await adv(100);noErr(tag+' knife in the new round');assert.equal(xe('rw'),'knife');
