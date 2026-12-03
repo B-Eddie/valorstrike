@@ -73,7 +73,7 @@ function xdpDied(b, c, hand, hq) {
   const p = b.g.position, e = XDEAD.find((x) => x.c === c); if (e) { e.u = b; e.pl = b.xdpPl || null; }
   let K = b.xdpK || (b.xdpPl ? null : xdpFoe(b)); b.xdpK = null; let dx = 0, dz = 0, have = false;
   if (K) { dx = p.x - K.x; dz = p.z - K.z; const l = Math.hypot(dx, dz); if (l > 1e-3) { dx /= l; dz /= l; have = true; } }
-  if (have) c.ragHit = { x: dx, z: dz }; else { const ry = b.g.rotation.y || 0; dx = -Math.sin(ry); dz = -Math.cos(ry); } // no killer: the corpse physics' own default (falls back from its facing)
+  c.ragHs = !!b.xdpHs; b.xdpHs = false; if (have) c.ragHit = { x: dx, z: dz }; else { const ry = b.g.rotation.y || 0; dx = -Math.sin(ry); dz = -Math.cos(ry); } // no killer: the corpse physics' own default (falls back from its facing)
   const gn = c.gun; if (!gn) return;
   const from = hand && Number.isFinite(hand.x + hand.y + hand.z) && Math.hypot(hand.x - p.x, hand.z - p.z) < 2 ? hand : new THREE.Vector3(p.x, (p.y || 0) + 1.1, p.z);
   const land = xdpLand(p, dx, dz, b.name), online = xdpOnline(), d = xdpFloorGun(p);

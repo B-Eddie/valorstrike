@@ -76,6 +76,7 @@ const XR_RADIUS={Head:.11,HeadEnd:.1,Pelvis:.12,Spine2:.12,Spine4:.12,Neck:.07,L
 // order, so q is bit-identical. up / right are read before any scratch is written (callers may pass XR_BA / XR_BB).
 const XR_B={u:new THREE.Vector3(),r:new THREE.Vector3(),t:new THREE.Vector3(),f:new THREE.Vector3(),m:new THREE.Matrix4()},XR_BA=new THREE.Vector3(),XR_BB=new THREE.Vector3();
 function xrBasis(up,right,q){const B=XR_B,u=B.u.copy(up).normalize(),r=B.r.copy(right).sub(B.t.copy(u).multiplyScalar(right.dot(u))).normalize(),f=B.f.crossVectors(r,u);return q.setFromRotationMatrix(B.m.makeBasis(r,u,f));}
+const XR_KICK={p:.45,h:1.75,hs:.6,d0:.6,d1:1.2,dmin:.9,live:1.2}; // deathfx: kick m/s (pelvis, + head share, + headshot head), velocity damping from d0 to d1 s down to dmin per 1/120 s step, full-rate solve for the first live s
 function xrRagdoll(M,ground){
  M.m.updateMatrixWorld(true);const sc=M.sx.sc,P={},list=[],root=sc.getObjectByName('Splitter')||sc.getObjectByName('Pelvis');
  for(const n of XR_JOINTS){const b=sc.getObjectByName(n);if(!b)return null;const p=b.getWorldPosition(new THREE.Vector3());P[n]={n,b,p,old:p.clone(),r:XR_RADIUS[n]||.05,floor:-Infinity};list.push(P[n]);}
@@ -87,7 +88,12 @@ function xrRagdoll(M,ground){
  // Fall away from the facing direction (or along the killing shot when known), capped so a bad hit vector cannot launch the body.
  const ry=M.m.getWorldQuaternion(new THREE.Quaternion()),fwd=new THREE.Vector3(0,0,1).applyQuaternion(ry);fwd.y=0;if(fwd.lengthSq()<1e-6)fwd.set(0,0,1);fwd.normalize();
  const push=(M.ragHit&&Number.isFinite(M.ragHit.x)&&Number.isFinite(M.ragHit.z))?new THREE.Vector3(M.ragHit.x,0,M.ragHit.z):fwd.clone().negate();if(push.lengthSq()<1e-6)push.copy(fwd).negate();push.normalize();
- const base=P.Pelvis.p.y,top=Math.max(.5,P.Head.p.y-base);for(const a of list){const k=Math.max(0,Math.min(1,(a.p.y-base)/top));a.old.addScaledVector(push,-(0.35+1.5*k)/120);}
+ // deathfx (2026-12-02, Jeff: "the ragdoll ... looks different than valorant"; clips qa/deathfx/PROGRESS.md M5): VALORANT's body is knocked
+ // over by the killing shot - tilted ~45 deg by 0.2 s, on the floor by ~0.4 s, still by ~0.7 s, head ~1 m along the shot - where ours toppled
+ // slowly (0.35 m/s pelvis / 1.85 m/s head: down at 0.5-0.7 s, 0.3-0.6 m) and crept for 2-3 s. Kick XR_KICK.p m/s at the pelvis rising to
+ // XR_KICK.p+XR_KICK.h at the head (a headshot adds XR_KICK.hs at the head, the head snaps back). Faster kicks sink the landing into the floor (test_ragdoll / test_death_parity C floor checks): this is the strongest that lands clean.
+ const base=P.Pelvis.p.y,top=Math.max(.5,P.Head.p.y-base),hs=M.ragHs?XR_KICK.hs:0;for(const a of list){const k=Math.max(0,Math.min(1,(a.p.y-base)/top));a.old.addScaledVector(push,-(XR_KICK.p+XR_KICK.h*k+hs*k*k*k)/120);}
+
  // Unsimulated chains below the root (fingers, hair, skirts, straps) keep their authored offsets, so a
  // body lying flat pushes them through the floor. Each (bone -> child) pair whose child dips under the
  // floor of its nearest simulated ancestor is swung up about the bone (xrDrape). Hands own their fingers.
@@ -154,10 +160,11 @@ function xrGround(R,force){const g=R.ground||(typeof groundAt==='function'?groun
 function xrSolve(R,dt){
  const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps,g=9.81*h*h,maxStep=.35;R.frame++;xrGround(R,false);xrClearance(R);
  for(let s=0;s<steps;s++){
-  for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];let vx=(a.p.x-a.old.x)*.99,vy=(a.p.y-a.old.y)*.99,vz=(a.p.z-a.old.z)*.99;const m=Math.hypot(vx,vy,vz);if(m>maxStep){const k=maxStep/m;vx*=k;vy*=k;vz*=k;}a.old.copy(a.p);a.p.x+=vx;a.p.y+=vy-g;a.p.z+=vz;}
+  const dmp=R.time<XR_KICK.d0?.99:R.time<XR_KICK.d1?.99-(.99-XR_KICK.dmin)*(R.time-XR_KICK.d0)/(XR_KICK.d1-XR_KICK.d0):XR_KICK.dmin; // deathfx: the body comes to rest like VALORANT's (~0.7 s) instead of creeping for 2-3 s
+  for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];let vx=(a.p.x-a.old.x)*dmp,vy=(a.p.y-a.old.y)*dmp,vz=(a.p.z-a.old.z)*dmp;const m=Math.hypot(vx,vy,vz);if(m>maxStep){const k=maxStep/m;vx*=k;vy*=k;vz*=k;}a.old.copy(a.p);a.p.x+=vx;a.p.y+=vy-g;a.p.z+=vz;}
   for(let it=0;it<10;it++){
    for(let iL_=0,LL_=R.links;iL_<LL_.length;iL_++){const L=LL_[iL_];const A=L.A,B=L.B,dx=B.p.x-A.p.x,dy=B.p.y-A.p.y,dz=B.p.z-A.p.z,len=Math.sqrt(dx*dx+dy*dy+dz*dz);if(len<1e-7)continue;const t=len<L.lo?L.lo:len>L.hi?L.hi:len;if(t===len)continue;const k=(len-t)/len*.5;A.p.x+=dx*k;A.p.y+=dy*k;A.p.z+=dz*k;B.p.x-=dx*k;B.p.y-=dy*k;B.p.z-=dz*k;}
-   if(R.time<2)xrKnees(R); // death parity: the knee nudge adds 4 mm per iteration for ever on a folded leg; after the fall it only kept a lying body creeping across the floor
+   if(R.time<XR_KICK.d1)xrKnees(R); // death parity: the knee nudge adds 4 mm per iteration for ever on a folded leg; after the fall it only kept a lying body creeping across the floor
    for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];const lim=a.floor+(a.rd||a.r);if(a.p.y<lim){a.p.y=lim;if(a.old.y<lim)a.old.y=lim+(a.old.y-lim)*.2;a.old.x+=(a.p.x-a.old.x)*.35;a.old.z+=(a.p.z-a.old.z)*.35;}}
   }
  }
@@ -234,7 +241,7 @@ if(typeof window!=='undefined'){const warm=window.xWarmShaders;if(typeof warm===
 // drops, the oldest one that has been falling for over a second freezes where it lies (settled bodies already stop).
 const XR_ACT=[];XR_ACT.max=4;
 {const death=xUbDead;xUbDead=function(M,dt){if(!(M&&M.sx&&M.sx.sc))return death(M,dt);const now=performance.now();
- if(M.ragdoll&&M.ragW!=null){let iv=33;try{const p=M.m.position,c=camera.position;if(Math.hypot(p.x-c.x,p.z-c.z)>35)iv=66;}catch(e){}if(now-M.ragW<iv)return true;}
+ if(M.ragdoll&&M.ragW!=null){let iv=33;try{const p=M.m.position,c=camera.position,d=Math.hypot(p.x-c.x,p.z-c.z);if(d>35)iv=66;else if(M.ragdoll.time<XR_KICK.live)iv=0;}catch(e){}if(now-M.ragW<iv)return true;} // deathfx: a falling body within 35 m solves every frame for its first XR_KICK.live s (a 30 Hz fall stepped visibly at 60 fps; VALORANT's is smooth), then 30 Hz as before
  while(XR_ACT.length&&now-(XR_ACT[0].ragW||0)>1500)XR_ACT.shift();if(XR_ACT.indexOf(M)<0)XR_ACT.push(M);
  if(XR_ACT.length>XR_ACT.max&&XR_ACT[0]===M&&M.ragdoll&&M.ragdoll.time>1){XR_ACT.shift();return false;}
  const w=M.ragW!=null?(now-M.ragW)/1000:dt;M.ragW=now;const r=xrRagdollTick(M,dt,w);if(!r){const i=XR_ACT.indexOf(M);if(i>=0)XR_ACT.splice(i,1);}return r;};}
