@@ -41,7 +41,7 @@ async function nmEnsure(key){
   const collision=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,visible:false}));collision.name='native-collision';collision.raycast=nmCollisionRaycast;/* perf2: MeshBVHLib.acceleratedRaycast semantics, allocating only the hits it returns */
   const root=xMG();root.name='native-'+key;root.userData.nativeMap=key;root.visible=false;root.add(gl.scene,collision);const M={g:root,solids:[collision],boxes:[],built:1,native:true};
   try{if(window.xCrash)xCrash.stage('map-prepare');}catch(e){}const t0=nmNow();nmPrepareScene(gl.scene);nmZFixApply(gl.scene,key);const mapOpt=nmOptimizeScene(gl.scene);arm();NM.progress.querySelector('small').textContent='Fitting the map to this device…';const mem=await nmBudget(gl.scene,nmTexCap());if(ticket!==NM.ticket){release();throw new Error('Map selection changed');}mem.optimizer=mapOpt;mem.prepareMs=Math.round(nmNow()-t0);mem.loadMs=Math.round(t0-tLoad);
-  const C={key,meta,nav,plants,M,geometry,bvh:geometry.boundsTree,image:new Image(),cells:new Map(),cellSize:2,scene:gl.scene,memory:mem,cullAt:null};mem.collisionBytes=nmBytes(geometry);C.image.onload=()=>{try{nmMmArt(C);}catch(e){}};/* the radar restyle runs once when the art arrives, not inside a frame */C.image.src=base+'minimap.png';if(typeof nmRopes==='function')nmRopes(C,root);/* rope ascenders: nav links before the playable set (server world.js the same), rope meshes */nmConnected(C);root.add(nmSkirt(nmSkirtSpec(nav.nodes,C.playable)));nav.nodes.forEach((p,i)=>{if(!C.playable[i])return;const k=Math.floor(p[0]/2)+','+Math.floor(p[2]/2);if(!C.cells.has(k))C.cells.set(k,[]);C.cells.get(k).push(i);});
+  const pvs=await nmPvsLoad(base,gl.scene);const C={key,meta,nav,plants,M,geometry,bvh:geometry.boundsTree,image:new Image(),cells:new Map(),cellSize:2,scene:gl.scene,memory:mem,cullAt:null,pvs};mem.collisionBytes=nmBytes(geometry);C.image.onload=()=>{try{nmMmArt(C);}catch(e){}};/* the radar restyle runs once when the art arrives, not inside a frame */C.image.src=base+'minimap.png';if(typeof nmRopes==='function')nmRopes(C,root);/* rope ascenders: nav links before the playable set (server world.js the same), rope meshes */nmConnected(C);root.add(nmSkirt(nmSkirtSpec(nav.nodes,C.playable)));nav.nodes.forEach((p,i)=>{if(!C.playable[i])return;const k=Math.floor(p[0]/2)+','+Math.floor(p[2]/2);if(!C.cells.has(k))C.cells.set(k,[]);C.cells.get(k).push(i);});
   nmSiteGoals(C);
   // Only the original playable footprint defines navigation/minimap bounds; vista geometry is still rendered.
   const X=nav.nodes.filter((_,i)=>C.playable[i]).map(p=>p[0]),Z=nav.nodes.filter((_,i)=>C.playable[i]).map(p=>p[2]);C.bounds={x1:Math.min(...X)-3,x2:Math.max(...X)+3,z1:Math.min(...Z)-3,z2:Math.max(...Z)+3};
@@ -313,10 +313,31 @@ function nmStripBuild(list){const g0=list[0].geometry,names=Object.keys(g0.attri
 function nmStripChunk(G,m,s,n){return {isNmStripChunk:true,name:m.name,visible:true,material:m.material,s,n,geometry:{isNmStripView:true,attributes:G.attributes,index:{count:n,get array(){const a=G.index&&G.index.array;return a?a.subarray(s,s+n):null;}}},userData:m.userData};}
 function nmRunRange(r,s,c,g){const u=this.userData.nmRun;g.drawRange.start=u.s;g.drawRange.count=u.e-u.s;}
 function nmRunReset(r,s,c,g){g.drawRange.start=0;g.drawRange.count=Infinity;}
+// ---- Map PVS (potentially visible set): per 4 m ground cell, the strip chunks that can be seen from anywhere in it. ----
+// models/valorant/maps/<map>/pvs.json is generated offline by work/gen_pvs.cjs (cube-map ID renders of the real geometry from the
+// nav nodes of each cell, every chunk drawn in its own colour; alpha-tested / transparent chunks never occlude). nmRuns skips a strip
+// chunk whose bit is clear for the camera's cell. Conservative by construction: no file, a stale file (signature of the chunk list
+// differs), a camera outside every cell or above / below the cell's floors = draw everything, exactly as before.
+var NM_PVS={on:!/[?&]nopvs\b/.test(typeof location!=='undefined'?location.search||'':''),cell:4};
+function nmPvsSig(L){let h=2166136261;const s=L.map(c=>c.name+'|'+(c.n||0)+'|'+Math.round(c.userData.nmChunk.c.x*10)).join(',');for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return (h>>>0)+'-'+L.length;}
+function nmPvsKey(ix,iz){return (ix+2048)*4096+(iz+2048);}
+async function nmPvsLoad(base,scene){
+ try{const L=scene.userData&&scene.userData.nmChunks;if(!L||!L.length||typeof fetch!=='function')return null;
+  const r=await fetch(base+'pvs.json');if(!r.ok)return null;const J=await r.json();
+  if(!J||J.sig!==nmPvsSig(L)||J.nC!==L.length){try{console.warn('map pvs.json is stale for this chunk list: drawing every chunk (regenerate with work/gen_pvs.cjs)');}catch(e){}return null;}
+  const cells=new Map(),k=J.cell||NM_PVS.cell;
+  for(const key in J.cells){const q=J.cells[key],ij=key.split(','),b=atob(q.bits),bits=new Uint8Array(b.length);for(let i=0;i<b.length;i++)bits[i]=b.charCodeAt(i);cells.set(nmPvsKey(+ij[0],+ij[1]),{y0:q.ymin,y1:q.ymax,bits});}
+  L.forEach((c,i)=>{if(c.isNmStripChunk)c.pvsId=i;});
+  return {cells,cell:k,nC:L.length,last:-1,lastBits:null};
+ }catch(e){return null;}
+}
+// the camera's cell bitset, or null = no culling this frame (outside the generated cells, or too far above / below their floors)
+function nmPvsBits(C,cam){const P=C.pvs;if(!P||!NM_PVS.on)return null;const p=cam.position,ix=Math.floor(p.x/P.cell),iz=Math.floor(p.z/P.cell),key=nmPvsKey(ix,iz);
+ const c=P.cells.get(key);if(!c||p.y<c.y0-0.5||p.y>c.y1+3.6)return null;return c.bits;}
 var NM_RF=null;
 function nmRuns(C,cam){const S=C&&C.scene&&C.scene.userData.nmStrips;if(!S||!S.length||!cam)return;const F=NM_RF||(NM_RF={f:new THREE.Frustum(),m:new THREE.Matrix4(),s:new THREE.Sphere()});
  F.m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);F.f.setFromProjectionMatrix(F.m);const sp=F.s;
- for(const st of S){const M=st.proxies[0].userData.nmMulti;/* nmPackGeometry converts a strip's index to Uint16 when it has <= 65535 verts, and drops the CPU arrays after upload: cache the real index element size on the first frame while the array is still there, or the byte offsets below are wrong (x4 on a Uint16 strip draws other chunks' spans) */const B=st.idxB||(st.idxB=(st.proxies[0].geometry.index.array||[]).BYTES_PER_ELEMENT||0);if(!B){st.proxies[0].visible=false;continue;}let r=0,u=-1;for(const ch of st.chunks){const q=ch.userData.nmChunk;let v=ch.visible;if(v){sp.center.copy(q.c);sp.radius=q.r;v=F.f.intersectsSphere(sp);}
+ const pv=nmPvsBits(C,cam);for(const st of S){const M=st.proxies[0].userData.nmMulti;/* nmPackGeometry converts a strip's index to Uint16 when it has <= 65535 verts, and drops the CPU arrays after upload: cache the real index element size on the first frame while the array is still there, or the byte offsets below are wrong (x4 on a Uint16 strip draws other chunks' spans) */const B=st.idxB||(st.idxB=(st.proxies[0].geometry.index.array||[]).BYTES_PER_ELEMENT||0);if(!B){st.proxies[0].visible=false;continue;}let r=0,u=-1;for(const ch of st.chunks){const q=ch.userData.nmChunk;let v=ch.visible;if(v&&pv&&!(pv[ch.pvsId>>3]&(1<<(ch.pvsId&7))))v=false;if(v){sp.center.copy(q.c);sp.radius=q.r;v=F.f.intersectsSphere(sp);}
    if(v){if(u>=0&&M.starts[u]+M.counts[u]*B===ch.s*B)M.counts[u]+=ch.n;else{u=r++;M.starts[u]=ch.s*B;M.counts[u]=ch.n;}}else u=-1;}
   st.proxies[0].visible=r>0;M.count=r;st.runs=r;}}
 // Per frame: one distance compare. Detail chunks (decals, foliage) are re-tested only after the camera has moved 2 m;
