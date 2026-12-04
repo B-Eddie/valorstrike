@@ -21123,8 +21123,8 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  if(now-(nmMinimap.ct||-1e9)>1000||!nmMinimap.cw){nmMinimap.ct=now;nmMinimap.cw=nmMmSize();}
  const ctx=mmx,W=MM.width,H=MM.height,px=W/(nmMinimap.cw||W/2),lw=Math.max(1,px);let pr=nmMinimap.pr;if(!pr||pr.C!==C||pr.W!==W||pr.H!==H){pr=nmMinimap.pr=nmMapProjection(C,W,H);pr.C=C;pr.W=W;pr.H=H;}/* projection cached per map / canvas size */
  const s=pr.s,V=nmMmCircle(W,H,px);
- const rot=typeof XOB!=='undefined'&&!!XOB.mr,vx=rot&&Number.isFinite(XOB.vx)?XOB.vx:player.x,vz=rot&&Number.isFinite(XOB.vz)?XOB.vz:player.z,vy=!rot?0:Number.isFinite(XOB.vy)?XOB.vy:yaw,zm=NM_MM.zm;
- V.X0=pr.X;V.Z0=pr.Z;V.ax=pr.X(vx);V.az=pr.Z(vz);V.rc=Math.cos(vy);V.rs=Math.sin(vy);V.zm=zm;/* always centred on you (or the spectated view), as VALORANT's radar */
+ const rot=typeof XOB!=='undefined'&&!!XOB.mr,obs=rot&&player.hp<=0&&Number.isFinite(XOB.vx)&&Number.isFinite(XOB.vz),vx=obs?XOB.vx:player.x,vz=obs?XOB.vz:player.z,vy=!rot?0:Number.isFinite(XOB.vy)?XOB.vy:yaw,zm=NM_MM.zm;
+ V.X0=pr.X;V.Z0=pr.Z;V.ax=pr.X(vx);V.az=pr.Z(vz);V.rc=Math.cos(vy);V.rs=Math.sin(vy);V.zm=zm;/* centred on you while alive (your body, not the camera: shake / chase cameras move XOB.vx), on the spectated eye while dead */
  const P=nmMmP;nmMinimap.P=P;nmMinimap.zm=zm;nmMinimap.clip=nmMmClip;minimap.r=vy;
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.save();nmMmClip(ctx);
  if(C.image&&C.image.complete&&C.image.naturalWidth){const L=nmMmImg(C,s,pr.X,pr.Z,nmMinimap.L||(nmMinimap.L=[0,0,0,0,0,0])),F=NM_MF,rc=V.rc,rs=V.rs,tx=(L[4]-V.ax)*zm,tz=(L[5]-V.az)*zm;
