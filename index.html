@@ -5319,10 +5319,21 @@ function loop(ts) {
 // first draw that uses that skeleton (renderBufferDirect), so agents three culls (off-screen) skip it; it runs at once when
 // the shadow map renders this frame. Every drawn mesh and every pixel is unchanged (work/test_scene_matrix_equivalence.cjs
 // compares every drawn object's matrixWorld with a full forced update; qa/cpu pixdiff A/B).
-const XSGR = { mw: true, sk: true, r: 0, defer: 0, mapG: null, fz: [], fzIv: 0, skipped: 0, deferred: 0, flushed: 0 };
+const XSGR = { mw: true, sk: true, r: 0, defer: 0, mapG: null, fz: [], fzIv: 0, skipped: 0, deferred: 0, flushed: 0, boneUp: 0, boneSame: 0 };
 const xsgrOUMW = THREE.Object3D.prototype.updateMatrixWorld, xsgrCUMW = THREE.Camera.prototype.updateMatrixWorld, xsgrSkUp = THREE.Skeleton.prototype.update;
 const XSGR_DYN = /spike|device|EQ_|valorant-|agent|bot|view|weapon|gun|drop|smoke|turret|trap|dart|flash|orb|door|tele|portal|ability|fx/i;
-THREE.Skeleton.prototype.update = function () { if (XSGR.defer) { this.xsgrD = true; XSGR.deferred++; return; } this.xsgrD = false; return xsgrSkUp.call(this); };
+// Bone texture upload only on change (lane perf2, Dec 2026): three flags the bone texture on every update, so every drawn
+// skeleton re-uploaded each frame (~75 texSubImage2D / s in play, most for poses that had not moved). xsgrSkRun computes the
+// matrices exactly as three does and flags the texture only when one of them differs from the last flagged set
+// (work/test_bone_upload.cjs; the uploaded data is the same, so every pixel is too).
+function xsgrSkRun(k) {
+  const t = k.boneTexture; if (t === null || t === undefined) return xsgrSkUp.call(k);
+  k.boneTexture = null; try { xsgrSkUp.call(k); } finally { k.boneTexture = t; }
+  const m = k.boneMatrices, p = k.xsgrP; let d = p === undefined || p.length !== m.length;
+  if (!d) for (let i = 0, n = m.length; i < n; i++) if (m[i] !== p[i]) { d = true; break; }
+  if (d) { if (p === undefined || p.length !== m.length) k.xsgrP = Float32Array.from(m); else p.set(m); t.needsUpdate = true; XSGR.boneUp++; } else XSGR.boneSame++;
+}
+THREE.Skeleton.prototype.update = function () { if (XSGR.defer) { this.xsgrD = true; XSGR.deferred++; return; } this.xsgrD = false; return xsgrSkRun(this); };
 function xsgrBind(r) {
   if (!r || r.xsgrBound) return; r.xsgrBound = true;
   const render = r.render, rbd = r.renderBufferDirect;
@@ -5331,7 +5342,7 @@ function xsgrBind(r) {
     try { return render.apply(this, arguments); } finally { XSGR.r = 0; XSGR.defer = 0; }
   };
   // hitch 2a: named parameters + call (three passes exactly these six), not apply(this, arguments): no arguments object per draw
-  r.renderBufferDirect = function (c, s, g, m, o, gr) { if (o.isSkinnedMesh === true) { const k = o.skeleton; if (k && k.xsgrD === true) { k.xsgrD = false; XSGR.flushed++; xsgrSkUp.call(k); } } return rbd.call(this, c, s, g, m, o, gr); };
+  r.renderBufferDirect = function (c, s, g, m, o, gr) { if (o.isSkinnedMesh === true) { const k = o.skeleton; if (k && k.xsgrD === true) { k.xsgrD = false; XSGR.flushed++; xsgrSkRun(k); } } return rbd.call(this, c, s, g, m, o, gr); };
 }
 // a node the walk may descend into itself: three's own Object3D / Camera updateMatrixWorld, no override on the instance
 function xsgrPlain(o) { const f = o.updateMatrixWorld; return f === xsgrOUMW || (o.isCamera === true && f === xsgrCUMW); }
@@ -20304,7 +20315,7 @@ function xvFPData(ag,w) {
 function xvFPLoad(ag,w) {
   return xvFPData(ag,w).then(({skin,cfg,entries,files,arms,weapon,anims})=>{
     const sc=THREE.SkeletonUtils.clone(arms.scene), ws=THREE.SkeletonUtils.clone(weapon.scene), holder=sc.getObjectByName((cfg.MODEL_HELD_JSON.Settings.FP||{}).Bone||'R_WeaponMaster'); if(!holder)throw new Error('weapon attachment missing');
-    xvConstraints(ws,cfg.MODEL_HELD_JSON,true); holder.add(ws); const rot=(cfg.MODEL_HELD_JSON.Settings.FP||{}).Rotation||{X:0,Y:90,Z:0}; ws.rotation.set(rot.X*Math.PI/180,rot.Y*Math.PI/180,rot.Z*Math.PI/180);
+    xvConstraints(ws,cfg.MODEL_HELD_JSON,true); xvShareSkeletons(ws); xvShareSkeletons(sc); holder.add(ws); const rot=(cfg.MODEL_HELD_JSON.Settings.FP||{}).Rotation||{X:0,Y:90,Z:0}; ws.rotation.set(rot.X*Math.PI/180,rot.Y*Math.PI/180,rot.Z*Math.PI/180);
     const root=new THREE.Group();root.name='valorant-viewmodel';root.add(sc);root.rotation.y=Math.PI/2;
     sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=o.receiveShadow=false;o.raycast=XNR;o.renderOrder=10;let weaponMesh=false;for(let p=o;p;p=p.parent)if(p===ws)weaponMesh=true;const conv=m=>weaponMesh?m.clone():new THREE.MeshLambertMaterial({name:m.name,color:m.color,map:m.map,side:THREE.DoubleSide});o.material=Array.isArray(o.material)?o.material.map(conv):conv(o.material);}});
     const am=new THREE.AnimationMixer(sc),gm=new THREE.AnimationMixer(ws),ac={},gc={};const fclips=anims.filter((g,i)=>/^FP_/.test(files[i])).flatMap(g=>g.animations),gclips=weapon.animations.concat(anims.filter((g,i)=>/^GN_/.test(files[i])).flatMap(g=>g.animations));
