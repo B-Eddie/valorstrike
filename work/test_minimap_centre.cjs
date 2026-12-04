@@ -13,4 +13,11 @@ for(const name of ['ascent','bind','haven','split','lotus','breeze']){const m=JS
   assert.ok(Math.hypot(q[0]-V.cx,q[1]-V.cy)<.01,`${name} alive mr=${mr} cam off ${off}: you at (${q[0].toFixed(1)}, ${q[1].toFixed(1)}), centre (${V.cx}, ${V.cy})`);n++;
   // dead and spectating: the centre follows the spectated eye (rotate on) so the teammate you watch is in the middle
   if(mr&&off[0]){k.player.hp=0;k.draw(C);const t=k.draw.P(px+off[0],pz+off[1]);assert.ok(Math.hypot(t[0]-V.cx,t[1]-V.cy)<.01,`${name} dead: spectated eye at centre`);n++;}}}
+// fixed world radius: the ring is NM_MM.rm metres from the centre on every map (zoom derived from the nav bounds the game
+// projects with), about VALORANT's radar coverage (Jeff's reference: the whole map nearly fills the circle)
+{const R=vm.runInContext('NM_MM.rm',k);assert.ok(R>=60&&R<=80,'radar radius '+R+' m');const out=[];
+ for(const name of ['ascent','bind','haven','split','lotus','breeze']){const nv=JSON.parse(fs.readFileSync('models/valorant/maps/'+name+'/navigation.json')),m=JSON.parse(fs.readFileSync('models/valorant/maps/'+name+'/map.json')),xs=nv.nodes.map(p=>p[0]),zs=nv.nodes.map(p=>p[2]);
+  const C={bounds:{x1:Math.min(...xs),x2:Math.max(...xs),z1:Math.min(...zs),z2:Math.max(...zs)},image:null,meta:m};Object.assign(k.player,{x:0,z:0,hp:100});k.XOB.mr=false;k.draw(C);
+  const V=vm.runInContext('NM_MV',k),e=k.draw.P(R,0),w=Math.hypot(e[0]-V.cx,e[1]-V.cy);assert.ok(Math.abs(w-V.R)<.01,name+': '+R+' m east of you lands on the ring ('+w.toFixed(2)+' px vs R '+V.R+')');out.push(name);}
+ console.log('Radar radius '+R+' m on '+out.join(', '));}
 console.log('Radar centring: you sit at the circle centre while alive (camera shake / chase cameras / Rotate on or off) and the spectated eye while dead, on all six maps ('+n+' cases)');

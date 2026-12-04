@@ -655,7 +655,10 @@ function nmIconX(ctx,x,z,r,col){ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.5,r
 // a circular clip, then the markers. No per-frame canvases, images, arrays or closures (P writes into NM_MP).
 // nmMinimap.P maps world (x, z) to canvas pixels for later layers (ropes; the returned array is reused), nmMinimap.F is the
 // minimap.png pixel -> canvas affine of the last frame, nmMinimap.clip(ctx) clips a later layer to the circle.
-const NM_MM={you:'#f5d742',ink:'rgba(8,12,16,.9)',font:null,zm:1.35,ring:'rgba(236,236,236,.55)',floor:[154,154,154],edge:[78,80,82],site:[214,206,146]};
+// rm: the radar's world radius in metres (centre to ring), the same on every map; the zoom is derived from it and the nav-bounds
+// scale the projection uses. 70 m: Jeff's VALORANT reference shows the whole map nearly filling the circle (its short side ~0.87 of
+// the diameter); our maps' nav extents are 110-161 m, so a 140 m diameter shows about the same share.
+const NM_MM={you:'#f5d742',ink:'rgba(8,12,16,.9)',font:null,rm:70,ring:'rgba(236,236,236,.55)',floor:[154,154,154],edge:[78,80,82],site:[214,206,146]};
 const NM_MP=[0,0],NM_MF=[1,0,0,1,0,0],NM_MV={W:0,H:0,cx:0,cy:0,R:0,ax:0,az:0,rc:1,rs:0,zm:1,X0:null,Z0:null};
 // circle geometry in canvas pixels: radius 0.44 w, touching the bottom edge; the band above it (0.12 w) holds the callout
 function nmMmCircle(W,H,px){const R=Math.floor(W*.44)-px,cy=H-R-px;NM_MV.cx=W/2;NM_MV.cy=cy;NM_MV.R=R;return NM_MV;}
@@ -690,7 +693,7 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  if(now-(nmMinimap.ct||-1e9)>1000||!nmMinimap.cw){nmMinimap.ct=now;nmMinimap.cw=nmMmSize();}
  const ctx=mmx,W=MM.width,H=MM.height,px=W/(nmMinimap.cw||W/2),lw=Math.max(1,px);let pr=nmMinimap.pr;if(!pr||pr.C!==C||pr.W!==W||pr.H!==H){pr=nmMinimap.pr=nmMapProjection(C,W,H);pr.C=C;pr.W=W;pr.H=H;}/* projection cached per map / canvas size */
  const s=pr.s,V=nmMmCircle(W,H,px);
- const rot=typeof XOB!=='undefined'&&!!XOB.mr,obs=rot&&player.hp<=0&&Number.isFinite(XOB.vx)&&Number.isFinite(XOB.vz),vx=obs?XOB.vx:player.x,vz=obs?XOB.vz:player.z,vy=!rot?0:Number.isFinite(XOB.vy)?XOB.vy:yaw,zm=NM_MM.zm;
+ const rot=typeof XOB!=='undefined'&&!!XOB.mr,obs=rot&&player.hp<=0&&Number.isFinite(XOB.vx)&&Number.isFinite(XOB.vz),vx=obs?XOB.vx:player.x,vz=obs?XOB.vz:player.z,vy=!rot?0:Number.isFinite(XOB.vy)?XOB.vy:yaw,zm=V.R/(NM_MM.rm*s);/* fixed world radius: the ring is NM_MM.rm m from the centre on every map */
  V.X0=pr.X;V.Z0=pr.Z;V.ax=pr.X(vx);V.az=pr.Z(vz);V.rc=Math.cos(vy);V.rs=Math.sin(vy);V.zm=zm;/* centred on you while alive (your body, not the camera: shake / chase cameras move XOB.vx), on the spectated eye while dead */
  const P=nmMmP;nmMinimap.P=P;nmMinimap.zm=zm;nmMinimap.clip=nmMmClip;minimap.r=vy;
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.save();nmMmClip(ctx);
