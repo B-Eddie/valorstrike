@@ -3013,13 +3013,14 @@ let renderer;
 const xAAMem = { v: null }; // in-memory fallback when the sandbox blocks localStorage
 const xLowDev = (() => { try { return matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches; } catch (e) { return false; } })(); // phones/tablets only: a touch-screen laptop with a mouse/trackpad keeps the desktop (sharp) preset
 const xAAGet = () => { let v = null; try { v = localStorage.getItem("vs.aa"); } catch (e) {} if (v == null) v = xAAMem.v; if (v == null && xLowDev) return false; return v !== "0"; };
+const XANI = ((typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || innerWidth < 820) ? 4 : 8; // texture filtering: 8x on desktop (walls stay sharp at grazing angles), 4x on phones
 // canvas textures: one cache for every generator, capped at 512 px, mipmapped, anisotropy <= 4
 const xTexC = new Map();
 const xTexMk = (s, draw, cfg) => {
   s = Math.min(512, s); const k = s + "|" + draw.toString(); if (xTexC.has(k)) return xTexC.get(k);
   const c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d"); draw(g, s);
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-  let an = 4; try { an = Math.min(4, renderer.capabilities.getMaxAnisotropy() || 1); } catch (e) {} t.anisotropy = an;
+  let an = XANI; try { an = Math.min(XANI, renderer.capabilities.getMaxAnisotropy() || 1); } catch (e) {} t.anisotropy = an;
   if (cfg) cfg(t); xTexC.set(k, t); return t;
 };
 const xTexRep = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; };
@@ -3829,8 +3830,10 @@ const MAG = () => WEAP[wName()].mag;
 const XRSV = { Classic: 36, Shorty: 6, Frenzy: 45, Ghost: 39, Bandit: 24, Sheriff: 24, Stinger: 60, Spectre: 90, Bucky: 10, Judge: 15, Bulldog: 72, Guardian: 36, Warden: 36, Phantom: 60, Vandal: 50, Marshal: 15, Outlaw: 10, Operator: 10, Ares: 100, Odin: 200 };
 const xRsv = (n) => XRSV[n] != null ? XRSV[n] : WEAP[n] && WEAP[n].mag ? WEAP[n].mag * 3 : 0;
 score = score || { you: 0, bots: 0 };
+// Raw mouse input like valox.gg: unadjustedMovement skips the OS pointer acceleration/smoothing (steadier, 1:1 aim); older browsers fall back to the plain lock
+function xLockEl(el) { let p; try { p = el.requestPointerLock({ unadjustedMovement: true }); } catch (e) { p = null; } if (p && p.catch) return p.catch((e) => { if (e && e.name === "NotSupportedError") { try { const q = el.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (z) {} } }); if (!p) { try { const q = el.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (z) {} } return p; }
 function xPLock() { // touch devices have no mouse pointer to lock; skip, and swallow the async NotAllowedError so it never surfaces as an error toast
-  try { if (matchMedia("(pointer: coarse)").matches) return; const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  try { if (matchMedia("(pointer: coarse)").matches) return; xLockEl(renderer.domElement); } catch (e) {} }
 function start() {
   ensureMapBuilt("retake");
   $("pre").style.display = "none"; $("lobby").style.display = "none"; $("result").style.display = "none"; $("game").style.display = "block";
@@ -6746,7 +6749,7 @@ function ascCount(g) { const a = g.add; let n = 0; g.add = function (...o) { n +
 function ascTex(name, s, draw) { // own cache: xTexMk keys on draw.toString(), these are named instead
   let t = ASC_TEXC.get(name); if (t) return t; const c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d"), R = (a, b) => a + Math.random() * (b - a);
   const raw = draw(g, s, R); if (!raw) { const d = g.getImageData(0, 0, s, s), p = d.data; for (let i = 0; i < p.length; i += 4) { const r = (Math.random() - 0.5) * 14; p[i] += r; p[i + 1] += r; p[i + 2] += r; } g.putImageData(d, 0, 0); }
-  t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; xTexRep(t); ASC_TEXC.set(name, t); return t;
+  t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = XANI; xTexRep(t); ASC_TEXC.set(name, t); return t;
 }
 const ASC_TD = {
   stone: (g, s, R) => { g.fillStyle = "#857258"; g.fillRect(0, 0, s, s); // limestone ashlar, 4 m per tile: 8 courses of 0.5 m
@@ -7525,7 +7528,7 @@ function xBuildHaven() {
 // ---- vB Haven visual pass: Himalayan monastery zones (white stone, red lacquer, gold), site markers, door frames, ceilings, props, backdrop, light + fog ----
 const HAV_X = { mark: [], meshes: 0, base: 287 }; // audit: site markers built, objects added to the Haven group, pre-pass object count
 const HAV_FOG = 0xdde3e1, HAV_WH = 8, HAV_WB = 9; // mountain haze; building / boundary wall height (m)
-function havTex(s, draw) { const c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d"); draw(g, s); const t = new THREE.CanvasTexture(c); xTexRep(t); t.anisotropy = 4; return t; }
+function havTex(s, draw) { const c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d"); draw(g, s); const t = new THREE.CanvasTexture(c); xTexRep(t); t.anisotropy = XANI; return t; }
 function havGrain(g, s, a) { const d = g.getImageData(0, 0, s, s), p = d.data; for (let i = 0; i < p.length; i += 4) { const r = (Math.random() - 0.5) * a; p[i] += r; p[i + 1] += r; p[i + 2] += r; } g.putImageData(d, 0, 0); }
 let HAV_MT = null;
 function havMats() { // procedural canvas textures (128-256 px) + Haven materials, built once
@@ -7794,7 +7797,7 @@ const SPLIT_CALL = [];
 // ---- vB Split visual pass: neon Japanese city zones (concrete, glass, signage, ropes), site markers on the raised sites, ceilings, props, backdrop, light + fog ----
 const SPL_X = { mark: [], meshes: 0, base: 114 }; // audit: site markers built, objects added to the Split group, pre-pass object count
 const SPL_FOG = 0xb7a6c2, SPL_WH = 10; // dusk haze; building / boundary wall height (m)
-function splTex(s, draw, h) { const c = document.createElement("canvas"); c.width = s; c.height = h || s; const g = c.getContext("2d"); draw(g, s, h || s); const t = new THREE.CanvasTexture(c); xTexRep(t); t.anisotropy = 4; return t; }
+function splTex(s, draw, h) { const c = document.createElement("canvas"); c.width = s; c.height = h || s; const g = c.getContext("2d"); draw(g, s, h || s); const t = new THREE.CanvasTexture(c); xTexRep(t); t.anisotropy = XANI; return t; }
 function splGrain(g, w, h, a) { const d = g.getImageData(0, 0, w, h), p = d.data; for (let i = 0; i < p.length; i += 4) { const r = (Math.random() - 0.5) * a; p[i] += r; p[i + 1] += r; p[i + 2] += r; } g.putImageData(d, 0, 0); }
 let SPL_MT = null;
 function splMats() { // procedural canvas textures (64-256 px) + Split materials, built once
@@ -7938,7 +7941,7 @@ function xBLRng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function xBLGrain(g, s, a, r) { const d = g.getImageData(0, 0, s, s), p = d.data; for (let i = 0; i < p.length; i += 4) { const n = (r() - 0.5) * a; p[i] += n; p[i + 1] += n; p[i + 2] += n; } g.putImageData(d, 0, 0); }
 function xBLTex(s, draw, rep) { // uncached canvas texture: parametrised draws (letters, plaques) must not share xTexMk's source-keyed cache
   const c = document.createElement("canvas"); c.width = s; c.height = rep === "tall" ? s * 2 : s; const g = c.getContext("2d"); draw(g, s, c.height);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; if (rep === true) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; if (rep === true) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = XANI; return t;
 }
 function xBLMat(map, col, o) { return new THREE.MeshLambertMaterial(Object.assign({ map, color: col === undefined ? 0xffffff : col }, o || {})); }
 function xBLCount(g) { const a = g.add; let n = 0; g.add = function (...o) { n += o.length; return a.apply(this, o); }; return () => { g.add = a; return n; }; }
@@ -12143,7 +12146,7 @@ $("xDrills").onclick = rgDrills;
 { const l1 = $("lobbyBtn").onclick; $("lobbyBtn").onclick = function () { $("xRT").classList.remove("on"); rgClose(); return l1.apply(this, arguments); }; }
 const inGame = () => running && $("game").style.display === "block";
 const XSBC = { on: false }; // Tab board cursor (MB3), see xSbCur
-const relock = () => { try { if (matchMedia("(pointer: coarse)").matches) return; /* row 7, browser-found: a touch screen holding pointer lock reports every touch at clientX 0, so the stick and aim drag did nothing (portrait 360x740) */ const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+const relock = () => { try { if (matchMedia("(pointer: coarse)").matches) return; /* row 7, browser-found: a touch screen holding pointer lock reports every touch at clientX 0, so the stick and aim drag did nothing (portrait 360x740) */ xLockEl(renderer.domElement); } catch (e) {} };
 let pausedAt = 0;
 function pause() {
   if (!inGame() || paused) return;
