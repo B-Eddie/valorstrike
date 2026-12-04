@@ -1267,7 +1267,7 @@ body #xBoard .x-sbt.en tbody tr:nth-child(even) td{background:rgba(112,40,46,.62
 body #xBoard .x-sbt tr.dead td{opacity:1}body #xBoard .x-sbt tr.dead td.ag .x-ag,body #xBoard .x-sbt tr.dead td.nm{opacity:.55}
 body #xBoard .x-sbp{display:inline;font-weight:700;letter-spacing:.06em;white-space:nowrap}
 body #xBoard .x-sbspk{position:absolute;left:-30px;top:50%;width:16px;height:16px;margin-top:-8px;color:#ece8e1}
-body #xBoard .x-sbspk svg{width:16px;height:16px;fill:currentColor;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}body #xBoard .x-sbspk path{fill-rule:evenodd}
+body #xBoard .x-sbspk.mu{color:#ff4655}body.x-sbcur #xBoard .x-sbspk{cursor:pointer}body #xBoard .x-sbspk svg{width:16px;height:16px;fill:currentColor;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}body #xBoard .x-sbspk path{fill-rule:evenodd}
 body #xBoard .x-sbload{display:inline-flex;flex-direction:row-reverse;align-items:center;justify-content:center;gap:18px;width:100%;color:#f4f7f6}
 body #xBoard .x-sbload svg:last-child{width:78px;height:24px}
 body #xBoard .x-sbload .x-sbshield{width:16px;height:20px}
@@ -4300,8 +4300,8 @@ function vmKill(name, hs) {
 // agent voice lines as text under the kill feed: 2.5 s each, at most one per 1.5 s
 let xVoT = -1e9, xVoH = 0, xVoK = {};
 function xVoAg(n) { try { if (!n || n === "You") return (typeof J !== "undefined" && J && J.pick) || "You"; const u = kfAll().find((x) => x && x.name === n); return (u && xAg(u)) || n; } catch (e) { return n || "Agent"; } }
-function xVoMate() { try { const a = allies.filter((x) => x && x.alive); if (player && player.hp > 0) return "You"; return a.length ? a[0].name : "You"; } catch (e) { return "You"; } }
-function xVo(who, txt) { try { const now = performance.now(); if (now - xVoT < 1500) return; xVoT = now; const el = document.getElementById("xVo"); if (!el) return;
+function xVoMate() { try { const a = allies.filter((x) => x && x.alive); if (player && player.hp > 0) return "You"; const u = typeof XSBM !== "undefined" ? a.find((x) => !XSBM.has(x.name)) : null; return u ? u.name : a.length ? a[0].name : "You"; } catch (e) { return "You"; } }
+function xVo(who, txt) { try { if (typeof XSBM !== "undefined" && XSBM.has(who)) return; const now = performance.now(); if (now - xVoT < 1500) return; xVoT = now; const el = document.getElementById("xVo"); if (!el) return;
   const ag = xVoAg(who); el.textContent = ""; const b = document.createElement("b"); b.textContent = ag + ": "; b.style.color = mmAgC(String(ag)); el.append(b, document.createTextNode(txt)); el.style.display = "block";
   clearTimeout(xVoH); xVoH = setTimeout(() => (el.style.display = "none"), 2500); } catch (e) {} }
 { const f0 = feed; feed = function (t) { f0(t); const m = typeof t === "string" && t.match(/^(.+?) planted the Spike on (.+)$/); if (m) xVo(m[1], "Spike down " + m[2] + "!"); }; }
@@ -11732,6 +11732,12 @@ function sbMode() { try { if (mode === "five") return FV.dm ? (FV.tdm ? "Team De
 // the half), the enemy team in maroon rows with no loadout, and "[ MB3 ]: TOGGLE CURSOR" under it. The table is built once per
 // roster (XSB.k); each refresh (5 Hz while open) writes only the cells whose text changed.
 const XSB = { k: "", rows: [], rh: "", sc: "" };
+// Scoreboard mute (as VALORANT, 2026-12-04): with the board's cursor shown ([ MB3 ]), clicking a teammate's speaker icon mutes them
+// for this match (XSBM, cleared by sbReset; nothing saved). There is no voice / text chat and teammates place no pings, so what a
+// muted teammate loses is their voice lines (xVo under the kill feed; xVoMate never picks them). work/test_scoreboard_mute.cjs
+const XSBM = new Set();
+function xSbMute(n) { if (!n || n === "You") return; if (XSBM.has(n)) XSBM.delete(n); else XSBM.add(n); try { if ($("xBoard").classList.contains("on")) board(); } catch (e) {} }
+try { $("xBoard").addEventListener("click", (e) => { for (let t = e.target; t && t !== e.currentTarget; t = t.parentNode) { if (t.classList && t.classList.contains("x-sbspk")) { let r = t; while (r && r.tagName !== "TR") r = r.parentNode; if (r) xSbMute(r.getAttribute("data-n")); e.stopPropagation(); return; } } }); } catch (e) {}
 function sbUltTxt(n) { const u = sbUlt(n); return u[1] > 0 && u[0] >= u[1] ? "READY" : u[0] + " / " + u[1]; }
 function sbTable(list, cls) { // the table skeleton for one team (cells filled by sbFill)
   const head = cls === "al" ? `<thead><tr><th class="ag"></th><th class="nm">Name</th><th class="ul">Ultimate</th><th class="kda" colspan="3">KDA</th><th class="w">Loadout</th><th class="ec">Creds</th><th class="pg">Ping</th></tr></thead>` : "";
@@ -11748,7 +11754,7 @@ function sbStrip() { // the round-history strip: [html key, html]
 function sbFill(alive) { // write the changed cells only
   for (const R of XSB.rows) { const n = R.n, p = SB[n]; if (!p) continue; const live = !alive || alive(n), al = R.al, v = R.v;
     const cls = (n === "You" ? "me" : "") + (live ? "" : " dead"); if (v.cls !== cls) { v.cls = cls; R.tr.className = cls; }
-    const ag = (al && n !== "You" ? '<i class="x-sbspk"><svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2zM11 5.5a3 3 0 0 1 0 5"/></svg></i>' : "") + sbTile(n); if (v.ag !== ag) { v.ag = ag; R.c[0].innerHTML = ag; }
+    const mu = XSBM.has(n), ag = (al && n !== "You" ? `<i class="x-sbspk${mu ? " mu" : ""}" title="${mu ? "Unmute" : "Mute"} ${hudEscape(n)}"><svg viewBox="0 0 16 16"><path d="${mu ? "M2 6h3l4-3v10l-4-3H2zM11 6l4 4M15 6l-4 4" : "M2 6h3l4-3v10l-4-3H2zM11 5.5a3 3 0 0 1 0 5"}"/></svg></i>` : "") + sbTile(n); if (v.ag !== ag) { v.ag = ag; R.c[0].innerHTML = ag; }
     const t = [sbUltTxt(n), String(p.k), String(p.d), String(p.a || 0)]; for (let i = 0; i < 4; i++) if (v["t" + i] !== t[i]) { v["t" + i] = t[i]; (i ? R.c[i + 2] : R.ul).textContent = t[i]; }
     const w = al ? sbLoadout(n, true, live) : ""; if (v.w !== w) { v.w = w; R.c[6].innerHTML = w; }
     const ec = "¤ " + sbCredTxt(sbCred(n, p)), pg = String(sbPing(n)); if (v.ec !== ec) { v.ec = ec; R.c[7].textContent = ec; } if (v.pg !== pg) { v.pg = pg; R.c[8].textContent = pg; } }
@@ -11759,7 +11765,7 @@ function sbFill(alive) { // write the changed cells only
   if (a === 1 && eb.length >= 2 && !c.a) c.a = me ? "You" : al[0].name;
   if (eb.length === 1 && a >= 2 && !c.e) c.e = eb[0].name; } catch (e) {} return r; }; }
 // clear the round-history strip and clutch marks at every match start (sbReset runs once per match in all modes)
-{ const r0 = sbReset; sbReset = function () { xRes.h = []; xRes.hh = ""; xRes.c = {}; xFirstBlood.r = null; return r0.apply(this, arguments); }; }
+{ const r0 = sbReset; sbReset = function () { XSBM.clear(); xRes.h = []; xRes.hh = ""; xRes.c = {}; xFirstBlood.r = null; return r0.apply(this, arguments); }; }
 { const k1 = sbKill; sbKill = function (by, victim) { const r = k1.apply(this, arguments); if (!XTKILL) xFirstBlood(by, victim); return r; }; }
 function board() {
   const alive = (n) => n === "You" ? player.hp > 0 || (mode === "duel" && du.wait <= 0) : mode === "duel" ? duelBot && duelBot.alive : bots.concat(allies).some((b) => b.name === n && b.alive);
