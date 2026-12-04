@@ -240,7 +240,9 @@ function xrLimits1(R,m){const P=R.P,D=XL.D,K=XR_LIM,pr=XL.pr,pu=XL.pu,pf=XL.pf,c
 }
 
 function xrSetWorldQ(b,w){const pq=XR_Q[1];b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(pq);b.quaternion.copy(pq.invert().multiply(w));b.updateMatrixWorld(false);}
-function xrAimBone(A){const v0=XR_V[0],v1=XR_V[1],v2=XR_V[2],q=XR_Q[0],wq=XR_Q[2];const b=A.bone;b.updateWorldMatrix(true,false);const bp=b.getWorldPosition(v0),cur=v1.copy(A.off).applyMatrix4(b.matrixWorld).sub(bp),want=v2.copy(A.T.p).sub(bp);if(cur.lengthSq()<1e-10||want.lengthSq()<1e-10)return;q.setFromUnitVectors(cur.normalize(),want.normalize());b.getWorldQuaternion(wq);xrSetWorldQ(b,wq.premultiply(q));}
+// ragdoll legs lane (2026-12-04): b.updateWorldMatrix(true,false) leaves b and its parent chain fresh, so the world position / quaternions
+// are read straight from matrixWorld (getWorldPosition / getWorldQuaternion / xrSetWorldQ walked the chain to the scene 4 more times); same values
+function xrAimBone(A){const v0=XR_V[0],v1=XR_V[1],v2=XR_V[2],q=XR_Q[0],wq=XR_Q[2],pq=XR_Q[1],sc=XR_V[3];const b=A.bone;b.updateWorldMatrix(true,false);const bp=v0.setFromMatrixPosition(b.matrixWorld),cur=v1.copy(A.off).applyMatrix4(b.matrixWorld).sub(bp),want=v2.copy(A.T.p).sub(bp);if(cur.lengthSq()<1e-10||want.lengthSq()<1e-10)return;q.setFromUnitVectors(cur.normalize(),want.normalize());b.matrixWorld.decompose(sc,wq,sc);wq.premultiply(q);b.parent.matrixWorld.decompose(sc,pq,sc);b.quaternion.copy(pq.invert().multiply(wq));b.updateMatrixWorld(false);}
 function xrPose(R){
  // hitch lane (2 Dec 2026): scratch read by index and the two helpers made once (array destructuring and two closures per ragdoll per
  // frame); same objects, same operations
@@ -255,7 +257,7 @@ function xrPose(R){
 const XR_DRAPE_GAP=.03;
 function xrDrape(R){
  if(!R.drape||!R.drape.length)return;const p=XR_V[0],c=XR_V[1],d=XR_V[2],w=XR_V[3],q=XR_Q[0],pq=XR_Q[1],wq=XR_Q[2];
- for(let iD_=0,DR_=R.drape;iD_<DR_.length;iD_++){const D=DR_[iD_];const b=D.bone,lim=D.J.floor+XR_DRAPE_GAP;D.child.getWorldPosition(c);b.getWorldPosition(p);d.copy(c).sub(p);const len=d.length();if(len<1e-6)continue;let dy;
+ for(let iD_=0,DR_=R.drape;iD_<DR_.length;iD_++){const D=DR_[iD_];const b=D.bone,lim=D.J.floor+XR_DRAPE_GAP;c.setFromMatrixPosition(D.child.matrixWorld);p.setFromMatrixPosition(b.matrixWorld); /* xrPose's root.updateMatrixWorld(true) (and each swung bone's updateMatrixWorld(true)) left every matrixWorld fresh: read it (getWorldPosition walked the chain to the scene twice per drape bone, 117 bones) */d.copy(c).sub(p);const len=d.length();if(len<1e-6)continue;let dy;
   // death parity: a long chain (Sova's cloak) standing up off a body lying on the floor (its root's authored offset follows the chest, which can
   // roll) is laid back down on the floor; a root deep under the floor lifts its child at most to 67 deg instead of straight up (a 1 m spike).
   if(c.y<lim){dy=Math.min(lim-p.y,len*.92);if(dy<=d.y)continue;}else if(len>.12&&d.y>len*.45&&p.y-D.J.floor<.45){dy=Math.max(lim-p.y,-len*.98);if(dy>=d.y)continue;}else continue;const hx=d.x,hz=d.z,hl=Math.hypot(hx,hz),h=Math.sqrt(Math.max(0,len*len-dy*dy));
