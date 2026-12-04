@@ -8,7 +8,7 @@ const root=path.join(__dirname,'..'),s=fs.readFileSync(path.join(root,'index.htm
 const cut=(a,b)=>{const i=s.indexOf(a);assert(i>=0,a);const j=s.indexOf(b,i);assert(j>i,b);return s.slice(i,j);};
 let rects=[];const ctx2d={setTransform(){},clearRect(){},fillRect(x,y,w,h){rects.push({x,y,w,h,a:this.globalAlpha,c:this.fillStyle});},globalAlpha:1,fillStyle:''};
 const cv={width:400,height:400,getContext:()=>ctx2d},dot={style:{}};
-const c={S:{xh:'#ffffff'},document:{getElementById:id=>id==='xhC'?cv:id==='xScD'?dot:null},Math,console};vm.createContext(c);
+const c={S:{xh:'#ffffff'},innerHeight:1080,document:{getElementById:id=>id==='xhC'?cv:id==='xScD'?dot:null},Math,console};vm.createContext(c);
 vm.runInContext(cut('S.xc = {','function xcUI()').replace(/^const /gm,'var ')+'\n'+cut('function xhErr(','\n')+'\nvar xhE={m:0,f:0};',c);
 const X=c.S.xc,J=o=>JSON.parse(JSON.stringify(o));const D0=J(c.S.xc);
 // 0. Colour: VALORANT's stock crosshair is white (profile code 0: senslab.pro/crosshair/valorant; tracker.gg builder default #FFFFFF).
@@ -29,7 +29,7 @@ rects=[];c.xhDraw(cv,{m:0,f:0});const a0=rects.find(r=>r.c!=='#000').a;rects=[];
 X.fade=false;rects=[];c.xhDraw(cv,{m:0,f:15});assert.equal(rects.find(r=>r.c!=='#000').a,a0,'no fade when off');X.fade=true;
 X.olt=2;rects=[];c.xhDraw(cv,0);const ol=rects.find(r=>r.c==='#000'),ln=rects.find(r=>r.c!=='#000');assert.equal(ol.w-ln.w,4,'outline thickness 2 on each side');X.olt=1;
 X.dot=true;X.dto=.4;rects=[];c.xhDraw(cv,0);assert(rects.some(r=>r.c!=='#000'&&r.w===2&&r.h===2&&r.a===.4),'centre dot opacity');X.dot=false;
-c.xsdDraw();assert.equal(dot.style.display,'block');assert.equal(dot.style.opacity,'0.75');assert.equal(dot.style.width,'2px');X.sd.on=false;c.xsdDraw();assert.equal(dot.style.display,'none');
+c.xsdDraw();assert.equal(dot.style.display,'block');assert.equal(dot.style.opacity,'0.75');assert.equal(dot.style.width,'6px','VALORANT default dot ~6 px at 1080 rows (guns lane 2026-12-03)');c.innerHeight=540;c.xsdDraw();assert.equal(dot.style.width,'3px','scales with the viewport');c.innerHeight=1080;X.sd.on=false;c.xsdDraw();assert.equal(dot.style.display,'none');
 // 4. Error split from the shot's cone: airborne Vandal = movement error (capped 40 px), a spray = firing error only.
 Object.assign(c,{VF:{model:M},vfProfile:w=>weapons[w],ads:0});let bloom=0;c.gSpread=(w)=>M.spread(Object.assign({},c.player),w,weapons[w])+bloom;
 c.player={air:true};let e=c.xhErr('Vandal',{});assert.deepEqual([Math.round(e.m),Math.round(e.f)],[40,0],'airborne: movement error');
@@ -44,4 +44,8 @@ c.S.xc=J(D0);const reord=J({fe:true,me:false,out:OLD.out,inr:OLD.inr,dt:2,dot:fa
 c.S.xc=J(D0);assert.equal(c.xcRestore(J({...OLD,inr:{...OLD.inr,len:4},me:false,fe:true})),true);assert.equal(c.S.xc.inr.len,4,'changed length kept');assert.equal(c.S.xc.out.me,false,'changed crosshair: old global movement error (off) applies to outer too');assert.equal(c.S.xc.inr.fe,true);
 c.S.xc=J(D0);c.xcRestore(J({...OLD,olo:.8,me:true,fe:false}));assert.deepEqual([c.S.xc.olo,c.S.xc.inr.me,c.S.xc.out.me,c.S.xc.inr.fe,c.S.xc.out.fe],[.8,true,true,false,false],'custom toggles kept on both line sets');
 c.S.xc=J(D0);const cur=J(D0);cur.out.off=12;cur.inr.me=true;c.xcRestore(cur);assert.equal(c.S.xc.out.off,12);assert.equal(c.S.xc.inr.me,true,'new-format save restored as is');
+// sniper centre dot only while the shot is accurate (guns lane 2026-12-03): fully scoped, settled zoom, still, grounded, no spray, not concussed
+{const A={ads:2,xSC:{t:1},xCU:0,performance:{now:()=>1000},player:{},mode:'five',spray:0};vm.createContext(A);vm.runInContext(cut('function xsdAcc()','\n(window.XHK')+';this.f=xsdAcc;',A);
+ assert.equal(A.f(),true,'scoped + still: dot');A.player={mv:1};assert.equal(A.f(),false,'moving: no dot');A.player={air:1};assert.equal(A.f(),false,'airborne');A.player={lp:.2};assert.equal(A.f(),false,'landing penalty');A.player={};
+ A.spray=2;assert.equal(A.f(),false,'spraying');A.spray=0;A.xSC.t=.5;assert.equal(A.f(),false,'zoom still settling');A.xSC.t=1;A.ads=1;assert.equal(A.f(),false,'not fully scoped');A.ads=2;A.xCU=2000;assert.equal(A.f(),false,'concussed');}
 console.log('Crosshair: VALORANT stock defaults (white; migrate untouched old defaults only) (outline thickness, dot opacity, per-line movement / firing error + multipliers, fade, sniper dot); lines open by their own error; error split from the shot cone');
