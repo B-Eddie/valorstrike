@@ -253,6 +253,12 @@ button{font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer
    bright at the four corners and fading out over the middle 41 % of the top / bottom edges and the middle 34 % of each side; a faint glass
    bezel ~9 px outside it (outer outline + light band); no darkening of the screen edges. Positioned each frame on the projected lens
    (vfAdsHolo, work/feel_runtime.js) so it rises with the gun, fading in over the last 60 % of the ADS ease. */
+#xAdsW{left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;opacity:0;display:none;pointer-events:none;will-change:transform,opacity} /* Warden 2x scope reticle (feel_runtime vfAdsScope): drawn in lens-radius units (r = 100), scaled to the projected lens */
+#xAdsW svg{width:100%;height:100%;display:block;overflow:visible}
+#xAdsW g.h{display:none}
+#xAdsW.f g.h{display:inline}
+#xAdsW path.t{fill:none;stroke:#000;stroke-width:.45;stroke-opacity:.9}
+#xAdsW path.p{fill:#000;fill-opacity:.95}
 #xAdsH{left:0;top:0;width:20.83vh;height:15.56vh;margin:-7.78vh 0 0 -10.42vh;opacity:0;display:none;pointer-events:none;will-change:transform,opacity}
 #xAdsH svg{width:100%;height:100%;overflow:visible;display:block}
 #xAdsH path{fill:none;stroke:rgb(255,238,96);stroke-width:18;stroke-linejoin:miter}
@@ -2056,7 +2062,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
 <div id="game">
   <div class="hud" id="scope"><i id="xScD" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#ff0000;width:2px;height:2px;opacity:.75"></i></div>
   <div class="hud" id="xAdsT"></div>
-  <div class="hud" id="xAdsH"><svg viewBox="0 0 1340 1000" preserveAspectRatio="none"><path class="b" fill-rule="evenodd" d="M300 -51H1040L1385 140V860L1040 1051H300L-45 860V140ZM336 9H1004L1331 176V824L1004 991H336L9 824V176Z"/><path class="o" d="M300 -51H1040L1385 140V860L1040 1051H300L-45 860V140Z"/><path class="f" d="M336 9H1004L1331 176V824L1004 991H336L9 824V176Z"/><path class="g" d="M9 330V176L336 9H533M807 9H1004L1331 176V330M9 670V824L336 991H533M807 991H1004L1331 824V670"/><path d="M9 330V176L336 9H533M807 9H1004L1331 176V330M9 670V824L336 991H533M807 991H1004L1331 824V670"/></svg></div>
+  <div class="hud" id="xAdsW"><svg viewBox="-100 -100 200 200"><defs><clipPath id="xAdsWc"><circle r="100"/></clipPath></defs><g class="h"><path fill="#17181b" fill-rule="evenodd" d="M0-150A150 150 0 1 1 0 150A150 150 0 1 1 0-150ZM0-100A100 100 0 1 0 0 100A100 100 0 1 0 0-100Z"/><circle r="101.5" fill="none" stroke="#5a4438" stroke-width="3" stroke-opacity=".7"/><circle r="128" fill="none" stroke="#2b2c30" stroke-width="6"/><rect x="-116" y="-7.7" width="6" height="15.4" rx="2" fill="#ffae22"/><rect x="110" y="-7.7" width="6" height="15.4" rx="2" fill="#ffae22"/></g><g clip-path="url(#xAdsWc)"><path class="t" d="M-33.5 0H-11.2M11.2 0H33.5M-33.5 -1.3V1.3M-22.3 -1.3V1.3M-11.2 -1.3V1.3M11.2 -1.3V1.3M22.3 -1.3V1.3M33.5 -1.3V1.3M0 11.2V33.6M-2 33.6H2"/><path class="p" d="M-.45 -101H.45V-74H-.45ZM-.45 74H.45V101H-.45ZM-101 -.4H-74V.4H-101ZM74 -.4H101V.4H74Z"/></g></svg></div><div class="hud" id="xAdsH"><svg viewBox="0 0 1340 1000" preserveAspectRatio="none"><path class="b" fill-rule="evenodd" d="M300 -51H1040L1385 140V860L1040 1051H300L-45 860V140ZM336 9H1004L1331 176V824L1004 991H336L9 824V176Z"/><path class="o" d="M300 -51H1040L1385 140V860L1040 1051H300L-45 860V140Z"/><path class="f" d="M336 9H1004L1331 176V824L1004 991H336L9 824V176Z"/><path class="g" d="M9 330V176L336 9H533M807 9H1004L1331 176V330M9 670V824L336 991H533M807 991H1004L1331 824V670"/><path d="M9 330V176L336 9H533M807 9H1004L1331 176V330M9 670V824L336 991H533M807 991H1004L1331 824V670"/></svg></div>
   <style>
     .x-cnv{position:fixed;inset:0;pointer-events:none;z-index:6;display:none;box-shadow:inset 0 0 90px 30px rgba(255,70,85,.28),inset 0 0 160px 60px rgba(79,179,255,.18);animation:x-cnw 1.3s ease-in-out infinite alternate}
     @keyframes x-cnw{from{transform:translate(-3px,1px) scale(1.01)}to{transform:translate(3px,-1px) scale(1.01)}}
@@ -2769,7 +2775,10 @@ function xhDraw(cv, gap) {
   x.fillStyle = S.xh; R.forEach((r) => { x.globalAlpha = r[4]; x.fillRect(r[0], r[1], r[2], r[3]); }); x.globalAlpha = 1;
 }
 // sniper scope centre dot (VALORANT default: on, red, opacity .75, thickness 1): drawn inside the scope overlay
-function xsdDraw() { const el = document.getElementById("xScD"), D = S.xc.sd || {}; if (!el) return; el.style.display = D.on === false ? "none" : "block"; const px = 2 * Math.max(1, +D.th || 1) + "px"; el.style.width = el.style.height = px; el.style.opacity = String(D.op == null ? 0.75 : +D.op); }
+// Size (guns lane 2026-12-03, Jeff: "make sniper red point in middle correct"): VALORANT draws the default dot (thickness 1) ~6 px across
+// at 1080 rows, solid #ff0000 at .75 (1080p Operator frame qa/guns/ref/op_dot.png, dotesports.com Operator_snap_1: rows 537-542 /
+// cols 957-962, centre rgb(217,23,24)), so it scales with the viewport height; it was a fixed 2 px.
+function xsdDraw() { const el = document.getElementById("xScD"), D = S.xc.sd || {}; if (!el) return; el.style.display = D.on === false ? "none" : "block"; const px = Math.max(2, Math.round(6 * Math.max(1, +D.th || 1) * (innerHeight || 1080) / 1080)) + "px"; el.style.width = el.style.height = px; el.style.opacity = String(D.op == null ? 0.75 : +D.op); }
 const xhAll = () => { xhDraw(); xhDraw(document.getElementById("xhPrev"), 0); xsdDraw(); };
 function xcUI() {
   const box = $("xcSet"); box.innerHTML = "";
@@ -11775,7 +11784,7 @@ function xADu(dt) {
 // ADS screen layer (#xAdsT): VALORANT keeps the crosshair and shows the gun's own optic on rifle / SMG ADS; the screen adds only an edge falloff
 // that grows with the zoom (s SMG 1.15x, r rifle / heavy 1.25x, g Guardian 1.5x / Warden 2x). It follows the eased xAD.k and is display:none at
 // rest (no full-screen layer composited at hip). Sniper lens (#scope): fades in over the first ~60 % of the zoom-in from hip, reticle per gun.
-const XADC = { Warden: "g" }; // feel lane 2026-12-03: VALORANT 1.15x / 1.25x / 1.5x red-dot ADS shows no edge tunnel (reference frames: corners keep full brightness) - the holo frame #xAdsH is the ADS visual; only the Warden's 2x scope keeps the round tunnel
+const XADC = {}; // guns lane 2026-12-03: no tunnel for the Warden either - VALORANT's Warden ADS shows the world around its scope at full brightness (qa/feel/ref/web/warden_scoped.jpg); its 3D scope + #xAdsW reticle are the visual (feel_runtime vfAdsEye / vfAdsScope). Was { Warden: "g" }. // feel lane 2026-12-03: VALORANT 1.15x / 1.25x / 1.5x red-dot ADS shows no edge tunnel (reference frames: corners keep full brightness) - the holo frame #xAdsH is the ADS visual; only the Warden's 2x scope keeps the round tunnel
 function xADov() {
   const el = $("xAdsT"); if (!el) return; const k = xAD.k > 0.004 && el.className !== "hud" ? xAD.k : 0; // a bare "hud" class = no tunnel for this gun: the layer stays display:none
   hudS(el, "display", k ? "block" : "none"); hudS(el, "opacity", String(Math.round(k * 100) / 100)); // CSSOM keeps "1" / "0.5", so the diffed write stays idle at rest
@@ -11811,6 +11820,14 @@ function xBurst() { // Classic ALT FIRE (wiki.playvalorant.com/en-us/Classic, va
   const dead = mode !== "duel" && player && player.hp <= 0;
   if (ads === 2) gun.visible = false; else if (mode !== "duel" && mode !== "aim") gun.visible = rw !== "knife" && !dead;
 }; }
+// Sniper centre dot only while the shot is accurate (guns lane 2026-12-03, Jeff: "i dont think it should be visible when it's not
+// focused (not moving)"). VALORANT: "Players will know when their shot is accurate due to a red dot that appears at the intersection
+// of their crosshair while scoped in" (screenrant.com/best-sniper-rifle-loadouts-in-valorant-tips-tricks); "Look for the red dot in
+// the middle of the scope, it shows when your shot will be accurate" (reddit r/VALORANT h9o3hi). Accurate = the gSpread0 pinpoint
+// case: zoom settled, standing still (no run / walk / crouch-walk input, not airborne, no landing penalty), no spray, not concussed.
+function xsdAcc() { if (ads !== 2 || xSC.t < 1) return false; if (xCU > performance.now()) return false; const P = player || {}; if (mode !== "duel" && typeof spray !== "undefined" && spray > 0) return false;
+  return !P.air && !P.mv && !((P.sf || 0) > 0.3) && !((P.lp || 0) > 0); }
+(window.XHK = window.XHK || []).push(function xsdGate() { hudS(document.getElementById("xScD"), "visibility", xsdAcc() ? "visible" : "hidden"); });
 function xScopeT() { // right-click / zoom button: Operator 2.5x -> 5x -> off; everything else toggles
   const sc = mode === "duel" ? du.scoped : ads === 2;
   if (sc && (mode === "duel" || xSCw() === "Operator") && xSC.lv === 1) { xSC.lv = 2; xSCgo(XSZ.Operator[1], false); try { blip(900, 0.03, "square", 0.05); } catch (e) {} return; }

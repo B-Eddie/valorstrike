@@ -36,9 +36,12 @@ if (XV_TEXCAP && typeof createImageBitmap === 'function') {
   };
 }
 var XV = { config: window.VALORANT_ASSETS || {}, cache: {}, agents: {}, guns: {}, fp: null, fpLoad: null, event: null, failures: {} };
+// The Warden's scope glass is see-through at ADS (feel_runtime vfAdsEye fades it): its material is made transparent at load (opacity
+// 1, so hip looks the same), before any warm draw links its program, so the ADS fade never swaps the program mid-match.
+function xvGlassPrep(g) { if (g && g.scene) g.scene.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { if (m && /BattleRifle_S0_Glass/.test(m.name)) m.transparent = true; }); }); }
 function xvLoad(name) {
   if (!XV.cache[name]) XV.cache[name] = new Promise((resolve, reject) => {
-    new THREE.GLTFLoader().load('models/valorant/' + name + '.glb', resolve, undefined, reject);
+    new THREE.GLTFLoader().load('models/valorant/' + name + '.glb', (g) => { try { xvGlassPrep(g); } catch (e) {} resolve(g); }, undefined, reject);
   }).catch((e) => { XV.failures[name] = String(e); delete XV.cache[name]; throw e; });
   return XV.cache[name];
 }
