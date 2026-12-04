@@ -3013,13 +3013,14 @@ let renderer;
 const xAAMem = { v: null }; // in-memory fallback when the sandbox blocks localStorage
 const xLowDev = (() => { try { return matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches; } catch (e) { return false; } })(); // phones/tablets only: a touch-screen laptop with a mouse/trackpad keeps the desktop (sharp) preset
 const xAAGet = () => { let v = null; try { v = localStorage.getItem("vs.aa"); } catch (e) {} if (v == null) v = xAAMem.v; if (v == null && xLowDev) return false; return v !== "0"; };
+const XANI = ((typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || innerWidth < 820) ? 4 : 8; // texture filtering: 8x on desktop (walls stay sharp at grazing angles), 4x on phones
 // canvas textures: one cache for every generator, capped at 512 px, mipmapped, anisotropy <= 4
 const xTexC = new Map();
 const xTexMk = (s, draw, cfg) => {
   s = Math.min(512, s); const k = s + "|" + draw.toString(); if (xTexC.has(k)) return xTexC.get(k);
   const c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d"); draw(g, s);
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-  let an = 4; try { an = Math.min(4, renderer.capabilities.getMaxAnisotropy() || 1); } catch (e) {} t.anisotropy = an;
+  let an = XANI; try { an = Math.min(XANI, renderer.capabilities.getMaxAnisotropy() || 1); } catch (e) {} t.anisotropy = an;
   if (cfg) cfg(t); xTexC.set(k, t); return t;
 };
 const xTexRep = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; };
@@ -3416,10 +3417,22 @@ const ray = new THREE.Raycaster(), XC0 = new THREE.Vector2(0, 0); // XC0: screen
 // ---- bullet impacts: pooled decals (64, 24 on low), spark puffs (0.2 s), tracers (~60 ms) ----
 const BFX = { low: (matchMedia && matchMedia("(pointer: coarse)").matches) || innerWidth < 820, d: [], di: 0, p: [], pi: 0, t: [], ti: 0, ok: false, fv: new THREE.Vector3(), ev: new THREE.Vector3() }; // fv / ev: per-shot muzzle / end scratch
 function bfxTex(stops, s) { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"), g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); stops.forEach((q) => g.addColorStop(q[0], q[1])); x.fillStyle = g; x.fillRect(0, 0, s, s); return new THREE.CanvasTexture(c); }
+// Valorant-style bullet hole: small dark crater, chipped pale rim, faint dust halo and hairline cracks (one 128px canvas, drawn once)
+function bfxHoleTex() {
+  const S = 128, c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d"); let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  x.translate(S / 2, S / 2);
+  const blob = (r, j, n) => { x.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, q = r * (1 - j + rn() * j * 2); i ? x.lineTo(Math.cos(a) * q, Math.sin(a) * q) : x.moveTo(Math.cos(a) * q, Math.sin(a) * q); } x.closePath(); };
+  const g = x.createRadialGradient(0, 0, 8, 0, 0, 62); g.addColorStop(0, "rgba(60,55,50,0.38)"); g.addColorStop(1, "rgba(60,55,50,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 62, 0, 6.2832); x.fill(); // dust halo
+  x.strokeStyle = "rgba(20,17,15,0.55)"; x.lineWidth = 1.2; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832 + rn() * 0.5, l = 22 + rn() * 30; x.beginPath(); x.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); x.lineTo(Math.cos(a + 0.12) * l * 0.55, Math.sin(a + 0.12) * l * 0.55); x.lineTo(Math.cos(a - 0.05) * l, Math.sin(a - 0.05) * l); x.stroke(); } // hairline cracks
+  x.filter = "blur(1.2px)"; blob(24, 0.3, 22); x.fillStyle = "rgba(200,194,184,0.42)"; x.fill(); x.filter = "none"; // chipped pale rim
+  blob(17, 0.22, 14); x.fillStyle = "rgba(38,33,29,0.85)"; x.fill(); // crater
+  blob(9, 0.25, 11); x.fillStyle = "rgba(4,3,3,1)"; x.fill(); // hole
+  const t = new THREE.CanvasTexture(c); if (renderer && renderer.capabilities) t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
+}
 function bfxInit() {
   BFX.ok = true; const nD = BFX.low ? 24 : 64, nP = BFX.low ? 6 : 12;
   BFX.z = new THREE.Matrix4().makeScale(0, 0, 0); BFX.h = new THREE.Object3D(); BFX.q = new THREE.Quaternion(); BFX.c = new THREE.Color();
-  const dM = new THREE.MeshBasicMaterial({ map: bfxTex([[0, "rgba(8,6,5,1)"], [0.28, "rgba(14,11,9,0.95)"], [0.5, "rgba(30,24,20,0.55)"], [1, "rgba(30,24,20,0)"]], 32), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), dG = new THREE.PlaneGeometry(0.06, 0.06);
+  const dM = new THREE.MeshBasicMaterial({ map: bfxHoleTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), dG = new THREE.PlaneGeometry(0.1, 0.1);
   const im = (g, m, n) => { const k = new THREE.InstancedMesh(g, m, n); k.instanceMatrix.setUsage(THREE.DynamicDrawUsage); k.frustumCulled = false; k.raycast = () => {}; for (let i = 0; i < n; i++) k.setMatrixAt(i, BFX.z); scene.add(k); return k; };
   BFX.dm = im(dG, dM, nD); for (let i = 0; i < nD; i++) BFX.d.push({ o: null }); // one draw call, ring buffer of instance matrices
   const sT = bfxTex([[0, "rgba(255,236,190,1)"], [0.35, "rgba(220,190,150,0.6)"], [1, "rgba(160,140,120,0)"]], 32);
@@ -3817,8 +3830,10 @@ const MAG = () => WEAP[wName()].mag;
 const XRSV = { Classic: 36, Shorty: 6, Frenzy: 45, Ghost: 39, Bandit: 24, Sheriff: 24, Stinger: 60, Spectre: 90, Bucky: 10, Judge: 15, Bulldog: 72, Guardian: 36, Warden: 36, Phantom: 60, Vandal: 50, Marshal: 15, Outlaw: 10, Operator: 10, Ares: 100, Odin: 200 };
 const xRsv = (n) => XRSV[n] != null ? XRSV[n] : WEAP[n] && WEAP[n].mag ? WEAP[n].mag * 3 : 0;
 score = score || { you: 0, bots: 0 };
+// Raw mouse input like valox.gg: unadjustedMovement skips the OS pointer acceleration/smoothing (steadier, 1:1 aim); older browsers fall back to the plain lock
+function xLockEl(el) { let p; try { p = el.requestPointerLock({ unadjustedMovement: true }); } catch (e) { p = null; } if (p && p.catch) return p.catch((e) => { if (e && e.name === "NotSupportedError") { try { const q = el.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (z) {} } }); if (!p) { try { const q = el.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (z) {} } return p; }
 function xPLock() { // touch devices have no mouse pointer to lock; skip, and swallow the async NotAllowedError so it never surfaces as an error toast
-  try { if (matchMedia("(pointer: coarse)").matches) return; const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  try { if (matchMedia("(pointer: coarse)").matches) return; xLockEl(renderer.domElement); } catch (e) {} }
 function start() {
   ensureMapBuilt("retake");
   $("pre").style.display = "none"; $("lobby").style.display = "none"; $("result").style.display = "none"; $("game").style.display = "block";
@@ -6734,7 +6749,7 @@ function ascCount(g) { const a = g.add; let n = 0; g.add = function (...o) { n +
 function ascTex(name, s, draw) { // own cache: xTexMk keys on draw.toString(), these are named instead
   let t = ASC_TEXC.get(name); if (t) return t; const c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d"), R = (a, b) => a + Math.random() * (b - a);
   const raw = draw(g, s, R); if (!raw) { const d = g.getImageData(0, 0, s, s), p = d.data; for (let i = 0; i < p.length; i += 4) { const r = (Math.random() - 0.5) * 14; p[i] += r; p[i + 1] += r; p[i + 2] += r; } g.putImageData(d, 0, 0); }
-  t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; xTexRep(t); ASC_TEXC.set(name, t); return t;
+  t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = XANI; xTexRep(t); ASC_TEXC.set(name, t); return t;
 }
 const ASC_TD = {
   stone: (g, s, R) => { g.fillStyle = "#857258"; g.fillRect(0, 0, s, s); // limestone ashlar, 4 m per tile: 8 courses of 0.5 m
@@ -7513,7 +7528,7 @@ function xBuildHaven() {
 // ---- vB Haven visual pass: Himalayan monastery zones (white stone, red lacquer, gold), site markers, door frames, ceilings, props, backdrop, light + fog ----
 const HAV_X = { mark: [], meshes: 0, base: 287 }; // audit: site markers built, objects added to the Haven group, pre-pass object count
 const HAV_FOG = 0xdde3e1, HAV_WH = 8, HAV_WB = 9; // mountain haze; building / boundary wall height (m)
-function havTex(s, draw) { const c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d"); draw(g, s); const t = new THREE.CanvasTexture(c); xTexRep(t); t.anisotropy = 4; return t; }
+function havTex(s, draw) { const c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d"); draw(g, s); const t = new THREE.CanvasTexture(c); xTexRep(t); t.anisotropy = XANI; return t; }
 function havGrain(g, s, a) { const d = g.getImageData(0, 0, s, s), p = d.data; for (let i = 0; i < p.length; i += 4) { const r = (Math.random() - 0.5) * a; p[i] += r; p[i + 1] += r; p[i + 2] += r; } g.putImageData(d, 0, 0); }
 let HAV_MT = null;
 function havMats() { // procedural canvas textures (128-256 px) + Haven materials, built once
@@ -7782,7 +7797,7 @@ const SPLIT_CALL = [];
 // ---- vB Split visual pass: neon Japanese city zones (concrete, glass, signage, ropes), site markers on the raised sites, ceilings, props, backdrop, light + fog ----
 const SPL_X = { mark: [], meshes: 0, base: 114 }; // audit: site markers built, objects added to the Split group, pre-pass object count
 const SPL_FOG = 0xb7a6c2, SPL_WH = 10; // dusk haze; building / boundary wall height (m)
-function splTex(s, draw, h) { const c = document.createElement("canvas"); c.width = s; c.height = h || s; const g = c.getContext("2d"); draw(g, s, h || s); const t = new THREE.CanvasTexture(c); xTexRep(t); t.anisotropy = 4; return t; }
+function splTex(s, draw, h) { const c = document.createElement("canvas"); c.width = s; c.height = h || s; const g = c.getContext("2d"); draw(g, s, h || s); const t = new THREE.CanvasTexture(c); xTexRep(t); t.anisotropy = XANI; return t; }
 function splGrain(g, w, h, a) { const d = g.getImageData(0, 0, w, h), p = d.data; for (let i = 0; i < p.length; i += 4) { const r = (Math.random() - 0.5) * a; p[i] += r; p[i + 1] += r; p[i + 2] += r; } g.putImageData(d, 0, 0); }
 let SPL_MT = null;
 function splMats() { // procedural canvas textures (64-256 px) + Split materials, built once
@@ -7926,7 +7941,7 @@ function xBLRng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function xBLGrain(g, s, a, r) { const d = g.getImageData(0, 0, s, s), p = d.data; for (let i = 0; i < p.length; i += 4) { const n = (r() - 0.5) * a; p[i] += n; p[i + 1] += n; p[i + 2] += n; } g.putImageData(d, 0, 0); }
 function xBLTex(s, draw, rep) { // uncached canvas texture: parametrised draws (letters, plaques) must not share xTexMk's source-keyed cache
   const c = document.createElement("canvas"); c.width = s; c.height = rep === "tall" ? s * 2 : s; const g = c.getContext("2d"); draw(g, s, c.height);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; if (rep === true) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; if (rep === true) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = XANI; return t;
 }
 function xBLMat(map, col, o) { return new THREE.MeshLambertMaterial(Object.assign({ map, color: col === undefined ? 0xffffff : col }, o || {})); }
 function xBLCount(g) { const a = g.add; let n = 0; g.add = function (...o) { n += o.length; return a.apply(this, o); }; return () => { g.add = a; return n; }; }
@@ -12137,7 +12152,7 @@ $("xDrills").onclick = rgDrills;
 { const l1 = $("lobbyBtn").onclick; $("lobbyBtn").onclick = function () { $("xRT").classList.remove("on"); rgClose(); return l1.apply(this, arguments); }; }
 const inGame = () => running && $("game").style.display === "block";
 const XSBC = { on: false }; // Tab board cursor (MB3), see xSbCur
-const relock = () => { try { if (matchMedia("(pointer: coarse)").matches) return; /* row 7, browser-found: a touch screen holding pointer lock reports every touch at clientX 0, so the stick and aim drag did nothing (portrait 360x740) */ const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+const relock = () => { try { if (matchMedia("(pointer: coarse)").matches) return; /* row 7, browser-found: a touch screen holding pointer lock reports every touch at clientX 0, so the stick and aim drag did nothing (portrait 360x740) */ xLockEl(renderer.domElement); } catch (e) {} };
 let pausedAt = 0;
 function pause() {
   if (!inGame() || paused) return;
