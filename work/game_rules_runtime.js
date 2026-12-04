@@ -18,32 +18,72 @@ function dmPackRule() { return dmPackEsc() ? ESCPK : DMPK; }
 function dmPackOn() { return typeof FV !== 'undefined' && !!FV.dm && (!FV.tdm || !!FV.esc); }
 function dmPackUnits() { return dmPackEsc() && typeof allies !== 'undefined' ? bots.concat(allies) : bots; }
 function dmPackOnline() { return typeof MP !== 'undefined' && !!MP.on; }
-function dmPackMesh() { // a small green kit with a white cross, slowly turning
-  if (!DMPK.geo) { DMPK.geo = new THREE.BoxGeometry(0.36, 0.22, 0.36); DMPK.mat = new THREE.MeshBasicMaterial({ color: 0x3ad17a }); DMPK.xm = new THREE.MeshBasicMaterial({ color: 0xffffff }); DMPK.xa = new THREE.BoxGeometry(0.28, 0.025, 0.08); DMPK.xb = new THREE.BoxGeometry(0.08, 0.025, 0.28); }
-  const g = new THREE.Group(), b = new THREE.Mesh(DMPK.geo, DMPK.mat), a = new THREE.Mesh(DMPK.xa, DMPK.xm), c = new THREE.Mesh(DMPK.xb, DMPK.xm); a.position.y = c.position.y = 0.12; g.add(b); g.add(a); g.add(c); g.name = 'xDmPack'; return g;
+// Look (guns lane 2026-12-03, Jeff: "the deathmatch dropping heal looks terrible"): VALORANT's dropped pack is a floating,
+// self-lit mint-green plus with a soft green glow and a few green motes under it, hovering about waist height and turning
+// (reference frame qa/guns/ref/dm_meinmmo_03.jpg, mein-mmo.de "So sieht ein Health-Pack aus": core rgb(90-100,255,152), the
+// plus ~0.4 m across, arms ~1/3 of its width; no box, no white cross). Bob height / rate, spin rate, the last-0.3 s shrink
+// and the pickup flash are inferred (no frame-timed footage). Unlit MeshBasic only, shared geometry / materials, 3 draws
+// a pack; programs compiled behind dmGo (dmPackWarm) so the first drop never links a program mid-match.
+var DMPV = { y: 0.72, bob: 0.04, bobHz: 0.9, spin: 1.6, out: 0.3, flash: 0.28, F: [] };
+function dmPackRes() {
+  if (DMPK.geo) return DMPK;
+  const a = 0.4, b = 0.135, h = a / 2, q = b / 2, sh = new THREE.Shape(); // plus outline, centred
+  sh.moveTo(-q, h); sh.lineTo(q, h); sh.lineTo(q, q); sh.lineTo(h, q); sh.lineTo(h, -q); sh.lineTo(q, -q); sh.lineTo(q, -h); sh.lineTo(-q, -h); sh.lineTo(-q, -q); sh.lineTo(-h, -q); sh.lineTo(-h, q); sh.lineTo(-q, q); sh.lineTo(-q, h);
+  DMPK.geo = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 }); DMPK.geo.center();
+  { const c = [], n = DMPK.geo.attributes.normal, lo = new THREE.Color(0x2fcf72), hi = new THREE.Color(0x63ff9a); for (let i = 0; i < n.count; i++) { const t = Math.abs(n.getZ(i)) > 0.7 ? hi : lo; c.push(t.r, t.g, t.b); } DMPK.geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); } // faces brighter than the sides: reads as a lit solid without lighting
+  DMPK.mat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false });
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(110,255,160,0.85)'); gr.addColorStop(0.35, 'rgba(70,240,130,0.35)'); gr.addColorStop(1, 'rgba(40,220,110,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  DMPK.tex = new THREE.CanvasTexture(cv); DMPK.hg = new THREE.PlaneGeometry(1, 1);
+  DMPK.hm = new THREE.MeshBasicMaterial({ map: DMPK.tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, side: THREE.DoubleSide });
+  const m = [], seed = [0.13, 0.71, 0.37, 0.92, 0.55, 0.24, 0.83, 0.46]; for (let i = 0; i < 8; i++) { const ang = i * 2.399963, r = 0.08 + 0.12 * seed[i], cx = Math.cos(ang) * r, cz = Math.sin(ang) * r, cy = -0.18 - 0.22 * seed[(i + 3) % 8], s = 0.018 + 0.012 * seed[(i + 5) % 8];
+    m.push(cx - s, cy, cz, cx + s, cy, cz, cx, cy + 2 * s, cz, cx, cy, cz - s, cx, cy, cz + s, cx, cy + 2 * s, cz); } // small green motes below the plus (two crossed triangles each)
+  DMPK.mg = new THREE.BufferGeometry(); DMPK.mg.setAttribute('position', new THREE.Float32BufferAttribute(m, 3));
+  DMPK.mm = new THREE.MeshBasicMaterial({ color: 0x7dffae, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, side: THREE.DoubleSide });
+  return DMPK;
+}
+function dmPackMesh() { // floating green plus + glow + motes, turning (DMPV)
+  const R = dmPackRes(), g = new THREE.Group(), p = new THREE.Mesh(R.geo, R.mat), h = new THREE.Mesh(R.hg, R.hm), m = new THREE.Mesh(R.mg, R.mm);
+  p.position.y = h.position.y = m.position.y = DMPV.y; h.scale.setScalar(0.95); h.renderOrder = 2; m.renderOrder = 2;
+  h.onBeforeRender = (r, s, cam) => { h.quaternion.copy(cam.quaternion); if (h.parent) h.quaternion.premultiply(h.parent.quaternion.clone().invert()); h.updateMatrixWorld(); }; // glow faces the eye
+  p.raycast = h.raycast = m.raycast = () => {}; g.add(p, h, m); g.userData.p = p; g.userData.h = h; g.userData.m = m; g.userData.ph = Math.random() * 6.283; g.name = 'xDmPack'; return g;
+}
+function dmPackAnim(k, dt) { // spin, bob, mote drift, shrink over the last DMPV.out s
+  const g = k && k.g; if (!g || !g.userData.p) return; const u = g.userData; u.ph += dt * 6.283 * DMPV.bobHz;
+  g.rotation.y += dt * DMPV.spin; const y = DMPV.y + Math.sin(u.ph) * DMPV.bob; u.p.position.y = u.h.position.y = y; u.m.position.y = y + ((u.ph * 0.05) % 0.12); u.m.rotation.y = -g.rotation.y * 0.5;
+  const sc = Math.max(0.001, Math.min(1, k.t / DMPV.out)); u.p.scale.setScalar(sc); u.h.scale.setScalar(0.95 * sc); u.m.visible = sc > 0.5;
+}
+function dmPackFlash(k) { // pickup: the glow swells and fades where the pack was
+  try { if (!k || !k.g || !k.g.parent) return; const R = dmPackRes(), h = new THREE.Mesh(R.hg, R.hm.clone()); h.position.copy(k.g.position); h.position.y += k.g.userData.p ? k.g.userData.p.position.y : DMPV.y; h.renderOrder = 2; h.raycast = () => {};
+    h.onBeforeRender = (r, s, cam) => { h.quaternion.copy(cam.quaternion); h.updateMatrixWorld(); }; k.g.parent.add(h); DMPV.F.push({ h, t: 0 }); } catch (e) {}
+}
+function dmPackFx(dt) { for (let i = DMPV.F.length - 1; i >= 0; i--) { const f = DMPV.F[i]; f.t += dt; const a = f.t / DMPV.flash; if (a >= 1) { if (f.h.parent) f.h.parent.remove(f.h); f.h.material.dispose(); DMPV.F.splice(i, 1); continue; } f.h.scale.setScalar(0.95 + 1.6 * a); f.h.material.opacity = 0.6 * (1 - a); } }
+function dmPackWarm() { // link the pack's programs and upload its texture behind the match start (renderer.compile, as xfWarm)
+  try { if (typeof renderer === 'undefined' || !renderer.compile || DMPK.warm) return; const w = new THREE.Scene(), g = dmPackMesh(); w.add(g); renderer.compile(w, camera); if (renderer.initTexture) renderer.initTexture(DMPK.tex); DMPK.warm = 1; } catch (e) {}
 }
 function dmPackDrop(x, y, z, id) {
   if (![x, y, z].every(Number.isFinite)) return null;
   if (!dmPackOnline()) try { const C=typeof nmActive==='function'&&nmActive(); const floor=C?nmHeight(C,x,z,y):groundAt(x,z,0.2,y); if(Number.isFinite(floor)&&floor<=y+0.32)y=floor; } catch(e) {}
   const k = { id: id != null ? id : ++DMPK.seq, x, y, z, t: dmPackRule().life, g: null };
-  try { k.g = dmPackMesh(); k.g.position.set(x, y + 0.11, z); scene.add(k.g); } catch (e) { k.g = null; }
+  try { k.g = dmPackMesh(); k.g.position.set(x, y, z); scene.add(k.g); } catch (e) { k.g = null; }
   DMPK.L.push(k); return k;
 }
 function dmPackKill(k) { const i = DMPK.L.indexOf(k); if (i >= 0) DMPK.L.splice(i, 1); if (k && k.g && k.g.parent) k.g.parent.remove(k.g); }
-function dmPackClear() { for (const k of DMPK.L.slice()) dmPackKill(k); }
+function dmPackClear() { for (const k of DMPK.L.slice()) dmPackKill(k); if (DMPV.F.length) dmPackFx(1e9); }
 // Restores a unit {hp, armor} from a pack; false when the unit is already full (the pack stays).
 function dmPackLow() { try { return ['pri', 'pis'].some((s) => { const q = slots[s], w = s === 'pri' ? FV.pri : FV.sec; return !!(q && w && WEAP[w] && (rw === s ? ammo : q.ammo) < WEAP[w].mag || q && w && WEAP[w] && (rw === s ? rsv : q.rsv) < xRsv(w)); }); } catch (e) { return false; } }
 function dmPackAmmo() { try { ['pri', 'pis'].forEach((s) => { const w = s === 'pri' ? FV.pri : FV.sec; if (w && WEAP[w] && slots[s]) { slots[s].ammo = WEAP[w].mag; slots[s].rsv = xRsv(w); } }); if (slots[rw] && rw !== 'knife') { ammo = slots[rw].ammo; rsv = slots[rw].rsv; } reloading = 0; } catch (e) {} }
 function dmPackApply(u) { const R = dmPackRule(), low = R.ammo && u === player && dmPackLow(); if (!u || !(u.hp > 0) || (u.hp >= R.cap && (u.armor || 0) >= R.armorCap && !low)) return false; u.hp = Math.min(R.cap, u.hp + R.hp); u.armor = Math.max(u.armor || 0, Math.min(R.armorCap, (u.armor || 0) + R.armor)); if (low) dmPackAmmo(); return true; }
 function dmPackNear(k, x, y, z) { return Math.hypot(x - k.x, z - k.z) <= DMPK.r && Math.abs((Number.isFinite(y) ? y : k.y) - k.y) <= DMPK.dy; }
 function dmPackTick(dt) {
+  if (DMPV.F.length) dmPackFx(dt);
   if (!DMPK.L.length) return;
   for (const k of DMPK.L.slice()) {
-    k.t -= dt; if (k.g) k.g.rotation.y += dt * 1.6;
+    k.t -= dt; dmPackAnim(k, dt);
     if (k.t <= 0) { dmPackKill(k); continue; }
     if (dmPackOnline()) continue; // online: the server picks up, the snapshot removes it
-    if (player && player.hp > 0 && dmPackNear(k, player.x, player.y, player.z) && dmPackApply(player)) { dmPackKill(k); try { updHud(); blip(880, 0.06, 'triangle', 0.12); } catch (e) {} continue; }
-    for (const b of dmPackUnits()) { if (!b || !b.alive || !b.g) continue; const p = b.g.position; if (dmPackNear(k, p.x, p.y, p.z) && dmPackApply(b)) { dmPackKill(k); break; } }
+    if (player && player.hp > 0 && dmPackNear(k, player.x, player.y, player.z) && dmPackApply(player)) { dmPackFlash(k); dmPackKill(k); try { updHud(); blip(880, 0.06, 'triangle', 0.12); } catch (e) {} continue; }
+    for (const b of dmPackUnits()) { if (!b || !b.alive || !b.g) continue; const p = b.g.position; if (dmPackNear(k, p.x, p.y, p.z) && dmPackApply(b)) { dmPackFlash(k); dmPackKill(k); break; } }
   }
 }
 if (typeof dmScore === 'function') { const s0 = dmScore; dmScore = function (by, victim) {
@@ -51,15 +91,15 @@ if (typeof dmScore === 'function') { const s0 = dmScore; dmScore = function (by,
   try { if (dmPackOn() && !dmPackOnline()) { if (victim === 'You') { if (player) dmPackDrop(player.x, player.y || 0, player.z); } else { const b = dmPackUnits().find((x) => x.name === victim); if (b && b.g) dmPackDrop(b.g.position.x, b.g.position.y, b.g.position.z); } } } catch (e) {}
   return r; }; }
 if (typeof dmTick === 'function') { const t0 = dmTick; dmTick = function (dt) { const r = t0.apply(this, arguments); try { if (dmPackOn() && running) dmPackTick(window.xLdOn ? 0 : dt); else if (DMPK.L.length && !dmPackOnline()) dmPackClear(); } catch (e) {} return r; }; }
-if (typeof dmGo === 'function') { const g0 = dmGo; dmGo = function () { dmPackClear(); return g0.apply(this, arguments); }; }
+if (typeof dmGo === 'function') { const g0 = dmGo; dmGo = function () { dmPackClear(); dmPackWarm(); return g0.apply(this, arguments); }; }
 // Online Deathmatch: draw the server's packs (fog-filtered per player, server/src/fog.js) and spin / expire them between snapshots.
 function dmPackSync(rows) {
   const seen = new Set();
   for (const r of rows) { if (!Array.isArray(r) || !Number.isFinite(r[0])) continue; seen.add(r[0]); let k = DMPK.L.find((q) => q.id === r[0]); if (!k) k = dmPackDrop(+r[3], +r[4], +r[5], r[0]); if (k) k.t = Math.max(0, +r[6] || 0); }
-  for (const k of DMPK.L.slice()) if (!seen.has(k.id)) dmPackKill(k);
+  for (const k of DMPK.L.slice()) if (!seen.has(k.id)) { if (k.t > 0.15) dmPackFlash(k); dmPackKill(k); } // gone with time left = taken
 }
 if (typeof mpCliSnap === 'function') { const c0 = mpCliSnap; let last = 0; mpCliSnap = function (m) { const r = c0.apply(this, arguments);
-  try { const now = performance.now(), dt = last ? Math.min(0.25, (now - last) / 1000) : 0; last = now; for (const k of DMPK.L) if (k.g) k.g.rotation.y += dt * 1.6; // turned once per snapshot (~20 Hz)
+  try { const now = performance.now(), dt = last ? Math.min(0.25, (now - last) / 1000) : 0; last = now; for (const k of DMPK.L) dmPackAnim(k, dt); if (DMPV.F.length) dmPackFx(dt); // animated once per snapshot (~20 Hz)
     if (m && Array.isArray(m.hpk)) dmPackSync(m.hpk); else if (m && Array.isArray(m.u) && DMPK.L.length && dmPackOnline()) dmPackSync([]); } catch (e) {}
   return r; }; }
 // Team Deathmatch Recovery Orbs (wiki.playvalorant.com/en-us/Team_Deathmatch "Orbs": "Grants a 6-second buff that restores Health and

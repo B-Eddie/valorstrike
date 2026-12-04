@@ -106,8 +106,8 @@ function vfViewTick(F,dt){const P=player,V=VF_VIEW;if(!F||!P)return;dt=Math.max(
  V.swayX=VF.model.damp(V.swayX,Math.max(-1,Math.min(1,VM.sx||0)),18,dt);V.swayY=VF.model.damp(V.swayY,Math.max(-1,Math.min(1,VM.sy||0)),18,dt);const k=Math.max(0,Math.min(1,xAD.k||0)),handling=1-.8*k;
  // The world camera stays level. The native animation owns recoil/equip/reload; this is a restrained root offset.
  F.root.scale.setScalar(1);F.root.position.copy(F.origin);F.root.position.x+=.045+handling*(-V.swayX*.01-V.moveX*.005-sideLag*.009+Math.sin(V.phase)*.003*V.bob);F.root.position.y-=.035+handling*(Math.abs(Math.cos(V.phase))*.004*V.bob+V.land*.025);F.root.position.y+=handling*(V.vyo-Math.abs(forwardLag)*.003);F.root.position.z+=handling*(V.moveZ*.002+forwardLag*.004);F.root.rotation.set(handling*(-V.swayY*.007+forwardLag*.003),Math.PI/2-handling*V.swayX*.008,handling*Math.max(-.012,Math.min(.012,-V.swayX*.01-V.moveX*.006-sideLag*.012+Math.sin(V.phase)*.002*V.bob)));
- if(k>0){F.root.updateMatrixWorld(true);if(!vfAdsAlign(F,k)){const optic=F.vfOptic!==undefined?F.vfOptic:(F.vfOptic=F.ws.getObjectByName('Reflex')||F.ws.getObjectByName('Scope')||null);if(optic){const p=optic.getWorldPosition(VFA.p);F.root.position.x-=p.x*k;F.root.position.y-=(p.y+.025)*k;}else{F.root.position.x-=.12*k;F.root.position.y+=.045*k;}}F.root.position.z+=.07*k;}
- vfAdsHolo(F,k);
+ if(k>0){F.root.updateMatrixWorld(true);if(!vfAdsAlign(F,k)){const optic=F.vfOptic!==undefined?F.vfOptic:(F.vfOptic=F.ws.getObjectByName('Reflex')||F.ws.getObjectByName('Scope')||null);if(optic){const p=optic.getWorldPosition(VFA.p);F.root.position.x-=p.x*k;F.root.position.y-=(p.y+.025)*k;}else{F.root.position.x-=.12*k;F.root.position.y+=.045*k;}}if(!vfAdsEye(F,k))F.root.position.z+=.07*k;}
+ vfAdsHolo(F,k);vfAdsScope(F,k);
 }
 // ADS sight alignment (feel lane, 2026-12-03). The viewmodel pass camera sits at the view-scene origin looking down -Z, so view-scene
 // world space IS camera space. VALORANT's weapon rig carries a ScopeTarget bone on every ADS optic (GN_RedDot_S0 on Vandal / Phantom /
@@ -129,6 +129,31 @@ function vfAdsAlign(F,k){const A=vfAdsSight(F);if(!A)return false;const S=A.S,p=
  S.getWorldPosition(p);S.localToWorld(fw.copy(A.f).multiplyScalar(.2)).sub(p).normalize();S.localToWorld(up.copy(A.u).multiplyScalar(.2)).sub(p);up.addScaledVector(fw,-up.dot(fw)).normalize();rt.crossVectors(fw,up);
  VFA.m.makeBasis(rt,up,fw.negate()).transpose();VFA.r.setFromRotationMatrix(VFA.m);VFA.q.copy(VFA.i).slerp(VFA.r,k);
  const R=F.root;R.position.sub(p).applyQuaternion(VFA.q).add(p);R.quaternion.premultiply(VFA.q);R.updateMatrixWorld(true);S.getWorldPosition(p);R.position.x-=p.x*k;R.position.y-=p.y*k;R.updateMatrixWorld(true);return true;}
+// Warden 2x scope (guns lane 2026-12-03, Jeff: "warden scope isn't right"). VALORANT's Warden ADS looks THROUGH its scope: the rear
+// lens fills the view (radius ~0.58 of the screen height in a 1196-row frame, qa/feel/ref/web/warden_scoped.jpg), the scope's own
+// housing rings it, the world beyond stays at full brightness (no dark tunnel) and a black reticle sits in the glass: an open centre,
+// a thin cross bar either side with three ticks, a thin drop line with a short foot below, thick posts at the four lens edges, no dot.
+// Before: the Warden's ScopeTargetSocket sits 0.14 m under the scope axis, so the align put the eye inside the receiver (black
+// screen) under the 2x tunnel. Now: a rig whose optic carries a Glass lens (the Warden only: BattleRifle_S0_Glass_MI) is centred
+// on the lens axis and pulled back to the eye relief that gives that lens size; the glass fades clear; #xAdsW draws the reticle on
+// the projected lens. Snipers keep their 2D lens (#scope, gun hidden).
+var VFW={p:new THREE.Vector3(),q:new THREE.Vector3(),on:0,el:null,t:null,o:null,cr:0};
+function vfAdsGlass(F){if(F.vfGlass!==undefined)return F.vfGlass;let g=null;F.ws.traverse(o=>{if(!g&&o.isMesh&&!o.isSkinnedMesh&&[].concat(o.material).some(m=>m&&/BattleRifle_S0_Glass/.test(m.name)))g=o;});
+ if(!g)return F.vfGlass=null;if(!g.geometry.boundingBox)g.geometry.computeBoundingBox();const b=g.geometry.boundingBox,c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()),ax=z.x>=z.y&&z.x>=z.z?'x':z.y>=z.z?'y':'z',r=(z.x+z.y+z.z-z[ax])/4;
+ const a=c.clone(),e=c.clone();a[ax]-=z[ax]/2;e[ax]+=z[ax]/2;return F.vfGlass={g,mats:[].concat(g.material).filter(m=>/Glass/.test(m.name)),a,e,r,rear:null};}
+function vfAdsEye(F,k){const G=vfAdsGlass(F);if(!G)return false;const R=F.root,p=VFW.p,cam=VF_VIEW.camera;R.updateMatrixWorld(true);
+ if(!G.rear){const pa=G.g.localToWorld(VFW.q.copy(G.a)).z,pe=G.g.localToWorld(VFW.q.copy(G.e)).z;G.rear=pa>pe?G.a:G.e;} // the lens end nearer the eye
+ const d=G.r/(1.154*Math.tan(cam.fov*Math.PI/360));G.g.localToWorld(p.copy(G.rear));R.position.x-=p.x*k;R.position.y-=p.y*k;R.position.z+=(-d-p.z)*k;R.updateMatrixWorld(true);
+ const op=k<.05?1:Math.max(.06,1-k*1.1);for(const m of G.mats)if(m.opacity!==op)m.opacity=op;return true;}
+function vfAdsScope(F,k){const el=VFW.el||(VFW.el=document.getElementById('xAdsW'));if(!el)return;const G=k>.6&&F.root.visible?vfAdsGlass(F):null,cr=document.getElementById('cross'),full=!!G&&k>.92;
+ if(VFW.hid&&(VFW.hid!==F||!full)){VFW.hid.sc.visible=true;VFW.hid=null;} // the rig shows again below full scope / on a swap
+ if(!G){if(VFW.on){VFW.on=0;VFW.o=VFW.t=null;VFW.f=0;el.className='hud';el.style.display='none';el.style.opacity='0';}if(VFW.cr){VFW.cr=0;if(cr)cr.style.visibility='';}return;}
+ const cam=VF_VIEW.camera,p=G.g.localToWorld(VFW.p.copy(G.rear)),v=VFW.q.copy(p).project(cam),x=Math.round((v.x+1)*innerWidth*5)/10,y=Math.round((1-v.y)*innerHeight*5)/10,rp=Math.round(G.r/Math.max(1e-4,-p.z)/Math.tan(cam.fov*Math.PI/360)*innerHeight/2);
+ if(!VFW.on){VFW.on=1;el.style.display='block';}const t='translate3d('+x+'px,'+y+'px,0) scale('+(rp/100)+')',op=String(Math.round(Math.min(1,(k-.6)/.32)*100)/100);if(VFW.t!==t){VFW.t=t;el.style.transform=t;}if(VFW.o!==op){VFW.o=op;el.style.opacity=op;}
+ // Fully scoped: the 3D scope's inner tube would fill the lens (no render-to-texture lens here), so the rig is hidden and the overlay
+ // draws the eyepiece housing ring around the clear lens - as the snipers' #scope does - with the scope's two amber tritium marks.
+ if(VFW.f!==(full?1:0)){VFW.f=full?1:0;el.className=full?'hud f':'hud';}if(full&&!VFW.hid){F.sc.visible=false;VFW.hid=F;}
+ if(!VFW.cr){VFW.cr=1;if(cr)cr.style.visibility='hidden';}} // the reticle replaces the crosshair while scoped (reference frame shows none)
 // The holo frame (#xAdsH) is drawn only for the GN_RedDot_S0 optic (a 'Lens' bone beside ScopeTarget; the Warden's scope and the snipers
 // have none), at the lens' projection through the viewmodel camera, fading in over the last 60 % of the ADS ease (k .4 -> 1).
 function vfAdsHolo(F,k){const el=VFA.el||(VFA.el=document.getElementById('xAdsH'));if(!el)return;const A=k>.4&&F.root.visible?vfAdsSight(F):null,L=A?(A.L!==undefined?A.L:(A.L=F.ws.getObjectByName('Lens')||null)):null;
