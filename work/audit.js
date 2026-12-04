@@ -1992,11 +1992,17 @@ if (!NO3) {
     const cb = $("xMiniRot"); if (!cb || cb.closest("[data-sp]").dataset.sp !== "g") return "toggle missing from General"; if (!cb.checked || xe("XOB.mr") !== true) return "not on by default";
     const st = {}; win.__ls = { getItem: (k) => (k in st ? st[k] : null), setItem: (k, v) => { st[k] = String(v); }, removeItem: (k) => { delete st[k]; } };
     try { if (!start5()) return "5v5 did not start";
-      const draw = (v) => xe(`(() => { XOB.vy = ${v}; minimap.d = 0; minimap(); return minimap.r; })()`); if (draw(1.25) !== 1.25) return "rotate on: minimap angle " + draw(1.25);
+      const draw = (v) => xe(`(() => { XOB.mc = true; XOB.vy = ${v}; minimap.d = 0; nmMinimap.last = 0; minimap(); return minimap.r; })()`); /* Rotate applies to the radar (Keep player centered on) */ if (draw(1.25) !== 1.25) return "rotate on: minimap angle " + draw(1.25);
       cb.checked = false; dispatch(cb, mkEvent("change")); if (st["vs.minirot"] !== "0" || xe("XOB.mr") !== false) return "off not saved: " + st["vs.minirot"];
       if (draw(1.25) !== 0) return "rotate off: minimap still rotated";
       xe("XOB.mr = true; true"); if (xe("xMiniRotLoad()") !== false || cb.checked) return "reload did not restore off";
       cb.checked = true; dispatch(cb, mkEvent("change")); if (st["vs.minirot"] !== "1" || xe("xMiniRotLoad()") !== true) return "on not saved";
+      xe("XOB.mc = false; true"); return true; } finally { delete win.__ls; } });
+  OB("minimap: Keep player centered in General (default off = whole map, fixed), persisted in localStorage vs.minictr", () => {
+    const cb = $("xMiniCtr"); if (!cb || cb.closest("[data-sp]").dataset.sp !== "g") return "toggle missing from General"; if (cb.checked || xe("XOB.mc") !== false) return "not off by default";
+    const st = {}; win.__ls = { getItem: (k) => (k in st ? st[k] : null), setItem: (k, v) => { st[k] = String(v); }, removeItem: (k) => { delete st[k]; } };
+    try { cb.checked = true; dispatch(cb, mkEvent("change")); if (st["vs.minictr"] !== "1" || xe("XOB.mc") !== true) return "on not saved";
+      cb.checked = false; dispatch(cb, mkEvent("change")); if (st["vs.minictr"] !== "0" || xe("xMiniCtrLoad()") !== false) return "off not saved";
       return true; } finally { delete win.__ls; } });
   OB("ping: Z ping block runs inside the game scope (window.xPG exists) and a Z press in 5v5 places a marker", () => {
     const P = xe("window.xPG ? window.xPG.s.length : -1"); if (P !== 3) return "xPG pool missing: " + P;

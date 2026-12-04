@@ -6,7 +6,7 @@ console.log('Six-map projection/inverse and actual Omen minimap click agree at11
 // formula, pushed through the canvas transform nmMinimap actually sets, and compared to where the same
 // callout's world position is drawn. A mirror, rotation or offset error would put them metres apart.
 {const s2=fs.readFileSync('work/native_maps_runtime.js','utf8'),a2=s2.indexOf('function nmMapProjection('),b2=s2.indexOf('\n{const map=minimap',a2);let T=null;
- const ctx={setTransform(...m){if(!(m[0]===1&&m[1]===0&&m[2]===0&&m[3]===1))T=m;},transform(...m){T=m;},translate(){},rotate(){},scale(){},strokeText(){},clearRect(){},fillRect(){},beginPath(){},closePath(){},arc(){},fill(){},fillText(){},moveTo(){},lineTo(){},stroke(){},save(){},restore(){},clip(){},drawImage(){}};
+ const ctx={rect(){},setTransform(...m){if(!(m[0]===1&&m[1]===0&&m[2]===0&&m[3]===1))T=m;},transform(...m){T=m;},translate(){},rotate(){},scale(){},strokeText(){},clearRect(){},fillRect(){},beginPath(){},closePath(){},arc(){},fill(){},fillText(){},moveTo(){},lineTo(){},stroke(){},save(){},restore(){},clip(){},drawImage(){}};
  const V=class{constructor(x,y,z){Object.assign(this,{x,y,z})}};let now=0;
  const k={Math,Object,performance:{now:()=>now+=1000},running:true,player:{x:0,y:0,z:0,hp:100},mode:'five',FV:{sp:{st:'carry'}},yaw:0,XCALL:{},minimap:{},window:{},J:{rvT:0},mmVis:new Set(),mmPrev:new Set(),mmLost:new Map(),$(){return {classList:{toggle(){}}}},MM:{width:320,height:320,getBoundingClientRect:()=>({width:112})},mmx:ctx,allies:[],bots:[],los:()=>true,pEye:()=>new V(0,1.5,0),THREE:{Vector3:V}};
  vm.createContext(k);vm.runInContext(s2.slice(a2,b2)+';globalThis.draw=nmMinimap;globalThis.project=nmMapProjection;',k);
