@@ -4,7 +4,7 @@ const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), '
 const ctx = { console, performance, TextDecoder, TextEncoder, setTimeout, clearTimeout, URL, Blob, createImageBitmap: undefined, requestAnimationFrame: () => 0, Math, JSON, window: {}, self: {} }; ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx);
 for (const f of ['three.min.js', 'GLTFLoader.js', 'SkeletonUtils.js']) vm.runInContext(fs.readFileSync('/workspace/work/qa/' + f, 'utf8'), ctx);
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('marker ' + a); return html.slice(i, j); };
-const rim = cut('function xRimM(', '\n', 0); const RK = 'm.customProgramCacheKey = () => "xrim3"; m.needsUpdate = true; }', rimEnd = html.indexOf(RK, html.indexOf('function xRimM(')) + RK.length;
+const rim = cut('function xRimM(', '\n', 0); const RK = 'm.customProgramCacheKey = () => "xrim4"; m.needsUpdate = true; }', rimEnd = html.indexOf(RK, html.indexOf('function xRimM(')) + RK.length;
 const src = 'var XEC = { hex: 0xff4655 }, XAC = {}; const XNR = () => {}; const XLM = (c) => new THREE.MeshLambertMaterial({ color: c }); const XBA = {}; const xAgOf = (n) => XBA[n] || n;\n' +
   'var bots = [], allies = [], mode = "five", xFvOK = false, FV = {}, WEAP = { Vandal: { mag: 25, rld: 2.5 } }, xDbOK = false, duelBot = null, SFX = { at() {} };\nfunction groundAt() { return 0; }\n' +
   html.slice(html.indexOf('function xRimM('), rimEnd) + '\n' + cut('// agents: colors and extras per agent', '(function xSolTick() {') + '\nthis.__x = { XUB, XSOL, xUb, xUbReady, xUbAnim, xUbPost, xUbPre, xUbDead, xSol, XUB_ST };';

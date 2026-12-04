@@ -3111,7 +3111,11 @@ scene.add(new THREE.HemisphereLight(0xb8d0ff, 0x9a8670, 1.25)); // cool sky fill
 const sun = new THREE.DirectionalLight(0xfff0c4, 2.3); sun.position.set(-34, 28, -22); scene.add(sun, sun.target);
 // accessibility (General tab): one shared enemy colour (XEC.hex for canvas/DOM, XEC.u uniform for enemy rims, --x-enemy in CSS); colourblind HUD swaps team red/teal for orange/blue
 const XEC = { hex: "#ff4655", u: null, cbh: false, cb: "#ff9f1c", cols: { red: "#ff4655", yellow: "#f0f020", purple: "#b45cff" }, g: null, w: null };
-function xEnW() { let h = 1080; try { h = renderer.domElement.height || h; } catch (e) {} return Math.max(1.5, 2.5 * h / 1080); }
+// Enemy edge width from projected size (perf2, 3 Dec 2026, Jeff: "far enemy outline too big"). Measured on VALORANT 1080p Twitch clips
+// (qa/perf2/PROGRESS.md): the edge is ~2.5-3 px on a ~300 px tall enemy (~5 m), ~1 px or a faint hairline at ~110-130 px (~11-13 m) -> about
+// 0.85 % of the enemy's on-screen height, at most 3 px per 1080 rows. xEnW.x = 0.0085 * (pixels a 1.8 m body spans at 1 m depth), so the
+// shader's width is xEnW.x / depth (follows ADS zoom: P11 is read every frame); below 1 px the 1 px line fades by its coverage.
+function xEnW(v) { let h = 1080, p = 1.4; try { h = renderer.domElement.height || h; p = camera.projectionMatrix.elements[5] || p; } catch (e) {} return (v || new THREE.Vector2()).set(0.0085 * 0.9 * p * h, 3 * h / 1080); }
 // shared ally colour: XAC.hex for minimap/DOM, XAC.u uniform for every ally rim, --x-ally in CSS; blue under Colourblind HUD
 const XAC = { hex: "#3fe8ff", def: null, u: null, on: false, cb: "#3d8bff" };
 function xEnemyCol(k, save) {
@@ -3140,18 +3144,18 @@ function xCbHud(on, save) {
 function xRimM(m, rc, sc) { if (!m || !m.userData.agent || m._xr || !(m.isMeshLambertMaterial || m.isMeshStandardMaterial)) return; m._xr = 1;
   m._xrC = rc; m._xsC = sc; m.userData.xRim = 1;
   if (rc === 0xff4655 && !XEC.u) XEC.u = { value: new THREE.Color(XEC.hex) };
-  if (!XEC.w) XEC.w = { value: xEnW() }; // the thin edge: pixels of the drawing buffer (2.5 px per 1080 rows, at least 1.5; kept on resize)
+  if (!XEC.w) XEC.w = { value: xEnW() }; // the thin edge: width per depth + cap in drawing-buffer pixels (refreshed each frame before render)
   if (rc === 0xff4655 && !XEC.g) XEC.g = { value: new THREE.Vector4(0.42, 0.22, 0.6, 1) }; // enemy highlight (glow from, glow strength, edge from, edge strength)
   if (rc != null && rc !== 0xff4655 && !XAC.u) { XAC.def = rc; XAC.u = { value: new THREE.Color(XAC.on ? XAC.cb : rc) }; }
   const uR = rc === 0xff4655 ? XEC.u : rc != null && rc === XAC.def ? XAC.u : { value: new THREE.Color(rc != null ? rc : 0xffebc7) }, uS = { value: new THREE.Color(sc != null ? sc : 0xffffff) }, uK = { value: sc != null && m.map ? 1 : 0 }, uP = { value: rc === 0xff4655 ? 0 : rc != null ? 0.5 : 0.32 }, uG = rc === 0xff4655 ? XEC.g : xRimM.g0 || (xRimM.g0 = { value: new THREE.Vector4(1, 0, 2, 0) }); // xEnG: enemies only (allies / neutral: no term)
   m.onBeforeCompile = (s) => {
     s.uniforms.xRimC = uR; s.uniforms.xSecC = uS; s.uniforms.xSecK = uK; s.uniforms.xRimP = uP; s.uniforms.xEnG = uG; s.uniforms.xEnW = XEC.w;
     s.vertexShader = "varying float xRim;\n" + s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nxRim = pow(1.0 - abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz))), 3.0);");
-    s.fragmentShader = "varying float xRim;\nuniform vec3 xRimC;\nuniform vec3 xSecC;\nuniform float xSecK;\nuniform float xRimP;\nuniform vec4 xEnG;\nuniform float xEnW;\n" + s.fragmentShader
+    s.fragmentShader = "varying float xRim;\nuniform vec3 xRimC;\nuniform vec3 xSecC;\nuniform float xSecK;\nuniform float xRimP;\nuniform vec4 xEnG;\nuniform vec2 xEnW;\n" + s.fragmentShader
       .replace("#include <map_fragment>", "#include <map_fragment>\n{ float xl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) / max(dot(diffuse, vec3(0.299, 0.587, 0.114)), 0.05); diffuseColor.rgb = mix(diffuseColor.rgb, xSecC * (0.55 + xl), xSecK * (1.0 - smoothstep(0.22, 0.42, xl))); }")
-      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragColor.rgb += xRimC * xRim * xRimP;\nif (xEnG.y + xEnG.w > 0.0) { float xF = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0); float xPx = (1.0 - xF) / max(fwidth(xF), 1e-4); float xK = smoothstep(xEnG.x, 1.0, xF) * xEnG.y + max(smoothstep(xEnG.z, xEnG.z + 0.08, xF), (1.0 - smoothstep(xEnW, xEnW + 1.0, xPx)) * smoothstep(0.3, 0.45, xF)) * xEnG.w; gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(xRimC, 1.0)).rgb, clamp(xK, 0.0, 1.0)); }");
+      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragColor.rgb += xRimC * xRim * xRimP;\nif (xEnG.y + xEnG.w > 0.0) { float xF = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0); float xPx = (1.0 - xF) / max(fwidth(xF), 1e-4); float xW = min(xEnW.x / max(vViewPosition.z, 0.05), xEnW.y), xWp = max(xW, 1.0); float xK = smoothstep(xEnG.x, 1.0, xF) * xEnG.y + max(smoothstep(xEnG.z, xEnG.z + 0.08, xF), (1.0 - smoothstep(xWp, xWp + 1.0, xPx)) * smoothstep(0.3, 0.45, xF)) * xEnG.w * min(xW, 1.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(xRimC, 1.0)).rgb, clamp(xK, 0.0, 1.0)); }");
   };
-  m.customProgramCacheKey = () => "xrim3"; m.needsUpdate = true; }
+  m.customProgramCacheKey = () => "xrim4"; m.needsUpdate = true; }
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 120 }); sun.shadow.bias = -0.0008;
 function xShadows(on) {
   renderer.shadowMap.enabled = on; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
@@ -5246,6 +5250,7 @@ function loop(ts) {
   try { xSolTick(rt); } catch (e) { xE(e); }
   try { if (xBmHold()) return; } catch (e) { xE(e); } // gpu lane step 5: buy menu open in the offline buy phase -> the world behind it redraws at most 10 fps
   try { xGpuBegin(); } catch (e) {}
+  if (XEC.w) xEnW(XEC.w.value); // enemy edge width follows the zoom (ADS / scope)
   try { renderer.render(scene, camera); } catch (e) { xE(e); }
   try { xGpuEnd(); } catch (e) {}
 }
@@ -12887,7 +12892,7 @@ function xAssist(dt) {
   if (XS.aim === "fire" && best) { xRay.setFromCamera(xO, camera); xRay.far = 200; const h = xRay.intersectObjects(solids.concat(bots.filter((b) => b.alive).flatMap((b) => [b.body, b.head])))[0]; on = !!(h && h.object.userData.bot); }
   if (on && !xAF && !fireHeld) { xAF = true; fireHeld = true; shoot(); } else if (!on && xAF) { xAF = false; fireHeld = false; }
 }
-function resize() { renderer.setPixelRatio(xPR()); renderer.setSize(innerWidth, innerHeight); if (XEC.w) XEC.w.value = xEnW(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { renderer.setPixelRatio(xPR()); renderer.setSize(innerWidth, innerHeight); if (XEC.w) xEnW(XEC.w.value); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 let xRzT = 0; addEventListener("resize", () => { clearTimeout(xRzT); xRzT = setTimeout(resize, 150); }); resize(); if (!loop.id) loop(); // perf pass 15: resize debounced to 150 ms
 // lag (17 Nov 2026): the embedded HUD fonts load on first use; "VS Hud" is first used by the banner subtitle, so it decoded inside the
 // first-blood / death frame (54-103 ms layout measured, M1 @2x). Load both at boot, off the match.
