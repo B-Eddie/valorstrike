@@ -8,7 +8,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),s=fs.readFileSync('work/native_maps_runtime.js','utf8'),a=s.indexOf('function nmMapProjection('),b=s.indexOf('\n{const map=minimap',a);
 assert.ok(a>0&&b>a,'minimap block found');
 let t=1000,arcs=[],texts=[],paths=[],color,blocked=()=>false;
-const ctx={setTransform(){},transform(){},translate(){},rotate(){},scale(){},strokeText(){},clearRect(){arcs=[];texts=[];paths=[]},fillRect(){},beginPath(){paths.push({arcs:[],lines:[]})},closePath(){},
+const ctx={setTransform(){},clip(){},transform(){},translate(){},rotate(){},scale(){},strokeText(){},clearRect(){arcs=[];texts=[];paths=[]},fillRect(){},beginPath(){paths.push({arcs:[],lines:[]})},closePath(){},
  arc(x,z,r,a0,a1){const q={x,z,r,a0,a1};arcs.push(q);paths.at(-1)&&paths.at(-1).arcs.push(q)},fill(){const p=paths.at(-1);if(p)p.fill=color;if(arcs.length&&!arcs.at(-1).color)arcs.at(-1).color=color},
  fillText(tx,x,z){texts.push({tx,x,z,color,alpha:ctx.globalAlpha})},moveTo(x,z){paths.at(-1)&&paths.at(-1).lines.push([x,z])},lineTo(x,z){paths.at(-1)&&paths.at(-1).lines.push([x,z])},stroke(){},save(){},restore(){},drawImage(){},
  globalAlpha:1,set fillStyle(v){color=v},get fillStyle(){return color},strokeStyle:'',lineWidth:1,font:'',textAlign:''};
@@ -27,7 +27,7 @@ c.camera.fov=2*Math.atan(Math.tan(70.53*Math.PI/360)/2.5)*180/Math.PI;const scop
 assert.ok(scoped<56&&scoped>50,'scoped (2.5x) wedge narrows to ~53 deg ('+scoped.toFixed(1)+')');
 const wedge=()=>paths.find(p=>p.fill&&/^rgba\(255, ?255, ?255/.test(p.fill)&&p.arcs.length===1&&p.arcs[0].a1-p.arcs[0].a0<Math.PI*1.5);
 for(const y of [0,Math.PI/2,-Math.PI/2,2.4,-3]){c.yaw=y;c.draw(C);const w=wedge();assert.ok(w,'view cone wedge drawn at yaw '+y);const q=w.arcs[0];
- assert.ok(Math.abs(q.x-160)<1e-6&&Math.abs(q.z-160)<1e-6,'wedge apex on the player dot');
+ {const D=c.draw.P(c.player.x,c.player.z);assert.ok(Math.abs(q.x-D[0])<1e-6&&Math.abs(q.z-D[1])<1e-6,'wedge apex on the player dot');}
  assert.ok(Math.abs((q.a1-q.a0)-2*c.half())<1e-6,'wedge spans the current horizontal FOV');
  const mid=(q.a0+q.a1)/2,fx=-Math.sin(y),fz=-Math.cos(y);assert.ok(Math.abs(wrap(mid-Math.atan2(fz,fx)))<1e-6,'wedge centred on the look direction at yaw '+y);
  assert.ok(q.r>20&&q.r<80,'wedge radius readable on a 320 px map ('+q.r.toFixed(1)+' px)');}
@@ -52,7 +52,7 @@ blocked=(e,p)=>p.x===-20;v=c.spot(t+=1000);assert.ok(!v.has(behind),'teammate co
 c.bots=[front];c.allies=[];c.mmPrev=new Set();c.mmLost.clear();c.draw(C);assert.equal(reds(),1,'seen enemy drawn as a red marker');
 c.yaw=Math.PI/2; // turn away: line of sight kept, but out of the view cone
 c.draw(C);assert.equal(reds(),0,'turned away: marker gone');let q=texts.find(x=>x.tx==='?');assert.ok(q,'last-seen "?" left');assert.equal(q.color,'#ff4655');
-assert.ok(Math.abs(q.x-(8+(20+60)*304/120))<1e-6,'last-seen marker at the spot it was last seen');
+{const l=c.mmLost.get(front),D=c.draw.P(front.g.position.x,front.g.position.z);assert.ok(l&&Math.abs(q.x-D[0])<1e-6&&Math.abs(q.z-D[1])<1e-6,'last-seen marker at the spot it was last seen');}
 t+=1200;c.draw(C);q=texts.find(x=>x.tx==='?');assert.ok(q&&q.alpha<1&&q.alpha>0.2,'last-seen still fading after ~1.4 s (alpha '+(q&&q.alpha)+')');
 t+=1800;c.draw(C);assert.ok(!texts.some(x=>x.tx==='?'),'last-seen marker gone after 3 s');
 console.log('Minimap view cone: wedge = current yaw and horizontal FOV (103 deg hip, narrower scoped, hidden when dead); enemies only when an ally has LOS AND has them in view (player camera FOV, teammates 103 deg cone), none behind / beside / walled / for dead mates; red marker, last-seen "?" fades over 3 s');
