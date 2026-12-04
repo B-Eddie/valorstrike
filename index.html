@@ -3038,6 +3038,28 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 renderer.physicallyCorrectLights = true;
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 $("game").prepend(renderer.domElement);
+// GPU frames in flight (valox.gg does the same: a WebGL2 fence per submitted frame, new frames wait while too many are still queued).
+// An unbounded queue lets the GPU run several frames behind the CPU, so the picture you turn the mouse against is old and the pace is
+// uneven; with at most XFN.max queued frames the view stays one to two frames old. A fence still unsignalled after 100 ms is dropped,
+// and at most two frames in a row are ever skipped. ?nofence turns it off.
+const XFN = { on: !/[?&]nofence\b/.test(location.search), max: 2, q: [], gl: null, skip: 0, blocked: 0, n: 0 };
+function xFnReady() {
+  if (!XFN.on) return true;
+  try {
+    const g = renderer.getContext(); if (g !== XFN.gl) { XFN.q.length = 0; XFN.gl = g && typeof g.fenceSync === "function" && !g.isContextLost() ? g : null; }
+    if (!XFN.gl) return true;
+    const now = performance.now();
+    while (XFN.q.length) { const f = XFN.q[0]; if (g.getSyncParameter(f.s, g.SYNC_STATUS) === g.SIGNALED || now - f.t > 100) { g.deleteSync(f.s); XFN.q.shift(); } else break; }
+    if (++XFN.n >= 120) { if (XFN.blocked > 30) XFN.on = false; XFN.n = XFN.blocked = 0; } // fences that rarely clear (software GL, odd drivers): the limiter turns itself off
+    if (XFN.q.length < XFN.max || XFN.skip >= 2) { XFN.skip = 0; return true; }
+    XFN.skip++; XFN.blocked++; return false;
+  } catch (e) { XFN.on = false; return true; }
+}
+function xFnSub() {
+  if (!XFN.on || !XFN.gl) return;
+  try { const s = XFN.gl.fenceSync(XFN.gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) { XFN.q.push({ s, t: performance.now() }); XFN.gl.flush(); } } catch (e) { XFN.on = false; }
+}
+
 const scene = new THREE.Scene();
 // ---- Venice look: procedural canvas textures (no image files) ----
 const XT = (() => {
@@ -5315,9 +5337,11 @@ function loop(ts) {
   try { xSolTick(rt); } catch (e) { xE(e); }
   try { if (xBmHold()) return; } catch (e) { xE(e); } // gpu lane step 5: buy menu open in the offline buy phase -> the world behind it redraws at most 10 fps
   if (XEC.w) xEnW(XEC.w.value); // enemy edge width follows the zoom (ADS / scope)
+  if (!xFnReady()) return; // GPU still has XFN.max frames queued: skip drawing this one (sim, camera and input already ran)
   try { xGpuBegin(); } catch (e) {}
   try { renderer.render(scene, camera); } catch (e) { xE(e); }
   try { xGpuEnd(); } catch (e) {}
+  xFnSub();
 }
 // ---- SCENE GRAPH PERF ----
 // perf lane A (user 22 Nov 2026: "Do all fixes", no visual downgrade). three r149's render-time scene.updateMatrixWorld()
