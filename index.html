@@ -5249,8 +5249,8 @@ function loop(ts) {
   try { xVis(rt); } catch (e) { xE(e); }
   try { xSolTick(rt); } catch (e) { xE(e); }
   try { if (xBmHold()) return; } catch (e) { xE(e); } // gpu lane step 5: buy menu open in the offline buy phase -> the world behind it redraws at most 10 fps
-  try { xGpuBegin(); } catch (e) {}
   if (XEC.w) xEnW(XEC.w.value); // enemy edge width follows the zoom (ADS / scope)
+  try { xGpuBegin(); } catch (e) {}
   try { renderer.render(scene, camera); } catch (e) { xE(e); }
   try { xGpuEnd(); } catch (e) {}
 }
