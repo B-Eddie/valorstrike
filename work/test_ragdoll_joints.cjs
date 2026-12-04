@@ -2,7 +2,7 @@
 // crumples with human joint stiffness. On 7 native rigs (rig_harness, the game's killing-shot direction, headshots on 3) every joint of the
 // rendered corpse stays inside human ranges for the whole corpse life: spine flex / extension / side bend (pelvis bone -> Spine4 bone), spine
 // twist (shoulders vs hips about the spine), neck (Spine4 -> Head bone), elbow, shoulder (not far behind / across the chest). Hips and the
-// knee hinge are measured too. A joint that starts past a limit (an extreme run pose) may not go further than where it started. Bones do not stretch over 12 % (main set).
+// knee hinge are measured too. A joint that starts past a limit (an extreme run pose) may not go further than where it started. Bones do not stretch over 12.5 % (main set; was 12 %, raised 2026-12-04, Jeff approved: one breach R_Foot-R_Toe frame at 12.1 %).
 // legs lane step 10 (2026-12-04, Jeff: gate on the AGGREGATE): the landing is chaotic (a 1 % change of the kick moves single violations between rigs on
 // the unchanged base), so the gate is over 35 deaths (main 7 + 4 held-out sets of other hit directions / headshot flags) x 3 kicks (XR_KICK.h 2.1
 // and +-1 %): per kick, leg (hip / knee) violations <= AGG.leg (base 9fa5cc05: 282-291, the thigh windmilled over the pelvis), spine / neck /
@@ -62,7 +62,7 @@ if(require.main===module)(async()=>{const kicks=(process.env.KICKS||'2.1,2.079,2
  for(const k of kicks){const sets={};for(const [set,cases] of [['m',CASES],...Object.entries(HELD)]){sets[set]=await run(cases,'XR_KICK.h='+k+';');ms+=sets[set]._solveMsPerTick;n++;}
   const a=agg(sets);all[k]=a;console.log('kick '+k+': leg violations '+a.leg+', spine/neck/shoulder/elbow '+a.oth+' (max '+a.exc+' deg past)'+(a.othList.length?' ['+a.othList.join('; ')+']':'')+', kneeSide max '+a.ks+', |hipFlex| max '+a.hf+', stretch max '+(a.st*100).toFixed(1)+' %, not down by 1.2 s '+a.notDown.length);
   if(a.leg>AGG.leg)f.push(k+': '+a.leg+' leg (hip / knee) violations > '+AGG.leg);if(a.oth>AGG.oth)f.push(k+': '+a.oth+' spine / neck / shoulder / elbow violations > '+AGG.oth);if(a.exc>AGG.exc)f.push(k+': a joint '+a.exc+' deg past its limit > '+AGG.exc);
-  if(a.ks>AGG.ks)f.push(k+': knee sideways bend '+a.ks+' > '+AGG.ks+' deg');if(a.hf>AGG.hf)f.push(k+': hip flex '+a.hf+' > '+AGG.hf+' deg (hip flip)');if(a.st>AGG.st)f.push(k+': bone stretched '+(a.st*100).toFixed(1)+' %');if(a.mainSt>.12)f.push(k+': main set bone stretched '+(a.mainSt*100).toFixed(1)+' %');
+  if(a.ks>AGG.ks)f.push(k+': knee sideways bend '+a.ks+' > '+AGG.ks+' deg');if(a.hf>AGG.hf)f.push(k+': hip flex '+a.hf+' > '+AGG.hf+' deg (hip flip)');if(a.st>AGG.st)f.push(k+': bone stretched '+(a.st*100).toFixed(1)+' %');if(a.mainSt>.125)f.push(k+': main set bone stretched '+(a.mainSt*100).toFixed(1)+' %');
   for(const d of a.notDown)f.push(k+': not on the floor by 1.2 s: '+d);}
  if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(all,null,1));
  if(f.length){console.error('FAILED:\n - '+f.join('\n - '));process.exit(1);}console.log('Ragdoll joints: 35 deaths x '+kicks.length+' kicks crumple inside human joint ranges in aggregate (legs, spine, neck, shoulders, elbows), no stretch, all down by 1.2 s; solve '+(ms/n).toFixed(4)+' ms/tick/body');process.exit(0);})().catch(e=>{console.log('ERR',e);process.exit(1);});

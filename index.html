@@ -21705,7 +21705,7 @@ function xrBasis(up,right,q){const B=XR_B,u=B.u.copy(up).normalize(),r=B.r.copy(
 // death each frame, and the cloth drape never turns a bone that carries the chest. The legs (hip cone, abduction,
 // knee hinge) are distance ranges on virtual points: see XR_LEG.
 // The solver runs XR_LIM.it = 9 distance iterations per step (was 10): pays for xrLimits, so a corpse costs what it did (8 let skin sink).
-const XR_LIM={spF:[-28,62],spL:28,spT:30,nkF:[-38,40],nkL:32,knF:125,elF:148,shB:55,shX:38,shM:-3,l2:8,stop:.5,cap:.3,it:9};
+const XR_LIM={spF:[-28,62],spL:28,spT:30,nkF:[-38,40],nkL:32,knF:125,elF:148,shB:55,shX:38,shM:-2,l2:8,stop:.5,cap:.3,it:9};
 const XR_KICK={p:1,h:2.1,hs:.6,d0:.6,d1:1.2,dmin:.9,live:1.2}; // deathfx: kick m/s (pelvis, + head share, + headshot head), velocity damping from d0 to d1 s down to dmin per 1/120 s step, full-rate solve for the first live s
 function xrRagdoll(M,ground){
  M.m.updateMatrixWorld(true);const sc=M.sx.sc,P={},list=[],root=sc.getObjectByName('Splitter')||sc.getObjectByName('Pelvis');
@@ -21809,7 +21809,8 @@ function xrSolve(R,dt){
  for(let s=0;s<steps;s++){
   if(R.legR)xrLegRamp(R);
   const dmp=R.time<XR_KICK.d0?.99:R.time<XR_KICK.d1?.99-(.99-XR_KICK.dmin)*(R.time-XR_KICK.d0)/(XR_KICK.d1-XR_KICK.d0):XR_KICK.dmin; // deathfx: the body comes to rest like VALORANT's (~0.7 s) instead of creeping for 2-3 s
-  for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];let vx=(a.p.x-a.old.x)*dmp,vy=(a.p.y-a.old.y)*dmp,vz=(a.p.z-a.old.z)*dmp;if(vx*vx+vy*vy+vz*vz>XR_MS2){const m=Math.hypot(vx,vy,vz);if(m>maxStep){const k=maxStep/m;vx*=k;vy*=k;vz*=k;}}a.old.copy(a.p);a.p.x+=vx;a.p.y+=vy-g;a.p.z+=vz;}
+  const fl=R.P.Pelvis.floor+XR_LEG.gf; // virtual leg points (nf, floorless) feel no gravity below the floor: it dragged a body lying down sideways (sova slid 9 cm 2.4-3.2 s)
+  for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];let vx=(a.p.x-a.old.x)*dmp,vy=(a.p.y-a.old.y)*dmp,vz=(a.p.z-a.old.z)*dmp;if(vx*vx+vy*vy+vz*vz>XR_MS2){const m=Math.hypot(vx,vy,vz);if(m>maxStep){const k=maxStep/m;vx*=k;vy*=k;vz*=k;}}a.old.copy(a.p);a.p.x+=vx;a.p.y+=vy-(a.nf&&a.p.y<fl?0:g);a.p.z+=vz;}
   for(let it=0;it<XR_LIM.it;it++){
    if(it===0){xrLimits(R);xrThighTwist(R);}else if(it===XR_LIM.l2)xrLimits(R); // ragdoll lane: joint ranges before the distance pass (was xrKnees after it, a 4 mm 'bend forward' nudge, off after 1.2 s)
    for(let iL_=0,LL_=R.links;iL_<LL_.length;iL_++){const L=LL_[iL_];const A=L.A,B=L.B,dx=B.p.x-A.p.x,dy=B.p.y-A.p.y,dz=B.p.z-A.p.z,len=Math.sqrt(dx*dx+dy*dy+dz*dz);if(len<1e-7)continue;const t=len<L.lo?L.lo:len>L.hi?L.hi:len;if(t===len)continue;const k=(len-t)/len*.5;A.p.x+=dx*k;A.p.y+=dy*k;A.p.z+=dz*k;B.p.x-=dx*k;B.p.y-=dy*k;B.p.z-=dz*k;}
@@ -21827,10 +21828,11 @@ function xrSolve(R,dt){
 // rigid to hip + knee, re-seated on the pelvis-derived thigh frame once per step, XR_LEG.tk) - the KneeS-Foot range is the hinge (the shin
 // may lean XR_LEG.ks sideways). Replaces the knee-knee minimum link and the xrKnees 'bend forward' nudge (XR_LEG.kn 0: the nudge moved the
 // knee only, fought the hinge and threw a leg / arm up at 18-25 m/s on some landings). A second xrLimits pass (XR_LIM.l2) holds the shoulders
-// and spine against the stiffer legs; hr 72 (66 left a kneeling body propped up on its shin for 2.1-2.5 s), shoulder limits 3 deg inside the
-// death pose (XR_LIM.shM -3: the stop engages before the arm reaches the measured range). Tuned and gated on 35 deaths x 3 kicks
-// (test_ragdoll_joints aggregates).
-const XR_LEG={ha:[-25,50],ks:.18,hc:50,hr:72,q:.2,kd:.8,tk:1,rt:.08,kn:0},XH={r:new THREE.Vector3(),t:new THREE.Vector3(),a:new THREE.Vector3(),f:new THREE.Vector3(),s:new THREE.Vector3(),pr:new THREE.Vector3(),pu:new THREE.Vector3(),pf:new THREE.Vector3(),ar:new THREE.Vector3(),au:new THREE.Vector3(),af:new THREE.Vector3()};
+// and spine against the stiffer legs; hr 72 (66 left a kneeling body propped up on its shin for 2.1-2.5 s), shoulder limits 2 deg inside the
+// death pose (XR_LIM.shM -2: the stop engages before the arm reaches the measured range). The virtual points (nf) have no floor and
+// feel no gravity below it (XR_LEG.gf), ks .25 / kd .82 (step 11). Tuned and gated on 35 deaths x 3 kicks (test_ragdoll_joints
+// aggregates) plus kicks 2.068/2.09/2.11/2.132, test_death_parity C and test_ragdoll (settled skin, low fps).
+const XR_LEG={gf:0,ha:[-25,50],ks:.25,hc:50,hr:72,q:.2,kd:.82,tk:1,rt:.08,kn:0},XH={r:new THREE.Vector3(),t:new THREE.Vector3(),a:new THREE.Vector3(),f:new THREE.Vector3(),s:new THREE.Vector3(),pr:new THREE.Vector3(),pu:new THREE.Vector3(),pf:new THREE.Vector3(),ar:new THREE.Vector3(),au:new THREE.Vector3(),af:new THREE.Vector3()};
 // the hip cone starts wide enough for the death pose (a run pose sits past it: a hard start snapped the pelvis forward and over-extended the hip) and tightens to XR_LEG.hr over XR_LEG.rt s
 function xrLegRamp(R){const k=Math.min(1,R.time/XR_LEG.rt);for(const L of R.legR){const C=L.cone;L.lo=Math.sqrt(C.q2+C.c*Math.cos(C.h0+(C.hT-C.h0)*k));}if(k>=1)R.legR=null;}
 function xrThighTwist(R){const P=R.P,k=XR_LEG.tk;if(!k||!P.L_KneeS)return;const r=XH.r.copy(P.R_Hip.p).sub(P.L_Hip.p),t=XH.t,a=XH.a;
@@ -21906,7 +21908,7 @@ function xrPose(R){
  for(let i=0,AS=R.aims;i<AS.length;i++){const A=AS[i];if(A.bone===R.chest)continue;if(A.q0)A.bone.quaternion.copy(A.q0);aim(A,root); /* ragdoll lane: the spine / neck / head swing from their pose at death each frame (frame-on-frame swings let their twist pile up: heads spun 90-180 deg about the neck); limbs keep the frame-on-frame swing (they leave the death direction by up to 180 deg, where a swing from it is ill-defined and flipped the skin's contact volume) */if(A.bone.name==='Spine1'){xrBasis(P.ChestF?xrUpOf(P,'Spine4','ChestF','L_Shoulder','R_Shoulder',XR_BA):XR_BA.copy(P.Neck.p).sub(P.Spine4.p),XR_BB.copy(P.R_Shoulder.p).sub(P.L_Shoulder.p),q).multiply(R.chestQ);setWorldQ(R.chest,wq.copy(q).multiply(R.c0),root);}}
  root.updateMatrixWorld(true);xrDrape(R);
 }
-const XR_DRAPE_GAP=.03;
+const XR_DRAPE_GAP=.05; // cloak chains rest 5 cm (was 3) above the floor: a body lying on its side rolls the sheet and its edge sank 6-8 cm (test_ragdoll sova)
 function xrDrape(R){
  if(!R.drape||!R.drape.length)return;const p=XR_V[0],c=XR_V[1],d=XR_V[2],w=XR_V[3],q=XR_Q[0],pq=XR_Q[1],wq=XR_Q[2];
  for(let iD_=0,DR_=R.drape;iD_<DR_.length;iD_++){const D=DR_[iD_];const b=D.bone,lim=D.J.floor+XR_DRAPE_GAP;c.setFromMatrixPosition(D.child.matrixWorld);p.setFromMatrixPosition(b.matrixWorld); /* xrPose's root.updateMatrixWorld(true) (and each swung bone's updateMatrixWorld(true)) left every matrixWorld fresh: read it (getWorldPosition walked the chain to the scene twice per drape bone, 117 bones) */d.copy(c).sub(p);const len=d.length();if(len<1e-6)continue;let dy;

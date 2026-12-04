@@ -26,7 +26,7 @@ const src=H.section('repair_runtime.js','// Skeleton-preserving corpse physics.'
   const r=await run(slug);
   assert(r.P.Pelvis.p.y<.4,slug+' pelvis settles near the floor: '+r.P.Pelvis.p.y);
   assert(r.P.Head.p.y<.45&&r.P.Head.p.y>.03,slug+' head rests on the floor: '+r.P.Head.p.y);
-  for(const a of r.A.M.ragdoll.list)assert(a.p.y>=a.r-.02,slug+' '+a.n+' above floor');
+  for(const a of r.A.M.ragdoll.list)if(!a.nf)assert(a.p.y>=a.r-.02,slug+' '+a.n+' above floor'); // nf = floorless, weightless virtual leg points (hip-cone / knee-hinge guides), not body parts
   assert(r.maxY<.75,slug+' collapsed: '+r.maxY);
   // Joint limits: knees not folded flat, elbows not crushed into the shoulder.
   for(const s of ['L_','R_']){const hf=r.P[s+'Hip'].p.distanceTo(r.P[s+'Foot'].p),th=r.P[s+'Hip'].p.distanceTo(r.P[s+'Knee'].p)+r.P[s+'Knee'].p.distanceTo(r.P[s+'Foot'].p);assert(hf>.44*th,slug+' knee limit');}
