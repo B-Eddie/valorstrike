@@ -23,8 +23,8 @@ const through=async()=>{for(let t=0;t<30000;t+=100){if(xe('running')&&!xe('!!win
  assert.ok(r.en.length===5,'5 enemies '+JSON.stringify(r.en));
  for(const n of r.en)assert.equal(r.ec[n],4000,'round-start credits recorded for '+n+' '+JSON.stringify(r.ec));
  const rowOf=(html,n)=>{const i=html.indexOf('<td class="nm">'+n);assert.ok(i>0,'row '+n);const a=html.lastIndexOf('<tr',i),b=html.indexOf('</tr>',i);return html.slice(a,b);};
- for(const n of r.en){const row=rowOf(r.html,n);assert.match(row,/<td class="w"><span class="x-sbunknown">—<\/span><\/td>/,'enemy loadout hidden: '+n);assert.doesNotMatch(row,/Operator|x-sbshield|x-sbload/,'no enemy gun / shield: '+n);
-  assert.match(row,/<td class="ec">4,000<\/td>/,'enemy creds = round start, not the live 123: '+n);assert.match(row,/class="x-sbp"/,'enemy ult pips shown');}
+ for(const n of r.en){const row=rowOf(r.html,n);assert.match(row,/<td class="w"><\/td>/,'enemy loadout hidden (empty, as VALORANT): '+n);assert.doesNotMatch(row,/Operator|x-sbshield|x-sbload/,'no enemy gun / shield: '+n);
+  assert.match(row,/<td class="ec">¤ 4,000<\/td>/,'enemy creds = round start, not the live 123: '+n);assert.match(row,/class="x-sbp"/,'enemy ult pips shown');}
  for(const n of r.me){const row=rowOf(r.html,n);assert.match(row,/class="x-sbload"/,'own team loadout shown: '+n);}
  // a new round: the next shop records again
  const r2=JSON.parse(xe(`(()=>{FV.them++;const en=sbTeams()[1];for(const n of en){FV.bs[n].cr=900;fBotBuy(n);}return JSON.stringify(FV.ec);})()`));for(const n of r.en)assert.equal(r2[n],900,'next round recorded');
