@@ -26,11 +26,11 @@ const NM_SMALL=val('NM_SMALL'),NM_STRIP=val('NM_STRIP');
 assert(NM_STRIP.on&&NM_STRIP.span>0&&NM_STRIP.span<=30,'strips off or pieces wider than 30 m');
 for(const s of [src,html])assert(s.includes('if(C&&C.M.g.visible){nmCull(C,cam);nmRuns(C,cam);}'),'render hook does not run nmCull then nmRuns');
 assert(html.includes('function nmRuns(')&&html.includes('var NM_STRIP={'),'generated page lacks the strips (run work/install_valorant.py)');
-const NAMES=['nmDetailDistance','nmChunkPlan','nmSpanOver','nmMatKey','nmCull','nmSphere','nmCentroids','nmGather','nmOffset','nmCopy3','nmCopy2','nmCopyN','nmSmallDist','nmDetailSplit','nmOptLast','nmOptRelease','nmOptimizeScene','nmStrips','nmStripBuild','nmStripChunk','nmRuns'];
+const NAMES=['nmDetailDistance','nmChunkPlan','nmSpanOver','nmMatKey','nmCull','nmSphere','nmCentroids','nmGather','nmOffset','nmCopy3','nmCopy2','nmCopyN','nmSmallDist','nmDetailSplit','nmOptLast','nmOptRelease','nmOptimizeScene','nmStrips','nmStripBuild','nmStripChunk','nmRuns','nmPvsBits','nmPvsKey'];
 const NM_OPT={ratio:1,minPiece:2000};// synthetic scene: few source meshes
-const api=new Function('THREE','NM_OPT','NM_SMALL','NM_STRIP','nmQuality','var NM_RF=null;\n'+NAMES.map(fn).join('\n')+'\nreturn {'+NAMES.join(',')+'};')(THREE,NM_OPT,NM_SMALL,NM_STRIP,()=>'high');
+const api=new Function('THREE','NM_OPT','NM_SMALL','NM_STRIP','nmQuality','var NM_RF=null;var NM_PVS={on:true,cell:4};\n'+NAMES.map(fn).join('\n')+'\nreturn {'+NAMES.join(',')+',NM_PVS};')(THREE,NM_OPT,NM_SMALL,NM_STRIP,()=>'high');
 // the page passes span only on the texture-array path (WebGL2); this scene runs the plain path, so pass it the same way
-api.nmOptimizeScene=new Function('THREE','NM_OPT','NM_SMALL','NM_STRIP','nmQuality','var NM_RF=null;\n'+NAMES.map(fn).join('\n').replace('nmChunkPlan(items,arr?','nmChunkPlan(items,true?').replace('{total:NM_ARR.chunks,smallPiece:NM_ARR.smallPiece}','{}')+'\nreturn nmOptimizeScene;')(THREE,NM_OPT,NM_SMALL,NM_STRIP,()=>'high');
+api.nmOptimizeScene=new Function('THREE','NM_OPT','NM_SMALL','NM_STRIP','nmQuality','var NM_RF=null;var NM_PVS={on:true,cell:4};\n'+NAMES.map(fn).join('\n').replace('nmChunkPlan(items,arr?','nmChunkPlan(items,true?').replace('{total:NM_ARR.chunks,smallPiece:NM_ARR.smallPiece}','{}')+'\nreturn nmOptimizeScene;')(THREE,NM_OPT,NM_SMALL,NM_STRIP,()=>'high');
 let seed=9;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 const mat=(name,extra={})=>new THREE.MeshLambertMaterial(Object.assign({name,map:new THREE.Texture(),side:THREE.DoubleSide},extra));
 function mesh(name,m,n,sx,sz,cx=0,cz=0){const P=[],N=[],U=[],I=[];for(let t=0;t<n;t++){const x=cx+(R()-.5)*sx,z=cz+(R()-.5)*sz,y=R()*8;for(let k=0;k<3;k++){P.push(x+R()*.8,y+R()*.8,z+R()*.8);N.push(0,1,0);U.push(R(),R());I.push(t*3+k);}}
@@ -58,7 +58,7 @@ const v=new THREE.Vector3();for(const st of strips){let at=0;for(const c of st.c
  for(const p of st.proxies){assert.equal(p.frustumCulled,false);assert.equal(p.geometry,st.geometry);assert(p.userData.nmMulti&&p.userData.nmMulti.starts instanceof Int32Array&&p.userData.nmMulti.counts instanceof Int32Array,'proxy lacks nmMulti ranges');assert.equal(p.userData.nmMulti.starts.length,st.chunks.length,'range arrays must cover the worst case (every chunk its own run)');p.castShadow=true;assert.equal(p.castShadow,false,'a proxy casts shadows');assert.equal(p.receiveShadow,false);}}
 // drawn triangles with every chunk visible (camera in the middle, looking all ways is not one frustum: use a huge fov box)
 // expand each visible multi proxy to one entry per nmMulti range (element offsets), everything else whole
-const drawn=cam=>{scene.updateMatrixWorld(true);const C={scene,cullAt:null};api.nmCull(C,cam);api.nmRuns(C,cam);const out=[];const fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)),sp=new THREE.Sphere();
+const drawn=(cam,extra)=>{scene.updateMatrixWorld(true);const C=Object.assign({scene,cullAt:null},extra);api.nmCull(C,cam);api.nmRuns(C,cam);const out=[];const fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)),sp=new THREE.Sphere();
  scene.traverse(o=>{if(!o.isMesh||!o.visible)return;const g=o.geometry;if(o.frustumCulled!==false){if(!g.boundingSphere)g.computeBoundingSphere();sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);if(!fr.intersectsSphere(sp))return;}
   if(o.userData.nmMulti){const M=o.userData.nmMulti;assert(M.count>0,'multi proxy visible with no runs');assert(M.starts.length>=o.userData.nmMultiCountMax||M.starts.length>=M.count,'range arrays undersized');
    const bpe=(strips.find(x=>x.geometry===g)||{}).idxB||(g.index.array&&g.index.array.BYTES_PER_ELEMENT);assert(bpe===2||bpe===4,'strip index element size unknown: ranges are byte offsets and cannot be read');
@@ -77,6 +77,20 @@ const tris=list=>{const m=new Map();for(const {o,s,e} of list){const g=o.geometr
    assert.equal(mine.length,rr,'one range per run of consecutive visible chunks');assert.equal(got.size,exp.size,'drawn triangles != visible chunks');for(const t of exp)assert(got.has(t),'a visible chunk was not drawn');runs+=rr;}}
  assert(culled>0,'no chunk ever culled: the test scene does not exercise culling');
  console.log('nmRuns:',views,'views, avg',(runs/views).toFixed(1),'draws for',(chunkN/views).toFixed(1),'visible strip chunks,',(culled/views).toFixed(1),'culled');}
+// PVS (nmPvsBits in nmRuns): a camera inside a cell that has a bitset draws exactly (frustum-visible chunks AND set bits); no pvs, switched off,
+// a cell the file does not have, or a camera above / below the cell's floors = nothing changes. Strip chunks only: their pvsId is their place in the chunk list.
+{const L=chunks;for(const st of strips)for(const c of st.chunks)c.pvsId=L.indexOf(c);const sp=new THREE.Sphere();let hidden=0,kept=0;
+ for(let k=0;k<40;k++){const cam=new THREE.PerspectiveCamera(60+R()*40,16/9,.1,500);cam.position.set((R()-.5)*160,1.6,(R()-.5)*120);cam.rotation.set((R()-.5)*.6,R()*Math.PI*2,0,'YXZ');cam.updateMatrixWorld(true);
+  const bits=new Uint8Array(Math.ceil(L.length/8));for(let i=0;i<bits.length;i++)bits[i]=Math.floor(R()*256);
+  const ix=Math.floor(cam.position.x/4),iz=Math.floor(cam.position.z/4),mk=(key,y0,y1)=>({cells:new Map([[key,{y0,y1,bits}]]),cell:4,nC:L.length}),here=api.nmPvsKey(ix,iz);
+  const fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  const modes=[['set bits',{pvs:mk(here,0,2)},true,true],['pvs switched off',{pvs:mk(here,0,2)},false,false],['no pvs',{},true,false],['cell not in the file',{pvs:mk(api.nmPvsKey(ix+9,iz),0,2)},true,false],['camera above the floors',{pvs:mk(here,-40,-30)},true,false]];
+  for(const [name,extra,on,cull] of modes){api.NM_PVS.on=on;const list=drawn(cam,extra);
+   for(const st of strips){const exp=new Set();for(const c of st.chunks){const u=c.userData.nmChunk;sp.center.copy(u.c);sp.radius=u.r;let vis=c.visible&&fr.intersectsSphere(sp);if(vis&&cull&&!(bits[c.pvsId>>3]&(1<<(c.pvsId&7)))){vis=false;hidden++;}if(vis){kept++;for(let t=c.s;t<c.s+c.n;t+=3)exp.add(t);}}
+    const got=new Set();for(const d of list.filter(d=>d.o.geometry===st.geometry))for(let t=d.s;t<d.e;t+=3)got.add(t);
+    assert.equal(got.size,exp.size,'PVS "'+name+'": drawn triangles != expected');for(const t of exp)assert(got.has(t),'PVS "'+name+'": an expected chunk was not drawn');}}
+  api.NM_PVS.on=true;}
+ assert(hidden>0&&kept>0,'the PVS check never hid (or never kept) a chunk');console.log('PVS: 40 views x 5 modes ok,',hidden,'chunk draws skipped by clear bits,',kept,'kept');}
 // Uint16 strips (nmPackGeometry converts any strip with <= 65535 verts on the page): ranges must track the
 // real element size. Convert the largest small strip, drop the cached size, and the same coverage must hold.
 {const small=strips.filter(st=>st.geometry.attributes.position.count<=65535);assert(small.length,'no small strip in the scene: the Uint16 path is untested');
