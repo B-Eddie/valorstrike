@@ -8,7 +8,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),s=fs.readFileSync('work/native_maps_runtime.js','utf8'),a=s.indexOf('function nmMapProjection('),b=s.indexOf('\n{const map=minimap',a);
 assert.ok(a>0&&b>a,'minimap block found');
 let t=1000,arcs=[],texts=[],paths=[],color,blocked=()=>false;
-const ctx={setTransform(){},clip(){},transform(){},translate(){},rotate(){},scale(){},strokeText(){},clearRect(){arcs=[];texts=[];paths=[]},fillRect(){},beginPath(){paths.push({arcs:[],lines:[]})},closePath(){},
+const ctx={rect(){},setTransform(){},clip(){},transform(){},translate(){},rotate(){},scale(){},strokeText(){},clearRect(){arcs=[];texts=[];paths=[]},fillRect(){},beginPath(){paths.push({arcs:[],lines:[]})},closePath(){},
  arc(x,z,r,a0,a1){const q={x,z,r,a0,a1};arcs.push(q);paths.at(-1)&&paths.at(-1).arcs.push(q)},fill(){const p=paths.at(-1);if(p)p.fill=color;if(arcs.length&&!arcs.at(-1).color)arcs.at(-1).color=color},
  fillText(tx,x,z){texts.push({tx,x,z,color,alpha:ctx.globalAlpha})},moveTo(x,z){paths.at(-1)&&paths.at(-1).lines.push([x,z])},lineTo(x,z){paths.at(-1)&&paths.at(-1).lines.push([x,z])},stroke(){},save(){},restore(){},drawImage(){},
  globalAlpha:1,set fillStyle(v){color=v},get fillStyle(){return color},strokeStyle:'',lineWidth:1,font:'',textAlign:''};

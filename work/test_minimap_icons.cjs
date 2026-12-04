@@ -11,7 +11,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),s=fs.rea
 const a=s.indexOf('function nmMapProjection('),b=s.indexOf('\n{const map=minimap',a);assert.ok(a>0&&b>a,'minimap block found');
 let t=1000,paths=[],draws=[],color,blocked=()=>false,images=0,canvases=0;
 const lastArc=()=>{for(let i=paths.length-1;i>=0;i--)if(paths[i].arcs.length)return paths[i];return null;};
-const ctx={setTransform(){},clip(){},transform(){},translate(){},rotate(){},scale(){},strokeText(){},clearRect(){paths=[];draws=[]},fillRect(){},beginPath(){paths.push({arcs:[],lines:[],alpha:ctx.globalAlpha})},closePath(){},
+const ctx={rect(){},setTransform(){},clip(){},transform(){},translate(){},rotate(){},scale(){},strokeText(){},clearRect(){paths=[];draws=[]},fillRect(){},beginPath(){paths.push({arcs:[],lines:[],alpha:ctx.globalAlpha})},closePath(){},
  arc(x,z,r,a0,a1){paths.at(-1)&&paths.at(-1).arcs.push({x,z,r,a0,a1})},fill(){const p=paths.at(-1);if(p&&!p.fill)p.fill=color},stroke(){const p=paths.at(-1);if(p)p.stroke=ctx.strokeStyle},
  moveTo(x,z){paths.at(-1)&&paths.at(-1).lines.push([x,z])},lineTo(x,z){paths.at(-1)&&paths.at(-1).lines.push([x,z])},fillText(){},save(){},restore(){},clip(){},
  drawImage(img,x,z,w,h){draws.push({art:img&&img.art,x:x+(w||0)/2,z:z+(h||0)/2,w,ring:(lastArc()||{}).fill,alpha:ctx.globalAlpha})},
