@@ -109,9 +109,10 @@ const log=(k,v)=>{R.steps.push([((Date.now()-t0)/1000).toFixed(1),k,v]);fs.write
   if(process.env.SHOT){await X(KF+';1').catch(()=>{});await shot('layout-hud',true);}
   // M10 scoreboard: Killjoy's 9 ult pips fit the ULT column (overflowed the 104 px column and were clipped)
   await page.keyboard.down('Tab');await frames(3);
-  const M10=await J(`[...document.querySelectorAll('#xBoard td.ul')].filter(td=>td.offsetParent).map(td=>{const s=td.querySelector('.x-sbp'),a=td.getBoundingClientRect(),cs=getComputedStyle(td),i=[...s.children].map(e=>e.getBoundingClientRect());const l=Math.min(...i.map(q=>q.left)),r=Math.max(...i.map(q=>q.right));return {n:s.children.length,in:[Math.round(a.left+parseFloat(cs.paddingLeft)),Math.round(a.right-parseFloat(cs.paddingRight))],pips:[Math.round(l),Math.round(r)]}})`);
-  const M10b=M10.filter(r=>r.n&&(r.pips[0]<r.in[0]-0.5||r.pips[1]>r.in[1]+0.5));
-  check('scoreboard: Killjoy ult pips fit the ULT column',M10.some(r=>r.n===9)&&M10b.length===0,{rows:M10.length,nine:M10.filter(r=>r.n===9).length,bad:M10b.slice(0,3)});
+  // VALORANT scoreboard (minimap lane 2026-12-03): the ult column reads "x / y" or READY; Killjoy's 9-point ult must fit it
+  const M10=await J(`[...document.querySelectorAll('#xBoard td.ul')].filter(td=>td.offsetParent).map(td=>{const s=td.querySelector('.x-sbp'),a=td.getBoundingClientRect(),cs=getComputedStyle(td),b=s.getBoundingClientRect();return {t:s.textContent,in:[Math.round(a.left+parseFloat(cs.paddingLeft)),Math.round(a.right-parseFloat(cs.paddingRight))],tx:[Math.round(b.left),Math.round(b.right)]}})`);
+  const M10b=M10.filter(r=>r.t&&(r.tx[0]<r.in[0]-0.5||r.tx[1]>r.in[1]+0.5));
+  check('scoreboard: Killjoy ult (x / 9) fits the ULT column',M10.some(r=>/^\d+ \/ 9$|^READY$/.test(r.t))&&M10b.length===0,{rows:M10.length,txt:M10.map(r=>r.t),bad:M10b.slice(0,3)});
   // M11 scoreboard agent portraits fill their tiles (agent select's generic .x-ag rule leaked 10 px padding + a border onto them: a 12 px face in a 36 px box)
   const M11=await J(`[...document.querySelectorAll('#xBoard .x-ag')].filter(e=>e.offsetParent).map(e=>{const a=e.getBoundingClientRect(),i=e.querySelector('img'),q=i?i.getBoundingClientRect():{width:0};return {w:Math.round(a.width),iw:Math.round(q.width),pad:getComputedStyle(e).paddingLeft}})`);
   check('scoreboard: agent portraits fill their tiles',M11.length>=10&&M11.every(r=>r.iw>=r.w*0.85&&r.w>=30),{n:M11.length,bad:M11.filter(r=>!(r.iw>=r.w*0.85&&r.w>=30)).slice(0,3)});
