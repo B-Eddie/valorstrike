@@ -1229,7 +1229,7 @@ body:has(#game .x-top.x-bpo) #xAnn.buy{display:none!important}
 #game #feed .kf--k .kf__w>b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #game #feed .kf--k.kf--mine{box-shadow:inset 0 0 0 1px #b7f5df}
 #game #feed .kf--k.kf--died{box-shadow:inset 0 0 0 1px #fda3aa}
-#game #xMap{background:rgba(12,18,24,.35);border:0;box-shadow:none;outline:1px solid rgba(236,232,225,.16);outline-offset:0} /* bug 3: a thin, quiet frame (outline: the canvas backing store follows the content box, nmMmSize) */
+#game #xMap{background:transparent;border:0;box-shadow:none;outline:0} /* minimap lane 2026-12-03: VALORANT radar - the circle, its ring and the map are drawn on the canvas (nmMinimap); nothing outside the circle */
 #game #hint{font:10px Arial,sans-serif;letter-spacing:.03em;text-transform:none}
 #game #xCr{font-family:Arial,sans-serif;font-size:14px}
 #game #defuse{background:rgba(14,25,29,.55);font:12px Arial,sans-serif;border-top:1px solid #ffffff70}
@@ -12265,7 +12265,7 @@ function xLocTick() {
   const vis = on && t ? "" : "none"; if (xLocEl.style.display !== vis) xLocEl.style.display = vis;
   if (vis === "" && MM) {
     const r = MM.getBoundingClientRect(), k = Math.round(r.left) + "," + Math.round(r.bottom) + "," + Math.round(r.width);
-    if (xLocEl.xK !== k) { xLocEl.xK = k; xLocEl.style.left = Math.round(r.left) + "px"; xLocEl.style.top = Math.round(r.bottom + 6) + "px"; xLocEl.style.width = Math.round(r.width) + "px"; }
+    if (xLocEl.xK !== k) { xLocEl.xK = k; xLocEl.style.left = Math.round(r.left) + "px"; xLocEl.style.top = Math.round(r.top + r.width * 0.06 - 6) + "px"; /* centred in the band above the radar circle (nmMmCircle: radius 0.44 w, touching the bottom) */ xLocEl.style.width = Math.round(r.width) + "px"; }
   }
 }
 // 4 Hz; the offsetParent / minimap rect reads run just after a frame is drawn (rAF -> setTimeout 0), when layout is already clean,
@@ -20401,7 +20401,7 @@ async function nmEnsure(key){
   const collision=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,visible:false}));collision.name='native-collision';collision.raycast=nmCollisionRaycast;/* perf2: MeshBVHLib.acceleratedRaycast semantics, allocating only the hits it returns */
   const root=xMG();root.name='native-'+key;root.userData.nativeMap=key;root.visible=false;root.add(gl.scene,collision);const M={g:root,solids:[collision],boxes:[],built:1,native:true};
   try{if(window.xCrash)xCrash.stage('map-prepare');}catch(e){}const t0=nmNow();nmPrepareScene(gl.scene);nmZFixApply(gl.scene,key);const mapOpt=nmOptimizeScene(gl.scene);arm();NM.progress.querySelector('small').textContent='Fitting the map to this device…';const mem=await nmBudget(gl.scene,nmTexCap());if(ticket!==NM.ticket){release();throw new Error('Map selection changed');}mem.optimizer=mapOpt;mem.prepareMs=Math.round(nmNow()-t0);mem.loadMs=Math.round(t0-tLoad);
-  const C={key,meta,nav,plants,M,geometry,bvh:geometry.boundsTree,image:new Image(),cells:new Map(),cellSize:2,scene:gl.scene,memory:mem,cullAt:null};mem.collisionBytes=nmBytes(geometry);C.image.src=base+'minimap.png';if(typeof nmRopes==='function')nmRopes(C,root);/* rope ascenders: nav links before the playable set (server world.js the same), rope meshes */nmConnected(C);root.add(nmSkirt(nmSkirtSpec(nav.nodes,C.playable)));nav.nodes.forEach((p,i)=>{if(!C.playable[i])return;const k=Math.floor(p[0]/2)+','+Math.floor(p[2]/2);if(!C.cells.has(k))C.cells.set(k,[]);C.cells.get(k).push(i);});
+  const C={key,meta,nav,plants,M,geometry,bvh:geometry.boundsTree,image:new Image(),cells:new Map(),cellSize:2,scene:gl.scene,memory:mem,cullAt:null};mem.collisionBytes=nmBytes(geometry);C.image.onload=()=>{try{nmMmArt(C);}catch(e){}};/* the radar restyle runs once when the art arrives, not inside a frame */C.image.src=base+'minimap.png';if(typeof nmRopes==='function')nmRopes(C,root);/* rope ascenders: nav links before the playable set (server world.js the same), rope meshes */nmConnected(C);root.add(nmSkirt(nmSkirtSpec(nav.nodes,C.playable)));nav.nodes.forEach((p,i)=>{if(!C.playable[i])return;const k=Math.floor(p[0]/2)+','+Math.floor(p[2]/2);if(!C.cells.has(k))C.cells.set(k,[]);C.cells.get(k).push(i);});
   nmSiteGoals(C);
   // Only the original playable footprint defines navigation/minimap bounds; vista geometry is still rendered.
   const X=nav.nodes.filter((_,i)=>C.playable[i]).map(p=>p[0]),Z=nav.nodes.filter((_,i)=>C.playable[i]).map(p=>p[2]);C.bounds={x1:Math.min(...X)-3,x2:Math.max(...X)+3,z1:Math.min(...Z)-3,z2:Math.max(...Z)+3};
@@ -21004,45 +21004,83 @@ function nmIcon(ctx,x,z,r,ag,ring,dir){
  ctx.beginPath();ctx.arc(x,z,r,0,Math.PI*2);ctx.fillStyle=ring;ctx.fill();
  const art=nmIconArt(ag);if(art){const ri=r-Math.max(1.5,r*.2);ctx.drawImage(art,x-ri,z-ri,ri*2,ri*2);}}
 function nmIconX(ctx,x,z,r,col){ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.5,r*.35);ctx.beginPath();ctx.moveTo(x-r,z-r);ctx.lineTo(x+r,z+r);ctx.stroke();ctx.beginPath();ctx.moveTo(x+r,z-r);ctx.lineTo(x-r,z+r);ctx.stroke();ctx.lineWidth=1;}
-// Minimap (user 2026-11-06 bug 3: "the minimap looks AI-generated"), drawn as VALORANT's: the map art crisp at the canvas's device
-// pixels (backing store = CSS size x devicePixelRatio, high-quality downscale of the 1024 px minimap.png), one marker shape for every
-// unit - an arrowhead along its facing with a thin dark outline, in team colours (you yellow with a flat view cone, teammates teal or the
-// colourblind ally colour, spotted enemies red), a small X where a teammate died - site letters as plain white type with a dark edge,
-// the Spike as a small spike glyph. Rotate minimap (vs.minirot, XOB.mr) turns the map about the view (yours or the spectated
-// teammate's) so it faces up, as the legacy minimap does. nmMinimap.P maps world (x, z) to canvas pixels for later layers (ropes).
-const NM_MM={you:'#f5d742',ink:'rgba(8,12,16,.9)',font:null};
+// Minimap drawn as VALORANT's radar (user 2026-12-03 "fix the minimap", Riot reference screenshot): a circle with a thin light
+// ring, centred on you (Rotate minimap, vs.minirot / XOB.mr, turns it with your view), the map clipped to the circle and
+// transparent outside it; walkable floor flat light grey (#9a9a9a, semi-transparent) with crisp darker wall edges, the site
+// areas pale yellow with large letters; teammates as agent-portrait circles on a teal ring (or the colourblind ally colour)
+// with a small view cone, spotted enemies as portraits on a red ring, you as your portrait on a yellow ring with your flat
+// FOV cone, a small X where someone died, the Spike glyph. The current callout sits centred in the band above the circle
+// (xLocTick). Cheap: Riot's 1024 px minimap.png is restyled once per map (nmMmArt, when the image loads) and pre-scaled once
+// per canvas size / zoom (nmMmBake) to the canvas pixel scale; a frame is one setTransform + one 1:1 blit of that layer under
+// a circular clip, then the markers. No per-frame canvases, images, arrays or closures (P writes into NM_MP).
+// nmMinimap.P maps world (x, z) to canvas pixels for later layers (ropes; the returned array is reused), nmMinimap.F is the
+// minimap.png pixel -> canvas affine of the last frame, nmMinimap.clip(ctx) clips a later layer to the circle.
+const NM_MM={you:'#f5d742',ink:'rgba(8,12,16,.9)',font:null,zm:1.35,ring:'rgba(236,236,236,.55)',floor:[154,154,154],edge:[78,80,82],site:[214,206,146]};
+const NM_MP=[0,0],NM_MF=[1,0,0,1,0,0],NM_MV={W:0,H:0,cx:0,cy:0,R:0,ax:0,az:0,rc:1,rs:0,zm:1,X0:null,Z0:null};
+// circle geometry in canvas pixels: radius 0.44 w, touching the bottom edge; the band above it (0.12 w) holds the callout
+function nmMmCircle(W,H,px){const R=Math.floor(W*.44)-px,cy=H-R-px;NM_MV.cx=W/2;NM_MV.cy=cy;NM_MV.R=R;return NM_MV;}
+// Riot's art -> VALORANT's in-game look, once per map: floor grey 118 -> #9a9a9a at 82 % (its shading kept), the white wall lines
+// -> crisp dark grey, the site tint (152,152,118) -> pale yellow; transparent outside stays transparent.
+function nmMmArt(C){if(C.mmArt)return C.mmArt;const im=C.image;if(!im||!im.complete||!im.naturalWidth||typeof document==='undefined')return null;
+ const cv=document.createElement('canvas');cv.width=cv.height=1024;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,1024,1024);let d;try{d=x.getImageData(0,0,1024,1024);}catch(e){return C.mmArt=im;}
+ const a=d.data,F=NM_MM.floor,E=NM_MM.edge,S=NM_MM.site;for(let i=0;i<a.length;i+=4){const al=a[i+3];if(al<4){a[i+3]=0;continue;}const r=a[i],g=a[i+1],b=a[i+2],L=(r+g+b)/3,y=Math.max(0,Math.min(1,(r-b-6)/28)),e=Math.max(0,Math.min(1,(L-168)/48))*(1-y),sh=(L-118)*.45;
+  let R=F[0]+sh,G=F[1]+sh,B=F[2]+sh;R+=(S[0]-R)*y;G+=(S[1]-G)*y;B+=(S[2]-B)*y;R+=(E[0]-R)*e;G+=(E[1]-G)*e;B+=(E[2]-B)*e;a[i]=R;a[i+1]=G;a[i+2]=B;a[i+3]=al*(.82+.16*e);}
+ x.putImageData(d,0,0);return C.mmArt=cv;}
+// the minimap.png pixel -> map-canvas affine (before centring / rotation), from Riot's API projection and the scene transform
+function nmMmImg(C,s,X0,Z0,out){const t=C.meta.transform,p=C.meta.apiProjection,ca=Math.cos(t.angle),sa=Math.sin(t.angle),pt=(u,v,o,i)=>{const x=(u/1024-p.xScalarToAdd)/(p.xMultiplier*100)-t.cx,z=-(v/1024-p.yScalarToAdd)/(p.yMultiplier*100)-t.cz;o[i]=ca*x+sa*z;o[i+1]=-sa*x+ca*z;},q=nmMmImg.q||(nmMmImg.q=[0,0,0,0,0,0]);
+ pt(0,0,q,0);pt(1,0,q,2);pt(0,1,q,4);out[0]=(q[2]-q[0])*s;out[1]=(q[3]-q[1])*s;out[2]=(q[4]-q[0])*s;out[3]=(q[5]-q[1])*s;out[4]=X0(q[0]);out[5]=Z0(q[1]);return out;}
+// pre-scaled restyled art at the canvas pixel scale x zoom (linear part only), rebuilt when the canvas size or zoom changes
+function nmMmBake(C,L,zm){const art=nmMmArt(C);if(!art)return null;const k=Math.round(L[0]*1e4)+','+Math.round(L[1]*1e4)+','+zm;let B=C.mmBake;if(B&&B.k===k)return B;
+ const a=L[0]*zm,b=L[1]*zm,c=L[2]*zm,d=L[3]*zm,xs=[0,a*1024,c*1024,(a+c)*1024],ys=[0,b*1024,d*1024,(b+d)*1024],x0=Math.floor(Math.min(...xs)),y0=Math.floor(Math.min(...ys)),w=Math.ceil(Math.max(...xs))-x0,h=Math.ceil(Math.max(...ys))-y0;
+ const cv=B&&B.cv||document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.setTransform(a,b,c,d,-x0,-y0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(art,0,0,1024,1024);
+ return C.mmBake={k,cv,x0,y0};}
 function nmMmFont(){if(NM_MM.font)return NM_MM.font;let f='';try{f=getComputedStyle(document.documentElement).getPropertyValue('--hf').trim();}catch(e){}return NM_MM.font=f||'Arial,sans-serif';}
 function nmMmSize(){const r=MM.getBoundingClientRect(),cw=r.width||160,d=Math.min(3,Math.max(1,window.devicePixelRatio||1)),w=Math.max(96,Math.round(cw*d));if(r.width>0&&MM.width!==w){MM.width=w;MM.height=w;}return cw;}
 function nmMmUnit(ctx,x,z,r,dir,fill,lw){/* arrowhead: tip along the facing, swept-back wings, a shallow notch at the tail */const p=(k,a)=>[x+Math.cos(dir+a)*r*k,z+Math.sin(dir+a)*r*k],t=p(1.55,0),l=p(1.25,2.45),n=p(.45,Math.PI),q=p(1.25,-2.45);ctx.beginPath();ctx.moveTo(t[0],t[1]);ctx.lineTo(l[0],l[1]);ctx.lineTo(n[0],n[1]);ctx.lineTo(q[0],q[1]);ctx.closePath();ctx.lineJoin='round';ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=NM_MM.ink;ctx.stroke();}
+// a unit as VALORANT draws it: the agent portrait (nmIcon's cached 64 px cut-out) on a team-coloured ring with a thin dark edge
+function nmMmFace(ctx,x,z,r,ag,ring,lw){ctx.beginPath();ctx.arc(x,z,r+lw*.8,0,6.2832);ctx.fillStyle=NM_MM.ink;ctx.fill();nmIcon(ctx,x,z,r,ag,ring,null);}
+function nmMmCone(ctx,x,z,r,dir,half,a){ctx.beginPath();ctx.moveTo(x,z);ctx.arc(x,z,r,dir-half,dir+half);ctx.closePath();ctx.fillStyle=a;ctx.fill();}
 function nmMmX(ctx,x,z,r,col,lw){ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-r,z-r);ctx.lineTo(x+r,z+r);ctx.moveTo(x+r,z-r);ctx.lineTo(x-r,z+r);ctx.lineWidth=lw*2.6;ctx.strokeStyle=NM_MM.ink;ctx.stroke();ctx.lineWidth=lw*1.4;ctx.strokeStyle=col;ctx.stroke();ctx.lineCap='butt';}
 function nmMmSpike(ctx,x,z,h,lw,planted){const w=h*.42;ctx.beginPath();ctx.moveTo(x,z-h);ctx.lineTo(x+w,z-h*.35);ctx.lineTo(x+w,z+h*.45);ctx.lineTo(x,z+h*.8);ctx.lineTo(x-w,z+h*.45);ctx.lineTo(x-w,z-h*.35);ctx.closePath();ctx.fillStyle='#ece8e1';ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=NM_MM.ink;ctx.stroke();ctx.beginPath();ctx.moveTo(x,z-h*.55);ctx.lineTo(x+w*.45,z);ctx.lineTo(x,z+h*.45);ctx.lineTo(x-w*.45,z);ctx.closePath();ctx.fillStyle=planted?'#ff4655':'#8a96a3';ctx.fill();}
+function nmMmP(x,z){const V=NM_MV,dx=(V.X0(x)-V.ax)*V.zm,dz=(V.Z0(z)-V.az)*V.zm;NM_MP[0]=V.cx+dx*V.rc-dz*V.rs;NM_MP[1]=V.cy+dx*V.rs+dz*V.rc;return NM_MP;}
+function nmMmClip(ctx){const V=NM_MV;ctx.beginPath();ctx.arc(V.cx,V.cy,V.R,0,6.2832);ctx.clip();}
+function nmMmFaceOf(u,vy){const ry=u.g.rotation?u.g.rotation.y||0:0;return Math.atan2(Math.cos(ry),Math.sin(ry))+vy;}/* bots / puppets face +z (rotation.y = atan2(dx, dz)) */
+function nmMmDia(ctx,x,z,r){const m=nmMmP(x,z);ctx.beginPath();ctx.moveTo(m[0],m[1]-r);ctx.lineTo(m[0]+r,m[1]);ctx.lineTo(m[0],m[1]+r);ctx.lineTo(m[0]-r,m[1]);ctx.closePath();}
 function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mode==='retake');g.classList.toggle('x-mm',!!show);g.classList.toggle('x-five',mode==='five');XCALL.visible=false;if(!show)return;const now=performance.now();if(now-(nmMinimap.last||0)<80)return;nmMinimap.last=now;
  if(now-(nmMinimap.ct||-1e9)>1000||!nmMinimap.cw){nmMinimap.ct=now;nmMinimap.cw=nmMmSize();}
- const ctx=mmx,W=MM.width,H=MM.height,px=W/(nmMinimap.cw||W/2),lw=Math.max(1,px),{s,X:X0,Z:Z0}=nmMapProjection(C,W,H);
- const rot=typeof XOB!=='undefined'&&!!XOB.mr,vx=rot&&Number.isFinite(XOB.vx)?XOB.vx:player.x,vz=rot&&Number.isFinite(XOB.vz)?XOB.vz:player.z,vy=!rot?0:Number.isFinite(XOB.vy)?XOB.vy:yaw,rc=Math.cos(vy),rs=Math.sin(vy),ax=X0(vx),az=Z0(vz);
- const zm=rot?1.6:1/* rotate: zoomed about the view, as VALORANT's rotating minimap (at 1x the far side of the map left the box mostly empty) */,P=rot?(x,z)=>{const dx=(X0(x)-ax)*zm,dz=(Z0(z)-az)*zm;return [W/2+dx*rc-dz*rs,H/2+dx*rs+dz*rc];}:(x,z)=>[X0(x),Z0(z)];nmMinimap.P=P;minimap.r=vy;
- ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='rgba(12,18,24,.72)';ctx.fillRect(0,0,W,H);
- if(C.image.complete&&C.image.naturalWidth){const t=C.meta.transform,p=C.meta.apiProjection,ca=Math.cos(t.angle),sa=Math.sin(t.angle),point=(u,v)=>{const x=(u/1024-p.xScalarToAdd)/(p.xMultiplier*100)-t.cx,z=-(v/1024-p.yScalarToAdd)/(p.yMultiplier*100)-t.cz;return [ca*x+sa*z,-sa*x+ca*z];},o=point(0,0),a=point(1,0),d=point(0,1);
-  ctx.save();if(rot){ctx.translate(W/2,H/2);ctx.rotate(vy);ctx.scale(zm,zm);ctx.translate(-ax,-az);}ctx.transform((a[0]-o[0])*s,(a[1]-o[1])*s,(d[0]-o[0])*s,(d[1]-o[1])*s,X0(o[0]),Z0(o[1]));ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalAlpha=.94;ctx.drawImage(C.image,0,0,1024,1024);ctx.restore();}
- const F=nmMmFont();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
- // site letters: plain white type, a thin dark edge for contrast on light floors, kept inside the frame
- ctx.font='700 '+Math.round(12*px)+'px '+F;for(const [k,q]of Object.entries(C.meta.sites)){const m=P(q[0],q[2]),e=8*px,x=Math.max(e,Math.min(W-e,m[0])),z=Math.max(e,Math.min(H-e,m[1]));ctx.lineWidth=3*px;ctx.strokeStyle='rgba(8,12,16,.6)';ctx.strokeText(k,x,z);ctx.fillStyle='rgba(255,255,255,.92)';ctx.fillText(k,x,z);}
- const vis=nmSpot(now),ur=3.6*px,ac=(typeof XAC!=='undefined'&&XAC.on&&XAC.hex)||'#5fe4df',ec=(typeof XEC!=='undefined'&&XEC.hex)||'#ff4655',face=u=>{const ry=u.g.rotation?u.g.rotation.y||0:0;return Math.atan2(Math.cos(ry),Math.sin(ry))+vy;};/* bots / puppets face +z (rotation.y = atan2(dx, dz)) */
- const dia=(x,z,r)=>{const m=P(x,z);r*=px;ctx.beginPath();ctx.moveTo(m[0],m[1]-r);ctx.lineTo(m[0]+r,m[1]);ctx.lineTo(m[0],m[1]+r);ctx.lineTo(m[0]-r,m[1]);ctx.closePath();};
+ const ctx=mmx,W=MM.width,H=MM.height,px=W/(nmMinimap.cw||W/2),lw=Math.max(1,px);let pr=nmMinimap.pr;if(!pr||pr.C!==C||pr.W!==W||pr.H!==H){pr=nmMinimap.pr=nmMapProjection(C,W,H);pr.C=C;pr.W=W;pr.H=H;}/* projection cached per map / canvas size */
+ const s=pr.s,V=nmMmCircle(W,H,px);
+ const rot=typeof XOB!=='undefined'&&!!XOB.mr,vx=rot&&Number.isFinite(XOB.vx)?XOB.vx:player.x,vz=rot&&Number.isFinite(XOB.vz)?XOB.vz:player.z,vy=!rot?0:Number.isFinite(XOB.vy)?XOB.vy:yaw,zm=NM_MM.zm;
+ V.X0=pr.X;V.Z0=pr.Z;V.ax=pr.X(vx);V.az=pr.Z(vz);V.rc=Math.cos(vy);V.rs=Math.sin(vy);V.zm=zm;/* always centred on you (or the spectated view), as VALORANT's radar */
+ const P=nmMmP;nmMinimap.P=P;nmMinimap.zm=zm;nmMinimap.clip=nmMmClip;minimap.r=vy;
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.save();nmMmClip(ctx);
+ if(C.image&&C.image.complete&&C.image.naturalWidth){const L=nmMmImg(C,s,pr.X,pr.Z,nmMinimap.L||(nmMinimap.L=[0,0,0,0,0,0])),F=NM_MF,rc=V.rc,rs=V.rs,tx=(L[4]-V.ax)*zm,tz=(L[5]-V.az)*zm;
+  // image pixel -> canvas: centre + R(vy) * zm * (L u + t0 - a)
+  F[0]=zm*(rc*L[0]-rs*L[1]);F[1]=zm*(rs*L[0]+rc*L[1]);F[2]=zm*(rc*L[2]-rs*L[3]);F[3]=zm*(rs*L[2]+rc*L[3]);F[4]=V.cx+rc*tx-rs*tz;F[5]=V.cy+rs*tx+rc*tz;nmMinimap.F=F;
+  const B=nmMmBake(C,L,zm);if(B){ctx.setTransform(rc,rs,-rs,rc,V.cx+rc*(tx+B.x0)-rs*(tz+B.y0),V.cy+rs*(tx+B.x0)+rc*(tz+B.y0));ctx.drawImage(B.cv,0,0);}
+  else{ctx.setTransform(F[0],F[1],F[2],F[3],F[4],F[5]);ctx.imageSmoothingEnabled=true;ctx.drawImage(C.mmArt||C.image,0,0,1024,1024);}
+  ctx.setTransform(1,0,0,1,0,0);}
+ const F0=nmMmFont();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+ // site letters: large, upright, light type with a thin dark edge (they follow the map as it turns)
+ ctx.font='700 '+Math.round(15*px)+'px '+F0;const st=C.meta.sites;for(const k in st){const q=st[k],m=P(q[0],q[2]);ctx.lineWidth=2.5*px;ctx.strokeStyle='rgba(8,12,16,.45)';ctx.strokeText(k,m[0],m[1]);ctx.fillStyle='rgba(246,244,236,.95)';ctx.fillText(k,m[0],m[1]);}
+ const vis=nmSpot(now),ur=4.6*px,ac=(typeof XAC!=='undefined'&&XAC.on&&XAC.hex)||'#5fe4df',ec=(typeof XEC!=='undefined'&&XEC.hex)||'#ff4655';
  // you: the flat view cone (as wide as the current horizontal FOV, scoping narrows it) under every marker
- const yd=Math.atan2(-Math.cos(yaw),-Math.sin(yaw))+vy;if(player.hp>0){const half=nmViewHalf(),m=P(player.x,player.z),r=Math.max(22*px,Math.min(44*px,NM_CONE_M*s*zm));ctx.beginPath();ctx.moveTo(m[0],m[1]);ctx.arc(m[0],m[1],r,yd-half,yd+half);ctx.closePath();ctx.fillStyle='rgba(255,255,255,.16)';ctx.fill();}
- // teammates (dead: a small X where they fell), then enemies only while spotted (never behind the server's fog of war)
- for(const u of allies){const q=u.g.position,m=P(q.x,q.z);if(u.alive)nmMmUnit(ctx,m[0],m[1],ur,face(u),ac,lw);else nmMmX(ctx,m[0],m[1],2.2*px,ac,lw);}
- for(const u of bots)if(u.alive&&!u.fog&&vis.has(u)){const m=P(u.g.position.x,u.g.position.z);nmMmUnit(ctx,m[0],m[1],ur,face(u),ec,lw);}
+ const yd=Math.atan2(-Math.cos(yaw),-Math.sin(yaw))+vy;if(player.hp>0){const half=nmViewHalf(),m=P(player.x,player.z),r=Math.max(22*px,Math.min(44*px,NM_CONE_M*s*zm));nmMmCone(ctx,m[0],m[1],r,yd,half,'rgba(255,255,255,.16)');}
+ // teammates: small view cone + portrait on the team ring (dead: a small X where they fell), then enemies only while spotted
+ for(const u of allies){const q=u.g.position,m=P(q.x,q.z),x=m[0],z=m[1];if(u.alive){nmMmCone(ctx,x,z,ur*3.2,nmMmFaceOf(u,vy),.5,'rgba(255,255,255,.18)');nmMmFace(ctx,x,z,ur,typeof xAg==='function'?xAg(u)||u.ag:u.ag,ac,lw);}else nmMmX(ctx,x,z,2.2*px,ac,lw);}
+ for(const u of bots)if(u.alive&&!u.fog&&vis.has(u)){const m=P(u.g.position.x,u.g.position.z);nmMmFace(ctx,m[0],m[1],ur,typeof xAg==='function'?xAg(u)||u.agent:u.agent,ec,lw);}
  // last seen: a fading red "?" for NM_LOST_MS where a spotted enemy dropped out of the team's sight
- ctx.font='700 '+Math.round(10*px)+'px '+F;for(const [b,l]of mmLost){const f=1-(now-l.t)/NM_LOST_MS;if(f<=0||!b.alive){mmLost.delete(b);continue;}const m=P(l.x,l.z);ctx.globalAlpha=f;ctx.lineWidth=2.5*px;ctx.strokeStyle='rgba(8,12,16,.7)';ctx.strokeText('?',m[0],m[1]);ctx.fillStyle=ec;ctx.fillText('?',m[0],m[1]);ctx.globalAlpha=1;}
+ ctx.font='700 '+Math.round(10*px)+'px '+F0;for(const [b,l]of mmLost){const f=1-(now-l.t)/NM_LOST_MS;if(f<=0||!b.alive){mmLost.delete(b);continue;}const m=P(l.x,l.z);ctx.globalAlpha=f;ctx.lineWidth=2.5*px;ctx.strokeStyle='rgba(8,12,16,.7)';ctx.strokeText('?',m[0],m[1]);ctx.fillStyle=ec;ctx.fillText('?',m[0],m[1]);ctx.globalAlpha=1;}
  // orbs, call-out rings and pings: same projection as the units
- if(mode==='five'&&window.xOrbs)for(const o of window.xOrbs){if(!o.on)continue;dia(o.x,o.z,2.5);ctx.fillStyle='#9ffff0';ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=NM_MM.ink;ctx.stroke();}
+ if(mode==='five'&&window.xOrbs)for(const o of window.xOrbs){if(!o.on)continue;nmMmDia(ctx,o.x,o.z,2.5*px);ctx.fillStyle='#9ffff0';ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=NM_MM.ink;ctx.stroke();}
  if(window.xCMk)for(const q of window.xCMk){if(!q.on)continue;const f=1-(now-q.t)/4000;if(f<=0){q.on=false;continue;}const m=P(q.x,q.z);ctx.globalAlpha=f;ctx.beginPath();ctx.arc(m[0],m[1],5*px,0,Math.PI*2);ctx.strokeStyle=q.en?ec:ac;ctx.lineWidth=1.5*px;ctx.stroke();ctx.globalAlpha=1;}
- if(window.xPG)for(const q of window.xPG.s){if(!q.on)continue;ctx.globalAlpha=q.a==null?1:q.a;dia(q.x,q.z,3.5);ctx.strokeStyle=q.en?ec:'#ffd84a';ctx.lineWidth=1.5*px;ctx.stroke();ctx.globalAlpha=1;}
- // you on top (dead: an X where you fell); the Spike last: planted / dropped where it lies, carried by a teammate beside them
- {const m=P(player.x,player.z);const yc=typeof XEC!=='undefined'&&XEC.k==='yellow'&&!XEC.cbh?'#ffffff':NM_MM.you;/* yellow enemies: you in white */if(player.hp>0)nmMmUnit(ctx,m[0],m[1],ur*1.15,yd,yc,lw);else nmMmX(ctx,m[0],m[1],2.4*px,yc,lw);}
+ if(window.xPG)for(const q of window.xPG.s){if(!q.on)continue;ctx.globalAlpha=q.a==null?1:q.a;nmMmDia(ctx,q.x,q.z,3.5*px);ctx.strokeStyle=q.en?ec:'#ffd84a';ctx.lineWidth=1.5*px;ctx.stroke();ctx.globalAlpha=1;}
+ // you on top: your portrait on a yellow ring (white when enemies are yellow; dead: an X where you fell); the Spike last
+ {const m=P(player.x,player.z);const yc=typeof XEC!=='undefined'&&XEC.k==='yellow'&&!XEC.cbh?'#ffffff':NM_MM.you;if(player.hp>0)nmMmFace(ctx,m[0],m[1],ur*1.1,typeof J!=='undefined'&&J.pick||'Jett',yc,lw);else nmMmX(ctx,m[0],m[1],2.4*px,yc,lw);}
  if(mode==='five'&&FV.sp){const S=FV.sp;if(S.st==='plant'||S.st==='drop'&&(FV.atk||S.seen)){const m=P(S.x,S.z);nmMmSpike(ctx,m[0],m[1],5*px,lw,S.st==='plant');}else if(S.st==='carry'&&S.c&&S.c!==player&&allies.includes(S.c)&&S.c.g){const m=P(S.c.g.position.x,S.c.g.position.z);nmMmSpike(ctx,m[0]+5*px,m[1]-5*px,3.4*px,lw,false);}}
+ ctx.restore();
+ // the thin light ring
+ ctx.beginPath();ctx.arc(V.cx,V.cy,V.R,0,6.2832);ctx.lineWidth=lw;ctx.strokeStyle=NM_MM.ring;ctx.stroke();
 }
 {const map=minimap;minimap=function(){const C=nmActive();return C?nmMinimap(C):map.apply(this,arguments);};const bounds=mmBounds;mmBounds=function(n){const C=nmActive();return C?C.bounds:bounds(n);};const loc=xLoc;xLoc=function(x,z){const C=nmActive();if(!C)return loc(x,z);let best='',d=Infinity;for(const c of C.meta.callouts){const r=Math.hypot(c.position[0]-x,c.position[2]-z);if(r<d){d=r;best=c.name;}}return best;};}
 // Existing hooks keep their original function references, so add the native minimap after them.
@@ -30531,7 +30569,7 @@ function xroNear() { const C = typeof nmActive === 'function' && nmActive(), VM_
   const text = st === 2 ? 'Let go' : 'Grab rope'; if (el.lastChild.textContent !== text) el.lastChild.textContent = text; if (el.style.display !== 'flex') el.style.display = 'flex';
 });
 addEventListener('keydown', (e) => { if (e.code !== 'KeyF' || e.repeat) return; try { if (xroNear() && typeof VM !== 'undefined' && VM.ins > 0) VM.ins = 0; } catch (er) {} }); // F at a rope is Use, not the weapon inspect
-if (typeof nmMinimap === 'function') { const mm0 = nmMinimap; nmMinimap = function (C) { const t0 = nmMinimap.last; const r = mm0.apply(this, arguments); try { if (C && C.ropes && nmMinimap.last !== t0 && typeof mmx !== 'undefined') { const ctx = mmx, { X, Z } = nmMapProjection(C, MM.width, MM.height), P = nmMinimap.P, px = Math.max(1, (nmMinimap.cw ? MM.width / nmMinimap.cw : 1)); ctx.save(); ctx.fillStyle = '#e9dcae'; ctx.strokeStyle = 'rgba(8,12,16,.9)'; ctx.lineWidth = px; for (const q of C.ropes) { const m = P ? P(q.x, q.z) : [X(q.x), Z(q.z)], x = m[0], z = m[1]; /* the minimap's own projection (rotate option) */ ctx.beginPath(); ctx.arc(x, z, 2.2 * px, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } ctx.restore(); } } catch (e) {} return r; }; nmMinimap.last = 0; }
+if (typeof nmMinimap === 'function') { const mm0 = nmMinimap; nmMinimap = function (C) { const t0 = nmMinimap.last; const r = mm0.apply(this, arguments); try { if (C && C.ropes && nmMinimap.last !== t0 && typeof mmx !== 'undefined') { const ctx = mmx, { X, Z } = nmMapProjection(C, MM.width, MM.height), P = nmMinimap.P, px = Math.max(1, (nmMinimap.cw ? MM.width / nmMinimap.cw : 1)); ctx.save(); if (nmMinimap.clip) nmMinimap.clip(ctx); /* inside the radar circle */ ctx.fillStyle = '#e9dcae'; ctx.strokeStyle = 'rgba(8,12,16,.9)'; ctx.lineWidth = px; for (const q of C.ropes) { const m = P ? P(q.x, q.z) : [X(q.x), Z(q.z)], x = m[0], z = m[1]; /* the minimap's own projection (rotate option) */ ctx.beginPath(); ctx.arc(x, z, 2.2 * px, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } ctx.restore(); } } catch (e) {} return r; }; nmMinimap.last = 0; }
 window.xRopes = XRO;
 // ---- END ROPE ASCENDERS ----
 // ---- CHARACTER COLLISION ----
