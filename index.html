@@ -21787,13 +21787,14 @@ function xrSupports(R,sc,sim){
    const o0=j*ND;for(let k=0;k<ND;k++){const d=lx*DXYZ[k*3]+ly*DXYZ[k*3+1]+lz*DXYZ[k*3+2];if(d>SD[o0+k]){SD[o0+k]=d;const q=SP[o0+k];if(q)q.set(lx,ly,lz);else SP[o0+k]=new V3(lx,ly,lz);}}}}
  for(let j=0;j<nj;j++){const a=L[j];if(!a.b)continue;const f=[];for(let k=0;k<ND;k++){const q=SP[j*ND+k];if(q)f.push(q);}a.sup=f.length?f:null;delete a.supD;}
 }
-function xrClearance(R){const v=XR_V[6]||(XR_V[6]=new THREE.Vector3()),jp=XR_V[7]||(XR_V[7]=new THREE.Vector3());for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];if(!a.sup){a.rd=a.r;continue;}a.b.updateWorldMatrix(true,false);a.b.getWorldPosition(jp);let lo=jp.y;for(let iS_=0,SS_=a.sup;iS_<SS_.length;iS_++){const s=SS_[iS_];if(!s)continue;v.copy(s).applyMatrix4(a.b.matrixWorld);if(v.y<lo)lo=v.y;}const c=jp.y-lo;a.rd=Number.isFinite(c)?Math.min(XR_MAXCLEAR,Math.max(a.r,c)):a.r;}}
+function xrClearance(R){const v=XR_V[6]||(XR_V[6]=new THREE.Vector3()),jp=XR_V[7]||(XR_V[7]=new THREE.Vector3());for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];if(!a.sup){a.rd=a.r;continue;}jp.setFromMatrixPosition(a.b.matrixWorld);let lo=jp.y;for(let iS_=0,SS_=a.sup;iS_<SS_.length;iS_++){const s=SS_[iS_];if(!s)continue;v.copy(s).applyMatrix4(a.b.matrixWorld);if(v.y<lo)lo=v.y;}const c=jp.y-lo;a.rd=Number.isFinite(c)?Math.min(XR_MAXCLEAR,Math.max(a.r,c)):a.r;}}
 function xrGround(R,force){const g=R.ground||(typeof groundAt==='function'?groundAt:null);for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];if(!force&&(R.frame+a.n.length)%4)continue;let f=R.refY-.9;if(g)try{const v=g(a.p.x,a.p.z,.08,R.refY+.15);if(Number.isFinite(v))f=v;}catch(e){}a.floor=Math.max(f,R.refY-3);}}
+const XR_MS2=.35*.35*.999; // corpse speedup: Math.hypot only for a step near the .35 m cap (exact same result: below this it can never exceed it)
 function xrSolve(R,dt){
  const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps,g=9.81*h*h,maxStep=.35;R.frame++;xrGround(R,false);xrClearance(R);
  for(let s=0;s<steps;s++){
   const dmp=R.time<XR_KICK.d0?.99:R.time<XR_KICK.d1?.99-(.99-XR_KICK.dmin)*(R.time-XR_KICK.d0)/(XR_KICK.d1-XR_KICK.d0):XR_KICK.dmin; // deathfx: the body comes to rest like VALORANT's (~0.7 s) instead of creeping for 2-3 s
-  for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];let vx=(a.p.x-a.old.x)*dmp,vy=(a.p.y-a.old.y)*dmp,vz=(a.p.z-a.old.z)*dmp;const m=Math.hypot(vx,vy,vz);if(m>maxStep){const k=maxStep/m;vx*=k;vy*=k;vz*=k;}a.old.copy(a.p);a.p.x+=vx;a.p.y+=vy-g;a.p.z+=vz;}
+  for(let iA_=0,LA_=R.list;iA_<LA_.length;iA_++){const a=LA_[iA_];let vx=(a.p.x-a.old.x)*dmp,vy=(a.p.y-a.old.y)*dmp,vz=(a.p.z-a.old.z)*dmp;if(vx*vx+vy*vy+vz*vz>XR_MS2){const m=Math.hypot(vx,vy,vz);if(m>maxStep){const k=maxStep/m;vx*=k;vy*=k;vz*=k;}}a.old.copy(a.p);a.p.x+=vx;a.p.y+=vy-g;a.p.z+=vz;}
   for(let it=0;it<XR_LIM.it;it++){
    if(it===0)xrLimits(R); // ragdoll lane: joint ranges before the distance pass (was xrKnees after it, a 4 mm 'bend forward' nudge, off after 1.2 s)
    for(let iL_=0,LL_=R.links;iL_<LL_.length;iL_++){const L=LL_[iL_];const A=L.A,B=L.B,dx=B.p.x-A.p.x,dy=B.p.y-A.p.y,dz=B.p.z-A.p.z,len=Math.sqrt(dx*dx+dy*dy+dz*dz);if(len<1e-7)continue;const t=len<L.lo?L.lo:len>L.hi?L.hi:len;if(t===len)continue;const k=(len-t)/len*.5;A.p.x+=dx*k;A.p.y+=dy*k;A.p.z+=dz*k;B.p.x-=dx*k;B.p.y-=dy*k;B.p.z-=dz*k;}
@@ -21838,12 +21839,16 @@ function xrLimits(R){const m=R.lim;if(!m)return;let x0=0,y0=0,z0=0;const LS=R.li
  let x1=0,y1=0,z1=0;for(let i=0;i<nl;i++){const p=LS[i].p;x1+=p.x;y1+=p.y;z1+=p.z;}const dx=(x1-x0)/nl,dy=(y1-y0)/nl,dz=(z1-z0)/nl;if(dx||dy||dz)for(let i=0;i<nl;i++){const p=LS[i].p;p.x-=dx;p.y-=dy;p.z-=dz;}
  // a joint stop takes XR_LIM.stop of the motion into it (inelastic, with a little angular damping); the rest of the correction moves old with p so a limit adds no energy
  const k=1-XR_LIM.stop;for(let i=0;i<nl;i++){const a=LS[i],p=a.p,ex=p.x-S[i*3],ey=p.y-S[i*3+1],ez=p.z-S[i*3+2];if(ex||ey||ez){a.old.x+=ex*k;a.old.y+=ey*k;a.old.z+=ez*k;}}}
+// corpse speedup: the frame / block-turn helpers of xrLimits1 made once (were 3 closures per call, 4 calls per corpse per frame); same operations
+function xrPF(P,m){const X=XL;xrFrame(P,'Pelvis','PelvisF','L_Hip','R_Hip',X.pr,X.pu,X.pf);xrAnat(m.pa,X.pr,X.pu,X.pf,X.ar,X.au,X.af);}
+function xrCF(P,m){const X=XL;xrFrame(P,'Spine4','ChestF','L_Shoulder','R_Shoulder',X.cr,X.cu,X.cf);xrAnat(m.ca,X.cr,X.cu,X.cf,X.br,X.bu,X.bf);}
+function xrRotB(P,names,pv,qq){const o=XL.o;for(let i=0;i<names.length;i++){const a=P[names[i]];const w=o.copy(a.p).sub(pv).applyQuaternion(qq);a.p.copy(pv).add(w);}}
 function xrLimits1(R,m){const P=R.P,D=XL.D,K=XR_LIM,pr=XL.pr,pu=XL.pu,pf=XL.pf,cr=XL.cr,cu=XL.cu,cf=XL.cf,v=XL.c,o=XL.o,q=XL.q,qi=XL.qi,piv=XL.v;
- const ar=XL.ar,au=XL.au,af=XL.af,br=XL.br,bu=XL.bu,bf=XL.bf,PF=()=>{xrFrame(P,'Pelvis','PelvisF','L_Hip','R_Hip',pr,pu,pf);xrAnat(m.pa,pr,pu,pf,ar,au,af);},CF=()=>{xrFrame(P,'Spine4','ChestF','L_Shoulder','R_Shoulder',cr,cu,cf);xrAnat(m.ca,cr,cu,cf,br,bu,bf);};PF();CF();
- const S2=XL.s2.copy(P.Spine2.p),rotB=(names,pv,qq)=>{for(let i=0;i<names.length;i++){const a=P[names[i]];const w=o.copy(a.p).sub(pv).applyQuaternion(qq);a.p.copy(pv).add(w);}};
+ const ar=XL.ar,au=XL.au,af=XL.af,br=XL.br,bu=XL.bu,bf=XL.bf,PF=xrPF,CF=xrCF;PF(P,m);CF(P,m);
+ const S2=XL.s2.copy(P.Spine2.p);
  // spine: chest up in the pelvis frame, then twist; half the correction to each block, about Spine2
- if(xrCone(bu.dot(ar),bu.dot(au),bu.dot(af),m.sp,v)){const t=XL.a.set(0,0,0).addScaledVector(ar,v.x).addScaledVector(au,v.y).addScaledVector(af,v.z);q.setFromUnitVectors(bu,t);q.slerp(qi.identity(),.5);rotB(XR_CB,S2,q);rotB(XR_PB,S2,q.invert());PF();CF();}
- {const tw=xrTwistP(P);let e=tw>m.spT[1]?tw-m.spT[1]:tw<m.spT[0]?tw-m.spT[0]:0;e=Math.max(-XR_LIM.cap,Math.min(XR_LIM.cap,e));if(e){const ax=XL.ax;q.setFromAxisAngle(ax,-e/2);rotB(XR_CB,S2,q);q.setFromAxisAngle(ax,e/2);rotB(XR_PB,S2,q);PF();CF();}}
+ if(xrCone(bu.dot(ar),bu.dot(au),bu.dot(af),m.sp,v)){const t=XL.a.set(0,0,0).addScaledVector(ar,v.x).addScaledVector(au,v.y).addScaledVector(af,v.z);q.setFromUnitVectors(bu,t);q.slerp(qi.identity(),.5);xrRotB(P,XR_CB,S2,q);xrRotB(P,XR_PB,S2,q.invert());PF(P,m);CF(P,m);}
+ {const tw=xrTwistP(P);let e=tw>m.spT[1]?tw-m.spT[1]:tw<m.spT[0]?tw-m.spT[0]:0;e=Math.max(-XR_LIM.cap,Math.min(XR_LIM.cap,e));if(e){const ax=XL.ax;q.setFromAxisAngle(ax,-e/2);xrRotB(P,XR_CB,S2,q);q.setFromAxisAngle(ax,e/2);xrRotB(P,XR_PB,S2,q);PF(P,m);CF(P,m);}}
  // neck: head direction in the chest frame; the head turns about the neck
  {const d=XL.a.copy(P.HeadEnd.p).sub(P.Neck.p).normalize(),l=o.set(d.dot(cr),d.dot(cu),d.dot(cf)).applyQuaternion(m.nk0);if(xrCone(l.x,l.y,l.z,m.nk,v)){v.applyQuaternion(m.nk0i);const t=o.set(0,0,0).addScaledVector(cr,v.x).addScaledVector(cu,v.y).addScaledVector(cf,v.z);q.setFromUnitVectors(d,t);piv.copy(P.Neck.p);for(const n of ['Head','HeadEnd']){const a=P[n];const w=XL.a.copy(a.p).sub(piv).applyQuaternion(q);a.p.copy(piv).add(w);}}}
  // shoulders: the upper arm not far behind the chest or across it
@@ -21851,19 +21856,23 @@ function xrLimits1(R,m){const P=R.P,D=XL.D,K=XR_LIM,pr=XL.pr,pu=XL.pu,pf=XL.pf,c
   v.copy(a);if(b>B){v.addScaledVector(bf,b-B);}if(-v.dot(br)*sg>X){v.addScaledVector(br,(-v.dot(br)*sg-X)*sg);}v.normalize();q.setFromUnitVectors(a,v);piv.copy(Sh.p);for(const e of [El,Hd]){const w=o.copy(e.p).sub(piv).applyQuaternion(q);e.p.copy(piv).add(w);}}
 }
 
-function xrSetWorldQ(b,w){const pq=XR_Q[1];b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(pq);b.quaternion.copy(pq.invert().multiply(w));b.updateMatrixWorld(false);}
-// ragdoll legs lane (2026-12-04): b.updateWorldMatrix(true,false) leaves b and its parent chain fresh, so the world position / quaternions
-// are read straight from matrixWorld (getWorldPosition / getWorldQuaternion / xrSetWorldQ walked the chain to the scene 4 more times); same values
-function xrAimBone(A){const v0=XR_V[0],v1=XR_V[1],v2=XR_V[2],q=XR_Q[0],wq=XR_Q[2],pq=XR_Q[1],sc=XR_V[3];const b=A.bone;b.updateWorldMatrix(true,false);const bp=v0.setFromMatrixPosition(b.matrixWorld),cur=v1.copy(A.off).applyMatrix4(b.matrixWorld).sub(bp),want=v2.copy(A.T.p).sub(bp);if(cur.lengthSq()<1e-10||want.lengthSq()<1e-10)return;q.setFromUnitVectors(cur.normalize(),want.normalize());b.matrixWorld.decompose(sc,wq,sc);wq.premultiply(q);b.parent.matrixWorld.decompose(sc,pq,sc);b.quaternion.copy(pq.invert().multiply(wq));b.updateMatrixWorld(false);}
+function xrSetWorldQ(b,w,root){const pq=XR_Q[1],sc=XR_V[8]||(XR_V[8]=new THREE.Vector3());if(root)xrFresh(b.parent,root);b.parent.matrixWorld.decompose(sc,pq,sc);b.quaternion.copy(pq.invert().multiply(w));b.updateWorldMatrix(false,false);}
+// corpse speedup: matrixWorld of b and its ancestors below root (current), recomputed from their local transforms top-down - the same operations
+// three's updateWorldMatrix(true,false) does, without walking above root; one full root.updateMatrixWorld(true) at the end of xrPose replaces
+// the subtree update after every swung bone (each limb's fingers were recomputed 3-4 times a tick)
+const XR_CH=[];function xrFresh(b,root){let n=0;for(let x=b;x&&x!==root;x=x.parent)XR_CH[n++]=x;for(let i=n-1;i>=0;i--){const x=XR_CH[i];x.updateMatrix();x.matrixWorld.multiplyMatrices(x.parent.matrixWorld,x.matrix);}}
+// ragdoll legs lane (2026-12-04): xrFresh leaves b and its parent chain fresh, so the world position / quaternions are read straight from
+// matrixWorld (getWorldPosition / getWorldQuaternion / xrSetWorldQ walked the chain to the scene 4 more times); same values
+function xrAimBone(A,root){const v0=XR_V[0],v1=XR_V[1],v2=XR_V[2],q=XR_Q[0],wq=XR_Q[2],pq=XR_Q[1],sc=XR_V[3];const b=A.bone;xrFresh(b,root);const bp=v0.setFromMatrixPosition(b.matrixWorld),cur=v1.copy(A.off).applyMatrix4(b.matrixWorld).sub(bp),want=v2.copy(A.T.p).sub(bp);if(cur.lengthSq()<1e-10||want.lengthSq()<1e-10)return;q.setFromUnitVectors(cur.normalize(),want.normalize());b.matrixWorld.decompose(sc,wq,sc);wq.premultiply(q);b.parent.matrixWorld.decompose(sc,pq,sc);b.quaternion.copy(pq.invert().multiply(wq));b.updateWorldMatrix(false,false);}
 function xrPose(R){
  // hitch lane (2 Dec 2026): scratch read by index and the two helpers made once (array destructuring and two closures per ragdoll per
  // frame); same objects, same operations
  const P=R.P,root=R.root,v0=XR_V[0],v1=XR_V[1],v2=XR_V[2],q=XR_Q[0],wq=XR_Q[2],setWorldQ=xrSetWorldQ;
  // Root: orientation from the hip frame, position so the pelvis joint lands on its particle.
- xrBasis(P.PelvisF?xrUpOf(P,'Pelvis','PelvisF','L_Hip','R_Hip',XR_BA):XR_BA.copy(P.Spine2.p).sub(P.Pelvis.p),XR_BB.copy(P.R_Hip.p).sub(P.L_Hip.p),q).multiply(R.hipQ);setWorldQ(root,wq.copy(q).multiply(R.q0));
- root.updateMatrixWorld(true);const pel=P.Pelvis.b.getWorldPosition(v0),delta=v1.copy(P.Pelvis.p).sub(pel),rw=root.getWorldPosition(v2).add(delta);root.position.copy(root.parent.worldToLocal(rw));root.updateMatrixWorld(true);
+ xrBasis(P.PelvisF?xrUpOf(P,'Pelvis','PelvisF','L_Hip','R_Hip',XR_BA):XR_BA.copy(P.Spine2.p).sub(P.Pelvis.p),XR_BB.copy(P.R_Hip.p).sub(P.L_Hip.p),q).multiply(R.hipQ);root.parent.updateWorldMatrix(true,false);setWorldQ(root,wq.copy(q).multiply(R.q0));xrFresh(P.Pelvis.b,root);
+ const pel=v0.setFromMatrixPosition(P.Pelvis.b.matrixWorld),delta=v1.copy(P.Pelvis.p).sub(pel),rw=root.getWorldPosition(v2).add(delta);root.position.copy(root.parent.worldToLocal(rw));root.updateWorldMatrix(false,false);
  const aim=xrAimBone;
- for(let i=0,AS=R.aims;i<AS.length;i++){const A=AS[i];if(A.bone===R.chest)continue;if(A.q0)A.bone.quaternion.copy(A.q0);aim(A); /* ragdoll lane: the spine / neck / head swing from their pose at death each frame (frame-on-frame swings let their twist pile up: heads spun 90-180 deg about the neck); limbs keep the frame-on-frame swing (they leave the death direction by up to 180 deg, where a swing from it is ill-defined and flipped the skin's contact volume) */if(A.bone.name==='Spine1'){xrBasis(P.ChestF?xrUpOf(P,'Spine4','ChestF','L_Shoulder','R_Shoulder',XR_BA):XR_BA.copy(P.Neck.p).sub(P.Spine4.p),XR_BB.copy(P.R_Shoulder.p).sub(P.L_Shoulder.p),q).multiply(R.chestQ);setWorldQ(R.chest,wq.copy(q).multiply(R.c0));}}
+ for(let i=0,AS=R.aims;i<AS.length;i++){const A=AS[i];if(A.bone===R.chest)continue;if(A.q0)A.bone.quaternion.copy(A.q0);aim(A,root); /* ragdoll lane: the spine / neck / head swing from their pose at death each frame (frame-on-frame swings let their twist pile up: heads spun 90-180 deg about the neck); limbs keep the frame-on-frame swing (they leave the death direction by up to 180 deg, where a swing from it is ill-defined and flipped the skin's contact volume) */if(A.bone.name==='Spine1'){xrBasis(P.ChestF?xrUpOf(P,'Spine4','ChestF','L_Shoulder','R_Shoulder',XR_BA):XR_BA.copy(P.Neck.p).sub(P.Spine4.p),XR_BB.copy(P.R_Shoulder.p).sub(P.L_Shoulder.p),q).multiply(R.chestQ);setWorldQ(R.chest,wq.copy(q).multiply(R.c0),root);}}
  root.updateMatrixWorld(true);xrDrape(R);
 }
 const XR_DRAPE_GAP=.03;
@@ -21874,7 +21883,7 @@ function xrDrape(R){
   // roll) is laid back down on the floor; a root deep under the floor lifts its child at most to 67 deg instead of straight up (a 1 m spike).
   if(c.y<lim){dy=Math.min(lim-p.y,len*.92);if(dy<=d.y)continue;}else if(len>.12&&d.y>len*.45&&p.y-D.J.floor<.45){dy=Math.max(lim-p.y,-len*.98);if(dy>=d.y)continue;}else continue;const hx=d.x,hz=d.z,hl=Math.hypot(hx,hz),h=Math.sqrt(Math.max(0,len*len-dy*dy));
   if(hl>1e-6)w.set(hx/hl*h,dy,hz/hl*h);else w.set(h,dy,0);q.setFromUnitVectors(d.multiplyScalar(1/len),w.multiplyScalar(1/len));
-  b.getWorldQuaternion(wq).premultiply(q);b.parent.getWorldQuaternion(pq);b.quaternion.copy(pq.invert().multiply(wq));b.updateMatrixWorld(true);}
+  b.matrixWorld.decompose(w,wq,w);wq.premultiply(q);b.parent.matrixWorld.decompose(w,pq,w);b.quaternion.copy(pq.invert().multiply(wq));b.updateMatrixWorld(true);}
 }
 // dt is the animation step (the caller clamps it to 0.05 s); wall, when given, is the real time since the
 // previous corpse tick. Corpses advance on real time so a low-fps client (1-10 fps, where 0.05 s per frame
