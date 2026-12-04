@@ -12947,7 +12947,10 @@ function xSegOn(id, v) { try { $(id).querySelectorAll("button").forEach((b) => b
 function xGQSync() {
   let name = "custom";
   for (const k in xGQP) { const p = xGQP[k]; if (p.scale === XS.scale && p.res === XS.res && p.shd === XS.shd && p.aa === XS.aa && p.sky === (XS.sky !== false)) { name = k; break; } }
-  if (name === "custom") { XS.prc = 0; XS.shm = 0; } // custom: plain knobs, no preset caps
+  // custom keeps the caps of the preset it came from (vs.gqb: HIGH + 50 % scale keeps HIGH's pixel-ratio cap and shadow-map
+  // size; it used to drop both) and the bot animation LOD reads its 40 m default, as it always did after a reload
+  // (work/test_gq_custom.cjs)
+  if (name === "custom") { let b = null; try { b = localStorage.getItem("vs.gqb"); } catch (e) {} const p = xGQP[b] || xGQP[typeof xLowDev !== "undefined" && xLowDev ? "low" : "medium"]; XS.prc = p.prc; XS.shm = p.shm; delete XS.lod; }
   else Object.assign(XS, { prc: xGQP[name].prc, shm: xGQP[name].shm, lod: xGQP[name].lod });
   try { $("vGQ").textContent = name.toUpperCase(); } catch (e) {}
   xSegOn("xGQ", name); try { localStorage.setItem("vs.gq", name); if (name !== "custom") localStorage.setItem("vs.gqb", name); } catch (e) {} // vs.gqb: the preset a custom set was derived from (the native-map texture cap follows it)
