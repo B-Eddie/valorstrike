@@ -3110,7 +3110,8 @@ scene.add(new THREE.HemisphereLight(0xb8d0ff, 0x9a8670, 1.25)); // cool sky fill
 // bright warm sun (slightly yellow); shadows stay off unless Settings → Shadows → Map only (static, baked once per map)
 const sun = new THREE.DirectionalLight(0xfff0c4, 2.3); sun.position.set(-34, 28, -22); scene.add(sun, sun.target);
 // accessibility (General tab): one shared enemy colour (XEC.hex for canvas/DOM, XEC.u uniform for enemy rims, --x-enemy in CSS); colourblind HUD swaps team red/teal for orange/blue
-const XEC = { hex: "#ff4655", u: null, cbh: false, cb: "#ff9f1c", cols: { red: "#ff4655", yellow: "#f5e14a", purple: "#b45cff" } };
+const XEC = { hex: "#ff4655", u: null, cbh: false, cb: "#ff9f1c", cols: { red: "#ff4655", yellow: "#f0f020", purple: "#b45cff" }, g: null, w: null };
+function xEnW() { let h = 1080; try { h = renderer.domElement.height || h; } catch (e) {} return Math.max(1.5, 2.5 * h / 1080); }
 // shared ally colour: XAC.hex for minimap/DOM, XAC.u uniform for every ally rim, --x-ally in CSS; blue under Colourblind HUD
 const XAC = { hex: "#3fe8ff", def: null, u: null, on: false, cb: "#3d8bff" };
 function xEnemyCol(k, save) {
@@ -3139,16 +3140,18 @@ function xCbHud(on, save) {
 function xRimM(m, rc, sc) { if (!m || !m.userData.agent || m._xr || !(m.isMeshLambertMaterial || m.isMeshStandardMaterial)) return; m._xr = 1;
   m._xrC = rc; m._xsC = sc; m.userData.xRim = 1;
   if (rc === 0xff4655 && !XEC.u) XEC.u = { value: new THREE.Color(XEC.hex) };
+  if (!XEC.w) XEC.w = { value: xEnW() }; // the thin edge: pixels of the drawing buffer (2.5 px per 1080 rows, at least 1.5; kept on resize)
+  if (rc === 0xff4655 && !XEC.g) XEC.g = { value: new THREE.Vector4(0.42, 0.22, 0.6, 1) }; // enemy highlight (glow from, glow strength, edge from, edge strength)
   if (rc != null && rc !== 0xff4655 && !XAC.u) { XAC.def = rc; XAC.u = { value: new THREE.Color(XAC.on ? XAC.cb : rc) }; }
-  const uR = rc === 0xff4655 ? XEC.u : rc != null && rc === XAC.def ? XAC.u : { value: new THREE.Color(rc != null ? rc : 0xffebc7) }, uS = { value: new THREE.Color(sc != null ? sc : 0xffffff) }, uK = { value: sc != null && m.map ? 1 : 0 }, uP = { value: rc != null ? 0.5 : 0.32 };
+  const uR = rc === 0xff4655 ? XEC.u : rc != null && rc === XAC.def ? XAC.u : { value: new THREE.Color(rc != null ? rc : 0xffebc7) }, uS = { value: new THREE.Color(sc != null ? sc : 0xffffff) }, uK = { value: sc != null && m.map ? 1 : 0 }, uP = { value: rc === 0xff4655 ? 0 : rc != null ? 0.5 : 0.32 }, uG = rc === 0xff4655 ? XEC.g : xRimM.g0 || (xRimM.g0 = { value: new THREE.Vector4(1, 0, 2, 0) }); // xEnG: enemies only (allies / neutral: no term)
   m.onBeforeCompile = (s) => {
-    s.uniforms.xRimC = uR; s.uniforms.xSecC = uS; s.uniforms.xSecK = uK; s.uniforms.xRimP = uP;
+    s.uniforms.xRimC = uR; s.uniforms.xSecC = uS; s.uniforms.xSecK = uK; s.uniforms.xRimP = uP; s.uniforms.xEnG = uG; s.uniforms.xEnW = XEC.w;
     s.vertexShader = "varying float xRim;\n" + s.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nxRim = pow(1.0 - abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz))), 3.0);");
-    s.fragmentShader = "varying float xRim;\nuniform vec3 xRimC;\nuniform vec3 xSecC;\nuniform float xSecK;\nuniform float xRimP;\n" + s.fragmentShader
+    s.fragmentShader = "varying float xRim;\nuniform vec3 xRimC;\nuniform vec3 xSecC;\nuniform float xSecK;\nuniform float xRimP;\nuniform vec4 xEnG;\nuniform float xEnW;\n" + s.fragmentShader
       .replace("#include <map_fragment>", "#include <map_fragment>\n{ float xl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) / max(dot(diffuse, vec3(0.299, 0.587, 0.114)), 0.05); diffuseColor.rgb = mix(diffuseColor.rgb, xSecC * (0.55 + xl), xSecK * (1.0 - smoothstep(0.22, 0.42, xl))); }")
-      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragColor.rgb += xRimC * xRim * xRimP;");
+      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragColor.rgb += xRimC * xRim * xRimP;\nif (xEnG.y + xEnG.w > 0.0) { float xF = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0); float xPx = (1.0 - xF) / max(fwidth(xF), 1e-4); float xK = smoothstep(xEnG.x, 1.0, xF) * xEnG.y + max(smoothstep(xEnG.z, xEnG.z + 0.08, xF), (1.0 - smoothstep(xEnW, xEnW + 1.0, xPx)) * smoothstep(0.3, 0.45, xF)) * xEnG.w; gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(xRimC, 1.0)).rgb, clamp(xK, 0.0, 1.0)); }");
   };
-  m.customProgramCacheKey = () => "xrim2"; m.needsUpdate = true; }
+  m.customProgramCacheKey = () => "xrim3"; m.needsUpdate = true; }
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 120 }); sun.shadow.bias = -0.0008;
 function xShadows(on) {
   renderer.shadowMap.enabled = on; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
@@ -5162,8 +5165,18 @@ function xbReport() {
 // the catch-up is bounded: once a frame's steps have used XRT.budget ms of compute the rest is carried as XRT.debt into
 // the next frames (still capped at XRT.max in total), so a slow device keeps real time without a spiral of ever-longer
 // frames. (2.5 s with no carry lost time on software rendering: 39 s of buy phase took 70 s at <0.3 fps.)
-const XRT = { step: 0.05, max: 4, budget: 250, debt: 0, skip: 0, n: 0, now: () => performance.now() };
-function xRealDt() { const r = Math.max(0, clock.getDelta() || 0); if (XRT.skip) { XRT.skip = 0; XRT.debt = 0; return Math.min(r, XRT.step); } return Math.min(r, XRT.max); }
+const XRT = { step: 0.05, max: 4, budget: 250, debt: 0, skip: 0, n: 0, ts: 0, now: () => performance.now() };
+// Frame time from the rAF timestamp (perf2, 3 Dec 2026, Jeff: "choppy"): the clock read inside loop() came after the screen-bound
+// hooks (minimap redraw every 80 ms, blobs, teleporters), xAdapt and xGate, so its delta carried their uneven cost: a frame after a
+// 4 ms minimap redraw advanced the game 4 ms further, the next one 4 ms less, while the screen showed both one refresh apart - judder
+// at a steady frame rate. The rAF timestamp is the frame's vsync-aligned start; game time follows it. Pure (work/test_frame_dt.cjs):
+// clk is THREE.Clock-shaped; falls back to clk.getDelta() with no timestamp, a stub / patched clock or a clock not yet started.
+function xFrameDt(clk, ts, gd) {
+  if (!(ts > 0) || !clk.running || typeof clk.oldTime !== "number" || clk.getDelta !== gd) return Math.max(0, clk.getDelta() || 0);
+  if (ts <= clk.oldTime) return 0; // the clock was reset (resume / round start) after this frame began
+  const r = (ts - clk.oldTime) / 1000; clk.oldTime = ts; clk.elapsedTime += r; return r;
+}
+function xRealDt() { const ts = XRT.ts; XRT.ts = 0; const r = xFrameDt(clock, ts, THREE.Clock.prototype.getDelta); if (XRT.skip) { XRT.skip = 0; XRT.debt = 0; return Math.min(r, XRT.step); } return Math.min(r, XRT.max); }
 function xSimStep(d) {
   if (mode === "duel") { du.t += d; duelTick(d); } else if (mode === "surf") surfTick(d); else if (mode === "aim") aimTick(d); else if (mode === "five") fiveTick(d); else tick(d);
   try { if (running && !paused) xBotYaw(d); } catch (e) { xE(e); }
@@ -5178,8 +5191,8 @@ function xSimRun(real, f) { // returns the game time advanced
   return t;
 }
 function xCov() { if (xLob0 || xResUp() || xSetFull()) return true; for (const el of xCovEl) if (el.style.display === "flex") return true; return false; }
-function loop() {
-  loop.id = requestAnimationFrame(loop); XNF++; SKU.value = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(performance.now() * 0.005)); // perf pass 36: id stored so loop() can never start a second chain
+function loop(ts) {
+  loop.id = requestAnimationFrame(loop); XRT.ts = typeof ts === "number" ? ts : 0; XNF++; SKU.value = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(performance.now() * 0.005)); // perf pass 36: id stored so loop() can never start a second chain
   { const hk = window.XHK; if (hk) for (let i = 0; i < hk.length; i++) try { hk[i](); } catch (e) { xE(e); } } // perf pass 37: screen-bound ticks (teleporters, minimap, blobs) driven from this one rAF; each early-returns when its screen is hidden
   if (document.hidden) { XRT.skip = 1; return; } // paused while the tab is hidden; the hidden span is not game time
   try { xAdapt(); } catch (e) {}
@@ -12874,7 +12887,7 @@ function xAssist(dt) {
   if (XS.aim === "fire" && best) { xRay.setFromCamera(xO, camera); xRay.far = 200; const h = xRay.intersectObjects(solids.concat(bots.filter((b) => b.alive).flatMap((b) => [b.body, b.head])))[0]; on = !!(h && h.object.userData.bot); }
   if (on && !xAF && !fireHeld) { xAF = true; fireHeld = true; shoot(); } else if (!on && xAF) { xAF = false; fireHeld = false; }
 }
-function resize() { renderer.setPixelRatio(xPR()); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { renderer.setPixelRatio(xPR()); renderer.setSize(innerWidth, innerHeight); if (XEC.w) XEC.w.value = xEnW(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 let xRzT = 0; addEventListener("resize", () => { clearTimeout(xRzT); xRzT = setTimeout(resize, 150); }); resize(); if (!loop.id) loop(); // perf pass 15: resize debounced to 150 ms
 // lag (17 Nov 2026): the embedded HUD fonts load on first use; "VS Hud" is first used by the banner subtitle, so it decoded inside the
 // first-blood / death frame (54-103 ms layout measured, M1 @2x). Load both at boot, off the match.
@@ -20066,28 +20079,6 @@ function xvShareSkeletons(sc) {
 // round's rigs can be built during the 7 s post-round phase (xvPrep, one per frame) instead of ~10 at once on the
 // round-start frame (Chromium: 35-45 ms of a 100-140 ms frame). xvAgent takes a prepared rig for the same kit and rim
 // colour when the unit's root is fresh (no parent: the same world matrices as a build there), else builds one the same way.
-// Enemy outline (outline lane 2026-12-03). VALORANT draws a continuous, constant-width line in the enemy colour (Settings: red /
-// yellow / purple = XEC.u, live) around every visible enemy silhouette, about 2-3 px at 1080p, including where a limb crosses the
-// body, and only where the enemy itself is visible. Inverted hull: right after an enemy part draws (onAfterRender, main camera
-// only) the same geometry and skeleton draws again with back faces only, each vertex pushed out along its screen-space normal by
-// XOL.w pixels (2.5 px per 1080 drawing-buffer rows, at least 1) and 3 cm away from the camera
-// (shallow creases stay clean, a limb in front of the body still gets its line). The body's own depth hides the hull except a band just outside its
-// silhouette, walls / smokes hide it like the body, and nothing is added to the scene graph (no extra objects for traversals,
-// shadows or raycasts). Alpha-cut parts (hair cards) keep their cut-outs; blended parts get no hull.
-const XOL = { w: { value: 1 }, r: { value: new THREE.Vector2(1, 1) }, vp: new THREE.Vector4(), mats: new WeakMap(), base: null,
-  vs: 'uniform float xW;\nuniform vec2 xR;\n#ifdef XOL_CUT\nvarying vec2 vU;\n#endif\n#include <common>\n#include <skinning_pars_vertex>\nvoid main() {\n#ifdef XOL_CUT\nvU = uv;\n#endif\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <project_vertex>\nvec4 xP = mvPosition; xP.xyz += normalize(xP.xyz) * 0.03; gl_Position = projectionMatrix * xP;\nvec2 xD = (projectionMatrix * vec4(normalize(normalMatrix * objectNormal), 0.0)).xy * xR; float xL = length(xD);\nif (xL > 1e-6) gl_Position.xy += xD / xL * (2.0 * xW) / xR * gl_Position.w;\n}',
-  fs: 'uniform vec3 xC;\n#ifdef XOL_CUT\nuniform sampler2D xMap;\nuniform float xA;\nvarying vec2 vU;\n#endif\nvoid main() {\n#ifdef XOL_CUT\nif (texture2D(xMap, vU).a < xA) discard;\n#endif\ngl_FragColor = vec4(xC, 1.0);\n#include <colorspace_fragment>\n}' };
-function xOlMat(s) { // the hull material for an enemy part drawn with material s; null = no hull (blended / hidden part)
-  if (!s || s.transparent || s.visible === false || !XEC.u) return null; let h = XOL.mats.get(s); if (h !== undefined) return h;
-  const cut = !!(s.map && s.alphaTest > 0);
-  if (!cut && XOL.base) h = XOL.base;
-  else { h = new THREE.ShaderMaterial({ name: 'xol', uniforms: { xC: XEC.u, xW: XOL.w, xR: XOL.r, xMap: { value: cut ? s.map : null }, xA: { value: cut ? s.alphaTest : 0 } },
-    vertexShader: XOL.vs, fragmentShader: XOL.fs, side: THREE.BackSide, fog: false, lights: false, defines: cut ? { XOL_CUT: 1 } : {} }); if (!cut) XOL.base = h; }
-  XOL.mats.set(s, h); return h; }
-function xOlDraw(r, sc, cam, geo, mat, grp) { // onAfterRender of an enemy part
-  if (cam !== camera) return; const h = xOlMat(mat); if (!h) return;
-  r.getCurrentViewport(XOL.vp); XOL.r.value.set(XOL.vp.z, XOL.vp.w); XOL.w.value = Math.max(1, 2.5 * XOL.vp.w / 1080);
-  r.renderBufferDirect(cam, sc, geo, h, this, grp); }
 const XVP = new Map(); // kit -> rim -> prepared rig (one each)
 function xvRig(kit, rim, prep) {
   const sc = THREE.SkeletonUtils.clone(kit.gl.scene), wr = new THREE.Group(); wr.name = 'valorant-agent'; wr.add(sc); xvShareSkeletons(sc);
@@ -20095,7 +20086,6 @@ function xvRig(kit, rim, prep) {
   const mats = new Map(), list = [], order = []; sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; list.push(o); o.raycast = XNR; o.geometry.userData.shared = true;
     const mat = (s) => { if (!mats.has(s)) { const m = new THREE.MeshLambertMaterial({ name:s.name, color:s.color, map:s.map, side:THREE.DoubleSide, transparent:s.transparent, alphaTest:s.alphaTest }); m.userData.agent = 1; xRimM(m, rim, null); mats.set(s,m); order.push(m); } return mats.get(s); }; o.material = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material);
   });
-  if (rim === 0xff4655) for (const o of list) o.onAfterRender = xOlDraw; // enemy outline (XOL)
   const mx = new THREE.AnimationMixer(sc), bone = (n) => sc.getObjectByName(n), X = {mx,a:{},w:{},ub:1,nativeContact:true,sc,b:{pelvis:bone('Pelvis'),spine_01:bone('Spine1'),spine_02:bone('Spine2'),spine_03:bone('Spine3'),spine_04:bone('Spine4')},cs:bone('Splitter'),cb:0,yaw:0,pit:0,sn:0,shots:0,hp:null,uo:null,ut:0,lo:null,lt:0,air:false,py:null,px:null,pz:null,cur:'idle',ad:{}};
   const mk = (n,set,once) => { const c = kit[set][XUB_ST[n]], a = mx.clipAction(c); if (once) { a.setLoop(THREE.LoopOnce,1); a.clampWhenFinished = true; } X.a[n] = a; X.ak = null; X.w[n] = 0; };
   XUB_LO.forEach((n) => mk(n,'L',n==='jump'||n==='land')); XUB_UPN.forEach((n) => mk(n,'U',n==='reload'||n==='cast'||n==='throw')); XUB_FU.forEach((n) => mk(n,'C',n!=='plant'));
