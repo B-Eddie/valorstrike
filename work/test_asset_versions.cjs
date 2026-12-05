@@ -1,5 +1,5 @@
 // Asset versions (work/asset_version_runtime.js, perf lane B): permanent caching without ever serving a stale file.
-//  1. index.html's VSV table = the git blob hash (10 hex) of every tracked file under models/ audio/ vendor/ (+ lobby-bg.png,
+//  1. index.html's VSV table = the git blob hash (10 hex) of every tracked file under models/ audio/ vendor/ assets/ (+ lobby-bg.png,
 //     favicon.ico), so a changed file always gets a new ?v= (CI also checks index.html is the regen output).
 //  2. static <script src> / url() of those files carry their ?v=.
 //  3. vsAssetUrl: same-origin listed files get ?v=, everything else (CDN, data:, unknown files, HTML, already versioned) is untouched.
@@ -10,7 +10,7 @@ const root=path.join(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.
 const a=html.indexOf('<script>// ---- ASSET VERSIONS ----'),b=html.indexOf('</script>',a);assert.ok(a>0&&b>a,'asset version script inlined');
 const src=html.slice(a+'<script>'.length,b);
 assert.ok(a<html.indexOf('<script src='),'asset versions run before the first external script');
-const ls=execFileSync('git',['-C',root,'ls-files','-s','-z','--','models','audio','vendor','lobby-bg.png','favicon.ico']).toString('utf8').split('\0').filter(Boolean);
+const ls=execFileSync('git',['-C',root,'ls-files','-s','-z','--','models','audio','vendor','assets','lobby-bg.png','favicon.ico']).toString('utf8').split('\0').filter(Boolean);
 const want={};for(const e of ls){const [m,f]=e.split('\t');want[f]=m.split(' ')[1].slice(0,10);}
 const ctx={location:{origin:'https://valorstrike.vercel.app',href:'https://valorstrike.vercel.app/'},document:{baseURI:'https://valorstrike.vercel.app/'},URL,window:{}};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(src,ctx);
 const V=ctx.VSV;const flat={};(function walk(d,p){for(const k in d){if(typeof d[k]==='string')flat[p+k]=d[k];else walk(d[k],p+k+'/');}})(V,'');
