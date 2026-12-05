@@ -9153,7 +9153,7 @@ for (const a in ABI_M) ABI_M[a] = (ABI_M[a] + " ult").split(" ");
 function abIco(a, i) { const t = (ABI_M[a] || ABI_M.Jett)[i] || "ult"; return '<svg class="x-aic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ABI_SVG[t] + "</svg>"; }
 function xTbIco() { const a = J.pick || "Jett"; ["c", "q", "e", "x"].forEach((k, i) => { const b = document.querySelector(`.tb[data-k="${k}"]`); if (!b || b.dataset.ag === a) return; b.dataset.ag = a; b.classList.add("x-ti"); b.innerHTML = abIco(a, i) + `<small class="x-tl">${k.toUpperCase()}</small>`; }); }
 function xAbIcons() { const a = J.pick || "Jett"; if (xAbIcons.a !== a) { xAbIcons.a = a; ["jC", "jQ", "jE", "jX"].forEach((id, i) => { const s = $(id); if (!s) return; let d = s.querySelector(".x-ai"); if (!d) { d = document.createElement("div"); d.className = "x-ai"; s.insertBefore(d, s.querySelector("span")); } d.innerHTML = abIco(a, i); }); } xTbIco(); }
-const jOn = () => J.on && (mode === "retake" || mode === "five") && !(typeof FV !== "undefined" && FV.dm && (!FV.tdm || FV.esc));
+const jOn = () => J.on && (mode === "retake" || mode === "five") && !(typeof FV !== "undefined" && FV.dm && FV.esc); // Deathmatch too: the kit is on in offline DM (bots already cast through the same botAb); Escalation stays gun-only
 const smokeGeo = new THREE.SphereGeometry(4, 22, 16);
 // Smoke radius per ability (wiki.playvalorant.com, fetched 2026-10-25): Cloudburst 3.35 m, Dark Cover 4.1 m, Cyber Cage 3.72 m;
 // server abilities.js SMOKE.r is the same table. The 4 m sphere is scaled to it; sight (jBlock) and the minimap read s.r.
@@ -13796,6 +13796,7 @@ function dmTick(dt) {
   if (player.hp <= 0) { if (!DM.prt) DM.prt = 1.5; DM.prt -= dt; if (DM.prt <= 0) dmSpawnP(); }
   for (const b of bots) if (!b.alive) { if (!b.drt) b.drt = 1.5; b.drt -= dt; if (b.drt <= 0) dmSpawnB(b); } else if (b.xd || b.g.parent !== scene) dmLive(b); // guard: a live bot is never left out of the scene or on a corpse model
   if (FV.tdm) tdmTick(dt);
+  else if ((DM.abT -= dt) <= 0) { tdmAb(); feed("Ability charges refilled"); } // plain Deathmatch: the TDM 40 s ability refill, for you and every bot
   if ((DM.lbT -= dt) <= 0) { DM.lbT = 0.25; dmLB(); } // ≤4 Hz, DOM written only when the markup changes
 }
 function dmEnd() {
@@ -13827,7 +13828,7 @@ function dmStart0() {
   FV.you = FV.them = 0; FV.atk = true; FV.buy = 0; FV.menu = false; FV.cr = 0; FV.sp = { st: "", site: "" }; try { fsM.visible = false; } catch (e) {}
   try { jClear(); } catch (e) {} J.on = false;
   { let mp = false; try { mp = !!MP.on; } catch (e) {} // TDM: tdmAb refills "you and every bot" every 40 s, but J.on stayed false so the player's C/Q/E/X did nothing all match
-    if (FV.tdm && !FV.esc && !mp && KITS[J.pick]) { J.on = true; J.bs = 0; J.bsOn = false; J.e = 1; J.tk = 0; J.cd = { c: 0, q: 0, e: 0, x: 0 }; J.ult = 0; J.hs = ""; try { xAbIcons(); } catch (e) {} } }
+    if (!FV.esc && !mp && KITS[J.pick]) { J.on = true; J.bs = 0; J.bsOn = false; J.e = 1; J.tk = 0; J.cd = { c: 0, q: 0, e: 0, x: 0 }; J.ult = 0; J.hs = ""; try { xAbIcons(); } catch (e) {} } } // DM + TDM: tdmAb refills "you and every bot" every 40 s
   bots.forEach((b) => scene.remove(b.g)); allies.forEach((a) => scene.remove(a.g)); bots = []; allies = [];
   const pool = [].concat(F_EN, F_MATES, ["Reyna", "Phoenix", "Raze", "Sova", "Sage", "Omen", "Brimstone", "Killjoy", "Cypher", "Viper", "Breach"]), names = [];
   pool.forEach((n) => { if (n && n !== "You" && names.length < (FV.tdm ? 9 : FV.dmN || 7) && !names.includes(n)) names.push(n); });
@@ -13841,7 +13842,7 @@ function dmStart0() {
   });
   mates.forEach((n, i) => { const a = Object.assign(mkGuy(0, 0, allyMat, allyHead), { hp: 100, armor: 50, w: "Spectre", alive: true, cd: 0.6, def: 0, ox: 0, name: n, strafe: i % 2 ? 1 : -1, flip: 1, per: xPer() }); allies.push(a); dmSpawnB(a); a.ox = a.g.position.x; a.oz = a.g.position.z; });
   xAgSet(bots);
-  FV.pri = FV.tdm ? (WEAP.Spectre ? "Spectre" : null) : "Vandal"; FV.sec = "Classic"; dmSpawnP(); if (FV.tdm) { tdmAb(); tdmTS(); }
+  FV.pri = FV.tdm ? (WEAP.Spectre ? "Spectre" : null) : "Vandal"; FV.sec = "Classic"; dmSpawnP(); tdmAb(); if (FV.tdm) tdmTS(); // DM: the same opening charges + 40 s refill as TDM (the kit is on; bots self-fill through botAb, which jOn now lets run)
   timeLeft = DM.len; defuseT = 0; kSwing = 0; $("feed").innerHTML = ""; $("defuse").style.display = "none";
   $("hint").textContent = "WASD move · Space jump · Ctrl crouch · Shift walk · Click shoot · B free guns (when safe) · 1 primary · 2 sidearm · 3 knife · R reload · Tab scores · Esc pause";
   resize(); setScope(false); running = true; clock.getDelta(); updHud(); relock(); dmUI(); dmLB();
