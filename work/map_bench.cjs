@@ -9,8 +9,9 @@ await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:
 const args=process.env.VSYNC?[]:['--disable-frame-rate-limit','--disable-gpu-vsync'];
 const b=await chromium.launch({channel:'chrome',headless:false,args});const pg=await(await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:DPR})).newPage();
 pg.on('pageerror',e=>console.log('ERR',e.message.slice(0,120)));await pg.goto(url);await pg.waitForTimeout(4000);const E=s=>pg.evaluate(x=>window.__xe(x),s);
-await E(`FV.pick='${MAP}';xGo(()=>window.xMatchLoad(()=>startFive(),FV.pick,undefined,true))`);
+if(process.env.RES)await pg.evaluate(r=>{window.__xe("XS.res='"+r+"'");},process.env.RES);await E(`FV.pick='${MAP}';xGo(()=>window.xMatchLoad(()=>startFive(),FV.pick,undefined,true))`);
 await pg.waitForFunction(()=>window.xCrash&&xCrash.rec&&xCrash.rec.stage==='playable',null,{timeout:300000});await pg.waitForTimeout(6000);
+if(process.env.RES){await E(`XS.res='${process.env.RES}';XS.scale='${process.env.SCALE||1}';resize()`);await pg.waitForTimeout(1500);console.log('res',process.env.RES,await E('xPR()'));}
 const out=await pg.evaluate(async()=>{const X=c=>window.__xe(c),sl=ms=>new Promise(r=>setTimeout(r,ms));X('drag=true');
 const pts=X("bots.filter(b=>b.g).map(b=>[b.g.position.x,b.g.position.y,b.g.position.z])");pts.push(X("[player.x,player.y,player.z]"));
 const res={};for(const on of [true,false,true,false]){X('NM_PVS.on='+on);const ds=[];

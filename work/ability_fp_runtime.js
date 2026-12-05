@@ -125,6 +125,17 @@ var XAF_K = {
   Harbor: { c: { s: "nade", orb: 0x4fc3ff }, q: { s: "flick", orb: 0x4fc3ff }, e: { s: "flick", orb: 0x4fc3ff }, x: { s: "flick", orb: 0x4fc3ff } },
   Neon: { c: { s: "flick", orb: 0x7df9ff }, q: { s: "nade", orb: 0x7df9ff }, e: { s: "flick", orb: 0x7df9ff }, x: { s: "flick", orb: 0x7df9ff } },
   Viper: { c: { s: "nade", orb: 0x86e04f }, q: { s: "nade", orb: 0x86e04f }, e: { s: "flick", orb: 0x86e04f }, x: { s: "flick", orb: 0x86e04f } },
+  // Newer agents without an FP donor in the pack: archetype per ability gesture (throw = nade, set down = place, hand cast / instant = flick),
+  // so none of them plays Jett's smoke / gauntlet / dash clips (Hush's Displacement used to play Jett's dash).
+  Clove: { c: { s: "flick", orb: 0xd96bff }, q: { s: "nade", orb: 0xd96bff }, e: { s: "flick", orb: 0xd96bff }, x: { s: "flick", orb: 0xd96bff } },
+  Deadlock: { c: { s: "nade", orb: 0x9fb4c8 }, q: { s: "place", orb: 0x9fb4c8 }, e: { s: "nade", orb: 0x9fb4c8 }, x: { s: "flick", orb: 0x9fb4c8 } },
+  Iso: { c: { s: "flick", orb: 0x8a6bff }, q: { s: "nade", orb: 0x8a6bff }, e: { s: "flick", orb: 0x8a6bff }, x: { s: "flick", orb: 0x8a6bff } },
+  Miks: { c: { s: "nade", orb: 0xff7ad9 }, q: { s: "flick", orb: 0xff7ad9 }, e: { s: "nade", orb: 0xff7ad9 }, x: { s: "nade", orb: 0xff7ad9 } },
+  Tejo: { c: { s: "nade", orb: 0xffc04a }, q: { s: "nade", orb: 0xffc04a }, e: { s: "flick", orb: 0xffc04a }, x: { s: "flick", orb: 0xffc04a } },
+  Veto: { c: { s: "place", orb: 0x6fe0b0 }, q: { s: "nade", orb: 0x6fe0b0 }, e: { s: "place", orb: 0x6fe0b0 }, x: { s: "flick", orb: 0x6fe0b0 } },
+  Vyse: { c: { s: "place", orb: 0xc9a6ff }, q: { s: "place", orb: 0xc9a6ff }, e: { s: "nade", orb: 0xc9a6ff }, x: { s: "flick", orb: 0xc9a6ff } },
+  Waylay: { c: { s: "nade", orb: 0xffe066 }, q: { s: "flick", orb: 0xffe066 }, e: { s: "place", orb: 0xffe066 }, x: { s: "flick", orb: 0xffe066 } },
+  Hush: { c: { s: "flick", orb: 0xff4fd8 }, q: { s: "nade", orb: 0xfff2c8 }, e: { s: "nade", orb: 0xe82ac8 }, x: { s: "flick", orb: 0xff4fd8 } },
 };
 var XAF = { rig: {}, cur: null, on: false, t: 0, mode: "", err: null, last: null };
 function xAfSpec(ag, k) { const a = XAF_K[ag] || XAF_K.Jett, s = a[k] || a.c; return s; }

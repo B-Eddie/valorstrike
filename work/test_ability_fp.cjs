@@ -96,6 +96,9 @@ console.warn=((w)=>(...a)=>{if(!/boneTransform/.test(String(a[0])))w(...a);})(co
      assert.ok(x1-x0<0.2,clip+': dagger '+i+' not lying across the screen ('+(x1-x0).toFixed(3)+' wide)');});
     assert.ok(M.wd&&M.wd.length===M.k.length&&M.wd.filter(g=>g.visible).length===n,clip+': one wind wisp group per dagger shown');
     M.wd.forEach(g=>{if(g.visible)g.traverse(o=>{if(o.isMesh)assert.ok(o.material.blending===T.AdditiveBlending&&o.geometry.attributes.color,'wisps additive, vertex-faded');});});}}}
+ // (5b) every agent without a donor has its own gesture mapping (never Jett's smoke / gauntlet / dash), item in the palm, hand in view
+ if(!process.env.AGENTS){for(const ag of ['Clove','Deadlock','Iso','Miks','Tejo','Veto','Vyse','Waylay','Hush','Neon','Fade','Harbor','Viper']){assert.ok(api.XAF_K[ag],ag+' has its own XAF_K entry');const B=await FP.build(ag,api);
+  for(const k of 'cqex'){const sp=api.xAfSpec(ag,k);assert.ok(sp!==api.XAF_K.Jett[k],ag+' '+k+' is not Jett\'s mapping');for(const [p,u] of [['equip',.95],['idle',.3],['cast',.05]]){const m=await FP.pose(B,k,p,u);assert.ok(m.ok&&m.itemToPalm<0.06,ag+' '+k+' '+p+' item in palm '+m.itemToPalm);if(p==='idle')assert.ok(m.inView,ag+' '+k+' hand in view');}}}}
  // (6) Sova's bow is his own model (agents/sova.glb Hunter_Bow mesh on Bow_Static), not a primitive torus; borrowed sets per cast
  assert(!/TorusGeometry/.test(html.slice(html.indexOf('// ---- ABILITY FIRST PERSON ----'),html.indexOf('// ---- END ABILITY FIRST PERSON ----'))),'no primitive bow');
  {const K=api.XAF_K;assert.equal(K.Phoenix.q.s,'firebomb');assert.equal(K.Phoenix.e.s,'curveball');assert.equal(K.Sage.c.s,'barrier');assert.equal(K.Sage.x.s,'resurrect');/* each agent's own authored clip sets (was borrowed archetypes) */}
