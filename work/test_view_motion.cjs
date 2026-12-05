@@ -4,7 +4,7 @@ const THREE=require(require.resolve('three',{paths:[path.join(__dirname,'../serv
 const start=source.indexOf('function vfViewDrift('),end=source.indexOf('// Preload the selected loadout',start);
 assert(start>=0&&end>start,'view motion source');
 function harness(){const root=new THREE.Group(),view={scene:new THREE.Scene(),phase:0,lastAir:false,land:0,swayX:0,swayY:0,bob:0},P={hp:100,vx:0,vz:0,vy:0,air:false,mv:false},F={root,origin:new THREE.Vector3(),ws:root};
- const C={THREE,Math,player:P,yaw:0,VF_VIEW:view,VM:{sx:0,sy:0},xAD:{k:0},VF:{model:{damp:(v,t,k,dt)=>t+(v-t)*Math.exp(-k*dt)}}};vm.createContext(C);vm.runInContext(source.slice(start,end)+';globalThis.tick=vfViewTick;',C);
+ const C={THREE,Math,player:P,yaw:0,VF_VIEW:view,VM:{sx:0,sy:0},xAD:{k:0},document:{getElementById:()=>null},innerWidth:1280,innerHeight:720,VF:{model:{damp:(v,t,k,dt)=>t+(v-t)*Math.exp(-k*dt)}}};vm.createContext(C);vm.runInContext(source.slice(start,end)+';globalThis.tick=vfViewTick;',C);
  return {C,P,F,view,tick:dt=>C.tick(F,dt),run:(seconds,fps=120)=>{for(let n=0;n<Math.round(seconds*fps);n++)C.tick(F,1/fps);}};}
 const near=(a,b,t,m)=>assert(Math.abs(a-b)<=t,m+': '+a+' vs '+b);
 // No input-driven or time-driven drift while standing still, including input against a wall.

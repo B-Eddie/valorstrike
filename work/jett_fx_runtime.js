@@ -110,9 +110,9 @@ function jfxCbPop(p) { try { p = jfxP(p); const G = jfxGeos();
  } catch (e) { jfxLogErr(e); return null; } }
 function jfxCbCloud(p, r, seconds) { try { p = jfxP(p); const R = r || 3.35, ttl = Math.max(0.8, seconds || 4.25);
   const grp = new THREE.Group(); grp.position.set(p.x, p.y, p.z);
-  const dome = new THREE.Mesh(jfxGeos().sph, new THREE.MeshBasicMaterial({ map: jfxDomeTex(), color: 0xe4eef7, transparent: true, opacity: 0.97, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, fog: false, toneMapped: false })); dome.userData.spr = 1;
+  const dome = new THREE.Mesh(jfxGeos().sph, new THREE.MeshBasicMaterial({ map: jfxDomeTex(), color: 0xdceaf5, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, fog: false, toneMapped: false })); dome.userData.spr = 1;
   dome.scale.set(R, R * 0.60, R); dome.position.y = R * 0.28; grp.add(dome);
-  const puffs = []; for (let i = 0; i < 18; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: jfxPuffTex(), color: i % 3 === 0 ? 0xcce4f6 : 0xe4f1fc, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.NormalBlending, fog: false, toneMapped: false })); m.userData.spr = 1;
+  const puffs = []; for (let i = 0; i < 10; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: jfxPuffTex(), color: i % 3 === 0 ? 0xcce4f6 : 0xe4f1fc, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.NormalBlending, fog: false, toneMapped: false })); m.userData.spr = 1;
     const a = Math.random() * 6.3, b = (Math.random() - 0.5) * 2.3, d = R * (0.55 + Math.random() * 0.55);
     const sc = R * (0.3 + Math.random() * 0.55); m.scale.setScalar(sc); m.material.rotation = Math.random() * 6.3;
     m.userData = { a, b, d, s: sc, ph: Math.random() * 6.3, spin: (Math.random() - 0.5) * 0.5, spr: 1 };
@@ -120,10 +120,10 @@ function jfxCbCloud(p, r, seconds) { try { p = jfxP(p); const R = r || 3.35, ttl
   const glows = []; for (let i = 0; i < 3; i++) { const gm = jfxSprite(0xeaf6ff, 0.12, jfxPuffTex()); gm.scale.setScalar(R * 0.7); gm.position.set((Math.random()-0.5) * R * 0.4, R * 0.4 + (Math.random()-0.5) * R * 0.25, (Math.random()-0.5) * R * 0.4); grp.add(gm); glows.push(gm); }
   const h = jfxFx(ttl, [grp], (dt, age, k) => { const T = h.fx.ttl, grow = Math.min(1, age / 0.4), die = Math.max(0, (age - (T - h.fx.die)) / h.fx.die), s = (0.3 + 0.7 * grow) * (1 - die * die);
     grp.scale.setScalar(Math.max(0.001, s)); grp.rotation.y += dt * 0.12;
-    dome.material.opacity = 0.97 * grow * (1 - die); dome.rotation.y += dt * 0.25;
+    dome.material.opacity = 0.42 * grow * (1 - die); dome.rotation.y += dt * 0.25;
     puffs.forEach((pm) => { const u = pm.userData; u.a += dt * 0.10;
       pm.position.set(Math.cos(u.a) * Math.cos(u.b) * u.d, R * 0.30 + Math.sin(u.b) * u.d * 0.60 + Math.sin(jfxU.value * 0.5 + u.ph) * R * 0.05, Math.sin(u.a) * Math.cos(u.b) * u.d);
-      pm.material.rotation += u.spin * dt; pm.material.opacity = 0.45 * grow * (1 - die); pm.scale.setScalar(u.s * (0.92 + 0.10 * Math.sin(jfxU.value * 0.7 + u.ph))); });
+      pm.material.rotation += u.spin * dt; pm.material.opacity = 0.26 * grow * (1 - die); pm.scale.setScalar(u.s * (0.92 + 0.10 * Math.sin(jfxU.value * 0.7 + u.ph))); });
     glows.forEach((gm) => { gm.material.opacity = 0.12 * grow * (1 - die); }); }, { die: 0.45 });
   return h; } catch (e) { jfxLogErr(e); return null; } }
 

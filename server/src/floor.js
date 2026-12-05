@@ -25,7 +25,7 @@ function take(sim,u,d){const slot=slotOf(d.w),old=u[slot];sim.floor.splice(sim.f
  holster(u);lockSlot(u,slot);u[slot]=d.w;u.inventory[d.w]=d.ammo;u.reserves[d.w]=d.reserve;wield(sim,u,d.w);return true;}
 // F: the client names the gun it is looking at; the server re-checks reach, height and line of sight.
 export function floorPick(sim,u,id){if(!able(sim,u))return false;const d=(sim.floor||[]).find(d=>d.id===id);if(!d)return false;
- const dx=d.x-u.x,dz=d.z-u.z,dy=d.y-u.y;if(Math.hypot(dx,dz)>PICK_RANGE||dy>1.2||dy<-1.6)return false;
+ const dx=d.x-u.x,dz=d.z-u.z,dy=d.y-u.y;if(Math.hypot(dx,dz)>(u.agent==='Hush'?10:PICK_RANGE)/* Telekinesis: increased pickup range */||dy>1.2||dy<-1.6)return false;
  const o=[u.x,u.y+1.6-(u.ch||0),u.z],t=[d.x-o[0],d.y+.1-o[1],d.z-o[2]],len=Math.hypot(...t);if(len>.3&&sim.world.ray(o,t.map(v=>v/len),len-.25)!==Infinity)return false;
  return take(sim,u,d);}
 // G: drop the primary in hand 1.2 m ahead (shortened at walls). Sidearms and the knife stay, so a living

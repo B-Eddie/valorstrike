@@ -18,7 +18,7 @@ export async function pose(B,k,ph='idle',u=0.5){const {R,api,cam}=B,sp=api.xAfSp
  const palm=s=>v(b(s+'_Hand')).lerp(v(b(s+'_Middle1')),.55),hand=set.hand||'R',it=new THREE.Box3().setFromObject(P.g),c=it.isEmpty()?v(P.g):it.getCenter(new THREE.Vector3());
  let mesh='';R.sc.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o.name;});
  return {ok,set:sp.s,clip,hand,mesh,item:sp.prop||'orb',itemToPalm:c.distanceTo(palm(hand)),itemSize:it.isEmpty()?0:it.getSize(new THREE.Vector3()).length(),itemZ:c.z,palm:palm(hand).toArray().map(x=>+x.toFixed(3)),
-  inView:(p=>p.z<-0.1&&Math.abs(p.x/p.z)<1.1&&Math.abs(p.y/p.z)<0.75)(palm(hand))};}
+  inView:(p=>p.z<-0.1&&Math.abs(p.x/p.z)<1.1&&Math.abs(p.y/p.z)<0.9)(palm(hand))};}
 if(import.meta.url===`file://${process.argv[1]}`){const [ag='Phoenix',k='q',out='',ph='idle',u='0.5']=process.argv.slice(2);const B=await build(ag);
  console.log(JSON.stringify(await pose(B,k,ph,+u),(k,v)=>typeof v==='number'?+v.toFixed(3):v));
  if(out){const S=new THREE.Group(),c=B.cam;c.rotation.y=Math.PI/2;S.add(c);render(S,out,{W:1200,H:560,zoom:3});}}

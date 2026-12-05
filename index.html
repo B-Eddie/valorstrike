@@ -3948,6 +3948,7 @@ const xMD = (e) => {
   if (!document.pointerLockElement) { xPLock(); if (typeof XPL !== "undefined" && XPL.ok && !matchMedia("(pointer: coarse)").matches) { XPL.hide(); return; } drag = true; } // the click that takes the mouse back only locks it (no shot); drag look stays for a browser that never granted the lock
   if (mode === "aim") { if (e.button === 2) { if (aimW() === "Knife") aimFire(true); else xScopeT(); } else if (e.button === 0) { AM.fire = true; aimFire(); } return; }
   if (mode === "surf") { if (e.button === 0 && kSwing <= 0) { kSwing = 0.45; kick = 1; blip(520, 0.06, "triangle", 0.15); } return; }
+  if (e.button === 2 && J.pick === "Neon" && typeof xNeonSlide === "function" && xNeonSlide()) return;
   if (e.button === 2 && mode !== "duel" && rw === "knife" && !J.dr && !(jOn() && J.bs > 0)) return shoot(true);
   if (e.button === 2 && mode !== "duel" && !J.dr && jOn() && J.bs > 0 && rw === "knife") return jBurst(); // Blade Storm ALT FIRE: all remaining knives
   if (e.button === 2) { if (mode === "duel" || !J.dr) xScopeT(); return; }
@@ -4057,6 +4058,8 @@ function xSbShotD(o, d, max) {
 }
 function shoot(hv) {
   if (player.hp <= 0 || fcd > 0 || (mode === "five" && FV.buy > 0 && FV.menu) || VM.sw > 0 || (J.a18 && J.a18.drift > 0)) return; // can't fire until equipped; Dimensional Drift: no weapons (wiki); the buy phase allows firing (VALORANT; user 2026-11-06), not while the buy menu is open (its clicks buy)
+  if (J.a18 && J.a18.suspOn && J.pick === "Hush") { J.a18.suspPop = true; return; } // Suspension: FIRE detonates the guided orb (no gun while guiding)
+  if (J.a18 && J.a18.od > 0 && J.pick === "Neon" && rw !== "knife" && typeof xOdShoot === "function") return xOdShoot(); // Overdrive: the beam replaces the gun
   ray.setFromCamera(XC0, camera);
   const targets = xTgtA; targets.length = 0;
   for (let i = 0; i < solids.length; i++) targets.push(solids[i]);
@@ -5423,7 +5426,7 @@ function xGunTick(dt, alive) {
   if (kSwing > 0) kSwing -= dt;
   let fDue = -1; if (fcd > 0) { fcd -= dt; if (fcd <= 0) fDue = -fcd; } // fDue: how long ago this frame the next round came due (the trigger held through it)
   since += dt; if (since > (sprW === "Phantom" ? 0.27 : 0.3)) spray = Math.max(0, spray - dt * 40);
-  if (alive && (fireHeld || xCadOwed()) && rw !== "knife" && !WEAP[wName()].semi && fcd <= 0 && ammo > 0) { const f0 = fcd; shoot(); if (fDue > 0 && fDue < dt && fcd > f0) fcd -= fDue; } // xCadOwed: an ADS burst finishes once started. The cadence carries the part of this frame the round was already due, as the server's fire() (fe07e11): dropping it rounded every interval up to whole frames (Vandal 9.75/s held fired 6.67/s at the 20 Hz harness step, 8.57/s at 60 fps); only when it came due within this frame, so never faster than the gun's rate
+  if (alive && fireHeld && fcd <= 0 && rw !== "knife" && J.pick === "Neon" && J.a18 && J.a18.od > 0) shoot(); else if (alive && (fireHeld || xCadOwed()) && rw !== "knife" && !WEAP[wName()].semi && fcd <= 0 && ammo > 0) { const f0 = fcd; shoot(); if (fDue > 0 && fDue < dt && fcd > f0) fcd -= fDue; } // xCadOwed: an ADS burst finishes once started. The cadence carries the part of this frame the round was already due, as the server's fire() (fe07e11): dropping it rounded every interval up to whole frames (Vandal 9.75/s held fired 6.67/s at the 20 Hz harness step, 8.57/s at 60 fps); only when it came due within this frame, so never faster than the gun's rate
   if (reloading > 0) { reloading -= dt; if (reloading <= 0) { reloading = 0; /* not left a hair below 0: online treats it as still reloading (ammo sync off, the next auto-reload never sent) */ const one = XRLP[wName()], n = Math.min(one ? Math.min(1, MAG() - ammo) : MAG() - ammo, rsv); ammo += n; rsv -= n; if (one && ammo < MAG() && rsv > 0) reloading = xRT(); /* next round: xRT (Empress stim /1.1 via the feel wrapper) */ } updHud(); }
 }
 function tick(dt) {
@@ -9172,6 +9175,22 @@ const XSU = { value: 0 }; // shared smoke clock
 function xSmokeM(k, c, r) { return jMat(k, () => { const m = new THREE.ShaderMaterial({ uniforms: { uT: XSU, uO: { value: 1 }, uC: { value: new THREE.Color(c) }, uR: { value: new THREE.Color(r) } }, transparent: false, depthWrite: true, side: THREE.DoubleSide,
   vertexShader: "uniform float uT;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec3 p=position;float w=sin(p.x*1.3+uT*1.7)*sin(p.y*1.1+uT*1.3)*sin(p.z*1.7+uT);p+=normal*w*0.0;vP=p;vec4 mv=modelViewMatrix*vec4(p,1.0);vV=-mv.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*mv;}",
   fragmentShader: "uniform float uT;uniform float uO;uniform vec3 uC;uniform vec3 uR;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.4);float n=sin(vP.x*1.9+uT*0.9)*sin(vP.y*2.3-uT*0.7)*sin(vP.z*1.7+uT*0.5);vec3 c=mix(uC,uR,f)*(0.92+0.1*n)+uR*f*0.55;gl_FragColor=vec4(c,1.0);}" }); m.opacity = 0.6; m.userData.xs = 1; return m; }); }
+// Cloudburst body, matched to wiki Cloudburst_Showcase.mp4 frames (2026-12-05): the real cloud is one smooth,
+// glassy pale-blue sphere with a bright cyan-white rim and horizontal wind streaks inside it, not a lumpy
+// opaque ball. Opaque on purpose: this body stays the human occluder (ci21), and the streaks give the interior
+// the detail the flat fresnel shader lacked. Omen/Cypher keep xSmokeM (test_bug_lanes asserts that shader).
+let XCBT = null;
+function xCbM() {
+  if (!XCBT) { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+    g.fillStyle = "#b9c9d6"; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 46; i++) { const y = Math.random() * 256, h = 2 + Math.random() * 9, a = 0.05 + Math.random() * 0.16; g.fillStyle = Math.random() < 0.55 ? "rgba(240,250,255," + a + ")" : "rgba(120,150,175," + a + ")"; g.beginPath(); g.ellipse(128, y, 150, h, 0, 0, 6.3); g.fill(); }
+    for (let i = 0; i < 18; i++) { const x = Math.random() * 256, y = Math.random() * 256, r = 10 + Math.random() * 28; const rg = g.createRadialGradient(x, y, 1, x, y, r); rg.addColorStop(0, "rgba(235,248,255,0.10)"); rg.addColorStop(1, "rgba(235,248,255,0)"); g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); }
+    XCBT = new THREE.CanvasTexture(c); XCBT.wrapS = XCBT.wrapT = THREE.RepeatWrapping; }
+  return jMat("cbx", () => new THREE.ShaderMaterial({ uniforms: { uT: XSU, uO: { value: 1 }, uTex: { value: XCBT }, uC: { value: new THREE.Color(0xc3d6e6) }, uR: { value: new THREE.Color(0xf4fdff) } },
+    transparent: false, depthWrite: true, side: THREE.DoubleSide,
+    vertexShader: "uniform float uT;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){vUv=uv;vec3 p=position;vP=p;vec4 mv=modelViewMatrix*vec4(p,1.0);vV=-mv.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*mv;}",
+    fragmentShader: "uniform float uT;uniform sampler2D uTex;uniform vec3 uC;uniform vec3 uR;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.1);vec2 uv=vUv*vec2(2.2,1.0)+vec2(uT*0.045,0.0);float s=texture2D(uTex,uv).r;float s2=texture2D(uTex,uv*vec2(0.65,1.8)+vec2(-uT*0.03,0.01)).r;float n=mix(s,s2,0.42);vec3 c=mix(uC,uR,pow(f,1.25)*0.9);c*=0.80+0.36*n;c+=uR*f*0.12;gl_FragColor=vec4(c,1.0);}" }));
+}
 const xRcnGeo = new THREE.RingGeometry(0.9, 1, 64), xKjBand = new THREE.BoxGeometry(1, 0.07, 1), xKjMat = new THREE.MeshBasicMaterial({ color: 0xffd21a }), sgShard = new THREE.BoxGeometry(1.55, 1, 0.55);
 const xAdd = (k, c, o) => jMat(k, () => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
 function xKjAcc(m, s) { [0.18, -0.12].forEach((y, i) => { const b = new THREE.Mesh(xKjBand, xKjMat); b.scale.set(s * (1.06 - i * 0.02), 1, s * (1.06 - i * 0.02)); b.position.y = y * s * 2; b.raycast = () => {}; m.add(b); }); }
@@ -9196,24 +9215,42 @@ let BLZ = null;
 function blzPlane() { return BLZ ? BLZ.g : (blzMat(), BLZ.g); }
 function blzMat() {
   if (BLZ) return BLZ.m;
-  const c = document.createElement("canvas"); c.width = 256; c.height = 256; const g = c.getContext("2d"); g.clearRect(0, 0, 256, 256);
-  const gr = g.createLinearGradient(0, 256, 0, 0); gr.addColorStop(0, "rgba(255,190,60,1)"); gr.addColorStop(0.1, "rgba(255,110,50,0.95)"); gr.addColorStop(0.55, "rgba(240,70,60,0.85)"); gr.addColorStop(1, "rgba(225,60,75,0.7)"); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-  g.lineCap = "round";
-  for (let i = 0; i < 12; i++) { let x = Math.random() * 256, y = 256; g.strokeStyle = "rgba(255," + (140 + (Math.random() * 50 | 0)) + ",80," + (0.45 + Math.random() * 0.3) + ")"; g.lineWidth = 8 + Math.random() * 12; g.beginPath(); g.moveTo(x, y); while (y > 20) { const nx = x + (Math.random() - 0.5) * 70, ny = y - 50 - Math.random() * 40; g.quadraticCurveTo(x + (Math.random() - 0.5) * 60, (y + ny) / 2, nx, ny); x = nx; y = ny; } g.stroke(); }
-  g.globalCompositeOperation = "destination-out"; /* torn top: flame tongues */ g.fillStyle = "#000"; let x0 = 0; while (x0 < 256) { const wdt = 10 + Math.random() * 22, hh = 8 + Math.random() * 60; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + wdt / 2, hh); g.lineTo(x0 + wdt, 0); g.fill(); x0 += wdt * 0.8; }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; else if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
-  BLZ = { t, g: new THREE.PlaneGeometry(1, 3), m: new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }) }; BLZ.m.userData.pk = null; return BLZ.m;
+  // wiki Blaze_Showcase.mp4 (frames reviewed 2026-12-05): a thin, tall sheet of translucent coral flame, lighter
+  // pink-white swirls flowing up it, a white-hot yellow base line and a torn, wispy top. The old texture was a
+  // saturated orange/red wall with thin squiggles; this one keeps the salmon-coral hue and the big soft billows.
+  const c = document.createElement("canvas"); c.width = 512; c.height = 512; const g = c.getContext("2d"); g.clearRect(0, 0, 512, 512);
+  const gr = g.createLinearGradient(0, 512, 0, 0); gr.addColorStop(0, "rgba(255,220,140,0.98)"); gr.addColorStop(0.08, "rgba(255,158,96,0.90)"); gr.addColorStop(0.28, "rgba(242,118,104,0.78)"); gr.addColorStop(0.62, "rgba(228,100,116,0.62)"); gr.addColorStop(0.86, "rgba(216,106,128,0.42)"); gr.addColorStop(1, "rgba(205,110,136,0.20)"); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  g.lineCap = "round"; g.lineJoin = "round";
+  g.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 11; i++) { let x = Math.random() * 512, y = 512; g.strokeStyle = "rgba(255," + (172 + (Math.random() * 60 | 0)) + "," + (120 + (Math.random() * 60 | 0)) + "," + (0.10 + Math.random() * 0.12) + ")"; g.lineWidth = 26 + Math.random() * 46; g.beginPath(); g.moveTo(x, y); while (y > 30) { const nx = x + (Math.random() - 0.5) * 150, ny = y - 70 - Math.random() * 70; g.quadraticCurveTo(x + (Math.random() - 0.5) * 120, (y + ny) / 2, nx, ny); x = nx; y = ny; } g.stroke(); }
+  for (let i = 0; i < 26; i++) { let x = Math.random() * 512, y = 512; g.strokeStyle = "rgba(255," + (215 + (Math.random() * 40 | 0)) + "," + (180 + (Math.random() * 55 | 0)) + "," + (0.16 + Math.random() * 0.20) + ")"; g.lineWidth = 2 + Math.random() * 5; g.beginPath(); g.moveTo(x, y); while (y > 40) { const nx = x + (Math.random() - 0.5) * 90, ny = y - 55 - Math.random() * 60; g.quadraticCurveTo(x + (Math.random() - 0.5) * 80, (y + ny) / 2, nx, ny); x = nx; y = ny; } g.stroke(); }
+  g.globalCompositeOperation = "source-over";
+  g.globalCompositeOperation = "destination-out"; /* torn top: flame tongues and nibbled edge */ g.fillStyle = "#000"; let x0 = 0; while (x0 < 512) { const wdt = 14 + Math.random() * 34, hh = 26 + Math.random() * 150; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + wdt / 2, hh); g.lineTo(x0 + wdt, 0); g.fill(); x0 += wdt * 0.72; }
+  for (let i = 0; i < 34; i++) { const y = 6 + Math.random() * 70, r = 4 + Math.random() * 14; g.beginPath(); g.arc(Math.random() * 512, y, r, 0, 6.3); g.fill(); }
+  /* soft ends: the real wall fades out rather than ending on a hard plane edge */
+  const fl = g.createLinearGradient(0, 0, 44, 0); fl.addColorStop(0, "rgba(0,0,0,1)"); fl.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = fl; g.fillRect(0, 0, 44, 512);
+  const fr = g.createLinearGradient(468, 0, 512, 0); fr.addColorStop(0, "rgba(0,0,0,0)"); fr.addColorStop(1, "rgba(0,0,0,1)"); g.fillStyle = fr; g.fillRect(468, 0, 44, 512);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; else if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+  BLZ = { t, g: new THREE.PlaneGeometry(1, 3), m: new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.97, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }) }; BLZ.m.userData.pk = null; return BLZ.m;
 }
 
 // Phoenix Hot Hands look (wiki Hot_Hands_Showcase.mp4): the ground becomes a pool of molten orange: a red-orange glow with bright flowing vein cracks.
 let HHM = null;
 function hhMat() {
   if (HHM) return HHM.m;
-  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), rg = g.createRadialGradient(128, 128, 20, 128, 128, 128);
-  rg.addColorStop(0, "rgba(255,110,40,0.97)"); rg.addColorStop(0.8, "rgba(240,60,30,0.95)"); rg.addColorStop(1, "rgba(235,60,30,0)"); g.fillStyle = rg; g.fillRect(0, 0, 256, 256); g.lineCap = "round"; g.lineJoin = "round";
-  for (let i = 0; i < 60; i++) { let x = Math.random() * 256, y = Math.random() * 256, a = Math.random() * 6.28; g.strokeStyle = "rgba(255," + (130 + (Math.random() * 60 | 0)) + ",30," + (0.7 + Math.random() * 0.3) + ")"; g.lineWidth = 3 + Math.random() * 6; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { a += (Math.random() - 0.5) * 1.6; x += Math.cos(a) * (14 + Math.random() * 22); y += Math.sin(a) * (14 + Math.random() * 22); g.lineTo(x, y); } g.stroke(); }
+  // wiki Hot_Hands_Showcase.mp4 (frames reviewed 2026-12-05): a molten orange-red pool, brightest at the centre,
+  // crossed by a branching yellow-white vein network with a glowing rim. The old cracks were thin random strokes;
+  // these branch from the middle and glow, with a hot rim and a soft outer falloff.
+  const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"), rg = g.createRadialGradient(256, 256, 22, 256, 256, 252);
+  rg.addColorStop(0, "rgba(255,196,96,0.98)"); rg.addColorStop(0.34, "rgba(255,132,56,0.97)"); rg.addColorStop(0.70, "rgba(240,82,40,0.94)"); rg.addColorStop(0.90, "rgba(214,54,30,0.86)"); rg.addColorStop(1, "rgba(204,48,26,0)"); g.fillStyle = rg; g.fillRect(0, 0, 512, 512);
+  g.lineCap = "round"; g.lineJoin = "round"; g.shadowColor = "rgba(255,244,196,0.95)"; g.shadowBlur = 14;
+  for (let i = 0; i < 30; i++) { let a = Math.random() * 6.28, x = 256 + Math.cos(a) * (Math.random() * 24), y = 256 + Math.sin(a) * (Math.random() * 24); g.strokeStyle = "rgba(255," + (238 + (Math.random() * 17 | 0)) + "," + (205 + (Math.random() * 40 | 0)) + "," + (0.86 + Math.random() * 0.14) + ")"; g.lineWidth = 3 + Math.random() * 5; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { a += (Math.random() - 0.5) * 1.15; x += Math.cos(a) * (16 + Math.random() * 26); y += Math.sin(a) * (16 + Math.random() * 26); g.lineTo(x, y); } g.stroke(); }
+  g.shadowBlur = 0;
+  g.strokeStyle = "rgba(255,198,120,0.55)"; g.lineWidth = 7; g.beginPath(); g.arc(256, 256, 238, 0, 6.3); g.stroke();
+  g.globalCompositeOperation = "destination-in"; const em = g.createRadialGradient(256, 256, 120, 256, 256, 256); em.addColorStop(0, "rgba(0,0,0,1)"); em.addColorStop(0.82, "rgba(0,0,0,1)"); em.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = em; g.fillRect(0, 0, 512, 512);
+  g.globalCompositeOperation = "source-over";
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
-  HHM = { t, m: new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }) }; return HHM.m;
+  HHM = { t, m: new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.96, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }) }; return HHM.m;
 }
 
 // Sage Slow Orb field (wiki Slow_Orb_Showcase.mp4): a spreading sheet of faceted cyan ice shards, bright teal with light facet edges.
@@ -9627,6 +9664,7 @@ const sgOrbV = [0, 0, 0];
 function sgOrbLand(p) { const e = new THREE.Vector3(p[0], p[1] + 0.05, p[2]), m = new THREE.Mesh(slowGeo, slowMat()); m.rotation.x = -Math.PI / 2; m.position.copy(e); scene.add(m); try { jxBind(m, sgxSlowField({ x: e.x, y: e.y - 0.05, z: e.z }, 3.5, 7), 1); } catch (er) {} J.slz.push({ m, p: e, t: 7 }); SFX.ab("slow", e); } // the 7 s field where the orb landed
 function sgTick(dt) {
   const P = player;
+  if (typeof xRcTick === "function") xRcTick(dt);
   if (J.sw && xBarTick(J.sw, dt)) sgWallEnd();
   prune(J.slz, (z) => { z.t -= dt; if (z.m.material.map) { z.a = (z.a || 0) + dt; z.m.scale.setScalar(Math.max(0.05, Math.min(1, z.a / 0.9)) * Math.min(1, z.t / 0.5)); } else z.m.material.opacity = 0.45 * Math.min(1, z.t / 0.5); if (z.t > 0) return true; jRel(z.m); return false; });
   if (J.sgo && J.sgo.length) prune(J.sgo, (g) => { g.t += dt; if (g.t < g.T) { const q = SovaBolt.at(g.tr, g.t, sgOrbV); g.m.position.set(q[0], q[1], q[2]); if (g.jx && g.jx.move) g.jx.move(q[0], q[1], q[2]); return true; } scene.remove(g.m); sgOrbLand(g.end); return false; }); // Slow Orbs in flight
@@ -10969,7 +11007,7 @@ function jKill() {
 // abilities cast while the spawn walls stand; everything else (every ultimate but Chamber's, every unlisted agent) waits for the round.
 // Placement-only ones never activate in the buy phase (Cyber Cage, Nanoswarm, Poison Cloud, Toxic Screen, Razorvine, Arc Rose, Gatecrash;
 // Fakeout stands still; Astral Form places Stars only); Neon's High Gear spends no energy / slide charge. s = Astra's map-placed Star.
-// Hush and Miks are not VALORANT agents: left as they were (every key), per the owner.
+// Hush (agent 31, v13.09) and Miks: their buy-phase castable list is not published yet, so every key is left allowed.
 const XBPA = { Astra: "xs", Chamber: "cqex", Cypher: "cqe", Deadlock: "q", Jett: "q", Killjoy: "cqe", Neon: "e", Omen: "c", Raze: "q", Sage: "e", Viper: "qe", Vyse: "cqe", Yoru: "ce", Hush: "cqexs", Miks: "cqexs" };
 function xBpOn() { try { return mode === "five" && !FV.dm && FV.buy > 0 && !!running; } catch (e) { return false; } }
 function xBpOk(ag, k) { const s = XBPA[ag]; return !!s && s.includes(k); }
@@ -11091,13 +11129,11 @@ function xCbProj() { // the thrown Cloudburst: a small wind orb (non-pooled grou
 function xCbSpin(m, v, dt) { const U = m && m.userData.cb; if (!U) return; try { const jx = m.userData.jx; if (jx && jx.fx && jx.fx.objs && jx.fx.objs[0]) jx.fx.objs[0].position.copy(m.position); } catch (e) {} U.b1.rotation.y += dt * 14; U.b1.rotation.x += dt * 5; U.b2.rotation.z += dt * 11;
   if (v) { const s = Math.hypot(v[0], v[1], v[2]) || 1; XCB.q = XCB.q || new THREE.Quaternion(); XCB.u = XCB.u || new THREE.Vector3(); XCB.u.set(-v[0] / s, -v[1] / s, -v[2] / s);
     U.st.quaternion.setFromUnitVectors(XCB.y || (XCB.y = new THREE.Vector3(0, 1, 0)), XCB.u); U.st.position.copy(XCB.u).multiplyScalar(0.5); } }
-function xCbCloud(x, y, z, dur) { // Jett's cloud: the 3.35 m smoke body (sight / minimap read s.r) + puffs on its own material
-  const G = xCbGeo(), m = jM(smokeGeo, xSmokeM("sjx2", 0xcfdbe8, 0xdbe6f0)); m.position.set(x, y, z); scene.add(m); const kids = [];
-  const P = [[0.78, 0.35, 0.1], [-0.72, 0.3, 0.35], [0.15, 0.4, -0.8], [-0.2, 0.25, 0.82], [0.55, -0.35, -0.55], [-0.6, -0.3, -0.45], [0.05, 0.85, 0.05], [0.45, -0.2, 0.7]];
-  // puffs stay inside the 3.35 m sight radius (centre offset + puff radius <= 3.3 m in the smoke's own 4 m-geometry space scaled by
-  // s.r / 4): the cloud reads as one round, lumpy burst of the size that blocks sight. The two 3.4 m swirl rings (a planet-ring
-  // look Valorant's Cloudburst does not have) are gone.
-  P.forEach((q, i) => { const o = new THREE.Mesh(G.puff, m.material), r = 1.0 + (i % 3) * 0.2; o.position.set(q[0] * 2.2, q[1] * 2.0, q[2] * 2.2); o.scale.setScalar(r); o.raycast = () => {}; m.add(o); kids.push(o); });
+function xCbCloud(x, y, z, dur) { // Jett's cloud: the 3.35 m smoke body (sight / minimap read s.r); one smooth glassy sphere per the showcase, no lumps
+  const G = xCbGeo(), m = jM(smokeGeo, xCbM()); m.position.set(x, y, z); scene.add(m); const kids = [];
+  // The real Cloudburst is a single smooth sphere - the old eight overlapping puffs made a lumpy silhouette the
+  // showcase does not show. The body's streak texture supplies the interior billow instead; kids stays for the
+  // cleanup path (jRel) and older saves.
   m.userData.kids = kids; J.smokes.push({ m, p: m.position, t: dur, r: xSmk(m, XSMR.Jett), dep: XCB.dep, cb: 1, fo: 0.15 }); try { if (jfxCbCloud(m.position, XSMR.Jett, dur)) { /* body stays visible: it is the human player's occluder (ci21: enemy plainly visible through the module-only haze) */ try { jfxCbPop(m.position); } catch (e) {} } } catch (e) { try { xE(e); } catch (e2) {} } /* module cloud look; the smoke body stays for sight blocking; fo: wiki "once it expires, the smoke will instantly dissipate" */ SFX.ab("cbPop", m.position); return m; // (the pop sound and the return had been swallowed by a line comment)
 }
 // a bot Jett's Cloudburst: lobbed from its eye to land at q (Valorant's own throw, no steering), the cloud where it lands
@@ -11234,7 +11270,7 @@ function xdArm(w, am) { // give the player gun w (into the primary or sidearm sl
 }
 function xdLook(list) { // the floor gun under the crosshair (Valorant: look at it) within 2 m, or the one at your feet
   let b = null, bd = Infinity; const cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fy = Math.sin(pitch), fz = -Math.cos(yaw) * cp, py = player.y || 0, ey = py + 1.6 - (player.ch || 0);
-  for (const d of list || XD.L) { const dy = (d.y || 0) - py; if (dy > 1.2 || dy < -1.6) continue; const dx = d.x - player.x, dz = d.z - player.z, r = Math.hypot(dx, dz); if (r > 2) continue;
+  for (const d of list || XD.L) { const dy = (d.y || 0) - py; if (dy > 1.2 || dy < -1.6) continue; const dx = d.x - player.x, dz = d.z - player.z, r = Math.hypot(dx, dz); if (r > (J.pick === "Hush" ? 10 : 2)) continue; /* Hush's Telekinesis: picks up from further away (wiki: increased range; the exact reach is not published, 10 m used) */
     const vx = dx, vy = (d.y || 0) + 0.1 - ey, vz = dz, l = Math.hypot(vx, vy, vz) || 1, aim = (vx * fx + vy * fy + vz * fz) / l, score = r < 0.6 ? r : aim > 0.9 ? 1 + (1 - aim) * 10 : Infinity;
     if (score < bd) { b = d; bd = score; } }
   return b;
@@ -11378,7 +11414,8 @@ function fiveTick(dt) {
   if (s.st === "plant" && !fDef().length) return fCheck(FV.atk, "All defenders eliminated after the plant");
   if (s.st === "carry" && !fAlive(s.c)) { const p = fPos(s.c); s.st = "drop"; s.x = p.x; s.z = p.z; s.pt = 0; fsM.position.set(p.x, 0.4, p.z); fsM.visible = true; fsSet(); feed("Spike dropped"); }
   if (s.st === "drop") {
-    const u = fAtk().find((u) => { const p = fPos(u); return !(u === s.nd && performance.now() < s.ndt) && Math.hypot(p.x - s.x, p.z - s.z) < 1.5; }); // defenders can't pick up; the dropper waits 1 s
+    let u = fAtk().find((u) => { const p = fPos(u); return !(u === s.nd && performance.now() < s.ndt) && Math.hypot(p.x - s.x, p.z - s.z) < 1.5; }); // defenders can't pick up; the dropper waits 1 s
+    if (!u && J.pick === "Hush" && fAtk().includes(player) && player.hp > 0 && Math.hypot(player.x - s.x, player.z - s.z) < 10) { s.tkT = (s.tkT || 0) + dt; if (s.tkT >= 1.05) { u = player; s.tkT = 0; } } else if (!u) s.tkT = 0; // Telekinesis: the Spike from range, 1.05 s
     if (u) { s.st = "carry"; s.c = u; s.nd = null; s.ra = s.cv = null; s.rgo = false; fsM.visible = false; fsSet(); feed(fName(u) + " picked up the Spike"); }
   }
   { // feel pass: carrier HUD icon + "Drop the Spike?" ask when you camp spawn with it > 20 s
@@ -11406,9 +11443,9 @@ function fiveTick(dt) {
     const safe = (u) => { const p = fPos(u); return !fAtk().some((a) => { const q = fPos(a); return Math.hypot(q.x - p.x, q.z - p.z) < 10; }); };
     const pn = near.includes(player), u = pn && hold ? player : near.find((x) => x !== player && (x.nt ? x.h4 : xDefOk(x, safe)));
     if (u !== s.du) { if (u || !s.du || (s.dg || 0) >= DEF_CANCEL) { s.du = u || null; if (u && u !== player) feed(u.name + " is defusing"); } }
-    if (u) { s.dg = 0; const d0 = s.dt; s.dt += dt; SFX.whir(s.dt / 7); if (d0 < 3.5 && s.dt >= 3.5 && u === player) SFX.defHalf(); } else if (!(s.du && (s.du === player ? xDefRel(pn) : near.includes(s.du))) || (s.dg = (s.dg || 0) + dt) >= DEF_CANCEL) { s.dg = DEF_CANCEL; s.dt = s.dt >= 3.5 ? 3.5 : 0; s.du = null; } // a key let-go under 0.2 s holds (DEF_CANCEL); stepping off, moving, firing or dying does not
+    if (u || s.wd) { s.dg = 0; const d0 = s.dt; s.dt += dt; SFX.whir(s.dt / 7); if (d0 < 3.5 && s.dt >= 3.5 && u === player) SFX.defHalf(); } else if (!(s.du && (s.du === player ? xDefRel(pn) : near.includes(s.du))) || (s.dg = (s.dg || 0) + dt) >= DEF_CANCEL) { s.dg = DEF_CANCEL; s.dt = s.dt >= 3.5 ? 3.5 : 0; s.du = null; } // a key let-go under 0.2 s holds (DEF_CANCEL); stepping off, moving, firing or dying does not
     if (pn || (u && !FV.atk)) { show = u === player ? "Defusing" : u ? u.name + " defusing" : "Hold 4 to defuse"; prog = s.dt / 7; }
-    if (s.dt >= 7) { if (u === player) jUlt(); s.st = "done"; fsM.visible = false; return fCheck(!FV.atk, fName(u) + " defused the Spike", "SPIKE DEFUSED"); }
+    if (s.dt >= 7) { if (u === player) jUlt(); s.st = "done"; fsM.visible = false; return fCheck(!FV.atk, (u ? fName(u) : "Wingman") + " defused the Spike", "SPIKE DEFUSED"); }
   }
   bar.style.display = show ? "block" : "none"; bar.querySelector(".bar").classList.toggle("x-pl", s.st === "carry");
   if (show) { if (bar.firstChild) bar.firstChild.textContent = show + (s.st === "plant" && s.dt >= 3.5 ? " · half" : ""); const bi = bar.querySelector("i"); if (bi) bi.style.width = Math.min(100, prog * 100) + "%"; }
@@ -12578,6 +12615,8 @@ function xNoRng(fn) { const r = Math.random; Math.random = XWRNG; try { return f
 function xWarmLazy() { return xNoRng(() => { const warm = []; try {
   if (XWARM) warm.push(XWARM);
   if (XWARM_BAR) warm.push(XWARM_BAR);
+  try { const m = new THREE.Mesh(smokeGeo, xCbM()); m.frustumCulled = false; m.raycast = () => {}; warm.push(m); if (XCBT && renderer.initTexture) renderer.initTexture(XCBT); } catch (e) {}
+  try { if (renderer.initTexture && typeof jfxWispTex === "function") for (const f of [jfxWispTex, jfxGlowTex, jfxPuffTex, jfxDomeTex]) renderer.initTexture(f()); } catch (e) {} // Jett's wisp / glow / puff / dome canvas textures (jfx sprites of Updraft, Tailwind, Cloudburst, Blade Storm): uploaded by the first cast otherwise // Cloudburst smoke ball (xCbM): its shader program and 256 streak texture were built by the first Cloudburst cast
   try { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), rvMat); m.frustumCulled = false; m.raycast = () => {}; warm.push(m); } catch (e) {} // bug 11: reveal outline (rvAdd) // Barrier Orb segments (xBarMake: clones of its material, same program)
   try { const g = ryLeerGet(); g.scale.setScalar(1); warm.push(g); } catch (e) {} // bug 5: Reyna's Leer eye (pooled; free again once the caller removes it) - its additive / pupil programs were linked by the first cast mid-round
   try { for (const w in XRP) { const g = XRP[w].mag; if (g) g.traverse((o) => { if (!o.isMesh || !o.material) return; const m = new THREE.Mesh(o.geometry, xDropMat(o.material)); m.frustumCulled = false; m.raycast = () => {}; warm.push(m); }); } } catch (e) {} // reload magazine drops (xDrop): their pooled transparent clones
@@ -15332,7 +15371,7 @@ function phxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick, do
 // shared GLSL: cheap value noise + fbm (same construction as the Omen module's dome cloud)
 const phxNOISE = "float hash(vec3 p){p=fract(p*.3183099+vec3(.11,.23,.37));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}float fbm(vec3 p){float n=0.0;float a=.55;for(int i=0;i<3;i++){n+=a*noise(p);p=p*2.11+vec3(5.1,1.7,9.2);a*=.5;}return n;}";
 // Blaze curtain: coral-orange flame body, lighter swirls, torn top, intense molten base seam (world-space noise: no stretch)
-const phxWALL = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;uniform float uG;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec3 vW;varying vec2 vUv;\n" + phxNOISE + "\nvoid main(){float y=vUv.y;float wx=vW.x+vW.z;float wz=vW.x-vW.z;float n=fbm(vec3(vW.x*0.7,y*0.6-uT*0.8,vW.z*0.7));float top=0.80+0.20*n;float body=smoothstep(0.0,0.10,top-y);float mb=(1.0-smoothstep(0.0,0.35,y));float lk=pow(noise(vec3(wx*2.2,y*1.5-uT*3.2,7.0)),2.0)*mb;float lk2=pow(noise(vec3(wz*1.4+31.0,y*0.9-uT*2.1,4.0)),3.0)*(1.0-smoothstep(0.25,1.0,y));float vein=1.0-abs(2.0*fbm(vec3(wx*1.6,y*2.6-uT*1.7,wz*1.6))-1.0);vein=pow(vein,4.0)*body;vec3 c=mix(vec3(0.66,0.11,0.11),vec3(0.93,0.30,0.16),clamp(y*0.55+mb*0.45,0.0,1.0));c=mix(c,vec3(1.0,0.62,0.22),clamp(lk*0.9+lk2*0.7,0.0,0.85));c=mix(c,vec3(1.0,0.72,0.30),vein*0.55);c=mix(c,vec3(0.55,0.08,0.08),(1.0-vein)*0.18*body);c+=vec3(0.08,0.02,0.01)*n;float seam=(1.0-smoothstep(0.0,0.06,y));c=mix(c,vec3(1.0,0.85,0.5),seam*0.8);float ef=smoothstep(0.0,0.04,vUv.x)*(1.0-smoothstep(0.96,1.0,vUv.x));float gf=(1.0-smoothstep(uG-0.08,uG,vUv.x));float a=(body*(0.66+0.34*clamp(lk+lk2*1.2+n*0.3,0.0,1.0))*ef*gf+seam*0.45*gf)*uA;if(a<0.004)discard;gl_FragColor=vec4(c,min(a,1.0));}";
+const phxWALL = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;uniform float uG;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec3 vW;varying vec2 vUv;\n" + phxNOISE + "\nvoid main(){float y=vUv.y;float wx=vW.x+vW.z;float wz=vW.x-vW.z;float n=fbm(vec3(vW.x*0.7,y*0.6-uT*0.8,vW.z*0.7));float top=0.72+0.28*n;float body=smoothstep(0.02,0.16,top-y);float mb=(1.0-smoothstep(0.0,0.35,y));float lk=pow(noise(vec3(wx*2.2,y*1.5-uT*3.2,7.0)),2.0)*mb;float lk2=pow(noise(vec3(wz*1.4+31.0,y*0.9-uT*2.1,4.0)),3.0)*(1.0-smoothstep(0.25,1.0,y));float vein=1.0-abs(2.0*fbm(vec3(wx*1.6,y*2.6-uT*1.7,wz*1.6))-1.0);vein=pow(vein,4.0)*body;vec3 c=mix(vec3(0.80,0.20,0.14),vec3(0.98,0.40,0.24),clamp(y*0.55+mb*0.45,0.0,1.0));c=mix(c,vec3(1.0,0.62,0.22),clamp(lk*0.9+lk2*0.7,0.0,0.85));c=mix(c,vec3(1.0,0.72,0.30),vein*0.55);c=mix(c,vec3(0.55,0.08,0.08),(1.0-vein)*0.18*body);c+=vec3(0.08,0.02,0.01)*n;float seam=(1.0-smoothstep(0.0,0.06,y));c=mix(c,vec3(1.0,0.85,0.5),seam*0.8);float ef=smoothstep(0.0,0.04,vUv.x)*(1.0-smoothstep(0.96,1.0,vUv.x));float gf=(1.0-smoothstep(uG-0.08,uG,vUv.x));float a=(body*(0.48+0.30*clamp(lk+lk2*1.2+n*0.3,0.0,1.0))*ef*gf+seam*0.45*gf)*uA;if(a<0.004)discard;gl_FragColor=vec4(c,min(a,1.0));}";
 // molten pool (Hot Hands): dark red lava bed, bright flowing vein cracks, hot core pulse, ragged edge
 const phxPOOL = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec3 vW;varying vec2 vUv;\n" + phxNOISE + "\nvoid main(){vec2 q=(vUv-0.5)*2.0;float r=length(q);float wob=fbm(vec3(q*2.2+uSeed*7.0,uT*0.22));float rw=r+wob*0.42-0.21;float vein=1.0-abs(2.0*fbm(vec3(q*3.4,uT*0.35)+vec3(uSeed*3.0))-1.0);vein=pow(vein,3.0);float core=(1.0-smoothstep(0.0,0.55,rw))*(0.72+0.28*sin(uT*3.2+uSeed));vec3 c=mix(vec3(0.40,0.09,0.06),vec3(0.96,0.36,0.20),(1.0-smoothstep(0.25,0.9,rw)));c+=vec3(1.0,0.60,0.38)*vein*0.9;c=mix(c,vec3(1.0,0.62,0.40),core*(0.30+0.4*vein));float rim=smoothstep(0.72,0.92,rw)*(1.0-smoothstep(0.92,1.02,rw));c+=vec3(1.0,0.55,0.30)*rim*0.7;float a=(1.0-smoothstep(0.82,1.0,rw))*uA;if(a<0.004)discard;gl_FragColor=vec4(c,a*0.96);}";
 // hot additive core (fireball / pop flash / embers): white-yellow centre to transparent orange rim
@@ -15372,12 +15411,12 @@ function phxBlazePath(pts, o2) { try {
   const posA = new Float32Array((M + 1) * 6 * 3), uvA = new Float32Array((M + 1) * 6 * 2), idxA = [];
   for (let j = 0; j <= M; j++) { const d = L * j / M, p = at(d), nl = Math.hypot(p.dx, p.dz) || 1, nx = -p.dz / nl * HW, nz = p.dx / nl * HW, u = d / L, b = j * 18, v = j * 12;
     const put = (k, x, y, z, vv) => { posA[b + k * 3] = x; posA[b + k * 3 + 1] = y; posA[b + k * 3 + 2] = z; uvA[v + k * 2] = u; uvA[v + k * 2 + 1] = vv; };
-    put(0, p.x - nx, 0, p.z - nz, 0); put(1, p.x - nx, 1, p.z - nz, 1);
-    put(2, p.x - nx, 1, p.z - nz, 1); put(3, p.x + nx, 1, p.z + nz, 1);
-    put(4, p.x + nx, 0, p.z + nz, 0); put(5, p.x + nx, 1, p.z + nz, 1);
+    const th = 0.68 + Math.random() * 0.32;
+    put(0, p.x - nx, 0, p.z - nz, 0); put(1, p.x - nx, th, p.z - nz, 1);
+    put(2, p.x - nx, th, p.z - nz, 1); put(3, p.x + nx, th, p.z + nz, 1);
+    put(4, p.x + nx, 0, p.z + nz, 0); put(5, p.x + nx, th, p.z + nz, 1);
     if (j < M) { const a = j * 6, q = (j + 1) * 6;
       idxA.push(a, q, a + 1, q, q + 1, a + 1);
-      idxA.push(a + 2, q + 2, a + 3, q + 2, q + 3, a + 3);
       idxA.push(a + 4, q + 4, a + 5, q + 4, q + 5, a + 5); } }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(posA, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uvA, 2)); geo.setIndex(idxA); geo.computeVertexNormals();
@@ -16220,9 +16259,9 @@ function jfxCbPop(p) { try { p = jfxP(p); const G = jfxGeos();
  } catch (e) { jfxLogErr(e); return null; } }
 function jfxCbCloud(p, r, seconds) { try { p = jfxP(p); const R = r || 3.35, ttl = Math.max(0.8, seconds || 4.25);
   const grp = new THREE.Group(); grp.position.set(p.x, p.y, p.z);
-  const dome = new THREE.Mesh(jfxGeos().sph, new THREE.MeshBasicMaterial({ map: jfxDomeTex(), color: 0xe4eef7, transparent: true, opacity: 0.97, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, fog: false, toneMapped: false })); dome.userData.spr = 1;
+  const dome = new THREE.Mesh(jfxGeos().sph, new THREE.MeshBasicMaterial({ map: jfxDomeTex(), color: 0xdceaf5, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, fog: false, toneMapped: false })); dome.userData.spr = 1;
   dome.scale.set(R, R * 0.60, R); dome.position.y = R * 0.28; grp.add(dome);
-  const puffs = []; for (let i = 0; i < 18; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: jfxPuffTex(), color: i % 3 === 0 ? 0xcce4f6 : 0xe4f1fc, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.NormalBlending, fog: false, toneMapped: false })); m.userData.spr = 1;
+  const puffs = []; for (let i = 0; i < 10; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: jfxPuffTex(), color: i % 3 === 0 ? 0xcce4f6 : 0xe4f1fc, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.NormalBlending, fog: false, toneMapped: false })); m.userData.spr = 1;
     const a = Math.random() * 6.3, b = (Math.random() - 0.5) * 2.3, d = R * (0.55 + Math.random() * 0.55);
     const sc = R * (0.3 + Math.random() * 0.55); m.scale.setScalar(sc); m.material.rotation = Math.random() * 6.3;
     m.userData = { a, b, d, s: sc, ph: Math.random() * 6.3, spin: (Math.random() - 0.5) * 0.5, spr: 1 };
@@ -16230,10 +16269,10 @@ function jfxCbCloud(p, r, seconds) { try { p = jfxP(p); const R = r || 3.35, ttl
   const glows = []; for (let i = 0; i < 3; i++) { const gm = jfxSprite(0xeaf6ff, 0.12, jfxPuffTex()); gm.scale.setScalar(R * 0.7); gm.position.set((Math.random()-0.5) * R * 0.4, R * 0.4 + (Math.random()-0.5) * R * 0.25, (Math.random()-0.5) * R * 0.4); grp.add(gm); glows.push(gm); }
   const h = jfxFx(ttl, [grp], (dt, age, k) => { const T = h.fx.ttl, grow = Math.min(1, age / 0.4), die = Math.max(0, (age - (T - h.fx.die)) / h.fx.die), s = (0.3 + 0.7 * grow) * (1 - die * die);
     grp.scale.setScalar(Math.max(0.001, s)); grp.rotation.y += dt * 0.12;
-    dome.material.opacity = 0.97 * grow * (1 - die); dome.rotation.y += dt * 0.25;
+    dome.material.opacity = 0.42 * grow * (1 - die); dome.rotation.y += dt * 0.25;
     puffs.forEach((pm) => { const u = pm.userData; u.a += dt * 0.10;
       pm.position.set(Math.cos(u.a) * Math.cos(u.b) * u.d, R * 0.30 + Math.sin(u.b) * u.d * 0.60 + Math.sin(jfxU.value * 0.5 + u.ph) * R * 0.05, Math.sin(u.a) * Math.cos(u.b) * u.d);
-      pm.material.rotation += u.spin * dt; pm.material.opacity = 0.45 * grow * (1 - die); pm.scale.setScalar(u.s * (0.92 + 0.10 * Math.sin(jfxU.value * 0.7 + u.ph))); });
+      pm.material.rotation += u.spin * dt; pm.material.opacity = 0.26 * grow * (1 - die); pm.scale.setScalar(u.s * (0.92 + 0.10 * Math.sin(jfxU.value * 0.7 + u.ph))); });
     glows.forEach((gm) => { gm.material.opacity = 0.12 * grow * (1 - die); }); }, { die: 0.45 });
   return h; } catch (e) { jfxLogErr(e); return null; } }
 
@@ -17520,7 +17559,7 @@ const neoxFLAME = "uniform float uT;uniform float uP;uniform float uSeed;uniform
   "c+=vec3(0.5,0.9,1.0)*pow(1.0-y,2.0)*0.18;\n" +
   "float wisp=smoothstep(top-0.30,top,y)*fbm(vec2(x*16.0,y*6.0-uT*3.0));\n" +
   "c+=vec3(0.4,0.8,1.0)*wisp*0.5;\n" +
-  "float a=(body*(0.82+0.14*veinM))*uA*(1.0-uP);\n" +
+  "float a=min(1.0,body*1.25)*(0.96+0.04*veinM)*uA*(1.0-uP);\n" /* vision blocker (wiki): near-opaque body, only the ragged top edge fades */ +
   "if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
 // jagged electric arc, cyan core (Relay burst, gear crackle, beam)
 const neoxARC = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
@@ -17552,7 +17591,7 @@ function neoxV3(p) { return p && p.isVector3 ? p : new THREE.Vector3(p.x || 0, p
 function neoxNearPlayer(p, d) { try { return player && Math.hypot(player.x - p.x, player.z - p.z) < d; } catch (e) { return false; } }
 // ---- Fast Lane: twin blue flame walls. o = cast point, yaw = cast yaw (rad), seconds = wall life ----
 function neoxFastLane(o, yaw, seconds) { try { const G = neoxGeos();
-  const LEN = 30, GAP = 3, H = 4.2, ttl = Math.max(0.6, seconds || 6);
+  const LEN = 45, GAP = 3.5, H = 4.2, ttl = Math.max(0.6, seconds || 6);
   const dir = new THREE.Vector3(-Math.sin(yaw || 0), 0, -Math.cos(yaw || 0));
   const side = new THREE.Vector3(-dir.z, 0, dir.x);
   const origin = neoxV3(o); const oy = Number.isFinite(origin.y) ? origin.y : 0; /* the caster's floor (was forced to y 0: under a native map) */
@@ -18611,7 +18650,7 @@ function hushxSuspension(o, d, opts) { try { const G = hushxGeos(); opts = opts 
   const shards = []; for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(G.box, hushxBasic(0xb04ae8, 0.8, true)); s.scale.set(0.05, 0.22, 0.05); field.add(s); shards.push(s); }
   let burstAt = -1, landed = null;
   const handle = hushxFx(maxT + 2.4, [star, field].concat(trail), (dt, age) => {
-    if (burstAt < 0) { star.position.addScaledVector(dir, speed * dt); star.quaternion.copy(camera.quaternion);
+    if (burstAt < 0) { if (opts.getDir) { try { dir.lerp(hushxV3(opts.getDir()).normalize(), Math.min(1, 5 * dt)).normalize(); } catch (e) {} } /* steered with the crosshair (wiki Suspension) */ star.position.addScaledVector(dir, speed * dt); star.quaternion.copy(camera.quaternion);
       core.scale.setScalar(0.09 + 0.02 * Math.sin(hushxU.value * 14)); corona.material.opacity = 0.5 + 0.15 * Math.sin(hushxU.value * 9);
       trail.forEach((t, i) => { const k = (i + 1) / 7; t.position.copy(star.position).addScaledVector(dir, -k * 1.1); t.material.opacity = 0.5 * (1 - k); t.scale.setScalar(0.045 * (1 - k * 0.6)); });
       if (age >= maxT) handle.fx.endBurst(); return; }
@@ -18627,7 +18666,7 @@ function hushxSuspension(o, d, opts) { try { const G = hushxGeos(); opts = opts 
   }, undefined, [starGeo, domeGeo, webGeo]);
   handle.fx.endBurst = function () { if (burstAt < 0) { burstAt = handle.fx.age; landed = star.position.clone(); try { landed.y = typeof xFy === "function" ? xFy(landed.x, landed.z, landed.y + 0.5) : 0; } catch (e) { landed.y = 0; } } };
   /* handle end() = the projectile hit something: detonate where it is and let the burst finish. */
-  return { fx: handle.fx, end: function () { handle.fx.endBurst(); } };
+  return { fx: handle.fx, pos: star.position, end: function () { handle.fx.endBurst(); } };
   } catch (e) { try { window.hushxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // First-person blind overlay: full-screen magenta starburst + white flash for a FLASHED VICTIM's client only.
 // The server decides who is flashed; call this on that client (never as a world-space effect).
@@ -21469,10 +21508,10 @@ xTag=function(t){if(!t)return;t.tagT=VF_C.tagTime;t.tagK=VF_C.tagMul;t.tagS=0;};
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!(typeof xKbSkip==='function'&&xKbSkip(e)))VF.jumpTap=performance.now();});/* window: the keymap layer re-sends a rebound Jump there; a press older than 100 ms (Space in a menu, spectating, while dead) is never replayed later */
 moveP=function(dt,run,hold){
  const P=player;if(!P)return;const w=vfWeapon(),p=vfProfile(w),kn=w==='Knife',kk=J.dr?{}:keys,fx=-Math.sin(yaw),fz=-Math.cos(yaw);let x=0,z=0;if(kk.KeyW){x+=fx;z+=fz;}if(kk.KeyS){x-=fx;z-=fz;}if(kk.KeyA){x+=fz;z-=fx;}if(kk.KeyD){x-=fz;z+=fx;}
- P.tagT=Math.max(0,(P.tagT||0)-dt);let speed=6.75*(kn?1:p.runSpeedMultiplier||.8)*(ads&&p.adsStats?p.adsStats.runSpeedMultiplier:1);const dis=J.dis>0;/* Reyna's Dismiss: 12 m/s top speed (wiki v8.11; server reyna.js DISMISS), intangible - no slow, no tag */if(dis)speed=12;else if(typeof sgSlow==='function')speed*=sgSlow(P);
+ P.tagT=Math.max(0,(P.tagT||0)-dt);let speed=6.75*(kn?1:p.runSpeedMultiplier||.8)*(ads&&p.adsStats?p.adsStats.runSpeedMultiplier:1);const dis=J.dis>0;/* Reyna's Dismiss: 12 m/s top speed (wiki v8.11; server reyna.js DISMISS), intangible - no slow, no tag */if(dis)speed=12;else if(typeof sgSlow==='function')speed*=sgSlow(P);if(!dis)speed*=xHasteK();/* High Gear / Overdrive +35 %, other haste sources +10 % (wiki); online = the server's status, so prediction matches its motor */
  const native=typeof nmActive==='function'&&nmActive(),world={ground:(x,z,y)=>groundAt(x,z,.3,y),blocked:(x,z,r,y,h)=>(typeof tdmRoomBlock==='function'&&tdmRoomBlock(P,x,z,r,y))|| (native?sgBlk(x,z,r,y)||nmBlocked(native,x,z,r,y,h):blocked(x,z,r,y)),leash:native?(x,z,y,x0,z0)=>nmLeash(native,x,z,y,x0,z0):null,ceiling:native?(x,z,low,high)=>{const ray=moveP.cr||(moveP.cr=new THREE.Ray(new THREE.Vector3(),new THREE.Vector3(0,1,0)));ray.origin.set(x,low+.01,z);ray.direction.set(0,1,0);const hit=nmRayFirst(native.bvh,ray,THREE.DoubleSide);return !!hit&&hit.distance<high-low;}:null/* perf2: one scratch ray, allocation-free cast */,ropes:native&&native.ropes||null};/* rope ascenders (shared motor ROPES; native_maps_runtime nmRopes) */
  const dsh=!!J.dash,bx0=P.x,bz0=P.z;if(dsh){x=0;z=0;}/* Jett Tailwind dash: movement keys are ignored while it runs (server the same) */
- const tap=!J.dr&&performance.now()-(VF.jumpTap||-1e9)<100;VF.jumpTap=0;/* a Space press released before this step (a quick tap, a rapid-trigger key, a low frame rate) still jumps: the motor sees the press now and the release next step */const result=VF.model.step(P,{x,z,jump:!!kk.Space||tap,duck:!!(kk.ControlLeft||kk.ControlRight),walk:!!(kk.ShiftLeft||kk.ShiftRight),speed,tag:dis?1:xTagK(P),hold:!!hold||!!J.dr,use:!!kk.KeyF,f:(kk.KeyW?1:0)-(kk.KeyS?1:0),pitch:typeof pitch==='number'?pitch:0},dt,world);/* use / f / pitch: rope ascenders (Use grabs, W / S climb look-relative); the server reads the same from its input message (u, f, p) */
+ const tap=!J.dr&&performance.now()-(VF.jumpTap||-1e9)<100;VF.jumpTap=0;/* a Space press released before this step (a quick tap, a rapid-trigger key, a low frame rate) still jumps: the motor sees the press now and the release next step */const result=VF.model.step(P,{x,z,jump:!!kk.Space||tap,glide:J.pick==='Jett'&&!!kk.Space,duck:!!(kk.ControlLeft||kk.ControlRight),walk:!!(kk.ShiftLeft||kk.ShiftRight),speed,tag:dis?1:xTagK(P),hold:!!hold||!!J.dr,use:!!kk.KeyF,f:(kk.KeyW?1:0)-(kk.KeyS?1:0),pitch:typeof pitch==='number'?pitch:0},dt,world);/* use / f / pitch: rope ascenders (Use grabs, W / S climb look-relative); the server reads the same from its input message (u, f, p) */
  if(dsh&&!VF.model.dashStep(P,J.dash,dt,world))J.dash=null;
  if(typeof xcPlayer==='function')xcPlayer(P,dt,world,bx0,bz0);/* character collision: the other living units are solid (shared motor bodies, as the server's step; CHARACTER COLLISION block) */
  if(result.landed){SFX.land();P.st=0;const fd=VF.model.fallDamage(result.drop);if(fd>0&&running&&mode!=='aim'&&mode!=='duel'&&!(typeof MP!=='undefined'&&MP.on)&&P.hp>0){P.hp=Math.max(0,P.hp-fd);try{updHud();}catch(e){}if(P.hp<=0)pDie('Fall','Fall');}} // fall damage: health only (shields ignored); online the server applies it
@@ -21539,14 +21578,24 @@ vfBindRenderer(renderer);
 // A fast velocity response and a slightly delayed one produce a small inertial handoff on a stop/reversal.
 // Integrate the two filters together analytically: their response is identical at 30/60/144 Hz for the same velocity.
 function vfViewDrift(V,axis,target,dt){const fast=V[axis]||0,lag=V[axis+'Lag']||0,a=30,b=18,ea=Math.exp(-a*dt),eb=Math.exp(-b*dt);V[axis]=target+(fast-target)*ea;V[axis+'Lag']=target+(lag-target)*eb+b*(fast-target)*(ea-eb)/(b-a);return V[axis]-V[axis+'Lag'];}
+// Underdamped spring in closed form, so a kick decays identically at 30 / 60 / 144 / 240 Hz (zeta < 1 overshoots = jelly,
+// zeta = 1 eases flat). S[key] is the position, S[key + 'v'] the velocity, both in the caller's units.
+function vfSpring(S,key,z,w,dt){if(!(dt>1e-9))return;const x=S[key]||0,v=S[key+'v']||0;if(z<1){const wd=w*Math.sqrt(1-z*z),e=Math.exp(-z*w*dt),c=Math.cos(wd*dt),si=Math.sin(wd*dt);S[key]=e*(x*c+(v+z*w*x)/wd*si);S[key+'v']=e*(v*c-(w*w*x+z*w*v)/wd*si);}else{const e=Math.exp(-w*dt),k=v+w*x;S[key]=(x+k*dt)*e;S[key+'v']=(v-w*k*dt)*e;}}
 function vfViewTick(F,dt){const P=player,V=VF_VIEW;if(!F||!P)return;dt=Math.max(0,Math.min(.1,dt||0));
- if(V.owner!==P||V.dead&&P.hp>0){V.owner=P;V.lastAir=!!P.air;V.phase=V.land=V.landT=V.vyo=V.bob=V.swayX=V.swayY=V.moveX=V.moveXLag=V.moveZ=V.moveZLag=0;}V.dead=P.hp<=0;
- if(F.root.parent!==V.scene){if(F.root.parent)F.root.parent.remove(F.root);V.scene.add(F.root);}if(V.lastAir&&!P.air)V.landT=Math.min(1,P.landImpact||.5);V.lastAir=!!P.air;V.landT=VF.model.damp(V.landT||0,0,10,dt);V.land=VF.model.damp(V.land,V.landT,30,dt);V.vyo=VF.model.damp(V.vyo||0,Math.max(-.02,Math.min(.02,-(P.vy||0)*.002)),14,dt);const speed=Math.hypot(P.vx||0,P.vz||0),target=!P.air?Math.min(1,speed/5.4):0;V.bob=VF.model.damp(V.bob,target,16,dt);V.phase+=speed*dt*Math.PI/1.85;/* one bob per footfall (upstream fix): footsteps every 1.85 m; the old 3.4 rad/m bobbed twice per step */
+ if(V.owner!==P||V.dead&&P.hp>0){V.owner=P;V.lastAir=!!P.air;V.phase=V.land=V.landT=V.bob=V.swayX=V.swayY=V.moveX=V.moveXLag=V.moveZ=V.moveZLag=0;V.hY=V.hYv=V.hP=V.hPv=V.hA=0;}V.dead=P.hp<=0;
+ if(F.root.parent!==V.scene){if(F.root.parent)F.root.parent.remove(F.root);V.scene.add(F.root);}const air=!!P.air,impact=Math.min(1,P.landImpact||.5);
+ // VALORANT's viewmodel hangs off the camera on a soft spring: takeoff and landing leave the hands behind (they dip, wobble
+ // past rest and settle), which is the jelly in a jump. The kick is a velocity, so its size never depends on the frame rate.
+ if(V.lastAir!==air){if(air){const sp=Math.min(1,Math.abs(P.vy||0)/6.902);V.hYv-=.20*sp;V.hPv+=.16*sp;}else{V.hYv-=.82*impact;V.hPv-=.72*impact;V.landT=Math.min(1,impact);}}V.lastAir=air;V.landT=VF.model.damp(V.landT||0,0,10,dt);V.land=VF.model.damp(V.land,V.landT,30,dt);
+ // The hands trail the body in the air: the spring anchor follows vertical speed (rising = hands low, falling = they float
+ // up) and the spring relaxes onto the new anchor instead of snapping, so the gun drifts through the apex.
+ const anchor=air?Math.max(-.008,Math.min(.008,-(P.vy||0)*.0012)):0;V.hY-=(anchor-(V.hA||0));V.hA=anchor;vfSpring(V,'hY',.38,16,dt);vfSpring(V,'hP',.37,14,dt);const speed=Math.hypot(P.vx||0,P.vz||0),target=!P.air?Math.min(1,speed/5.4):0;V.bob=VF.model.damp(V.bob,target,16,dt);V.phase+=speed*dt*Math.PI/1.85;/* one bob per footfall (upstream fix): footsteps every 1.85 m; the old 3.4 rad/m bobbed twice per step */
  // Use measured movement in the camera's basis, so pressing into a wall cannot sway a stationary gun.
  const cy=Math.cos(yaw),sy=Math.sin(yaw),side=Math.max(-1,Math.min(1,((P.vx||0)*cy-(P.vz||0)*sy)/5.4)),forward=Math.max(-1,Math.min(1,(-(P.vx||0)*sy-(P.vz||0)*cy)/5.4)),sideLag=vfViewDrift(V,'moveX',side,dt),forwardLag=vfViewDrift(V,'moveZ',forward,dt);
  V.swayX=VF.model.damp(V.swayX,Math.max(-1,Math.min(1,VM.sx||0)),18,dt);V.swayY=VF.model.damp(V.swayY,Math.max(-1,Math.min(1,VM.sy||0)),18,dt);const k=Math.max(0,Math.min(1,xAD.k||0)),handling=1-.8*k;
  // The world camera stays level. The native animation owns recoil/equip/reload; this is a restrained root offset.
- F.root.scale.setScalar(1);F.root.position.copy(F.origin);F.root.position.x+=.045+handling*(-V.swayX*.01-V.moveX*.005-sideLag*.009+Math.sin(V.phase)*.003*V.bob);F.root.position.y-=.035+handling*(Math.abs(Math.cos(V.phase))*.004*V.bob+V.land*.025);F.root.position.y+=handling*(V.vyo-Math.abs(forwardLag)*.003);F.root.position.z+=handling*(V.moveZ*.002+forwardLag*.004);F.root.rotation.set(handling*(-V.swayY*.007+forwardLag*.003),Math.PI/2-handling*V.swayX*.008,handling*Math.max(-.012,Math.min(.012,-V.swayX*.01-V.moveX*.006-sideLag*.012+Math.sin(V.phase)*.002*V.bob)));
+ F.root.scale.setScalar(1);F.root.position.copy(F.origin);F.root.position.x+=.045+handling*(-V.swayX*.01-V.moveX*.005-sideLag*.009+Math.sin(V.phase)*.003*V.bob); F.root.position.y-=.035+handling*(Math.abs(Math.cos(V.phase))*.004*V.bob+V.land*.010);
+ F.root.position.y+=handling*((V.hA||0)+(V.hY||0)-Math.abs(forwardLag)*.003);F.root.position.z+=handling*(V.moveZ*.002+forwardLag*.004);F.root.rotation.set(handling*(-V.swayY*.007+forwardLag*.003+(V.hP||0)),Math.PI/2-handling*V.swayX*.008,handling*Math.max(-.012,Math.min(.012,-V.swayX*.01-V.moveX*.006-sideLag*.012+Math.sin(V.phase)*.002*V.bob)));
  if(k>0){F.root.updateMatrixWorld(true);if(!vfAdsAlign(F,k)){const optic=F.vfOptic!==undefined?F.vfOptic:(F.vfOptic=F.ws.getObjectByName('Reflex')||F.ws.getObjectByName('Scope')||null);if(optic){const p=optic.getWorldPosition(VFA.p);F.root.position.x-=p.x*k;F.root.position.y-=(p.y+.025)*k;}else{F.root.position.x-=.12*k;F.root.position.y+=.045*k;}}if(!vfAdsEye(F,k))F.root.position.z+=.07*k;}
  vfAdsHolo(F,k);vfAdsScope(F,k);
 }
@@ -23738,11 +23787,23 @@ function xAfSide(c, side) { // a clip restricted to one arm's tracks (L_ or R_ b
   const re = new RegExp("^" + side + "_"); return (xAfSide.c[k] = new THREE.AnimationClip(k, c.duration, c.tracks.filter((t) => re.test(t.name.split(".")[0]))));
 }
 function xAfAct(R, name, side) { const c0 = R.clips[name]; if (!c0) return null; const c = side ? xAfSide(c0, side) : c0, key = c.name; return R.ac[key] || (R.ac[key] = R.am.clipAction(c)); }
+function xAfIdleBase(R, name) { // some shipped Idle clips key bone positions at 0 (first key) (additive deltas): played alone they collapse the arms into the skeleton root. Returns the matching Equip clip to hold instead.
+  const c = R.clips[name]; if (!c) return null;
+  if (c.userData && c.userData.add === undefined || !c.userData) { c.userData = c.userData || {}; const t = c.tracks.find((x) => /_Hand\.position$/.test(x.name)); c.userData.add = !!t && t.values[0] === 0 && t.values[1] === 0 && t.values[2] === 0; }
+  if (!c.userData.add) return null;
+  const eq = name.replace(/_(Idle|EquipIdle|Loop)\w*$/, "_Equip"); if (eq !== name && R.clips[eq]) return eq;
+  return R.lastEq && R.clips[R.lastEq] ? R.lastEq : null;
+}
 function xAfPose(R, name, u, rName, ru) { // sample clip `name` at fraction u (and, for the bow, the right arm from rName at ru)
+  if (!rName) { const eq = xAfIdleBase(R, name); if (eq) { name = eq; u = 0.999; } } // zero-position (additive-authored) idle clips: hold the end of the equip pose
   const a = xAfAct(R, name, rName ? "L" : ""), b = rName ? xAfAct(R, rName, "R") : null; if (!a) return false;
+  if (/_Equip$/.test(name)) R.lastEq = name;
   const key = name + "|" + (rName || ""); if (R.cur !== key) { R.am.stopAllAction(); a.reset().play(); if (b) b.reset().play(); R.cur = key; }
   const set = (x, v) => { if (x) x.time = Math.min(x.getClip().duration - 0.001, Math.max(0, v) * x.getClip().duration); };
-  set(a, u); if (b) set(b, ru); R.am.update(0); return true;
+  set(a, u); if (b) set(b, ru); R.am.update(0); xAfPalmFix(R); return true;
+}
+function xAfPalmFix(R) { // the palm sockets follow the posed hand: the knuckle moves relative to the wrist as the fingers curl, so a bind-pose offset left the held item up to 6 cm off the palm
+  for (const side of ["L", "R"]) { const s = R.sock["palm" + side], h = xAfBone(R, side + "_Hand"), m = xAfBone(R, side + "_Middle1"); if (!s || !h || !m) continue; R.sc.updateMatrixWorld(true); s.position.copy(h.worldToLocal(h.getWorldPosition(new THREE.Vector3()).lerp(m.getWorldPosition(new THREE.Vector3()), 0.55))); }
 }
 function xAfBone(R, n) { return R.sock[n] || (R.sock[n] = R.sc.getObjectByName(n)); }
 function xAfPalm(R, side) { // a socket in the palm, child of the hand bone (between the wrist and the middle knuckle)
@@ -24222,7 +24283,7 @@ const omxFLAME = "uniform float uT;uniform float uP;uniform float uSeed;varying 
 // paranoia wave body: deep violet, bright violet fresnel rim, faint cyan top edge, slow swirl
 const omxWAVE = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.9);float w=sin(vP.x*2.1+uT*2.6)*sin(vP.y*2.7-uT*1.9)*sin(vP.z*1.7+uT*2.2);vec3 c=mix(vec3(0.10,0.05,0.22),vec3(0.42,0.26,0.95),f)*(0.88+0.24*w);c+=vec3(0.27,0.82,1.0)*pow(f,3.0)*0.5;float a=(0.62+0.3*f)*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // dark cover dome: opaque deep purple with slow swirl and a violet fresnel rim (transparent only while growing/dying)
-const omxDOME = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\nfloat hash(vec3 p){p=fract(p*.3183099+vec3(.11,.23,.37));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}\nfloat cloud(vec3 p){float n=0.0;float a=.54;for(int i=0;i<4;i++){n+=a*noise(p);p=p*2.03+vec3(5.1,1.7,9.2);a*=.48;}return n;}\nvoid main(){float facing=abs(dot(normalize(vN),normalize(vV)));float rim=pow(1.0-facing,7.0);vec3 q=vP*vec3(2.4,6.5,2.4)+vec3(uT*.055,-uT*.045,uT*.035);float warp=cloud(vP*3.2+vec3(0,uT*.045,0));q.y+=warp*2.8;float n=cloud(q);float sheets=cloud(q*vec3(.70,1.75,.70)+vec3(3.0,warp,7.0));float mist=smoothstep(.22,.76,n*.76+sheets*.24);vec3 c=mix(vec3(.072,.052,.133),vec3(.157,.134,.252),mist);c+=vec3(.020,.016,.030)*cloud(q*2.3);c=mix(c,vec3(.25,.27,.36),rim*.63);gl_FragColor=vec4(c,1.0-uP);}";
+const omxDOME = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\nfloat hash(vec3 p){p=fract(p*.3183099+vec3(.11,.23,.37));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}\nfloat cloud(vec3 p){float n=0.0;float a=.54;for(int i=0;i<4;i++){n+=a*noise(p);p=p*2.03+vec3(5.1,1.7,9.2);a*=.48;}return n;}\nvoid main(){float facing=abs(dot(normalize(vN),normalize(vV)));float rim=pow(1.0-facing,7.0);vec3 q=vP*vec3(2.4,6.5,2.4)+vec3(uT*.055,-uT*.045,uT*.035);float warp=cloud(vP*3.2+vec3(0,uT*.045,0));q.y+=warp*2.8;float n=cloud(q);float sheets=cloud(q*vec3(.70,1.75,.70)+vec3(3.0,warp,7.0));float mist=smoothstep(.22,.76,n*.76+sheets*.24);vec3 c=mix(vec3(.075,.085,.20),vec3(.185,.195,.40),mist);c+=vec3(.022,.030,.060)*cloud(q*2.3);c=mix(c,vec3(.40,.78,1.0),rim*.82);float a=(0.96-0.12*(1.0-mist))*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // ringed dome edge (Dark Cover targeting): transparent shell, bright blue fresnel rim
 const omxEDGE = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.0);vec3 c=vec3(0.35,0.71,1.0)*(0.25+1.1*f);float a=0.08+0.75*f;gl_FragColor=vec4(c,a*(1.0-uP));}";
 function omxMat(k, shader, seed) { const m = omxShader(k, shader).clone(); m.uniforms.uT = omxU; if (seed !== undefined) m.uniforms.uSeed.value = seed; return m; }
@@ -24297,7 +24358,7 @@ function omxParanoiaBolt(o,d,t) { try { const G=omxGeos(), dir=new THREE.Vector3
 function omxReset(){omxCoverAim(false);while(omxLive.length)omxEnd({fx:omxLive[0]});document.querySelectorAll('.omxV').forEach(e=>e.remove());}
 function omxCoverDome(p, r, seconds) { try { const G = omxGeos(), R = r || 4.1, ttl = Math.max(0.8, seconds || 15);
   const dome = new THREE.Mesh(G.sph, omxMat("dome", omxDOME, 0)); dome.material.side = THREE.FrontSide; dome.position.set(p.x, p.y, p.z); dome.scale.setScalar(0.2 * R);
-  const ring = new THREE.Mesh(G.torus, omxBasic(0x64567f, 0.12, false)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(R); ring.position.set(p.x, p.y - R * 0.42 + 0.08, p.z); // near the ground contact
+  const ring = new THREE.Mesh(G.torus, omxBasic(0x5ab6e8, 0.26, false)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(R); ring.position.set(p.x, p.y - R * 0.42 + 0.08, p.z); // near the ground contact
   const wisps = []; for (let i = 0; i < 3; i++) { const wm = omxMat("ten" + i, omxTENDRIL, 7 + i * 1.7); wm.uniforms.uA.value = 0.5; const w = new THREE.Mesh(G.plane, wm); w.scale.set(R * 0.35, R * 0.5, 1); wisps.push(w); }
   wisps.forEach((w) => { w.position.set(p.x, p.y - R * 0.3, p.z); });
   const objs = [dome, ring].concat(wisps);
@@ -31456,26 +31517,26 @@ window.xSurf = { spot: xSurfSpot, tick: xSurfTick, st: XSI };
 // Iso, Neon, Waylay, Yoru, Fade, Gekko, KAY/O, Tejo, Deadlock, Veto, Vyse). Mirrors server/src/agents18.js (same
 // wiki.playvalorant.com constants, fetched 2026-11-03); known deviations are listed in work/agents18-notes.md.
 const A18SET = new Set(["Astra", "Brimstone", "Clove", "Harbor", "Miks", "Viper", "Hush", "Iso", "Neon", "Waylay", "Yoru", "Fade", "Gekko", "KAY/O", "Tejo", "Deadlock", "Veto", "Vyse"]);
-const A18C = { star: { wellPull: 2, wellVuln: 2, wellR: 3.5, novaDelay: 1.25, novaConcuss: 4, novaR: 4.5, nebulaLife: 14.25, nebulaR: 4.1, divideLife: 21, placeR: 2.5, selectR: 6, dissipateDelay: 1.25, fakeNebula: 0.75 },
- stim: { life: 12.5, r: 4 }, incend: { life: 7, r: 4.5, rate: 60 }, skysmoke: { life: 19.25, r: 4.15 }, orbital: { delay: 2, life: 4, r: 5, dps: 150 },
- pmu: { haste: 4, overheal: 50, window: 12 }, meddle: { r: 4, decay: 90, wind: 0.75 }, ruse: { life: 12.75, r: 4.15 }, ndy: { channel: 3.3, window: 12 },
- surge: { r: 6, near: 2, slow: 2, wind: 0.6 }, tide: { dist: 45, life: 12, slow: 2, w: 2, speed: 6 }, cove: { life: 12, r: 4.1 }, reckon: { dist: 30, near: 3, slow: 4, speed: 7 },
- mpulse: { life: 6, r: 6, concuss: 2.5, heal: 40 }, harmon: { life: 8 }, waveform: { life: 14, r: 4.15 }, bassq: { dist: 40, w: 46, slow: 8, knock: 5, deafen: 8 }, /* wiki: 40 m 60 deg cone, 5 m knock, 8 s deafen + slow */
- snake: { life: 6.5, r: 4, rate: 20 }, fuel: { max: 100, drain: 8, regen: 20 }, pcloud: { r: 4.15 }, tscreen: { len: 30 }, pit: { r: 9, decay: 30 },
- flow: { delay: 1.1, speed: 22 }, flashb: { blind: 1.6, delay: 1 }, displ: { r: 5, pull: 6, delay: 1 }, susp: { speed: 12, life: 4, lev: 3, r: 4 },
+const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1.25, novaConcuss: 2.5, novaR: 4.5, nebulaLife: 14.25, nebulaR: 4.1, divideLife: 21, placeR: 2.5, selectR: 6, dissipateDelay: 1.25, fakeNebula: 0.75 },
+ stim: { life: 12.5, r: 4 }, incend: { life: 7, r: 4.5, rate: 60 }, skysmoke: { life: 19.25, r: 4.15 }, orbital: { delay: 2, life: 3, r: 9, dps: 133 },
+ pmu: { haste: 10, overheal: 50, window: 12 }, meddle: { r: 4, decay: 90, wind: 0.75 }, ruse: { life: 12.75, r: 4.15 }, ndy: { channel: 3.3, window: 12 },
+ surge: { r: 6, near: 2, slow: 2, wind: 0.6 }, tide: { dist: 45, life: 15, slow: 2, w: 2, speed: 6 }, cove: { life: 19.25, r: 4.6 }, reckon: { dist: 30, near: 3, slow: 4, speed: 7 },
+ mpulse: { life: 6, r: 6, concuss: 2, heal: 40 }, harmon: { life: 8 }, waveform: { life: 16.75, r: 4.15 }, bassq: { dist: 40, w: 46, slow: 8, knock: 5, deafen: 8 }, /* wiki: 40 m 60 deg cone, 5 m knock, 8 s deafen + slow */
+ snake: { life: 6.5, r: 4, rate: 12.5 }, fuel: { max: 100, drain: 8, regen: 20 }, pcloud: { r: 4.15 }, tscreen: { len: 30 }, pit: { r: 9, decay: 30 },
+ flow: { delay: 0.75, speed: 22.5, dist: 17 }, flashb: { blind: 1.5, delay: 0.5 }, displ: { r: 5, pull: 6, delay: 1, concuss: 1.4 }, susp: { speed: 12, life: 2, lev: 4, r: 7 },
  conting: { dist: 30, speed: 6, w: 8, life: 8 }, undercut: { r: 5, supp: 4, vuln: 4 }, dtap: { life: 20 }, kc: { range: 40, w: 4, duel: 13, supp: 4 },
- fastlane: { dist: 30, life: 6 }, relay: { r: 4.5, concuss: 3.5 }, gear: { drain: 10, regen: 20 }, od: { life: 10, dps: 150 },
- satur: { r: 4.5, hinder: 4 }, ls: { dash: 9, time: 0.35 }, refract: { life: 20, travel: 0.6 }, cpaths: { len: 36, w: 13.5, ahead: 3, wind: 1, haste: 7, hinder: 6 },
+ fastlane: { dist: 45, life: 4 }, relay: { r: 5, concuss: 2.5 }, gear: { drain: 10, regen: 20 }, od: { life: 10, dps: 150 },
+ satur: { r: 4.5, hinder: 3 }, ls: { dash: 9, time: 0.35 }, refract: { life: 20, travel: 0.6 }, cpaths: { len: 36, w: 13.5, ahead: 3, wind: 1, haste: 7, hinder: 6 },
  fakeout: { life: 10, speed: 4.5 }, blindside: { blind: 1.5, delay: 0.6 }, gcrash: { life: 20, range: 30 }, drift: { life: 10 },
- prowler: { life: 3, speed: 9, near: 2.5 }, seize: { r: 4.5, tether: 4, decay: 70 }, haunt: { r: 25, reveal: 12 }, nightfall: { dist: 25, w: 14, decay: 70 },
- mosh: { r: 5, life: 3, dps: 20, boom: 70 }, wing: { life: 5, speed: 9, concuss: 3.5 }, dizzy: { life: 2.5, blind: 1.5, r: 15 }, thrash: { r: 6, detain: 6 }, globule: { reclaim: 10 },
- frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6 }, zero: { r: 15, supp: 8 }, nullcmd: { life: 10, pulse: 3, r: 20 },
- sdrone: { life: 8, r: 12, reveal: 3, supp: 6 }, sd: { r: 4, concuss: 3, dmg: 40 }, salvo: { r: 4.5, inner: 2.5, pulses: 3, gap: 0.8, dmg: 65, dmgOut: 50, wind: 1.25, fly: 30 }, armag: { len: 32, w: 12, dmg: 60, segs: 16, seg: 2, ticks: 4, tick: 0.25, gap: 0.25, wind: 3.08 },
- mesh: { life: 30, len: 7.5 }, sensor: { life: 30, r: 8, concuss: 3 }, gnet: { r: 6, life: 8 }, annih: { range: 20, detain: 7 },
- xcut: { range: 25 }, choke: { life: 30, r: 6, decay: 60, slow: 2 }, cept: { life: 30, r: 10 }, evo: { life: 12, hps: 10 },
+ prowler: { life: 2.5, speed: 9, near: 2.5 }, seize: { r: 4.5, tether: 4.5, decay: 75 }, haunt: { r: 25, reveal: 12 }, nightfall: { dist: 25, w: 14, decay: 75 },
+ mosh: { r: 5, life: 3, dps: 20, boom: 70 }, wing: { life: 5, speed: 9, concuss: 2.5 }, dizzy: { life: 2.5, blind: 1, r: 15 }, thrash: { r: 6, detain: 6 }, globule: { reclaim: 10 },
+ frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6 }, zero: { r: 15, supp: 8 }, nullcmd: { life: 12, pulse: 3, r: 20 },
+ sdrone: { life: 6, r: 12, reveal: 3, supp: 6 }, sd: { r: 4, concuss: 2.5, dmg: 40 }, salvo: { r: 4.5, inner: 2.5, pulses: 3, gap: 0.8, dmg: 65, dmgOut: 50, wind: 1.25, fly: 30 }, armag: { len: 32, w: 12, dmg: 60, segs: 16, seg: 2, ticks: 4, tick: 0.25, gap: 0.25, wind: 3.08 },
+ mesh: { life: 30, len: 7.5 }, sensor: { life: 30, r: 8, concuss: 2.5 }, gnet: { r: 6, life: 8 }, annih: { range: 20, detain: 7 },
+ xcut: { range: 25 }, choke: { life: 30, r: 6, decay: 75, slow: 2 }, cept: { life: 30, r: 10 }, evo: { life: 12, hps: 10 },
  vine: { life: 30, r: 6, dps: 15 }, shear: { life: 30, r: 2.5, wall: 8 }, rose: { life: 30, blind: 2, r: 20 }, garden: { r: 20, jam: 8 } };
 J.a18 = null; // per-agent state (stars, fuel, anchors, slides), reset by a18Reset on the pick / round reset hooks
-function a18Reset() { J.medClock=0;for(const u of [player].concat(bots,typeof allies!=="undefined"?allies:[]))if(u)u.medDecay=null; const a = J.pick; J.a18 = { starList: [], starBack: 0, stars: a === "Astra" ? 2 : 0, fuel: a === "Viper" || a === "Neon" ? A18C.fuel.max : 0, slides: 1, slideK: 0, /* wiki v9.11: one slide charge */ cloud: 0, screen: 0, pit: 0, gate: 0, gateTp: 0, mark: 0, rose: 0, xcut: 0, gear: 0, drift: 0, od: 0, evo: 0, shield: 0, duel: 0, ndyT: 0, haste: 0, stim: 0, decay: 0, decayAmt: 0, jam: 0, supp: 0 }; }
+function a18Reset() { J.medClock=0;for(const u of [player].concat(bots,typeof allies!=="undefined"?allies:[]))if(u)u.medDecay=null; const a = J.pick; J.a18 = { starList: [], starBack: 0, stars: a === "Astra" ? 2 : 0, fuel: a === "Viper" || a === "Neon" ? A18C.fuel.max : 0, slides: 1, slideK: 0, /* wiki v9.11: one slide charge */ dtapW: 0, cloud: 0, screen: 0, pit: 0, gate: 0, gateTp: 0, mark: 0, rose: 0, xcut: 0, gear: 0, drift: 0, od: 0, evo: 0, shield: 0, duel: 0, ndyT: 0, haste: 0, stim: 0, decay: 0, decayAmt: 0, jam: 0, supp: 0 }; }
 function a18Aim(dist) { const o = pEye(), d = jAim(); ray.set(o, d); ray.far = dist || 14; const h = ray.intersectObjects(solids)[0]; const t = h ? Math.max(0, h.distance - 0.5) : (dist || 14); const p = o.clone().addScaledVector(d, t); p.y = Math.max(0.05, p.y); try { const g = xFy(p.x, p.z, Math.min(p.y, o.y) + 0.1); if (Number.isFinite(g)) p.y = Math.max(0.05, g); } catch (e) {} return p; } // lands on the floor under the aim point (was left hanging in the air at the aim height: rings, pools and devices floated ~1.5 m up)
 function a18Smoke(p, dur, r, c1, c2, quiet) { const m = jM(smokeGeo, xSmokeM("a18" + (a18Smoke.n = (a18Smoke.n || 0) + 1), c1, c2)); m.position.set(p.x, (p.y || 0) + 1.7, p.z); scene.add(m); J.smokes.push({ m, p: m.position, t: dur, r: xSmk(m, r) }); if (!quiet) SFX.smoke(); return m; }
 function a18SmokeEnd(m) { if (!m) return; const s = J.smokes.find((q) => q.m === m); if (s) s.t = Math.min(s.t, 0.4); else jRel(m); } // a toggled-off / spent emitter: the cloud fades out and stops blocking sight (was: the mesh went, its sight block stayed)
@@ -31497,6 +31558,52 @@ function a18FxClear() { const F = J.a18fx; if (!F || !F.length) return;
     try { if (e.kind === "armagchain") { a18ArmagFree(e.grp); e.grp = null; } else if (e.kind === "acidfx" && !e.dead) a18AcidFree(e); } catch (er) {} /* the lanes' own frees (holder objects, disposals) */
     for (const k in e) { const v = e[k]; try { if (v && v.isObject3D) jRel(v); else if (Array.isArray(v)) for (const it of v) if (it && it.m && it.m.isObject3D) jRel(it.m); } catch (er) {} } }
   F.length = 0; }
+function xOdShoot() { // Neon Overdrive: hitscan lightning beam (wiki: 40 rounds, 20/s, 18 dmg to 20 m falling to 10 by 43 m, head x3, legs x0.85, pierces agents, stops at terrain, refills energy per kill)
+  try { const A = J.a18; if (!A) return; const now = performance.now() / 1000;
+    if (A.odRel > now) return; if (A.odRel && A.odRel <= now) { A.odRel = 0; A.odAmmo = 40; }
+    if (A.odAmmo === undefined) A.odAmmo = 40; if (A.odAmmo <= 0) { A.odRel = now + 0.5 + 0.05 * 40; return; }
+    A.odAmmo--; fcd = 0.05; since = 0; kick = 0.3; SFX.gun("Spectre");
+    ray.setFromCamera(XC0, camera); const o = ray.ray.origin.clone(), dir = ray.ray.direction.clone(); ray.far = 300;
+    XWH.length = 0; ray.intersectObjects(solids, true, XWH); const wall = XWH.length ? XWH[0].distance : 120;
+    const tg = []; for (const b of bots) if (b.alive && !b.fog) { tg.push(b.body); tg.push(b.head); }
+    const hs = []; ray.far = wall; ray.intersectObjects(tg, true, hs); ray.far = 200; const seen = new Set();
+    for (const h of hs) { const b = h.object.userData.bot; if (!b || seen.has(b)) continue; seen.add(b); const hd = !!h.object.userData.head, leg = !hd && b.g && h.point.y - b.g.position.y < 0.9;
+      const base = h.distance <= 20 ? 18 : h.distance >= 43 ? 10 : 18 - 8 * (h.distance - 20) / 23, dmg = Math.round(base * (hd ? 3 : leg ? 0.85 : 1));
+      xHS = hd; xHLeg = leg; hurt(b, dmg); vmHit(h.point, dmg, hd, b.hp <= 0.001, b, hd ? "head" : leg ? "legs" : "body"); if (b.hp <= 0.001) { A.fuel = C_FUEL_MAX(); kill(b, hd); } else flash(b); }
+    try { const e0 = pEye(); neoxOverdriveBeam({ x: e0.x + dir.x * 0.6, y: e0.y - 0.25 + dir.y * 0.6, z: e0.z + dir.z * 0.6 }, dir, Math.min(wall, 60)); } catch (e) {}
+    updHud(); } catch (e) { try { xE(e); } catch (e2) {} } }
+function C_FUEL_MAX() { return A18C.fuel.max; }
+// ---- Device recall (offline; wiki Turret / Alarmbot / Spycam / Trademark / Rendezvous / Trapwire): pressing a spent ability's key picks the placed device up.
+// Turret, Alarmbot, Spycam: 20 s before the charge returns (45 s when destroyed); Trademark, Rendezvous 30 s; Trapwire returns at once. Spycam: aim at it within 8 m.
+const XRCL = { k: {} }; // key -> seconds until the recalled charge returns
+function xRcTick(dt) { try { for (const k in XRCL.k) { XRCL.k[k] -= dt; if (XRCL.k[k] <= 0) { delete XRCL.k[k]; if (J[k] < 1) { J[k] = 1; say("Ability ready", 700); } } } } catch (e) {} }
+function xRcAimed(p, maxd, cos) { const e = pEye(), d = jAim(), vx = p.x - e.x, vy = (p.y || 0) - e.y, vz = p.z - e.z, L = Math.hypot(vx, vy, vz) || 1; return L <= maxd && (vx * d.x + vy * d.y + vz * d.z) / L >= cos; }
+function xRecall(code) {
+  try { if (!/^Key[CQEX]$/.test(code) || !running || player.hp <= 0 || J.dr) return false; const k = code[3].toLowerCase(), a = J.pick; const done = (msg, cd) => { say(msg, 800); blip(420, 0.12, "triangle", 0.12); if (cd) XRCL.k[k] = cd; return true; };
+    if (a === "Killjoy") { if (k === "q" && J.q < 1 && J.ab) { okRm(J.ab); J.ab = null; return done("Alarmbot recalled · 20 s", 20); } if (k === "e" && J.e < 1 && J.tur) { okRm(J.tur); J.tur = null; return done("Turret recalled · 20 s", 20); } }
+    if (a === "Chamber") { if (k === "c" && J.c < 1 && BC.tm.length) { const t = BC.tm.pop(); scene.remove(t.m); return done("Trademark recalled · 30 s", 30); }
+      if (k === "e" && BC.an && !BC.rdv && Math.hypot(player.x - BC.an.x, player.z - BC.an.z) > XPAR2.rdv) { scene.remove(BC.an.m); BC.an = null; J.e = 0; return done("Rendezvous recalled · 30 s", 30); } }
+    if (a === "Cypher") { if (k === "c" && J.c < 2 && BC.cw.length) { let best = null, bd = 1e9; for (const W of BC.cw) { if (W.own) continue; const d = Math.min(Math.hypot(W.a.x - player.x, W.a.z - player.z), Math.hypot(W.b.x - player.x, W.b.z - player.z)); if (d < bd) { bd = d; best = W; } } if (best && bd < 6 && !best.trip) { cyRm(best); BC.cw.splice(BC.cw.indexOf(best), 1); J.c++; return done("Trapwire picked up", 0); } }
+      if (k === "e" && BC.cam && !BC.cv && xRcAimed(BC.cam.p, 8, 0.97)) { scene.remove(BC.cam.m); BC.cam = null; J.e = 0; return done("Spycam recalled · 20 s", 20); } }
+  } catch (e) { try { xE(e); } catch (e2) {} } return false; }
+function hushFire(k, from, p) { // a thrown / released Flashbulb (flash) or Displacement (pull + concuss)
+  const C = A18C; if (k === "q") { let ok = false; try { ok = !!hushxFlashbulb(from, { x: p.x, y: p.y + 1.4, z: p.z }, { flyT: Math.min(0.45, C.flashb.delay) }); } catch (e) {} a18Orb(p, C.flashb.delay, () => a18Blind(p, C.flashb.blind), ok); }
+  else { try { hushxDisplacement(from, { x: p.x, y: p.y, z: p.z }, { delay: C.displ.delay }); } catch (e) {} a18Fx({ kind: "pull", p, t: C.displ.delay }); } }
+function hushPrep(A, k) { try { const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), new THREE.MeshBasicMaterial({ color: k === "q" ? 0xfff2c8 : 0xe82ac8 })); scene.add(m); A.hov = { k, t: 8, m }; say((k === "q" ? "Flashbulb" : "Displacement") + " prepared · press " + k.toUpperCase() + " to send it to the crosshair", 1400); } catch (e) {} }
+function hushRelease(A) { const h = A.hov; if (!h) return; A.hov = null; const from = h.m.position.clone(); scene.remove(h.m); hushFire(h.k, { x: from.x, y: from.y, z: from.z }, a18Aim(40)); }
+function hushHoverTick(A, dt) { const h = A.hov; if (!h) return; if ((h.t -= dt) <= 0 || player.hp <= 0) { scene.remove(h.m); A.hov = null; return; } const e = pEye(), s = h.k === "q" ? -0.55 : 0.55; h.m.position.set(e.x + Math.cos(yaw) * s - Math.sin(yaw) * 0.45, e.y - 0.25 + Math.sin(performance.now() / 300) * 0.03, e.z - Math.sin(yaw) * s - Math.cos(yaw) * 0.45); }
+const XHTK = { m: [], on: 0 };
+function hushTkTick() { // Telekinesis: dropped guns and the Spike within 37 m glow pink through walls
+  try { const want = J.pick === "Hush" && player && player.hp > 0 && running; let n = 0;
+    if (want) { const items = XD.L.map((d) => [d.x, d.y || 0, d.z]); const s = typeof FV !== "undefined" && FV.sp; if (s && s.st === "drop") items.push([s.x, 0.4, s.z]);
+      for (const it of items) { if (Math.hypot(it[0] - player.x, it[2] - player.z) > 37) continue; let m = XHTK.m[n]; if (!m) { m = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.5, 20), new THREE.MeshBasicMaterial({ color: 0xff4fd8, transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 999; scene.add(m); XHTK.m[n] = m; } m.visible = true; m.position.set(it[0], it[1] + 0.12, it[2]); m.scale.setScalar(1 + 0.15 * Math.sin(performance.now() / 250)); n++; } }
+    for (let i = n; i < XHTK.m.length; i++) XHTK.m[i].visible = false; } catch (e) {} }
+function xNeonSlide() { // High Gear ALT FIRE: slide 7 m over 0.6 s, one charge, ends High Gear (wiki)
+  try { const A = J.a18; if (J.pick !== "Neon" || !A || !(A.gear > 0) || J.dash || player.hp <= 0 || !running) return false;
+    const net = typeof NET !== "undefined" && NET && NET.socket && MP.st === "game"; const dk = jDashKeys();
+    if (net) { if (!(NET.hasteK > 1.3)) return false; netSend({ t: "ab", k: "e", alt: true, f: dk.f || 1 }); J.dash = window.ValorantFeel.dash(dk.f, dk.s, yaw, 7, 0.6); A.gear = 0; return true; }
+    if (!(A.slides > 0)) return false; if (!xBpOn()) A.slides--; A.gear = 0; J.dash = window.ValorantFeel.dash(dk.f, dk.s, yaw, 7, 0.6); SFX.ab("dash"); return true; } catch (e) { return false; } }
+function xHasteK() { try { if (typeof NET !== "undefined" && NET && NET.socket && MP.st === "game") return NET.hasteK || 1; const A = J.a18; if (!A || !A18SET.has(J.pick)) return 1; return A.gear > 0 || A.od > 0 ? 1.35 : A.haste > 0 ? 1.1 : 1; } catch (e) { return 1; } }
 function a18Deafen(sec) { try { if (typeof ac === "undefined" || !ac || typeof master === "undefined" || !master) return; const t = ac.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(0.0001, t); master.gain.setValueAtTime(S.muted ? 0 : S.vol / 100, t + sec); } catch (e) {} }/* Bassquake deafen: the mix ducks for the duration (wiki: deafened) */
 // A thrown agents-18 projectile without its own fx module (Tejo's drone / Special Delivery, KAY/O's FLASH/drive and ZERO/point ...): the orb now
 // FLIES from the hand to its point over the fuse (it used to sit at the target from the first frame) and bursts into a ground pulse when it goes off.
@@ -31520,7 +31627,7 @@ const A18TAC = { mode: null, arm: "e", wall: null, pts: null };
 // its own path" and the confirmed cast's first-person animation never played online. Mechanics stay the
 // server's; this only drives the local gesture and the refusal feedback.
 function a18CastReq(k, fk) {
-  const m = { t: "ab", k }; if (fk) m.fk = fk; netSend(m);
+  const m = { t: "ab", k }; if (fk) m.fk = fk; if (J.pick === "Hush") { if ((k === "q" || k === "e") && J.abAlt) { m.alt = true; NET.hushHov = { k, t: performance.now() + 8000 }; } if (k === "x") NET.suspT = performance.now() + 2400; } netSend(m);
   try {
     const s = typeof XABA !== "undefined" && XABA.sent; if (typeof XABA !== "undefined") XABA.sent = null;
     if (!s || s.k !== k || typeof XABC === "undefined") return;
@@ -31608,7 +31715,9 @@ function a18Key(code) {
   if (a === "Veto" && k === "c" && A.xcut) { try { vtxCrosscutTP({ x: P.x, y: P.y || 0, z: P.z }, { x: A.xcut.x, y: A.xcut.y || 0, z: A.xcut.z }, { caster: true }); if (A.xcutH) A.xcutH.end(); A.xcutH = null; } catch (er) {} P.x = A.xcut.x; P.z = A.xcut.z; P.y = A.xcut.y; A.xcut = 0; SFX.ab("dash"); return true; }
   if (a === "Waylay" && k === "e" && A.mark) { try { wayxRefractReturn({ x: P.x, y: P.y || 0, z: P.z }); wayxRefractReturn({ x: A.mark.x, y: A.mark.y || 0, z: A.mark.z }); } catch (e) {} P.x = A.mark.x; P.y = A.mark.y; P.z = A.mark.z; P.vy = 0; A.mark = 0; J.e = 0; SFX.ab("dash"); say("Refract", 600); return true; }
   if (a === "Yoru" && k === "e" && A.gate && !(A.gateTp > 0)) { A.gateTp = 1.2; say("Gatecrash", 700); return true; } /* wiki: 1.2 s total (0.5 s windup + 0.7 s arrival); the move lands in a18Tick */
-  if (a === "Neon" && k === "e" && A.gear > 0) { if (A.slides > 0) { if (!xBpOn()) A.slides--; /* buy phase: the slide charge is not consumed (wiki) */ A.gear = 0; J.dash = jDash(); SFX.ab("dash"); /* the slide ends High Gear (wiki); firing during it is allowed (v8.11) */ } return true; }
+  if (a === "Hush" && (k === "q" || k === "e") && A.hov && A.hov.k === k) { hushRelease(A); return true; } /* REACTIVATE: the prepared bulb flies to the crosshair */
+  if (a === "Hush" && k === "x" && A.suspOn) { A.suspPop = true; return true; } /* REACTIVATE detonates Suspension */
+  if (a === "Neon" && k === "e" && A.gear > 0) { A.gear = 0; say("High Gear off", 500); return true; } /* wiki: E again cancels High Gear; ALT FIRE slides (xNeonSlide) */
   if (!chargeOk || J.cd[k] > 0) return no();
   const p = a18Aim(14), d = jAim();
   const spend = () => { if (k === "x") J.ult = 0; else if (a === "Astra") A.stars--; else J[k]--; J.cd[k] = 0.6; };
@@ -31650,22 +31759,21 @@ function a18Key(code) {
       else { A.pit = 1; A.pitM = a18Smoke(new THREE.Vector3(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5), P.z), 3600, C.pit.r, 0x2a5a1a, 0x6ab23a); }
       return true; }
     case "Hush": { spend();
-      if (k === "c") { try { hushxFlow({ x: P.x, y: P.y || 0, z: P.z }, { delay: C.flow.delay }); } catch (e) {} P.vy = Math.sqrt(2 * 18 * 6); P.y = Math.max(P.y, 0.01); SFX.ab("updraft"); }
-      else if (k === "q") { let ok = false; try { ok = !!hushxFlashbulb({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: p.x, y: p.y + 1.4, z: p.z }, { flyT: Math.min(0.45, C.flashb.delay) }); } catch (e) {} a18Orb(p, C.flashb.delay, () => a18Blind(p, C.flashb.blind), ok); }
-      else if (k === "e") { try { hushxDisplacement({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: p.x, y: p.y, z: p.z }, { delay: C.displ.delay }); } catch (e) {} a18Fx({ kind: "pull", p, t: C.displ.delay }); }
-      else { try { hushxSuspension(pEye(), jAim(), { speed: C.susp.speed, travelT: C.susp.life }); } catch (e) {} a18Fx({ kind: "susp", p: pEye(), d: jAim(), t: C.susp.life }); }
+      if (k === "c") { try { hushxFlow({ x: P.x, y: P.y || 0, z: P.z }, { delay: C.flow.delay }); } catch (e) {} A.flowT = C.flow.delay; /* wiki Flow: 0.75 s windup (hovering if airborne), then a 17 m dash at 22.5 m/s toward the anchor */ SFX.ab("updraft"); }
+      else if (k === "q" || k === "e") { if (J.abAlt) hushPrep(A, k); else hushFire(k, { x: P.x, y: (P.y || 0) + 1.4, z: P.z }, p); } /* ALT FIRE prepares it hovering beside her (8 s); FIRE throws it */
+      else { A.suspOn = true; A.suspPop = false; let jx = null; try { jx = hushxSuspension(pEye(), jAim(), { speed: C.susp.speed, travelT: C.susp.life, getDir: () => jAim() }); } catch (e) {} a18Fx({ kind: "susp", p: pEye(), d: jAim(), t: C.susp.life, jx }); }
       return true; }
     case "Iso": { spend();
       if (k === "c") { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.conting.w / 2, 0x6a9af0, 0.4); try { jxBind(m, isoxContingency({ x: P.x, y: P.y || 0, z: P.z }, { x: d.x, y: 0, z: d.z }, { width: C.conting.w, speed: C.conting.speed, life: C.conting.dist / C.conting.speed }), 1); } catch (e) {} a18Fx({ kind: "conting", m, p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: C.conting.dist / C.conting.speed }); }
       else if (k === "q") { let ok = false; try { ok = !!isoxUndercut({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: p.x, y: p.y, z: p.z }, { flyT: 0.5, radius: C.undercut.r }); } catch (e) {} a18Orb(p, 0.5, () => { for (const b of a18BotsIn(p, C.undercut.r)) { b.vuln = C.undercut.vuln; b.supp = C.undercut.supp; } SFX.ab("cbPop", p); }, ok); }
-      else if (k === "e") { A.shield = 1; A.shieldT = C.dtap.life; say("Double Tap", 700); try { const f = jAim(); isoxDoubleTap({ x: P.x + f.x * 2.2, y: P.y || 0, z: P.z + f.z * 2.2 }); } catch (e) {} }
+      else if (k === "e") { A.dtapW = 1; /* wiki: 1 s Focus windup, then the shield (blocks one hit) */ say("Double Tap", 700); try { const f = jAim(); isoxDoubleTap({ x: P.x + f.x * 2.2, y: P.y || 0, z: P.z + f.z * 2.2 }); } catch (e) {} }
       else { const t = a18StripBots(new THREE.Vector3(P.x, 0, P.z), new THREE.Vector3(d.x, 0, d.z).normalize(), C.kc.range, C.kc.w)[0]; if (!t) return no(); try { isoxKCCast({ x: t.g.position.x, y: t.g.position.y || 0, z: t.g.position.z }); } catch (e) {} a18Duel(t); }
       return true; }
     case "Neon": { spend();
       if (k === "c") { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.fastlane.dist / 2, 0x3a8af0, 0.4); try { jxBind(m, neoxFastLane({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-d.x, -d.z), C.fastlane.life), 1); } catch (e) {} a18Fx({ kind: "wallg", m, t: C.fastlane.life }); }
       else if (k === "q") { let ok = false; try { ok = !!neoxRelayBolt({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: p.x, y: p.y, z: p.z }, { flyT: 0.4, radius: C.relay.r }); } catch (e) {} a18Orb(p, 0.4, () => { for (const b of a18BotsIn(p, C.relay.r)) b.blind = Math.max(b.blind || 0, C.relay.concuss); SFX.ab("cbPop", p); }, ok); }
       else if (k === "e") { if (xBpOn()) J.e++; /* buy phase: High Gear spends no energy charge (wiki; spend() took it) */ A.gear = 1; say("High Gear", 700); }
-      else { A.od = C.od.life; A.stim = C.od.life; say("Overdrive", 900); try { const f = jAim(); neoxOverdrive({ x: P.x + f.x * 2.2, y: P.y || 0, z: P.z + f.z * 2.2 }, 1.2); } catch (e) {} }
+      else { A.od = C.od.life; A.odAmmo = 40; A.odRel = 0; A.stim = C.od.life; A.gear = 1; A.fuel = C.fuel.max; /* wiki: Overdrive activates High Gear and refills energy */ say("Overdrive", 900); try { const f = jAim(); neoxOverdrive({ x: P.x + f.x * 2.2, y: P.y || 0, z: P.z + f.z * 2.2 }, 1.2); } catch (e) {} }
       return true; }
     case "Waylay": { spend();
       if (k === "c") { let ok = false; try { ok = !!wayxSaturate({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: p.x, y: p.y, z: p.z }, { flyT: 0.5, radius: C.satur.r }); } catch (e) {} a18Orb(p, 0.5, () => { for (const b of a18BotsIn(p, C.satur.r)) b.hind = C.satur.hinder; SFX.ab("cbPop", p); }, ok); }
@@ -31687,7 +31795,7 @@ function a18Key(code) {
       return true; }
     case "Gekko": { spend();
       if (k === "c") { let mph = null; { const zm = a18Zone(p, C.mosh.life, C.mosh.r, C.mosh.dps, "Mosh Pit", 0x4ad01a); try { mph = gkxMoshPool({ x: p.x, y: p.y || 0, z: p.z }, C.mosh.r, C.mosh.life); jxBind(zm, mph, 1); } catch (er) {} } a18Fx({ kind: "boom", p, t: C.mosh.life, r: C.mosh.r, dmg: C.mosh.boom, name: "Mosh Pit" }); a18Glob("c", mph); }
-      else if (k === "q") { const t = a18BotsIn(new THREE.Vector3(P.x, 0, P.z), 30)[0]; let jx = null; if (t) { try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(t.g.position.x - P.x, t.g.position.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, jxEnd: (fe) => { try { gkxWingmanBoom({ x: fe.p.x, y: fe.jy || 0, z: fe.p.z }); } catch (er) {} }, tg: t, t: C.wing.life, sp: C.wing.speed, conc: C.wing.concuss }); } a18Glob("q", jx); }
+      else if (k === "q") { const t = a18BotsIn(new THREE.Vector3(P.x, 0, P.z), 30)[0]; let jx = null; const sp = FV && FV.sp; if (!t && mode === "five" && sp && sp.st === "plant" && !FV.atk && !sp.wd) { /* wiki Wingman: defuses the planted Spike (the normal 7 s) */ const tg = { alive: true, g: { position: new THREE.Vector3(sp.x, P.y || 0, sp.z) } }; try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(sp.x - P.x, sp.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, tg, t: 12, sp: C.wing.speed, arrive: () => { if (FV.sp === sp && sp.st === "plant") { sp.wd = true; say("Wingman defusing", 900); } } }); say("Wingman · running to the Spike", 900); a18Glob("q", jx); } else if (t) { try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(t.g.position.x - P.x, t.g.position.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, jxEnd: (fe) => { try { gkxWingmanBoom({ x: fe.p.x, y: fe.jy || 0, z: fe.p.z }); } catch (er) {} }, tg: t, t: C.wing.life, sp: C.wing.speed, conc: C.wing.concuss }); } a18Glob("q", jx); }
       else if (k === "e") { let jo = null; try { jo = gkxDizzy(p.x, (p.y || 0) + 1.2, p.z, Math.atan2(p.x - P.x, p.z - P.z)); } catch (er) {} a18Orb(p, 0.5, () => { try { if (jo) jo.end(); } catch (er) {} for (const b of a18BotsIn(p, C.dizzy.r)) b.blind = Math.max(b.blind || 0, C.dizzy.blind); SFX.ab("cbPop", p); }, !!jo); a18Glob("e", jo); }
       else { let jo = null; try { jo = gkxThrash(p.x, p.y || 0, p.z, Math.atan2(p.x - P.x, p.z - P.z)); } catch (er) {} a18Orb(p, 0.7, () => { try { if (jo) jo.end(); gkxThrashBoom({ x: p.x, y: p.y || 0, z: p.z }, C.thrash.r); } catch (er) {} for (const b of a18BotsIn(p, C.thrash.r)) b.teth = C.thrash.detain; SFX.ab("cbPop", p); }, !!jo); }
       return true; }
@@ -31775,15 +31883,21 @@ function a18Tick(dt) {
   if (A.drift > 0) { A.drift -= dt; if (A.drift <= 0 && A.driftV !== undefined) { try { yoxDriftExit({ x: P.x, y: P.y, z: P.z }); } catch (e) {} A.driftV = undefined; } } if (A.od > 0) A.od -= dt; if (A.evo > 0) { A.evo -= dt; if (P.hp > 0) P.hp = Math.min(100, P.hp + C.evo.hps * dt); if (A.evo <= 0 && A._evoWas) { A._evoWas = false; try { a18EvoFPRefresh(false); } catch (er) {} } }
   if (A.ncmd > 0) A.ncmd -= dt;
   if (A.shieldT > 0 && (A.shieldT -= dt) <= 0) A.shield = 0;
-  if (A.ndy > 0) { A.ndy -= dt; if (A.ndy <= 0 && P.hp <= 0) { P.hp = 100; say("Back.", 800); } }
+  if (A.ndy > 0) { A.ndy -= dt; if (A.ndy <= 0 && P.hp <= 0) { P.hp = 100; A.ndyK = 10; say("Back · get a kill or assist in 10 s", 1400); } }
+  if (A.ndyK > 0 && (A.ndyK -= dt) <= 0 && P.hp > 0) { A.ndyK = 0; say("Not Dead Yet ended", 900); try { pDie("Not Dead Yet", "Ability"); } catch (e) { P.hp = 0; } } /* wiki: a kill or assist after the revive keeps you alive, else you die again */
   if (P.hp <= 0 && J.pick === "Clove" && A.ndyT <= 0 && J.ult >= K().u) A.ndyT = C.ndy.window; else if (P.hp > 0) A.ndyT = 0;
   if (A.ndyT > 0) A.ndyT -= dt;
+  if (A.hov) hushHoverTick(A, dt);
+  if (J.pick === "Hush" || XHTK.m.length) hushTkTick();
+  if (A.flowT > 0) { A.flowT -= dt; if (P.y > groundAt(P.x, P.z, 0.3, P.y) + 0.05) { P.vy = 0; } if (A.flowT <= 0) { const dd = Math.cos(pitch), f = jAim(); J.dash = window.ValorantFeel.dash(1, 0, yaw, C.flow.dist * Math.max(0.3, dd), C.flow.dist / C.flow.speed); P.vy = Math.min(10 / (C.flow.dist / C.flow.speed), Math.max(0, f.y) * C.flow.speed); } }
+  if (A.levs && A.levs.length) { for (let i = A.levs.length - 1; i >= 0; i--) { const l = A.levs[i]; l.t -= dt; if (!l.b.alive || l.t <= 0) { if (l.b.alive) l.b.g.position.y = l.y0; A.levs.splice(i, 1); } else l.b.g.position.y = l.y0 + 2.2 * Math.min(1, (C.susp.lev - l.t) / 0.4); } }
+  if (A.dtapW > 0 && (A.dtapW -= dt) <= 0) { A.dtapW = 0; A.shield = 1; A.shieldT = C.dtap.life; }
   if (A.gear > 0) { if (!xBpOn()) A.fuel = Math.max(0, A.fuel - C.gear.drain * dt); /* buy phase: no energy drain */ if (A.fuel <= 0) A.gear = 0; else A.haste = Math.max(A.haste, 0.3); }
   else if (J.pick === "Neon" && A.fuel < C.fuel.max) A.fuel = Math.min(C.fuel.max, A.fuel + C.gear.regen * dt);
   if (J.pick === "Viper" && !A.cloudOn && !A.toxOn && A.fuel < C.fuel.max) A.fuel = Math.min(C.fuel.max, A.fuel + C.fuel.regen * dt);
   if ((A.cloudOn || A.toxOn) && A.fuel > 0) A.fuel = Math.max(0, A.fuel - C.fuel.drain * dt);
   if (A.fuel <= 0 && (A.cloudOn || A.toxOn)) { A.cloudOn = A.toxOn = 0; if (A.cloudM) { a18SmokeEnd(A.cloudM); A.cloudM = 0; } if (A.screenM) { a18ToxEnd(A.screenM); A.screenM = 0; } say("Out of fuel", 700); }
-  if (A.pit) { for (const b of a18BotsIn(new THREE.Vector3(P.x, 0, P.z), C.pit.r, 6)) { a18DecayB(b, C.pit.decay * dt); b.blind = Math.max(b.blind || 0, 0.5); } if (P.hp > 0) P.hp = Math.min(100, P.hp + 8 * dt); }
+  if (A.pit) { for (const b of a18BotsIn(new THREE.Vector3(P.x, 0, P.z), C.pit.r, 6)) { a18DecayB(b, C.pit.decay * dt); b.blind = Math.max(b.blind || 0, 0.5); } }  /* no self-heal: Viper's Pit has none in VALORANT (wiki) */
   if (J.a18gl) for (const k in J.a18gl) { J.a18gl[k] -= dt; if (J.a18gl[k] <= 0) { J[k] = Math.min(1, J[k] + 1); delete J.a18gl[k]; } }
   if (A.duel > 0) { A.duel -= dt; const t = A.duelT; if (A.duel <= 0 || !t || !t.alive) { P.x = A.duelHome.x; P.y = A.duelHome.y; P.z = A.duelHome.z; P.vy = 0; if (t && t.alive) { t.g.position.copy(t.duelHome); t.duel = 0; } if (A.duelM) { a18ArenaFree(A.duelM); A.duelM = 0; } A.duel = 0; } }
   const F = J.a18fx; if (!F) return; let w = 0;
@@ -31796,8 +31910,8 @@ function a18Tick(dt) {
       case "decay": if (e.t <= 0) { for (const b of a18BotsIn(e.p, e.r)) a18DecayB(b, e.amt); SFX.ab("cbPop", e.p); keep = false; } break;
       case "tide": case "conting": case "reckon": { e.p.addScaledVector(e.d, (e.kind === "tide" ? C.tide.speed : e.kind === "conting" ? C.conting.speed : C.reckon.speed) * dt); { let fy = 0; try { fy = xFy(e.p.x, e.p.z, (Number.isFinite(e.fy) ? e.fy : P.y || 0) + 0.6); if (Number.isFinite(e.fy) && Math.abs(fy - e.fy) > 1.5) fy = e.fy; } catch (er) {} e.fy = fy; e.m.position.set(e.p.x, fy + 0.06, e.p.z); try { if (e.jx && e.jx.setPos) e.jx.setPos({ x: e.p.x, y: fy + (e.ph || 0), z: e.p.z }); } catch (er) {} } /* the moving wall rides the floor it crosses (was y 0) */ if (e.kind === "tide") for (const b of a18BotsIn(e.p, 2)) b.hind = C.tide.slow; if (e.kind === "reckon") for (const b of a18BotsIn(e.p, C.reckon.near)) if (!e.hit.includes(b)) { e.hit.push(b); b.blind = Math.max(b.blind || 0, C.reckon.near); b.hind = C.reckon.slow; } if (e.t <= 0) { try { if (e.jx && e.jx.end) e.jx.end(); } catch (er) {} jRel(e.m); keep = false; } break; }
       case "bassq": if (e.t <= 0) { for (const b of a18StripBots(e.p, e.d, C.bassq.dist, C.bassq.w)) { const d = [b.g.position.x - e.p.x, b.g.position.z - e.p.z], l = Math.hypot(d[0], d[1]) || 1; b.g.position.x += d[0] / l * C.bassq.knock; b.g.position.z += d[1] / l * C.bassq.knock; b.hind = C.bassq.slow; } const px = P.x - e.p.x, pz = P.z - e.p.z, pl = Math.hypot(px, pz) || 1; if (pl < C.bassq.dist && (px * e.d.x + pz * e.d.z) / pl > 0.5) { player.tagT = Math.max(player.tagT || 0, C.bassq.slow); player.tagK = .5; a18Deafen(C.bassq.deafen); say("Deafened \u00b7 Bassquake", 1200); } SFX.ab("cbPop", e.p); keep = false; } break;
-      case "pull": if (e.t <= 0) { for (const b of a18BotsIn(e.p, C.displ.r)) { const d = [e.p.x - b.g.position.x, e.p.z - b.g.position.z], l = Math.hypot(d[0], d[1]) || 1; b.g.position.x += d[0] / l * Math.min(l, C.displ.pull); b.g.position.z += d[1] / l * Math.min(l, C.displ.pull); } keep = false; } break;
-      case "susp": { e.p.addScaledVector(e.d, C.susp.speed * dt); const t = a18BotsIn(e.p, C.susp.r)[0]; if (t) { t.supp = 4; t.g.position.y += 2; keep = false; } else if (e.t <= 0) keep = false; break; }
+      case "pull": if (e.t <= 0) { for (const b of a18BotsIn(e.p, C.displ.r)) { const d = [e.p.x - b.g.position.x, e.p.z - b.g.position.z], l = Math.hypot(d[0], d[1]) || 1; b.g.position.x += d[0] / l * Math.min(l, C.displ.pull); b.g.position.z += d[1] / l * Math.min(l, C.displ.pull); b.blind = Math.max(b.blind || 0, C.displ.concuss); } keep = false; } break;
+      case "susp": { const A = J.a18; if (e.jx && e.jx.pos) e.p.copy(e.jx.pos); else { e.d.lerp(jAim(), Math.min(1, 5 * dt)).normalize(); e.p.addScaledVector(e.d, C.susp.speed * dt); } const fl = (typeof xFy === "function" ? xFy(e.p.x, e.p.z, e.p.y + 0.5) : 0), t = a18BotsIn(e.p, 1.2)[0]; if (t || e.t <= 0 || A.suspPop || e.p.y <= fl + 0.25) { /* wiki Suspension: detonates on an agent, a horizontal surface, REACTIVATE or after 2 s; lifts every agent within ~7 m for 4 s (no suppression); Hush is not lifted */ A.levs = A.levs || []; for (const b of a18BotsIn(e.p, C.susp.r)) if (b.alive && !A.levs.some((l) => l.b === b)) { A.levs.push({ b, y0: b.g.position.y, t: C.susp.lev }); b.teth = Math.max(b.teth || 0, C.susp.lev); } try { if (e.jx && e.jx.end) e.jx.end(); } catch (er) {} A.suspOn = false; A.suspPop = false; keep = false; } break; }
       case "div": case "wallg": case "meshw": case "paths": case "garden": if (e.kind === "paths" && !e.done && e.t <= 0) { e.done = true; for (const b of a18StripBots(e.p, e.d, C.cpaths.len, C.cpaths.w)) b.hind = C.cpaths.hinder; } if (e.kind === "garden" && !e.done && e.t <= 0) { e.done = true; for (const b of a18BotsIn(e.p, C.garden.r)) b.jamB = C.garden.jam; } if (e.t <= 0) { if (e.m) jRel(e.m); keep = false; } break;
       case "pulses": if (e.t <= 0) { const fall = d => e.inner == null ? e.dmg : d <= e.inner ? e.dmg : e.dmg - (e.dmg - e.dmgOut) * (d - e.inner) / (e.r - e.inner); for (const b of a18BotsIn(e.p, e.r)) jHit(b, fall(Math.hypot(b.g.position.x - e.p.x, b.g.position.z - e.p.z)), e.name); if (e.inner != null) { for (const al of allies) if (al && al.alive) { const dd = Math.hypot(al.g.position.x - e.p.x, al.g.position.z - e.p.z); if (dd <= e.r) jHit(al, fall(dd) / 3, e.name); } const dp = Math.hypot(P.x - e.p.x, P.z - e.p.z); if (P.hp > 0 && dp <= e.r) hurt(P, fall(dp), e.name); try { const gy0 = groundAt(e.p.x, e.p.z, 0.3, typeof player !== "undefined" ? player.y : 3); a18ArmagBoom(e.p.x, Number.isFinite(gy0) ? gy0 : 0, e.p.z, 1.3); } catch (err) {} } SFX.ab("cbPop", e.p); const bm = a18Ring(e.p, e.r, e.name === "Guided Salvo" ? 0xff6a3a : 0xffa03a, 0.75); try { const gy = groundAt(e.p.x, e.p.z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(gy)) bm.position.y = gy + 0.06; } catch (err) {} a18Fx({ kind: "burst", m: bm, t: 0.45 }); if (--e.left > 0) e.t = e.gap; else keep = false; } break;
       case "burst": if (e.t <= 0) { jRel(e.m); keep = false; } break; /* short-lived impact ring (Guided Salvo / FRAG/ment detonations had no mesh at all) */
@@ -31817,7 +31931,7 @@ function a18Tick(dt) {
       case "armagchain": { e.age += dt; const AG = C.armag; let done = true; for (let i = 0; i < AG.segs; i++) for (let j = 0; j < AG.ticks; j++) { const id = i * AG.ticks + j; if (e.fired[id]) continue; done = false; if (e.age < i * AG.gap + j * AG.tick) continue; e.fired[id] = 1; const o = new THREE.Vector3(e.p.x + e.d.x * AG.seg * i, 0, e.p.z + e.d.z * AG.seg * i); for (const b of a18StripBots(o, e.d, AG.seg, AG.w)) jHit(b, AG.dmg, "Armageddon"); /* wiki: affects allies and self (allies take a third, the server abilityDamage rule) */ { const inS = (x, z) => { const f = (x - o.x) * e.d.x + (z - o.z) * e.d.z, sd = (x - o.x) * -e.d.z + (z - o.z) * e.d.x; return f > 0 && f < AG.seg && Math.abs(sd) < AG.w / 2; }; for (const al of allies) if (al && al.alive && inS(al.g.position.x, al.g.position.z)) jHit(al, AG.dmg / 3, "Armageddon"); if (P.hp > 0 && inS(P.x, P.z)) hurt(P, AG.dmg, "Armageddon"); } for (let b = 0; b < 2; b++) { const f = (i + Math.random()) * AG.seg, sd = (Math.random() - 0.5) * (AG.w - 2), x = e.p.x + e.d.x * f - e.d.z * sd, z = e.p.z + e.d.z * f + e.d.x * sd; let gy = 0; try { const g = groundAt(x, z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(g)) gy = g; } catch (err) {} a18ArmagBoom(x, gy, z); } } if (done && e.age > AG.segs * AG.gap + AG.ticks * AG.tick) { a18ArmagFree(e.grp); keep = false; } break; }
       case "nightfall": if (e.t <= 0) { for (const b of a18StripBots(e.p, e.d, C.nightfall.dist, C.nightfall.w)) { a18DecayB(b, C.nightfall.decay); b.mark = C.nightfall.decay ? 12 : 0; } SFX.ab("cbPop", e.p); keep = false; } break;
       case "decoy": { if (!e.still) { const nx = e.p.x + e.d.x * C.fakeout.speed * dt, nz = e.p.z + e.d.z * C.fakeout.speed * dt; if (blocked(nx, nz, 0.3, e.p.y - 1)) e.still = 1; else { e.p.x = nx; e.p.z = nz; const g = groundAt(nx, nz, 0.3, e.p.y); if (Number.isFinite(g) && Math.abs(g + 1 - e.p.y) < 1.2) e.p.y = g + 1; } } /* the decoy walks the floor and stops at a wall (it ran through walls at a fixed height) */ if (e.m) { e.m.position.set(e.p.x, (groundAt(e.p.x, e.p.z, 0.3, (e.p.y || 0) + 1) || 0) + 1, e.p.z); scene.add(e.m); } try { if (e.jx && e.jx.fx && e.jx.fx.objs && e.jx.fx.objs[0]) { const o = e.jx.fx.objs[0]; o.position.set(e.p.x, groundAt(e.p.x, e.p.z, 0.3, e.p.y + 1) || 0, e.p.z); o.rotation.y = Math.atan2(e.d.x, e.d.z); } } catch (er) {} if (e.t <= 0) { if (e.m) jRel(e.m); try { if (e.jx) { yoxEnd(e.jx); yoxFakeoutPop(e.p); } } catch (er) {} a18Blind(e.p, C.blindside.blind); keep = false; } break; }
-      case "seeker": { const t = e.tg; if (!t || !t.alive) { keep = false; break; } const d = [t.g.position.x - e.p.x, t.g.position.z - e.p.z], l = Math.hypot(d[0], d[1]); if (l < 0.8 || e.t <= 0) { if (e.near) t.blind = Math.max(t.blind || 0, e.near); if (e.conc) t.blind = Math.max(t.blind || 0, e.conc); keep = false; } else { e.p.x += d[0] / l * e.sp * dt; e.p.z += d[1] / l * e.sp * dt; } break; }
+      case "seeker": { const t = e.tg; if (!t || !t.alive) { keep = false; break; } const d = [t.g.position.x - e.p.x, t.g.position.z - e.p.z], l = Math.hypot(d[0], d[1]); if (l < 0.8 || e.t <= 0) { if (e.arrive && l < 0.8) e.arrive(); if (e.near) t.blind = Math.max(t.blind || 0, e.near); if (e.conc) t.blind = Math.max(t.blind || 0, e.conc); keep = false; } else { e.p.x += d[0] / l * e.sp * dt; e.p.z += d[1] / l * e.sp * dt; } break; }
       case "sensor": if (e.arm > 0) e.arm -= dt; else { const t = a18BotsIn(e.p, C.sensor.r)[0]; if (t) { for (const b of a18BotsIn(e.p, C.sensor.r)) b.blind = Math.max(b.blind || 0, C.sensor.concuss); SFX.ab("cbPop", e.p); keep = false; } } if (e.t <= 0) keep = false; break;
       case "choke": { const t = a18BotsIn(e.p, C.choke.r)[0]; if (t && !e.done) { e.done = true; for (const b of a18BotsIn(e.p, C.choke.r)) { a18DecayB(b, C.choke.decay); b.hind = C.choke.slow; } SFX.ab("cbPop", e.p); keep = false; } if (e.t <= 0) keep = false; break; }
       case "shear": { const t = a18BotsIn(e.p, C.shear.r)[0]; if (t && !e.done) { e.done = true; const m = a18Ring(e.p, C.shear.r, 0xd04a8a, 0.6); try { jxBind(m, vyxShear({ x: e.p.x, y: e.p.y || 0, z: e.p.z }, e.jyw || 0, 5, C.shear.wall), 1); } catch (er) {} a18Fx({ kind: "meshw", m, t: C.shear.wall }); } if (e.t <= 0) keep = false; break; }
@@ -31838,9 +31952,10 @@ hurt = function (t, n, by) { if (t === player && J.a18) { if (J.a18.shield) { J.
 // round start: fresh stars / fuel / anchors (jRound resets J.c/q/e from KITS already)
 const a18Round0 = jRound; jRound = function (match) { a18Round0(match); a18FxClear(); J.medGen=(J.medGen||0)+1; for(const u of [player].concat(bots,typeof allies!=="undefined"?allies:[]))if(u)u.medDecay=null; J.medClock=0; if (A18SET.has(J.pick)) a18Reset(); };
 // kill credit: signature 2-kill resets (Iso Double Tap, Waylay Refract, Yoru Gatecrash), Neon slide charges, Clove Pick-me-up window
-const a18Kill0 = jKill; jKill = function () { a18Kill0(); if (!A18SET.has(J.pick) || !J.a18) return; const A = J.a18; J.lastKillT = performance.now() / 1000; if (["Iso", "Waylay", "Yoru"].includes(J.pick) && J.e < 1 && ++J.tk >= 2) { J.e = 1; J.tk = 0; say(K().n[2] + " ready", 700); } if (J.pick === "Neon" && A.slides < 1 && ++A.slideK >= 2) { A.slides = 1; A.slideK = 0; } };
+const a18Kill0 = jKill; jKill = function () { a18Kill0(); if (!A18SET.has(J.pick) || !J.a18) return; const A = J.a18; if (A.ndyK > 0) { A.ndyK = 0; say("Not Dead Yet · kept alive", 900); } J.lastKillT = performance.now() / 1000; if (["Iso", "Waylay", "Yoru"].includes(J.pick) && J.e < 1 && ++J.tk >= 2) { J.e = 1; J.tk = 0; say(K().n[2] + " ready", 700); } if (J.pick === "Neon" && A.slides < 1 && ++A.slideK >= 2) { A.slides = 1; A.slideK = 0; } };
 // hook the key dispatch and the frame tick (same wrapper pattern as the other runtime blocks)
 const a18KeyJ = jKey; jKey = function (code) { if (J.pick === "Deadlock" && code === "KeyC" && !XABT.casting) return a18KeyJ(code); if (A18SET.has(J.pick) && typeof code === "string" && /^Key[CQEX]$/.test(code)) { /* only the ability keys reach the 18-agent kit: slot keys (1/2/3), reload and the rest fall through (a18Key read any other code as the ult) */ if (mode === "five" && FV.buy > 0 && FV.menu) return true; /* buy menu open: its keys buy, never cast (= main jKey / xEqKey); the buy phase itself allows abilities (VALORANT; user 2026-11-06) */ if (NET.socket && MP.st === "game" && (MP.m5 || NET.tab)) { if (["KeyC", "KeyQ", "KeyE", "KeyX"].includes(code)) { const k0 = code[3].toLowerCase(); if ((J.pick === "Astra" || J.pick === "Tejo") && a18Tac(k0)) return; if (running && player.hp > 0) a18CastReq(k0); } return; } if (!J.a18) a18Reset(); return a18Key(code), true; } return a18KeyJ(code); };
+addEventListener("keydown", (e) => { if (e.repeat || typeof xRecall !== "function" || (typeof paused !== "undefined" && paused)) return; if (typeof NET !== "undefined" && NET && NET.socket && MP.st === "game") { /* online: the server recalls (abilities.js recallDevice) */ const k = /^Key[CQEX]$/.test(e.code) ? e.code[3].toLowerCase() : "", a = J.pick; const pn = performance.now(); if (running && player.hp > 0 && a === "Hush" && ((NET.hushHov && NET.hushHov.k === k && pn < NET.hushHov.t) || (k === "x" && pn < (NET.suspT || 0)))) { if (k === "x") NET.suspT = 0; else NET.hushHov = null; netSend({ t: "ab", k }); e.stopImmediatePropagation(); e.preventDefault(); return; } /* Hush REACTIVATE: release the prepared bulb / detonate Suspension */ if (running && player.hp > 0 && k !== "x" && k && ((a === "Killjoy" && (k === "q" || k === "e") && J[k] < 1) || (a === "Chamber" && k === "c" && J.c < 1) || (a === "Cypher" && k === "c" && J.c < 1)) && !(FV.buy > 0)) { netSend({ t: "ab", k, recall: true }); e.stopImmediatePropagation(); e.preventDefault(); } return; } if (xRecall(e.code)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); // recall runs before the equip flow sees the key
 { const bpK0 = jKey; jKey = function (code) { if (typeof code === "string" && /^Key[CQEX]$/.test(code) && typeof xBpBlock === "function" && xBpBlock(code[3].toLowerCase())) return true; return bpK0.apply(this, arguments); }; } // outermost: the buy phase casts only the VALORANT setup abilities (XBPA, base page; = server BUY_PHASE), placement only where listed
 // FP ability anims for the 18 agents (work/ability_fp_runtime.js XAF): the a18 wrapper above returns
 // before the core cast-signature hook can run, so C/Q/E/X casts of these agents never reached the
@@ -32100,6 +32215,7 @@ const a18Chips0 = netStatusChips; netStatusChips = function (st) {
   if (st.jam > 0) on.push("JAMMED " + st.jam.toFixed(1) + "s");
   if (st.hind > 0) { on.push("HINDERED " + st.hind.toFixed(1) + "s"); player.tagT = Math.max(player.tagT || 0, st.hind); if (!(player.tagK > 0 && player.tagK <= .5)) { player.tagK = .5; player.tagS = 0; } }
   if (st.haste > 0) on.push("HASTE " + st.haste.toFixed(1) + "s");
+  NET.hasteK = st.stim === 2 ? 1.35 : (st.stim > 0 || st.haste > 0) ? 1.1 : 1;
   if (st.stim > 0) on.push("STIM");
   if (st.decay > 0) on.push("DECAYING " + Math.round(st.decay) + " HP");
   if (st.deaf > 0) { on.push("DEAFENED " + st.deaf.toFixed(1) + "s"); if (typeof a18Deafen === "function") a18Deafen(st.deaf); }

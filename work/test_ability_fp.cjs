@@ -27,8 +27,8 @@ console.warn=((w)=>(...a)=>{if(!/boneTransform/.test(String(a[0])))w(...a);})(co
  const only=process.env.AGENTS?process.env.AGENTS.split(','):Object.keys(CODE);let n=0;
  for(const ag of only){const B=await FP.build(ag,api);
   for(const k of 'cqex'){const sp=api.xAfSpec(ag,k),s=api.XAF_SET[sp.s];
-   for(const c of [s.eq,s.idle,s.cast].concat(s.alt?[s.alt]:[],s.rEq?[s.rEq,s.rIdle,s.rCast]:[]))assert.ok(B.R.clips[c],ag+' '+k+': clip '+c+' resolves on the agent rig');
-   for(const [p,u] of [['equip',.95],['idle',.3],['cast',.05]]){const m=await FP.pose(B,k,p,u);n++;
+   for(const c of [s.eq,s.idle,s.cast].filter(Boolean).concat(s.alt?[s.alt]:[],s.rEq?[s.rEq,s.rIdle,s.rCast]:[],s.dirs?Object.values(s.dirs):[]))/* instant casts (Tailwind) have a cast clip + direction clips only */assert.ok(B.R.clips[c],ag+' '+k+': clip '+c+' resolves on the agent rig');
+   for(const [p,u] of [['equip',.95],['idle',.3],['cast',.05]]){if(!s.eq&&p!=='cast')continue;/* instant cast: no equip / idle pose */const m=await FP.pose(B,k,p,u);n++;
     assert.ok(m.ok,ag+' '+k+' '+p+' posed');assert.ok(new RegExp('^FP_'+CODE[ag]).test(m.mesh),ag+' uses its own FP arms, got '+m.mesh);
     assert.ok(m.itemToPalm<(sp.bone?0.25:sp.prop?0.06:0.03),`${ag} ${k} ${p}: item in the ${m.hand} hand (${m.itemToPalm.toFixed(3)} m)`);
     if(p==='idle')assert.ok(m.inView,`${ag} ${k}: holding hand in view while ready ${JSON.stringify(m.palm)}`);}}}
@@ -98,9 +98,10 @@ console.warn=((w)=>(...a)=>{if(!/boneTransform/.test(String(a[0])))w(...a);})(co
     M.wd.forEach(g=>{if(g.visible)g.traverse(o=>{if(o.isMesh)assert.ok(o.material.blending===T.AdditiveBlending&&o.geometry.attributes.color,'wisps additive, vertex-faded');});});}}}
  // (6) Sova's bow is his own model (agents/sova.glb Hunter_Bow mesh on Bow_Static), not a primitive torus; borrowed sets per cast
  assert(!/TorusGeometry/.test(html.slice(html.indexOf('// ---- ABILITY FIRST PERSON ----'),html.indexOf('// ---- END ABILITY FIRST PERSON ----'))),'no primitive bow');
- {const K=api.XAF_K;assert.equal(K.Phoenix.q.s,'flick');assert.equal(K.Phoenix.e.s,'nade');assert.equal(K.Sage.c.s,'place');assert.equal(K.Sage.x.s,'wolf');}
+ {const K=api.XAF_K;assert.equal(K.Phoenix.q.s,'firebomb');assert.equal(K.Phoenix.e.s,'curveball');assert.equal(K.Sage.c.s,'barrier');assert.equal(K.Sage.x.s,'resurrect');/* each agent's own authored clip sets (was borrowed archetypes) */}
  if(!process.env.AGENTS||/Sova/.test(process.env.AGENTS)){const B=await FP.build('Sova',api),T=await import('file://'+path.join(root,'server/node_modules/three/build/three.module.js'));await FP.pose(B,'q','idle',.3);
-  for(let i=0;i<200&&!(B.R.bow&&B.R.bow.userData.ok);i++)await new Promise(r=>setTimeout(r,20));await FP.pose(B,'q','idle',.3);const bow=B.R.bow;assert.ok(bow&&bow.userData.ok&&bow.visible,'Sova bow loaded');
+  const BS=api.XAF_SET.bow,bp=()=>{api.xAfPose(B.R,BS.idle,.3,BS.rIdle,.3);api.xAfProp(B.R,api.XAF_K.Sova.q,BS);};bp();/* the fallback bow set (used when the authored Rocklan bow clips are absent): the procedural bow model sits in the fist */
+  for(let i=0;i<200&&!(B.R.bow&&B.R.bow.userData.ok);i++)await new Promise(r=>setTimeout(r,20));bp();const bow=B.R.bow;assert.ok(bow&&bow.userData.ok&&bow.visible,'Sova bow loaded');
   const mats=[];bow.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>mats.push(m.name));});assert.ok(mats.length&&mats.every(n=>/^Hunter_Bow/.test(n)),'bow = Hunter_Bow mesh '+mats);
   B.cam.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(bow),sz=bb.getSize(new T.Vector3()),l=B.R.sc.getObjectByName('L_Hand').getWorldPosition(new T.Vector3());
   assert.ok(Math.abs(sz.y-api.XAF.bowH)<0.05,'bow upright in view, '+sz.y.toFixed(2)+' m tall');assert.ok(bb.distanceToPoint(l)<0.06,'bow in the left fist');}
