@@ -15,53 +15,53 @@ export const A18_NET_KINDS=new Set(['meshflight','rib','star','gwell','nova','st
 export const TYPES18={Astra:['pull','concuss','smoke'],Brimstone:['stim','fire','smoke'],Clove:['haste','decay','smoke'],Harbor:['surge','wall','cove'],Miks:['mpulse','harmonize','smoke'],Viper:['snakebite','smoke','wall'],Hush:['flow','flash','pull'],Iso:['wall','undercut','shield'],Neon:['wall','concuss','haste'],Waylay:['hinder','dash','teleport'],Yoru:['decoy','flash','teleport'],Fade:['prowler','tether','recon'],Gekko:['mosh','wingman','flash'],'KAY/O':['frag','flash','suppress'],Tejo:['drone','concuss','salvo'],Deadlock:['mesh','sensor','gravnet'],Veto:['crosscut','choke','interceptor'],Vyse:['vine','shear','arcrose']};
 // Wiki stats per ability (fetched 2026-11-03), project-lightweight where noted:
 export const A18={
- star:{max:4,cost:150,wellPull:2,wellVuln:2,wellR:3.5,novaDelay:1.25,novaConcuss:4,novaR:4.5,nebulaLife:14.25,nebulaR:4.1,divideLife:21,placeR:2.5,selectR:6,dissipateDelay:1.25,fakeNebula:.75},/* wiki Gravity_Well/Nova_Pulse/Nebula/Cosmic_Divide/Stars: stars place from Astral Form and persist; C/Q/E activate a placed star (consumed); Dissipate (click a placed star) returns it after 1.25 s past a brief fake Nebula */
+ star:{max:4,cost:150,wellPull:2,wellVuln:2.5,wellR:4.75,novaDelay:1.25,novaConcuss:2.5,novaR:4.5,nebulaLife:14.25,nebulaR:4.1,divideLife:21,placeR:2.5,selectR:6,dissipateDelay:1.25,fakeNebula:.75},/* wiki Gravity_Well/Nova_Pulse/Nebula/Cosmic_Divide/Stars: stars place from Astral Form and persist; C/Q/E activate a placed star (consumed); Dissipate (click a placed star) returns it after 1.25 s past a brief fake Nebula */
  stim:{life:12.5,r:4,k:1.15},/* Stim Beacon: 15 % speed + rapidfire zone 12.5 s */
  incend:{life:7,r:4.5,rate:60},/* wiki Incendiary 60/s */
  skysmoke:{life:19.25,r:4.15,max:3},/* wiki Sky_Smoke */
- orbital:{delay:2,life:4,r:5,dps:150},/* wiki Orbital_Strike: 20/tick x 7.5/s */
- pmu:{haste:4,overheal:50,window:12},/* Pick-me-up: on a kill/damaged dead enemy: 50 overheal + haste */
+ orbital:{delay:2,life:3,r:9,dps:133},/* wiki Orbital_Strike: 20/tick x 7.5/s */
+ pmu:{haste:10,overheal:50,window:12},/* Pick-me-up: on a kill/damaged dead enemy: 50 overheal + haste */
  meddle:{r:4,decay:90,wind:.75},/* wiki /Meddle; temporal ramp/restore rates are wiki estimates (shared MeddleDecay), not exact measured facts */
  ruse:{life:12.75,r:4.15},
  ndy:{channel:3.3,window:12},/* Not Dead Yet: 3.3 s self-revive channel; earn kill/assist inside 12 s or die */
  surge:{r:6,near:2,slow:2,wind:.6},/* Storm Surge (wiki /Storm_Surge, current): radius 6 m, 0.6 s windup after landing, nearsight 2 s + slow 2 s, no line of sight needed (v12), affects allies/self. Flight uses the shared Class 3 orb model (SovaBolt.orb); its speed/gravity are project approximations, not wiki stats. */
- tide:{dist:45,life:12,slow:2,w:2},/* High Tide: vision wall that travels and slows on touch */
- cove:{life:12,r:4.1,shieldHp:500},/* Cove: smoke, then destructible shield */
+ tide:{dist:45,life:15,slow:2,w:2},/* High Tide: vision wall that travels and slows on touch */
+ cove:{life:19.25,r:4.6,shieldHp:500},/* Cove: smoke, then destructible shield */
  reckon:{dist:30,near:3,slow:4,speed:7},/* Reckoning (v11.10 rework): a wall that pushes forward, nearsight+slow on touch */
- mpulse:{life:6,pulse:2,r:6,concuss:2.5,heal:40},/* M-pulse: concuss OR heal pulses */
+ mpulse:{life:6,pulse:2,r:6,concuss:2,heal:40},/* M-pulse: concuss OR heal pulses */
  harmon:{life:8,k:1.15},/* Harmonize: stim+haste on a targeted ally and self */
- waveform:{life:14,r:4.15,max:2},/* Waveform smokes */
+ waveform:{life:16.75,r:4.15,max:2},/* Waveform smokes */
  bassq:{dist:40,w:46,slow:8,knock:5,deafen:8},/* Bassquake (wiki): 40 m 60 deg cone, 5 m knockback, 8 s deafen + slow */
- snake:{life:6.5,r:4,rate:20,vuln:2},/* Snake Bite: 20/s + vulnerable */
+ snake:{life:6.5,r:4,rate:12.5,vuln:2},/* Snake Bite: 20/s + vulnerable */
  fuel:{max:100,drain:8,regen:20},/* Viper/Neon fuel */
  pcloud:{r:4.15,max:60},tscreen:{len:30,max:60},/* Poison Cloud / Toxic Screen emitters, fuel while up */
  pit:{r:9,decay:30,max:15},/* Viper's Pit */
- flow:{delay:1.1,speed:22},/* Hush Flow: anchor, then propel */
- flashb:{blind:1.6,delay:1},/* Flashbulb */
- displ:{r:5,pull:6,delay:1},/* Displacement: pull to centre */
- susp:{speed:12,life:4,lev:3,r:4},/* Suspension ult: steerable, levitate */
+ flow:{delay:.75,speed:22.5,dist:17},/* Hush Flow: anchor, then propel */
+ flashb:{blind:1.5,delay:.5},/* Flashbulb */
+ displ:{r:5,pull:6,delay:1,concuss:1.4},/* Displacement: pull to centre */
+ susp:{speed:12,life:2,lev:4,r:7},/* Suspension ult: steerable, levitate */
  conting:{dist:30,speed:6,w:8,h:3.5,life:8},/* Contingency: moving vision wall */
  undercut:{r:5,supp:4,vuln:4},/* Undercut: suppress + vulnerable */
  dtap:{channel:1,life:20},/* Double Tap: 1 s Focus, shield blocks one hit */
  kc:{range:40,w:4,life:8,duel:13,supp:4},/* Kill Contract (wiki): the caught duelist is revealed to Iso and suppressed on entry; the duel runs 13 s in the pocket arena (arena.js) */
- fastlane:{dist:30,gap:3,life:6},relay:{r:4.5,concuss:3.5},/* Neon */
+ fastlane:{dist:45,gap:3.5,life:4},relay:{r:5,concuss:2.5},/* Neon */
  gear:{drain:10,regen:20,k:1.2},od:{life:10,dps:150,range:30},/* Overdrive: lightweight beam = high-dps ray while it lasts */
- satur:{r:4.5,hinder:4},ls:{dash:9,time:.35},/* Waylay Saturate / Lightspeed */
+ satur:{r:4.5,hinder:3},ls:{dash:9,time:.35},/* Waylay Saturate / Lightspeed */
  refract:{life:20,travel:.6},/* Refract marker + immune return */
  cpaths:{len:36,w:13.5,ahead:3,wind:1,haste:7,hinder:6},/* Convergent Paths (wiki: 36 x 13.5 m, 3 m ahead, 1 s windup, buff 7 s, debuff 6 s; whether 3 m is the near edge or centre is not stated, near edge used) */
  fakeout:{life:10,speed:4.5},/* Fakeout decoy walks forward */
  blindside:{blind:1.5,delay:.6},gcrash:{speed:12,life:20,range:30},/* Yoru */
  drift:{life:10},/* Dimensional Drift: invisible + intangible, Gatecrash stays up */
- prowler:{life:3,speed:9,near:2.5,r:6},seize:{r:4.5,tether:4,decay:70},haunt:{r:25,reveal:12,mark:2},/* Fade */
- nightfall:{dist:25,w:14,decay:70,mark:12},/* Nightfall wave */
- mosh:{r:5,life:3,dps:20,boom:70},wing:{life:5,speed:9,concuss:3.5,r:3},dizzy:{life:2.5,blind:1.5,r:15},thrash:{r:6,detain:6,dash:12},/* Gekko; globule reclaim: used basics return after 10 s at the drop point (lightweight: auto-return) */
+ prowler:{life:2.5,speed:9,near:2.5,r:6},seize:{r:4.5,tether:4.5,decay:75},haunt:{r:25,reveal:12,mark:2},/* Fade */
+ nightfall:{dist:25,w:14,decay:75,mark:12},/* Nightfall wave */
+ mosh:{r:5,life:3,dps:20,boom:70},wing:{life:5,speed:9,concuss:2.5,r:3},dizzy:{life:2.5,blind:1,r:15},thrash:{r:6,detain:6,dash:12},/* Gekko; globule reclaim: used basics return after 10 s at the drop point (lightweight: auto-return) */
  globule:{reclaim:10},
- frag:{r:4,inner:1,pulses:4,gap:1,dmg:60,dmgOut:25,wind:.5},fdrive:{blind:2.25,delay:1.6},zero:{r:15,supp:8},nullcmd:{life:10,pulse:3,r:20,supp:8},/* KAY/O (downed state not modelled) */
- sdrone:{life:8,r:12,reveal:3,supp:6},sd:{r:4,concuss:3,dmg:40},salvo:{r:4.5,inner:2.5,pulses:3,gap:.8,dmg:65,dmgOut:50,wind:1.25,fly:30},armag:{len:32,w:12,dmg:60,segs:16,seg:2,ticks:4,tick:.25,gap:.25,wind:3.08},/* Tejo */
+ frag:{r:4,inner:1,pulses:4,gap:1,dmg:60,dmgOut:25,wind:.5},fdrive:{blind:2.25,delay:1.6},zero:{r:15,supp:8},nullcmd:{life:12,pulse:3,r:20,supp:8},/* KAY/O (downed state not modelled) */
+ sdrone:{life:6,r:12,reveal:3,supp:6},sd:{r:4,concuss:2.5,dmg:40},salvo:{r:4.5,inner:2.5,pulses:3,gap:.8,dmg:65,dmgOut:50,wind:1.25,fly:30},armag:{len:32,w:12,dmg:60,segs:16,seg:2,ticks:4,tick:.25,gap:.25,wind:3.08},/* Tejo */
  mesh:{life:30,len:7.5,h:3,hp:680},/* Barrier Mesh: nodes form movement-blocking segments */
- sensor:{life:30,r:8,concuss:3},gnet:{r:6,life:8,slowK:.35},/* Deadlock */
+ sensor:{life:30,r:8,concuss:2.5},gnet:{r:6,life:8,slowK:.35},/* Deadlock */
  annih:{range:20,w:3,detain:7,dmg:70},/* Annihilation (wiki): 600 HP cocoon - teammates shoot it to free the captive; the wire snaps on death / lost link, kills at the wire end */
- xcut:{range:25},choke:{life:30,r:6,decay:60,slow:2},cept:{life:30,r:10},/* Veto */
+ xcut:{range:25},choke:{life:30,r:6,decay:75,slow:2},cept:{life:30,r:10},/* Veto */
  evo:{life:12,hps:10},/* Evolution: stim + 10/s heal + debuff immunity (weapon damage still lands) */
  vine:{life:30,r:6,slowK:.4,dps:15},shear:{life:30,r:2.5,wall:8},rose:{life:30,blind:2,r:20},garden:{r:20,jam:8},/* Vyse */
 };
@@ -80,12 +80,15 @@ function ownStarNear(sim,u,p,r){let best=null,bd=r;for(const e of sim.effects){i
 function land(sim,u,range){/* crosshair floor point, as aimFloor's simple form */const o=eye(u),d=aim(u),hit=sim.world.ray(o,d,range),t=Number.isFinite(hit)?Math.max(0,hit-.5):range;let x=o[0]+d[0]*t,z=o[2]+d[2]*t,g=sim.world.ground(x,z,Math.min(o[1]+d[1]*t,o[1])+.1);if(!Number.isFinite(g)){g=u.y;}return [x,g+.1,z];}
 // Signature restock timers (s), extending the abilities.js map; duelist 2-kill resets are in reward18.
 export const RESTOCK18={Harbor:40,'KAY/O':40,Fade:40,Gekko:0,Viper:0,Neon:0,Iso:0,Waylay:0,Hush:0,Yoru:0,Deadlock:0,Veto:0,Vyse:0};
-export function reward18(u,A){/* 2-kill signature resets (wiki): Iso Double Tap, Waylay Refract, Yoru Gatecrash (E slots), Neon slide charges */if(['Iso','Waylay','Yoru'].includes(u.agent)&&A.e<1&&++A.signatureKills>=2){A.e=1;A.signatureKills=0;}if(u.agent==='Neon'&&(A.slides||0)<1&&++A.slideKills>=2){A.slides=1;A.slideKills=0;}}
+export function reward18(u,A){u.ndyEnd=0;/* 2-kill signature resets (wiki): Iso Double Tap, Waylay Refract, Yoru Gatecrash (E slots), Neon slide charges */if(['Iso','Waylay','Yoru'].includes(u.agent)&&A.e<1&&++A.signatureKills>=2){A.e=1;A.signatureKills=0;}if(u.agent==='Neon'&&(A.slides||0)<1&&++A.slideKills>=2){A.slides=1;A.slideKills=0;}}
 // castAbility0 branch. Returns true when the cast was consumed. m: client intent (k, optional p/dist/alt/pw).
 export function cast18(sim,u,m,o,d,push){
  const k=m.k,A=u.ability,ag=u.agent,C=A18,K=kits[ag];
  if(u.suppressUntil>sim.time)return false;
- if(ag==='Neon'&&k==='e'&&u.gearOn&&m.alt===true){if((A.slides||0)<1)return false;if(!(sim.buy>0))A.slides--;/* buy phase: the slide charge is not consumed (wiki) */u.gearOn=false;u.dash=Motor.dash(m.f||1,0,u.look,6,.3);A.cool.e=sim.time+.3;cast(sim,u,k,o,d,[u.x,u.y,u.z]);return true;}/* High Gear ALT FIRE: slide (wiki High_Gear: 1 charge v9.11, 2-kill reset, deactivates High Gear; Neon can fire during the slide, v8.11) */
+ if(ag==='Neon'&&k==='e'&&u.gearOn&&m.alt===true){if((A.slides||0)<1)return false;if(!(sim.buy>0))A.slides--;/* buy phase: the slide charge is not consumed (wiki) */u.gearOn=false;u.dash=Motor.dash(m.f||1,0,u.look,7,.6);A.cool.e=sim.time+.3;cast(sim,u,k,o,d,[u.x,u.y,u.z]);return true;}/* High Gear ALT FIRE: slide (wiki High_Gear: 1 charge v9.11, 2-kill reset, deactivates High Gear; Neon can fire during the slide, v8.11) */
+ // Hush (wiki): REACTIVATE releases a prepared (ALT FIRE) Flashbulb / Displacement toward the crosshair; REACTIVATE Suspension detonates it
+ if(ag==='Hush'&&(k==='q'||k==='e')&&u.hushHov&&u.hushHov.k===k&&sim.time<u.hushHov.until){u.hushHov=null;const pp=land(sim,u,40);if(k==='q')fx(sim,u,'flash',[...pp],C.flashb.delay+.2,30,{at:sim.time+C.flashb.delay,blind:C.flashb.blind});else fx(sim,u,'pull',pp,C.displ.delay,C.displ.r,{at:sim.time+C.displ.delay,pull:C.displ.pull});A.cool[k]=sim.time+.3;cast(sim,u,k,o,d,pp);return true;}
+ if(ag==='Hush'&&k==='x'){const se=sim.effects.find(e=>e.kind==='susp'&&e.owner===u.id);if(se){se.pop=true;return true;}}
  // recasts / toggles that spend nothing
  if(ag==='Viper'&&k==='q'&&A.cloud){if(sim.buy>0)return false;/* buy phase: placement only */A.cloudOn=!A.cloudOn;A.cool.q=sim.time+.3;return true;}
  if(ag==='Viper'&&k==='e'&&A.screen){if(sim.buy>0)return false;A.toxOn=!A.toxOn;A.cool.e=sim.time+.3;return true;}
@@ -173,10 +176,11 @@ export function cast18(sim,u,m,o,d,push){
    else{A.pit=[u.x,u.y,u.z];fx(sim,u,'pit',[u.x,u.y+.1,u.z],3600,C.pit.r);}
    cast(sim,u,k,o,d,p);return true;}
   case 'Hush':{spend();
-   if(k==='c'){A.flowAnchor=[u.x,u.y,u.z];u.hushFlow={at:sim.time+C.flow.delay};if(u.air){u.vy=0;u.levUntil=Math.max(u.levUntil||0,sim.time+C.flow.delay);}}
+   if(k==='c'){A.flowAnchor=[u.x,u.y,u.z];u.hushFlow={at:sim.time+C.flow.delay};/* wiki Flow: 0.75 s windup, 17 m dash at 22.5 m/s */if(u.air){u.vy=0;u.levUntil=Math.max(u.levUntil||0,sim.time+C.flow.delay);}}
+   else if((k==='q'||k==='e')&&m.alt===true){u.hushHov={k,until:sim.time+8};}/* ALT FIRE: prepared, hovering beside her for up to 8 s */
    else if(k==='q')fx(sim,u,'flash',[...p],C.flashb.delay+.2,30,{at:sim.time+C.flashb.delay,blind:C.flashb.blind});
    else if(k==='e')fx(sim,u,'pull',p,C.displ.delay,C.displ.r,{at:sim.time+C.displ.delay,pull:C.displ.pull});
-   else fx(sim,u,'susp',eye(u),C.susp.life,1,{d:aim(u),born:sim.time});
+   else fx(sim,u,'susp',eye(u),C.susp.life+.2,1,{d:aim(u),born:sim.time});
    cast(sim,u,k,o,d,p);return true;}
   case 'Iso':{spend();
    if(k==='c')fx(sim,u,'conting',[u.x,u.y,u.z],C.conting.dist/C.conting.speed,C.conting.w,{d:[aim(u)[0],0,aim(u)[2]],speed:C.conting.speed*(m.alt===true?.5:1),born:sim.time});
@@ -187,7 +191,7 @@ export function cast18(sim,u,m,o,d,push){
   case 'Neon':{if(k==='e'&&sim.buy>0)A.cool.e=sim.time+.3;else spend();/* buy phase: High Gear spends no energy charge (wiki) */
    if(k==='c')fx(sim,u,'fastlane',[u.x,u.y,u.z],C.fastlane.life,C.fastlane.dist/2,{yaw:u.look});
    else if(k==='q'){fx(sim,u,'blast',p,.5,C.relay.r,{concuss:C.relay.concuss,at:sim.time+.4});}
-   else if(k==='e'){if(u.gearOn&&m.alt===true&&(A.slides||0)>0){A.slides--;u.gearOn=false;u.dash=Motor.dash(m.f||1,0,u.look,6,.3);/* slide: ends High Gear (wiki) */}else u.gearOn=true;/* High Gear: haste while fuel lasts; ALT slides (1 charge v9.11, 2 kills reset) */}
+   else if(k==='e'){if(u.gearOn&&m.alt===true&&(A.slides||0)>0){A.slides--;u.gearOn=false;u.dash=Motor.dash(m.f||1,0,u.look,7,.6);/* slide: ends High Gear (wiki) */}else u.gearOn=true;/* High Gear: haste while fuel lasts; ALT slides (1 charge v9.11, 2 kills reset) */}
    else{u.overdriveUntil=sim.time+C.od.life;u.stimUntil=sim.time+C.od.life;}
    cast(sim,u,k,o,d,p);return true;}
   case 'Waylay':{spend();
@@ -267,8 +271,8 @@ export function tick18(sim,dt){
      if(!e.live){e.live=true;if(e.kind0==='pcloud')fx(sim,own,'smoke',anchor,1e9,C.pcloud.r,{sub:'pcloud'});else fx(sim,own,'smoke',[anchor[0]+-Math.sin(anchor[3])*C.tscreen.len/2,anchor[1],anchor[2]+-Math.cos(anchor[3])*C.tscreen.len/2],1e9,C.tscreen.len/2,{sub:'tscreen',yaw:anchor[3],long:1});}}
     else if(e.live){e.live=false;sim.effects=sim.effects.filter(x=>!(x.sub===e.kind0&&x.owner===e.owner));}break;}
    case 'pit':{for(const v of enemies(sim,own))if(v.alive&&inR(v,e.p,e.radius,6)){decay(sim,v,C.pit.decay*dt);status(v,'nearsightUntil',.5,sim);}if(own&&own.alive&&inR(own,e.p,e.radius,6)){own.hp=Math.min(own.mx,own.hp+8*dt);}break;}
-   case 'pull':if(!e.done&&T>=e.at){e.done=true;for(const v of enemies(sim,own))if(inR(v,e.p,e.radius)){const d=[e.p[0]-v.x,e.p[2]-v.z],l=Math.hypot(...d)||1;v.x+=d[0]/l*Math.min(l,C.displ.pull);v.z+=d[1]/l*Math.min(l,C.displ.pull);}gone.push(e);}break;
-   case 'susp':{e.p=[e.p[0]+e.d[0]*C.susp.speed*dt,Math.max(sim.world.ground(e.p[0],e.p[2],e.p[1]+2)+.5,e.p[1]+e.d[1]*C.susp.speed*dt),e.p[2]+e.d[2]*C.susp.speed*dt];const t=enemies(sim,own).find(v=>inR(v,e.p,C.susp.r));if(t){status(t,'suppressUntil',4,sim);t.levUntil=T+C.susp.lev;gone.push(e);}break;}
+   case 'pull':if(!e.done&&T>=e.at){e.done=true;for(const v of enemies(sim,own))if(inR(v,e.p,e.radius)){const d=[e.p[0]-v.x,e.p[2]-v.z],l=Math.hypot(...d)||1;v.x+=d[0]/l*Math.min(l,C.displ.pull);v.z+=d[1]/l*Math.min(l,C.displ.pull);v.concussUntil=Math.max(v.concussUntil||0,T+C.displ.concuss);}gone.push(e);}break;
+   case 'susp':{{const w=aim(own||{look:0}),b=Math.min(1,5*dt);e.d=e.d.map((v,i)=>v+(w[i]-v)*b);const n=Math.hypot(...e.d)||1;e.d=e.d.map(v=>v/n);}/* steered with the crosshair (wiki Suspension) */e.p=[e.p[0]+e.d[0]*C.susp.speed*dt,Math.max(sim.world.ground(e.p[0],e.p[2],e.p[1]+2)+.5,e.p[1]+e.d[1]*C.susp.speed*dt),e.p[2]+e.d[2]*C.susp.speed*dt];const t=enemies(sim,own).find(v=>inR(v,e.p,C.susp.r));if(t||e.pop||T-(e.born||0)>=C.susp.life||e.p[1]<=sim.world.ground(e.p[0],e.p[2],e.p[1]+2)+.55){/* wiki Suspension: lifts every agent within ~7 m for 4 s, no suppression; detonates on contact or after 2 s of travel */for(const v of sim.units)if(v.alive&&v.id!==e.owner&&inR(v,e.p,C.susp.r)){v.levUntil=T+C.susp.lev;}gone.push(e);}break;}
    case 'conting':case 'tide':{e.p=[e.p[0]+e.d[0]*e.speed*dt,e.p[1],e.p[2]+e.d[2]*e.speed*dt];if(e.kind==='tide')for(const v of enemies(sim,own))if(inR(v,e.p,2))status(v,'hinderUntil',C.tide.slow,sim);break;}
    case 'reckon':{e.s=(e.s||0)+C.reckon.speed*dt;e.p=[e.p[0]+e.d[0]*C.reckon.speed*dt,e.p[1],e.p[2]+e.d[2]*C.reckon.speed*dt];for(const v of enemies(sim,own))if(!e.hit.includes(v.id)&&inR(v,e.p,C.reckon.near)){e.hit.push(v.id);status(v,'nearsightUntil',C.reckon.near,sim);status(v,'hinderUntil',C.reckon.slow,sim);}break;}
    case 'paths':if(!e.done&&T>=e.at){e.done=true;for(const v of enemies(sim,own))if(strip({x:e.p[0],z:e.p[2],look:e.yaw},v,{dist:e.len,w:e.w})&&Math.abs(v.y-e.p[1])<4)status(v,'hinderUntil',e.hinder,sim);}break;
@@ -300,8 +304,8 @@ export function tick18(sim,dt){
  for(const u of sim.units){MeddleDecay.tick(u,T,u.alive&&!u.loading,u.mx||100);const A=u.ability;if(!A)continue;if(u.isoDuel){const f=sim.units.find(n=>n.id===u.isoDuel.foe);if(T>=u.isoDuel.until||!f||!f.alive||!f.isoDuel){const slot=u.isoDuel.slot;if(u.alive&&u.isoDuel.ret){[u.x,u.y,u.z]=u.isoDuel.ret;u.vy=0;}u.isoDuel=null;sim.effects=sim.effects.filter(e=>e.duelSlot!==slot);}}if(u.kayoDown){if(T>=u.kayoDown.until){u.kayoDown=null;u.deaths++;u.noUltDeaths=(u.noUltDeaths||0)+1;u.respawnAt=T+1.5;sim.events.push(['k','',u.name,0,'Ability']);}else{const r=sim.units.find(n=>n!==u&&n.team===u.team&&n.alive&&Math.hypot(n.x-u.x,n.z-u.z)<2&&(n.input||{}).use);if(r){u.kayoDown.prog+=dt;u.kayoDown.until+=dt;/* stabilizing pauses the countdown (wiki) */if(u.kayoDown.prog>=3.05){/* 1.5 s stabilize + 1.55 s reboot (wiki v10.06) */u.kayoDown=null;u.alive=true;u.hp=100;u.loading=false;}}else u.kayoDown.prog=0;}}if(u.anni){const dl=sim.units.find(n=>n.id===u.anni.by);const ae=sim.effects.find(e=>e.kind==='anni'&&e.owner===u.anni.by);if(ae)ae.p=[u.x,u.y,u.z];if(!dl||!dl.alive||!los(sim,[dl.x,dl.y+1,dl.z],[u.x,u.y+1,u.z])||Math.hypot(u.x-dl.x,u.z-dl.z)>C_annih.range+5){u.anni=null;if(ae)sim.effects=sim.effects.filter(e=>e!==ae);}/* the wire snaps */else{if(T>=u.anni.at){dmg18.f(sim,dl,u,999);u.anni=null;sim.effects=sim.effects.filter(e=>e!==ae);}else{const d=[dl.x-u.x,dl.z-u.z],l=Math.hypot(...d);if(l>1.2){u.x+=d[0]/l*2.5*dt;u.z+=d[1]/l*2.5*dt;}}}}if(!AG18[u.agent])continue;u.stimOn=(u.stimUntil||0)>T||!!u.gearOn||(u.overdriveUntil||0)>T||(u.hasteUntil||0)>T;if(u.agent==='Clove'){if(u.alive)u.ndyDead=0;else if(!u.ndyDead&&!u.ndy)u.ndyDead=T;}
   if(u.decayUntil&&T>u.decayUntil&&u.decayAmt>0){const r=Math.min(u.decayAmt,40*dt);u.decayAmt-=r;u.hp=Math.min(u.mx,u.hp+r);}
   if(u.pendingTeleport&&u.pendingTeleport.kind!=='xcut'&&T>=u.pendingTeleport.at){[u.x,u.y,u.z]=u.pendingTeleport.p;u.pendingTeleport=null;u.vy=0;}
-  if(u.ndy&&T>=u.ndy.at){u.ndy=null;u.alive=true;u.hp=100;u.loading=false;}
-  if(u.hushFlow&&T>=u.hushFlow.at){u.hushFlow=null;u.vy=A18.flow.speed*.5;u.levUntil=T+.6;}
+  if(u.ndy&&T>=u.ndy.at){u.ndy=null;u.alive=true;u.hp=100;u.loading=false;u.ndyEnd=T+10;}if(u.ndyEnd&&T>=u.ndyEnd){u.ndyEnd=0;if(u.alive){u.hp=0;u.alive=false;u.deaths++;u.noUltDeaths=(u.noUltDeaths||0)+1;}}/* wiki: a kill or assist within 10 s of the revive keeps Clove alive */
+  if(u.hushFlow&&T>=u.hushFlow.at){u.hushFlow=null;{const dd=Math.cos(u.pitch||0);u.dash=Motor.dash(1,0,u.look,A18.flow.dist*Math.max(.3,dd),A18.flow.dist/A18.flow.speed);u.vy=Math.min(10/(A18.flow.dist/A18.flow.speed),Math.max(0,aim(u)[1])*A18.flow.speed);}}
   if(u.gearOn){if(!(sim.buy>0))A.fuel=Math.max(0,A.fuel-A18.gear.drain*dt);/* buy phase: no energy drain */if(A.fuel<=0)u.gearOn=false;else u.hasteUntil=Math.max(u.hasteUntil||0,T+.3);}
   else if(u.agent==='Neon'&&A.fuel<A18.fuel.max)A.fuel=Math.min(A18.fuel.max,A.fuel+A18.gear.regen*dt);
   if(u.agent==='Viper'&&!A.cloudOn&&!A.toxOn&&A.fuel<A18.fuel.max)A.fuel=Math.min(A18.fuel.max,A.fuel+A18.fuel.regen*dt);

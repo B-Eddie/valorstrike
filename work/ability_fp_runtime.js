@@ -203,11 +203,23 @@ function xAfSide(c, side) { // a clip restricted to one arm's tracks (L_ or R_ b
   const re = new RegExp("^" + side + "_"); return (xAfSide.c[k] = new THREE.AnimationClip(k, c.duration, c.tracks.filter((t) => re.test(t.name.split(".")[0]))));
 }
 function xAfAct(R, name, side) { const c0 = R.clips[name]; if (!c0) return null; const c = side ? xAfSide(c0, side) : c0, key = c.name; return R.ac[key] || (R.ac[key] = R.am.clipAction(c)); }
+function xAfIdleBase(R, name) { // some shipped Idle clips key bone positions at 0 (first key) (additive deltas): played alone they collapse the arms into the skeleton root. Returns the matching Equip clip to hold instead.
+  const c = R.clips[name]; if (!c) return null;
+  if (c.userData && c.userData.add === undefined || !c.userData) { c.userData = c.userData || {}; const t = c.tracks.find((x) => /_Hand\.position$/.test(x.name)); c.userData.add = !!t && t.values[0] === 0 && t.values[1] === 0 && t.values[2] === 0; }
+  if (!c.userData.add) return null;
+  const eq = name.replace(/_(Idle|EquipIdle|Loop)\w*$/, "_Equip"); if (eq !== name && R.clips[eq]) return eq;
+  return R.lastEq && R.clips[R.lastEq] ? R.lastEq : null;
+}
 function xAfPose(R, name, u, rName, ru) { // sample clip `name` at fraction u (and, for the bow, the right arm from rName at ru)
+  if (!rName) { const eq = xAfIdleBase(R, name); if (eq) { name = eq; u = 0.999; } } // zero-position (additive-authored) idle clips: hold the end of the equip pose
   const a = xAfAct(R, name, rName ? "L" : ""), b = rName ? xAfAct(R, rName, "R") : null; if (!a) return false;
+  if (/_Equip$/.test(name)) R.lastEq = name;
   const key = name + "|" + (rName || ""); if (R.cur !== key) { R.am.stopAllAction(); a.reset().play(); if (b) b.reset().play(); R.cur = key; }
   const set = (x, v) => { if (x) x.time = Math.min(x.getClip().duration - 0.001, Math.max(0, v) * x.getClip().duration); };
-  set(a, u); if (b) set(b, ru); R.am.update(0); return true;
+  set(a, u); if (b) set(b, ru); R.am.update(0); xAfPalmFix(R); return true;
+}
+function xAfPalmFix(R) { // the palm sockets follow the posed hand: the knuckle moves relative to the wrist as the fingers curl, so a bind-pose offset left the held item up to 6 cm off the palm
+  for (const side of ["L", "R"]) { const s = R.sock["palm" + side], h = xAfBone(R, side + "_Hand"), m = xAfBone(R, side + "_Middle1"); if (!s || !h || !m) continue; R.sc.updateMatrixWorld(true); s.position.copy(h.worldToLocal(h.getWorldPosition(new THREE.Vector3()).lerp(m.getWorldPosition(new THREE.Vector3()), 0.55))); }
 }
 function xAfBone(R, n) { return R.sock[n] || (R.sock[n] = R.sc.getObjectByName(n)); }
 function xAfPalm(R, side) { // a socket in the palm, child of the hand bone (between the wrist and the middle knuckle)

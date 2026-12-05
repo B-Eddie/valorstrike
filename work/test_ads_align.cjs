@@ -17,7 +17,7 @@ console.warn=((w)=>(...a)=>{if(!/boneTransform/.test(String(a[0])))w(...a);})(co
 (async()=>{
  const FP=await import(path.join(root,'server/tools/fp-view.mjs'));const THREE=await import(createRequire(path.join(root,'server/tools/fp-view.mjs')).resolve('three'));
  const src=fs.readFileSync(path.join(__dirname,'feel_runtime.js'),'utf8');const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert(i>=0&&j>i,'marker '+a);return src.slice(i,j);};
- const code=cut('function vfViewDrift(','\n')+'\n'+cut('function vfViewTick(','\n// Preload the selected loadout');
+ const code=cut('function vfViewDrift(','\n')+'\n'+cut('function vfSpring(','\n')+'\n'+cut('function vfViewTick(','\n// Preload the selected loadout');
  const el={style:{display:'none',opacity:'0',transform:''}};const W=1280,H=720;
  const cam=new THREE.PerspectiveCamera(55,W/H,.015,10);
  const c={THREE,Math,String,document:{getElementById:id=>id==='xAdsH'?el:null},innerWidth:W,innerHeight:H,yaw:0,player:{vx:0,vz:0,vy:0,air:false,hp:100},VM:{sx:0,sy:0},
