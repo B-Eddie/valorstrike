@@ -26,9 +26,15 @@ function sample(fps){const h=harness();h.P.vx=5.4;h.P.vz=-2;h.run(.5,fps);h.P.vx
 const slow=sample(30),fast=sample(144);for(const axis of ['x','y','z'])near(slow.F.root.position[axis],fast.F.root.position[axis],1e-10,'frame rate stable position '+axis);for(const axis of ['x','y','z'])near(slow.F.root.rotation[axis],fast.F.root.rotation[axis],1e-10,'frame rate stable rotation '+axis);
 // ADS damps procedural motion to 20%; the optic itself still aligns exactly with the separate view camera.
 const hip=side(1),ads=side(1);ads.C.xAD.k=1;ads.tick(0);near(ads.F.root.rotation.z,hip.F.root.rotation.z*.2,1e-12,'ADS roll damping');
-const optic=new THREE.Object3D();optic.name='Reflex';optic.position.set(.2,.3,-.4);ads.F.root.add(optic);ads.tick(0);const optical=optic.getWorldPosition(new THREE.Vector3());near(optical.x,0,1e-10,'ADS optic horizontal alignment');near(optical.y,-.025,1e-10,'ADS optic vertical alignment');
+const optic=new THREE.Object3D();optic.name='Reflex';optic.position.set(.2,.3,-.4);ads.F.root.add(optic);ads.F.vfOptic=undefined;/* the rig caches 'no optic' from the first tick */ads.tick(0);const optical=optic.getWorldPosition(new THREE.Vector3());near(optical.x,0,1e-10,'ADS optic horizontal alignment');near(optical.y,-.025,1e-10,'ADS optic vertical alignment');
 // Life changes clear old movement/landing state, while a newly loaded weapon retains the current local movement.
 const respawn=side(1);respawn.C.player={hp:100,vx:0,vz:0,vy:0,air:false,mv:false};respawn.tick(0);near(respawn.F.root.position.x,.045,1e-12,'respawn clears old lateral motion');near(respawn.F.root.position.y,-.035,1e-12,'respawn clears old landing/bob');
 const revive=side(1);revive.P.hp=0;revive.tick(0);Object.assign(revive.P,{hp:100,vx:0,vz:0});revive.tick(0);near(revive.F.root.position.x,.045,1e-12,'same-player revival clears old motion');
 const switching=side(1),next={root:new THREE.Group(),origin:new THREE.Vector3(),ws:new THREE.Group()},before=switching.F.root.position.clone();switching.C.tick(next,0);assert(next.root.position.equals(before),'weapon switch changes current movement response');
+// Jump fluidity: the hands dip on takeoff, float up through the apex, dip hard on the landing and overshoot back (spring), at any frame rate.
+{const j=harness();j.tick(0);const y0=j.F.root.position.y;j.P.air=true;j.P.vy=6.6;j.run(.12,60);const take=y0-j.F.root.position.y;assert(take>.012,'takeoff dip '+take);
+ let top=-1;for(let i=0;i<30;i++){j.P.vy=-6.5;j.run(.02,60);top=Math.max(top,j.F.root.position.y-y0);}assert(top>.01,'hands float up while falling '+top);
+ j.P.air=false;j.P.landImpact=1;let low=0,over=-1;for(let i=0;i<60;i++){j.run(.01,100);const d=j.F.root.position.y-y0;low=Math.min(low,d);if(i>20)over=Math.max(over,d);}
+ assert(low<-.04,'landing dip '+low);assert(over>0,'landing overshoots back up '+over);
+ const a=harness(),b=harness();for(const h of [a,b]){h.tick(0);h.P.air=true;h.P.vy=6.6;}a.run(.2,30);b.run(.2,144);near(a.F.root.position.y,b.F.root.position.y,5e-4,'jump spring agrees at 30 and 144 Hz (< 0.5 mm)');}
 console.log('FP view motion: measured camera-local velocity, mirrored strafes, stop/reversal settle, <=.7 degree roll, zero idle drift, 30/144 Hz agreement, ADS damping/alignment, and respawn reset');
