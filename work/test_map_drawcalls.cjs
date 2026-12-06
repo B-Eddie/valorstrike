@@ -74,17 +74,17 @@ if(!ONLY||ONLY.includes('A')){const r=fakeRenderer(true),A=api(r,0),S=scene();co
  for(const o of S.kept)assert(!o.geometry.attributes.nmM,'kept mesh got a palette attribute');
  // budget at the LOW cap: 512 layers -> 256, the arrays and the palette queued for upload
  const r2=fakeRenderer(true),A2=api(r2,256),S2=scene(),orig=S2.tex.filter(t=>t.source!==S2.sharedSrc).map(t=>t.image);A2.nmOptimizeScene(S2.g);const mem=await A2.nmBudget(S2.g,256);
- const arrs=mem.textures.filter(t=>t.isDataArrayTexture);assert.equal(arrs.length,2,"LOW cap: 512 textures join the 256 array");assert.equal(mem.arrays,2);assert(mem.textures.some(t=>t.userData.nmArrPal),'palette not uploaded');
+ const arrs=mem.textures.filter(t=>t.isDataArrayTexture);/* 1d4dda59: buckets come from the uncapped sizes (same array materials -> same chunk plan -> pvs.json matches at LOW); the cap only shrinks each array's storage */assert.equal(arrs.length,3,"LOW cap: the uncapped buckets are kept (512 bucket stored at 256)");assert.equal(mem.arrays,3);assert(mem.textures.some(t=>t.userData.nmArrPal),'palette not uploaded');
  for(const t of arrs){const W=t.image.width,H=t.image.height;assert(W<=256&&H<=256,'LOW cap ignored by the arrays');for(const q of t.userData.nmLayers){assert(q.image&&q.image.width===W&&q.image.height===H,'layer image not fitted to its array');}}
 
  r2.gl.log.length=0;/* the array probe's own test layer is not the map's */await A2.nmUpload(mem.textures,()=>true);const gl=r2.gl,st=gl.log.filter(e=>e[0]==='storage'),sub=gl.log.filter(e=>e[0]==='sub');
- assert.equal(st.length,2,"one storage per array");for(const e of st){assert.equal(e[3],gl.SRGB8_ALPHA8,'sRGB textures must keep sRGB decode');assert.equal(e[2],Math.floor(Math.log2(Math.max(e[4],e[5])))+1,'mip levels');}
- assert.equal(sub.length,arrs.reduce((a,t)=>a+t.image.depth,0),'one layer upload per texture');assert.equal(gl.log.filter(e=>e[0]==="mip").length,2,"mipmaps");
+ assert.equal(st.length,arrs.length,"one storage per array");for(const e of st){assert.equal(e[3],gl.SRGB8_ALPHA8,'sRGB textures must keep sRGB decode');assert.equal(e[2],Math.floor(Math.log2(Math.max(e[4],e[5])))+1,'mip levels');}
+ assert.equal(sub.length,arrs.reduce((a,t)=>a+t.image.depth,0),'one layer upload per texture');assert.equal(gl.log.filter(e=>e[0]==="mip").length,arrs.length,"mipmaps");
  assert(gl.log.some(e=>e[0]==='param'&&e[2]===gl.TEXTURE_WRAP_S&&e[3]===gl.REPEAT)&&gl.log.some(e=>e[0]==='param'&&e[2]===gl.TEXTURE_MIN_FILTER&&e[3]===gl.LINEAR_MIPMAP_LINEAR),'sampler state differs from the 2D textures');
  assert(gl.log.some(e=>e[0]==='px'&&e[1]===gl.UNPACK_FLIP_Y_WEBGL&&e[2]===false),'flipY');
  for(const t of arrs){assert(r2.properties.get(t).__webglTexture,'array not handed to three');assert.equal(t.version,0,'three would re-upload an empty array');assert.equal(t.userData.nmLayers,null);}
  for(const im of orig)assert(im.closed,'decoded image survives the array upload');
- const del=gl.deleted.length;for(const t of arrs)t.dispose();assert.equal(gl.deleted.length,del+2,'dispose leaves the GL texture');
+ const del=gl.deleted.length;for(const t of arrs)t.dispose();assert.equal(gl.deleted.length,del+arrs.length,'dispose leaves the GL texture');
  // WebGL1: nothing changes
  const r3=fakeRenderer(false),A3=api(r3,0),S3=scene(),before=new Set();S3.g.traverse(o=>{if(o.isMesh)before.add(o.material);});const o3=A3.nmOptimizeScene(S3.g);assert.equal(o3.arrays,null);S3.g.traverse(o=>{if(o.isMesh){assert(!o.material.nmArrTex);assert(!o.geometry.attributes.nmM);}});
  // groundblend: a ground layer (nmGroundApply: userData.groundLayer, its own onBeforeCompile reading the map's alpha) and
