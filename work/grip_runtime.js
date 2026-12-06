@@ -124,8 +124,20 @@ function xgHeldSync(M) {
   parent.remove(old);parent.add(next);M.gun=next;M.w=w;
   if(G){G.last=null;G.w=0;G.gp.copy(next.position);G.gq.copy(next.quaternion);G.gs.copy(next.scale);G.slide=0;}
 }
+// Third-person equip (draw): the gun used to pop in at once (xgHeldSync swaps the model, the grip only fades ~0.2 s). Now the old gun is
+// lowered for XGRIP.holster s (muzzle dipping, held in at the hip) before the swap, then the new gun rises over its weapons.json equip
+// time (x0.85): the same dip/pull-back/lower offsets drive both, the hands follow the gun through the existing IK. G.eq = lowered 0..1.
+XGRIP.holster = 0.14; XGRIP.eqLow = 0.3; XGRIP.eqPull = 0.12; XGRIP.eqDip = 0.8;
+function xgSwapWant(M) { const u = M.unit; if (!u || M.dead || u.bsW || !M.gun) return false; const w = typeof xWeapOf === 'function' ? xWeapOf(u) : u.w; return !!w && w !== M.w; }
+function xgEquipStep(M, G, dt) {
+  if (G.eq == null) G.eq = 0;
+  if (G.hold) { G.eq = Math.min(1, G.eq + dt / XGRIP.holster); if (G.eq >= 1) { G.hold = 0; xgHeldSync(M); G.eqD = Math.max(0.25, Math.min(1.2, ((WEAP[M.w] && WEAP[M.w].equip) || 0.75) * 0.85)); XGRIP.cur = false; if (M.sx) M.sx.mwOk = false; if (G.w > 0 && G.w < 1) G.w = 1; } }
+  else if (G.eq > 0) G.eq = Math.max(0, G.eq - dt / (G.eqD || 0.6));
+}
 function xgPose(M, dt) {
-  const held = M.gun; xgHeldSync(M); if (M.gun !== held) { XGRIP.cur = false; if (M.sx) M.sx.mwOk = false; } // a new gun is not placed yet
+  const held = M.gun;
+  { const X0 = M.sx, G0 = X0 && X0.grip; if (G0 && G0.ok && !M.dead && X0.sc && M.valorant) { const pend = xgSwapWant(M); if (pend && !G0.hold && G0.w > 0.9 && M.w !== 'Knife') G0.hold = 1; else if (!pend && G0.hold) G0.hold = 0; if (G0.hold || G0.eq > 0) xgEquipStep(M, G0, dt || 1 / 60); } }
+  if (!(M.sx && M.sx.grip && M.sx.grip.hold)) xgHeldSync(M); if (M.gun !== held) { XGRIP.cur = false; if (M.sx) M.sx.mwOk = false; } // a new gun is not placed yet
   const X = M.sx; if (!X || !X.sc || !M.gun || !M.valorant) return; const G = X.grip || xgSetup(M); if (!G.ok) return;
   const want = xgTarget(M), grip = want ? xgGrip(M) : null; G.w += ((grip ? 1 : 0) - G.w) * Math.min(1, (dt || 1 / 60) * 12); if (G.w < 0.01) { G.w = 0; M.gun.position.copy(G.gp); M.gun.quaternion.copy(G.gq); xgScale(M, G, grip || G.last || xgGrip(M)); X.mwOk = false; return; }
   const g = grip || G.last; if (!g) return; G.last = g; const gs = g.s || 1;
@@ -142,6 +154,7 @@ function xgPose(M, dt) {
   if (up.lengthSq() < 1e-8) axis(0, 0, -1, up).addScaledVector(D, -up.dot(D)).normalize(); // directly above/below: retain a stable gun frame
   // gun frame: local -Z along the aim, +Y up
   const zg = V[11].copy(D).negate(), xg = G.v[3].crossVectors(up, zg).normalize(), Rg = G.m[0].makeBasis(xg, up, zg), gq = G.q[3].setFromRotationMatrix(Rg);
+  const eqw = G.eq > 0 ? G.eq * G.eq * (3 - 2 * G.eq) : 0; if (eqw) gq.multiply((XGRIP.rld3 || (XGRIP.rld3 = { q: new THREE.Quaternion(), a: new THREE.Vector3() })).q.setFromAxisAngle(XGRIP.rld3.a.set(1, 0, 0), -XGRIP.eqDip * eqw));
   if (rw) { const R = XGRIP.rld3 || (XGRIP.rld3 = { q: new THREE.Quaternion(), a: new THREE.Vector3() }), C = g.side ? XGRIP.rldS : XGRIP.rldL; // muzzle dips, the gun rolls its magazine toward the support hand
     gq.multiply(R.q.setFromAxisAngle(R.a.set(1, 0, 0), -C.dip * rw)).multiply(R.q.setFromAxisAngle(R.a.set(0, 0, 1), C.roll * rw)); }
   const gp = G.v[4], tmp = G.v[5];
@@ -152,6 +165,7 @@ function xgPose(M, dt) {
     xgWP(G.R.up, gp); gp.addScaledVector(axis(1, 0, 0, tmp), 0.06 + 0.03 * rw).addScaledVector(axis(0, -1, 0, tmp), 0.05 + 0.06 * rw).addScaledVector(axis(0, 0, 1, tmp), 0.1);
     gp.sub(tmp.fromArray(g.st).multiplyScalar(gs).applyQuaternion(gq));
   }
+  if (eqw) gp.addScaledVector(up, -XGRIP.eqLow * eqw).addScaledVector(D, -XGRIP.eqPull * eqw);
   const toW = (a, out) => out.fromArray(a).multiplyScalar(gs).applyQuaternion(gq).add(gp), gl = (x, y, z, out) => out.set(x, y, z).applyQuaternion(gq);
   // right hand: knuckles forward-down along the grip, palm facing the gun's left
   const kR = gl(0, -0.45, -1, G.v[0]).normalize(), nR = gl(-1, 0, 0, G.v[1]), hq = G.q[4]; xgHandQ(G.R, kR, nR, hq);

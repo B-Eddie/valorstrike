@@ -62,6 +62,11 @@ function xskTemplate(w,id) {
   }).catch(e=>{XSK_MODELS.delete(key);throw e;})); }
   return XSK_MODELS.get(key);
 }
+// Third-person skins are static clones (xvStatic: no mixer), so the first-person glow (xvFPTick: the emissive parts breathe) is done here: the
+// template's emissive materials (shared by every clone) are registered once and pulsed by one per-frame hook, same curve as the viewmodel.
+var XSK_EM = new Map();
+function xskEmReg(T) { if (XSK_EM.has(T)) return; const L = []; T.traverse((o) => { if (o.isMesh) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m && m.isMeshStandardMaterial && (m.emissiveMap || (m.emissive && m.emissive.getHex() > 0)) && !L.includes(m)) L.push(m); }); XSK_EM.set(T, L); while (XSK_EM.size > 12) XSK_EM.delete(XSK_EM.keys().next().value); }
+(window.XHK || (window.XHK = [])).push(function xskEmTick() { if (!XSK_EM.size) return; const t = performance.now() / 1000; for (const L of XSK_EM.values()) for (let i = 0; i < L.length; i++) L[i].emissiveIntensity = 1 + .22 * Math.sin(t * 2.6 + i * 1.7) + .08 * Math.sin(t * 6.1 + i); });
 function xskApply(root,w,id) {
   if(!root||!root.userData||(typeof XGM!=='undefined'&&!XGM.rdy))return 0;id=xskDef(w,id).id;const u=root.userData;
   if(u.xskId===id&&(!u.xskError||performance.now()<(u.xskRetryAt||0)))return 0;u.xskId=id;
@@ -72,7 +77,7 @@ function xskApply(root,w,id) {
   u.xskPending=true;
   xskTemplate(w,id).then(T=>{
     if(u.xskId!==id)return;u.xskPending=false;if(!T)throw Error('Skin model unavailable');
-    u.xskBase.forEach(([o])=>o.visible=false);const c=T.clone(true);c.name='authentic-skin';root.add(c);u.xskModel=c;
+    u.xskBase.forEach(([o])=>o.visible=false);const c=T.clone(true);c.name='authentic-skin';root.add(c);u.xskModel=c;xskEmReg(T);
     for(const k of ['grip','mz','my'])if(T.userData[k]!=null)u[k]=T.userData[k];
   }).catch(e=>{if(u.xskId===id){u.xskPending=false;u.xskError=String(e);u.xskRetryAt=performance.now()+10000;console.warn('Skin load failed',w,id,e);}});
   return 1;
