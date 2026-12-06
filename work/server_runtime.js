@@ -36,7 +36,7 @@ function netClean(m){if(!m||typeof m!=='object'||Array.isArray(m)||typeof m.t!==
 // perf3: netClean's helpers and predicates live out here (they were ~10 closures built per message, plus one per filter call,
 // a constant table per round state and Object.entries arrays); a list / map whose entries all pass is kept as it came
 // (a filtered copy only when something is dropped). Same checks, same results (work/test_net_clean_alloc.cjs).
-const nclNum=Number.isFinite,nclHas=Object.prototype.hasOwnProperty,NCL_MODES=['tdm','dm','five','esc','skm'],NCL_MAPS=['ascent','bind','haven','split','lotus','breeze'],NCL_RS=[['tm',0,1e7],['b',0,120],['tl',0,1e4],['me',0,99999]],NCL_AB=[['c',0,9],['q',0,9],['e',0,9],['ult',0,20],['blades',0,10],['regrowthPool',0,100],['rechargeAt',0,1e7],['signatureKills',0,99]],NCL_AC=['o','d','p'],NCL_ACN=['pw','b'];
+const nclNum=Number.isFinite,nclHas=Object.prototype.hasOwnProperty,NCL_MODES=['tdm','dm','five','esc','skm'],NCL_MAPS=['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'],NCL_RS=[['tm',0,1e7],['b',0,120],['tl',0,1e4],['me',0,99999]],NCL_AB=[['c',0,9],['q',0,9],['e',0,9],['ult',0,20],['blades',0,10],['regrowthPool',0,100],['rechargeAt',0,1e7],['signatureKills',0,99]],NCL_AC=['o','d','p'],NCL_ACN=['pw','b'];
 function nclObj(v){return v&&typeof v==='object'&&!Array.isArray(v)?v:null;}
 function nclStr(v){return typeof v==='string';}
 function nclVec(v){return Array.isArray(v)&&v.length>=3&&nclNum(v[0])&&nclNum(v[1])&&nclNum(v[2]);}
@@ -97,12 +97,12 @@ function netDecode(m){
 }
 function netDeltaMiss(){NET.wireBase=null;const now=performance.now();if(!(now-(NET.resyncAt||-1e9)<1000)){NET.resyncAt=now;netSend({t:'resync'});}return null;}
 function netConnect(create,code,publicRoom){
- if(create&&['ascent','bind','haven','split','lotus','breeze','random'].includes(window.xQMap))MP.map=window.xQMap;
+ if(create&&['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox','random'].includes(window.xQMap))MP.map=window.xQMap;
  mpReset();NET.seatTries=0;NET.seat=null;MP.st='conn';mpMsg(create?'Creating server room…':'Joining server room…');mpUI();NET.host=create;
  MP.code=code;MP.pub=!!publicRoom;MP.loadT=performance.now();netOpenSocket(create,code,publicRoom);
 }
 function netOpenSocket(create,code,publicRoom){
- const q=new URLSearchParams({code,create:create?'1':'0',mode:MP.mode,map:MP.map==='random'?['ascent','bind','haven','split','lotus','breeze'][Math.floor(Math.random()*6)]:MP.map,public:publicRoom?'1':'0'});
+ const q=new URLSearchParams({code,create:create?'1':'0',mode:MP.mode,map:MP.map==='random'?['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'][Math.floor(Math.random()*11)]:MP.map,public:publicRoom?'1':'0'});
  if(NET.reconnecting&&NET.resume)q.set('resume',NET.resume);
  let ws;try{ws=new WebSocket(NET.url.replace(/^http/,'ws')+'/connect?'+q);}catch(e){return netFinishConnection({code:1006,reason:''});}
  try{ws.addEventListener('close',e=>{try{if(window.xCrash)xCrash.ws(e.code,e.reason);}catch(x){}});}catch(e){}/* crash report: every online socket close, code + reason */
@@ -462,7 +462,7 @@ const netBurst0=jBurst;jBurst=function(){if(!(NET.socket&&MP.st==='game'&&(MP.m5
 // Modes: Escalation ('esc', a team respawn mode, the page runs its TDM path with the server's levels), Swiftplay / Spike Rush /
 // Replication (Spike rounds on the 'five' path, rules on the server: server/src/modes.js). Skirmish 1v1 ('skm'): see the SKIRMISH block below.
 const NM_NAMES={dm:'Deathmatch',tdm:'Team Deathmatch',esc:'Escalation',five:'Unrated (Spike) · 5v5',swift:'Swiftplay · first to 5',sr:'Spike Rush · first to 4',rep:'Replication · first to 5',skm:'Skirmish 1v1 · first to 5'};
-const NM_LEGACY=['dm','tdm','five'],NM_MAPS=['ascent','bind','haven','split','lotus','breeze'];
+const NM_LEGACY=['dm','tdm','five'],NM_MAPS=['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'];
 function netHealth(){const now=performance.now();if(NET.healthReq||NET.health||(NET.healthAt&&now-NET.healthAt<30000))return;NET.healthAt=now;
  try{NET.healthReq=Promise.resolve(fetch(NET.url+'/health')).then(r=>r.json()).then(h=>{if(!h||!Array.isArray(h.modes))throw Error('bad health');NET.health={modes:h.modes.filter(m=>typeof m==='string'),features:Array.isArray(h.features)?h.features.filter(f=>typeof f==='string'):[]};mpUI();}).catch(()=>{NET.health=null;}).finally(()=>{NET.healthReq=null;});}catch(e){NET.healthReq=null;}}
 const netFeat=f=>!!(NET.health&&NET.health.features.includes(f));

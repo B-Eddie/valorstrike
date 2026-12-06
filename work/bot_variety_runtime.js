@@ -75,11 +75,20 @@ function xbShot(u,tg,from,w,W,d,D){const B=xbBrain(u);if(!B||!u.xbAP)return unde
 function xbTrDefer(u){if(!u||u.nt||!u.xbAP||u.bsW||!((u.see||0)>0||(u.ts||0)>0)||typeof xbShot!=='function')return false;u.xbTrP=1;return true;}
 var XB_TR=null;
 function xbMuzzle(u,out){try{const M=u.xm,g=M&&M.gun;if(!g||!g.matrixWorld)return null;const ud=g.userData||{};out.set(0,Number.isFinite(ud.my)?ud.my:0,Number.isFinite(ud.mz)?ud.mz:-.5);g.updateWorldMatrix(true,false);g.localToWorld(out);return Number.isFinite(out.x)&&Number.isFinite(out.y)&&Number.isFinite(out.z)?out:null;}catch(e){return null;}}
+// Spectating this bot: the screen shows its first-person rig (XSPV.F, drawn in VF_VIEW with its own 55 degree camera), not the
+// third-person gun the tracer used to leave from (hidden, at the hip / hand, so the bullet looked detached from the gun). The rig's muzzle
+// is projected through the viewmodel camera and put back on the world camera's ray 0.6 m ahead of the eye: it leaves the muzzle you see.
+var XB_SM=null;
+function xbSpecMuzzle(u,out){try{const S=typeof XSPV!=='undefined'?XSPV:null,F=S&&S.F;if(!F||!F.ws||!F.root||!F.root.visible||F.root.parent!==VF_VIEW.scene||typeof xspvTarget!=='function'||xspvTarget()!==u)return null;
+ const M=F.ws.getObjectByName('MuzzlePoint')||F.ws.getObjectByName('Muzzle')||F.ws.getObjectByName('BarrelSocket');if(!M)return null;
+ const T=XB_SM||(XB_SM=new THREE.Vector3());VF_VIEW.scene.updateMatrixWorld(true);VF_VIEW.camera.updateMatrixWorld(true);M.getWorldPosition(T);T.project(VF_VIEW.camera);
+ if(!(Math.abs(T.x)<1.5&&Math.abs(T.y)<1.5))return null;camera.updateMatrixWorld(true);out.set(T.x,T.y,.5).unproject(camera);const c=camera.position;out.sub(c).normalize().multiplyScalar(.6).add(c);
+ return Number.isFinite(out.x)&&Number.isFinite(out.y)&&Number.isFinite(out.z)?out:null;}catch(e){return null;}}
 function xbTracer(u){const L=u.xbLS;if(!L)return;const T=XB_TR||(XB_TR={m:new THREE.Vector3(),o:new THREE.Vector3(),d:new THREE.Vector3(),e:new THREE.Vector3(),dir:new THREE.Vector3(),rc:new THREE.Raycaster(),hl:typeof xRayPool==='function'?xRayPool([]):[]});/* lane-adad: hit list pooled (xRayPool), tracer direction in scratch (bFx copies both) - was a Vector3 + native hits per bot shot */
  T.o.set(L.o.x,L.o.y,L.o.z);T.d.set(L.d.x,L.d.y,L.d.z);let len=L.net?L.len:L.hit?L.len:80,h=null;
  if(L.net){try{T.rc.set(T.o,T.d);T.rc.near=0;T.rc.far=len+.3;T.hl.length=0;for(const x of T.rc.intersectObjects(solids,true,T.hl)){const ud=x.object&&x.object.userData;if(ud&&(ud.bot||ud.aim))continue;if(Math.abs(x.distance-len)<.5){h=x;len=x.distance;}break;}}catch(e){h=null;}}
  else try{T.rc.set(T.o,T.d);T.rc.near=0;T.rc.far=len;T.hl.length=0;for(const x of T.rc.intersectObjects(solids,true,T.hl)){const ud=x.object&&x.object.userData;if(ud&&(ud.bot||ud.aim))continue;if(L.hit&&x.distance>len-.35)break;h=x;break;}if(h){len=h.distance;L.hit=null;}}catch(e){h=null;}
- T.e.copy(T.o).addScaledVector(T.d,len);const m=xbMuzzle(u,T.m)||T.m.copy(T.o);const dir=T.dir.copy(T.e).sub(m),dl=dir.length()||1e-6;dir.multiplyScalar(1/dl);L.mz=[m.x,m.y,m.z];L.end=[T.e.x,T.e.y,T.e.z];
+ T.e.copy(T.o).addScaledVector(T.d,len);const m=xbSpecMuzzle(u,T.m)||xbMuzzle(u,T.m)||T.m.copy(T.o);const dir=T.dir.copy(T.e).sub(m),dl=dir.length()||1e-6;dir.multiplyScalar(1/dl);L.mz=[m.x,m.y,m.z];L.end=[T.e.x,T.e.y,T.e.z];
  try{bFx(m,dir,h||undefined,dl);}catch(e){}
  if(L.net)return;
  try{if(h&&typeof xBotWall==='function')xBotWall(u,T.o,T.d,h);}catch(e){}

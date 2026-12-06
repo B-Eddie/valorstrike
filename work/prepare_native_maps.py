@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'models/valorant/maps';OUT.mkd
 data=json.load(urllib.request.urlopen('https://valorant-api.com/v1/maps'))['data']
 for m in data:
  key=m['displayName'].lower()
- if key not in ['ascent','bind','haven','split','lotus','breeze']:continue
+ if key not in ['ascent','bind','haven','split','lotus','breeze','sunset','icebox','pearl','fracture','abyss']:continue
  calls=m['callouts'];at=next(c for c in calls if c['regionName']=='Spawn' and c['superRegionName']=='Attacker Side')['location'];de=next(c for c in calls if c['regionName']=='Spawn' and c['superRegionName']=='Defender Side')['location'];cx=(at['y']+de['y'])/200;cz=-(at['x']+de['x'])/200;ang=-math.atan2(at['y']/100-cx,-at['x']/100-cz);yoff=4-min(c['location']['z']/100 for c in calls)
  def pos(p):
   x=p['y']/100-cx;z=-p['x']/100-cz

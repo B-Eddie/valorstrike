@@ -499,11 +499,23 @@ function xAfShowGun() { // the held weapon's own visibility, as the weapon-switc
     knife.visible = w === "knife" && !dead; gun.visible = w !== "knife" && !dead && !(typeof ads !== "undefined" && ads === 2); } catch (e) {}
 }
 function xAfShow(R) { if (XAF.cur && XAF.cur !== R) { XAF.cur.root.visible = false; for (const x in XAF.cur.guns || {}) XAF.cur.guns[x].g.visible = false; } XAF.cur = R; if (R.root.parent !== camera) camera.add(R.root); R.root.visible = true; XAF.on = true; xAfFov(R, camera.fov); }
+// Cast sound of the 18 added agents (SpikeMedia first-person cast sample per slot, work/add_ability_sounds.py): played once when the
+// first-person cast / quick-cast gesture starts. The pack is warmed when the agent's ability rig loads; slots without a sample
+// (Neon C / Q / X have none in the archive) keep the generic effect sounds only.
+function xAfSndKey(ag, k) { return "ability/a18_" + String(ag).replace("/", "") + "_" + k; }
+function xAfSndWarm(ag) { try { if (typeof gaWarm !== "function" || XAF.snw === ag) return; XAF.snw = ag; for (const k of ["c", "q", "e", "x"]) gaWarm(xAfSndKey(ag, k)); } catch (e) {} }
+function xAfSnd(ag, k, ph) {
+  try {
+    const cast = ph === "cast" || ph === "quick", id = cast ? ag + "|" + k + "|" + ph : "";
+    if (id === XAF.snd) return; XAF.snd = id; if (!id || typeof gaPlay !== "function" || typeof A18SET === "undefined" || !A18SET.has(ag)) return;
+    gaPlay(xAfSndKey(ag, k), "ability");
+  } catch (e) {}
+}
 function xAfTick(dt) {
   XAF.t += dt; const q = J.eq, live = running && player && player.hp > 0 && jOn(), ag = J.pick || "Jett";
   const gk = live && !q ? xAfGunKey() : "", quick = live && !q && !gk && XCA.on, want = live && (q || quick || gk);
-  if (!want) { if (XAF.on) xAfOff(); return; }
-  if (running) xAfLoad(ag);
+  if (!want) { XAF.snd = ""; if (XAF.on) xAfOff(); return; }
+  if (running) { xAfLoad(ag); xAfSndWarm(ag); }
   xAfHideGun(); // Valorant swaps straight from the gun to the ability arms: the gun is never drawn while an ability is out
   if (gk) return xAfGunTick(dt, gk, ag);
   if (XAF.cur && XAF.cur.guns) for (const x in XAF.cur.guns) { XAF.cur.guns[x].g.visible = false; if (XAF.cur.guns[x].l) XAF.cur.guns[x].l.visible = false; }
@@ -511,7 +523,7 @@ function xAfTick(dt) {
   let P;
   if (q) P = xAfPhase(set, q, XABT.rel, q.rec || XABT.rec); // rec: this ability's wiki unequip time (xUneqT)
   else { const T = XCA.D + XCA.G + XCA.U, u = Math.min(1, XCA.t / T), cl = set.dirs ? set.dirs[XAF.ddir || "N"] || set.cast : set.cast; P = { ph: "quick", clip: cl, u, item: u < set.rel }; }
-  XAF.on = true; XAF.mode = P.ph;
+  XAF.on = true; XAF.mode = P.ph; xAfSnd(ag, k, P.ph);
   const R = xAfReady(ag); if (!R) { if (XAF.cur) XAF.cur.root.visible = false; XAF.last = { ag, k, set: sp.s, ph: P.ph, clip: P.clip, u: P.u, item: false, rig: false }; return; } // still loading (or failed): no hands, never the old primitives
   xAfShow(R);
   const idleU = (name) => { const c = R.clips[name]; return c ? ((XAF.t * 2.5) % c.duration) / c.duration : 0; }; // authored idle loops play ~2.5x their glb time base

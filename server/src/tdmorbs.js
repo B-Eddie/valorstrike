@@ -12,7 +12,7 @@ import {tdmArmor,tdmStage} from './simulation.js';
 import {tdmAddPoints,TDM_PTS} from './tdmabil.js';
 import {ORB_SPOTS} from './ultorbs.js';
 export const TDM_REC=Object.freeze({buff:6,respawn:30,r:.9,dy:1.8,zone:3,zoneLife:6,hpRate:100/6});
-export const TDM_REC_SPOTS=Object.freeze({ascent:['Mid Courtyard','Mid Market','A Main','B Main'],bind:['A Short','B Long','A Lobby','B Hall'],haven:['Mid Courtyard','A Long','C Long','B Site'],split:['Mid Bottom','Mid Top','A Main','B Lobby'],lotus:['B Main','A Main','C Main','B Site'],breeze:['Mid Wood Doors','Mid Top','A Shop','B Elbow']});
+export const TDM_REC_SPOTS=Object.freeze({ascent:['Mid Courtyard','Mid Market','A Main','B Main'],bind:['A Short','B Long','A Lobby','B Hall'],haven:['Mid Courtyard','A Long','C Long','B Site'],split:['Mid Bottom','Mid Top','A Main','B Lobby'],lotus:['B Main','A Main','C Main','B Site'],sunset:['Mid Courtyard','Mid Top','A Main','B Main'],abyss:['Mid Top', 'Mid Bottom', 'A Main', 'B Main'],fracture:['A Link', 'B Link', 'A Main', 'B Main'],pearl:['Mid Plaza', 'Mid Doors', 'A Main', 'B Main'],icebox:['Mid Boiler', 'Mid Pallet', 'A Belt', 'B Green'],breeze:['Mid Wood Doors','Mid Top','A Shop','B Elbow']});
 const armorCap=(sim,u)=>tdmArmor(tdmStage((sim.matchLen||570)-sim.remaining),u.weapon).a;
 const hurt=(sim,u)=>u.hp<100||u.armor<armorCap(sim,u);
 export function recSpawn(sim){const W=sim.world,calls=W.map?.callouts||[],N=W.nav?.nodes||[];sim.recOrbs=[];sim.recZones=[];

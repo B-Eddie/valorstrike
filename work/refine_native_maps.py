@@ -5,8 +5,10 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import label
 ROOT=Path(__file__).resolve().parents[1]
+import sys
 for dest in (ROOT/'models/valorant/maps').iterdir():
  if not (dest/'map.json').exists():continue
+ if sys.argv[1:] and dest.name not in sys.argv[1:]:continue # python refine_native_maps.py sunset  (no args = every map)
  m=json.loads((dest/'map.json').read_text());n=json.loads((dest/'navigation.json').read_text());im=np.asarray(Image.open(dest/'minimap.png').convert('RGBA')).astype(float);r,g,b,a=[im[:,:,i] for i in range(4)];mask=(abs(r-g)<25)&(r>60)&(g>60)&((r+g)*.5-b>15)&(a>20);labels,count=label(mask);P=m['apiProjection'];T=m['transform'];ca,sa=math.cos(T['angle']),math.sin(T['angle']);sites=m['sourceAnchors']['sites']
  def pixel(p):
   x,y,z=p;sx=ca*x-sa*z+T['cx'];sz=sa*x+ca*z+T['cz'];return (int((sx*100*P['xMultiplier']+P['xScalarToAdd'])*1024),int((-sz*100*P['yMultiplier']+P['yScalarToAdd'])*1024))

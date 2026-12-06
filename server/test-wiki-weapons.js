@@ -16,7 +16,7 @@ const WIKI={
  Shorty:[300,3,null,2,6,1.75,.75,5.4,15,[[0,7,22,11,9],[7,15,12,6,5],[15,50,6,3,2]]],
  Frenzy:[450,10,null,15,45,1.5,1,5.73,1,[[0,20,78,26,22],[20,50,63,21,17]]],
  Ghost:[500,6.75,null,13,39,1.5,.75,5.73,1,[[0,30,105,30,25],[30,50,87,25,21]]],
- Bandit:[600,5.1,null,8,24,1.5,.75,5.73,1,[[0,10,152,39,33],[10,30,128,39,33],[30,50,112,34,28]]],
+ Bandit:[600,5.1,null,8,24,1.5,.75,5.4,1,[[0,10,152,39,33],[10,30,128,39,33],[30,50,112,34,28]]],
  Sheriff:[800,4,null,6,24,2.25,1,5.4,1,[[0,30,159,55,46],[30,50,145,50,42]]],
  Stinger:[1100,16,8.471,20,60,2.25,.75,5.73,1,[[0,15,67,27,22],[15,50,57,23,19]]],
  Spectre:[1600,13.33,12,30,90,2.25,.75,5.73,1,[[0,15,78,26,22],[15,30,66,22,18],[30,50,60,20,17]]],
@@ -24,7 +24,7 @@ const WIKI={
  Judge:[1850,3.5,null,5,15,2.2,1,5.06,12,[[0,10,34,17,14],[10,15,20,10,8],[15,50,14,7,5]]],
  Bulldog:[2050,10,6.316,24,72,2.5,1,5.4,1,[[0,50,115,35,29]]],
  Guardian:[2250,5.25,5.25,12,36,2.5,1,5.4,1,[[0,50,195,65,48]]],
- Warden:[2900,6.5,6.5,18,36,2.5,1,5.4,1,[[0,50,200,50,42]]],
+ Warden:[2900,7,7,18,36,2.5,1,5.4,1,[[0,50,200,50,42]]],
  Phantom:[2900,11,9.9,30,60,2.5,1,5.4,1,[[0,20,156,39,33],[20,50,140,35,29]]],
  Vandal:[2900,9.75,8.775,25,50,2.5,1,5.4,1,[[0,50,160,40,34]]],
  Marshal:[950,1.5,1.2,5,15,2.5,1.25,5.4,1,[[0,50,202,101,85]]],
@@ -43,7 +43,7 @@ for(const [w,[price,rate,alt,mag,rsv,rld,equip,run,pel,rows]] of Object.entries(
  assert.equal(r2(p.fireRate),rate,w+' fire rate');
  if(alt==null)assert.equal(p.adsStats?.fireRate??null,null,w+' has no ADS rate');else assert.equal(r3(p.adsStats.fireRate),alt,w+' alt-fire / ADS rate');
  assert.equal(p.magazineSize,mag,w+' magazine');assert.equal(RESERVE[w],rsv,w+' reserve');
- assert.equal(p.equipTimeSeconds,equip,w+' equip');assert.equal(Math.floor(p.runSpeedMultiplier*Motor.C.knifeSpeed*100+1e-6)/100,run,w+' run speed (the wiki shows 2 decimals, truncated: 0.85 x 6.75 = 5.7375 -> 5.73)');
+ assert.equal(p.equipTimeSeconds,equip,w+' equip');assert.equal(Math.floor(p.runSpeedMultiplier*Motor.C.knifeSpeed*100+1e-6)/100,run,w+' run speed (the wiki shows 2 decimals, truncated: 0.8 x 6.75 = 5.4)');
  assert.equal(Math.max(1,p.shotgunPelletCount),pel,w+' pellets');
  assert.equal(p.damageRanges.length,rows.length,w+' range bands');
  rows.forEach(([a,b,h,bo,l],i)=>{const R=p.damageRanges[i];assert.deepEqual([R.rangeStartMeters,R.rangeEndMeters,Math.floor(R.headDamage),Math.floor(R.bodyDamage),Math.floor(R.legDamage)],[a,b,h,bo,l],w+' band '+a+'-'+b+' m');});

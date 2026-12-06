@@ -9,7 +9,8 @@ for (const k in J.cells) src[k] = { ...J.cells[k], b: Buffer.from(J.cells[k].bit
 const cells = {}; let sum0 = 0, sum1 = 0;
 for (const k in src) {
   const [ix, iz] = k.split(',').map(Number), b = Buffer.from(src[k].b); let ymin = src[k].ymin, ymax = src[k].ymax;
-  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+  const R = +process.env.RADIUS || 1; // RADIUS=2: 24 neighbours, for maps whose A/B check shows missing chunks (Icebox)
+  for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
     const n = src[(ix + dx) + ',' + (iz + dz)]; if (!n) continue;
     for (let i = 0; i < b.length; i++) b[i] |= n.b[i];
     ymin = Math.min(ymin, n.ymin); ymax = Math.max(ymax, n.ymax);

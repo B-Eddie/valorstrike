@@ -1869,6 +1869,24 @@
    "cc": {},
    "k": 0,
    "skins": {
+    "Bandit": {
+     "n": "SilkLeaf Bandit",
+     "ch": [
+      "Base"
+     ],
+     "assets": [
+      {
+       "model": "skins/silkleaf-bandit-default.fea5a916f270",
+       "config": "models/valorant/skins/silkleaf-bandit.972422964584.json",
+       "sha256": "fea5a916f27004f6de7135d0d3a248003ed7d8c13160094d7ec2dc90e76c7123",
+       "bytes": 4039920,
+       "source": "https://kingdomarchives.com/modelviewer/silkleaf-bandit",
+       "variant": "default",
+       "icon": "models/valorant/skins/icons/70366a5fad0897ef.png",
+       "iconSource": "https://media.valorant-api.com/weaponskinchromas/6e96c515-415a-d7c6-270e-8c85231e8363/displayicon.png"
+      }
+     ]
+    },
     "Stinger": {
      "n": "SilkLeaf Stinger",
      "ch": [

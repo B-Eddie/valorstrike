@@ -12,7 +12,7 @@ const CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Au
 async function tokenHash(token){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))].map(n=>n.toString(16).padStart(2,'0')).join('');}
 // Escalation ('esc') is a respawn team mode and ships with DM / TDM; Skirmish 1v1 ('skm', elimination rounds without the Spike) too. Every Spike round mode (Unrated 'five', Swiftplay, Spike Rush,
 // Replication: modes.js) stays behind the ENABLE_SPIKE release gate (remaining-validation row 11).
-const KEYS=['ascent','bind','haven','split','lotus','breeze'],MODES=['dm','tdm','esc','skm'];
+const KEYS=['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'],MODES=['dm','tdm','esc','skm'];
 function supportedModes(env){return env.ENABLE_SPIKE==='true'?[...MODES,'five',...SPIKE_VARIANTS]:MODES;}
 // Lobby features a page may use (it falls back when a server lacks one): party leader mode / map switching ('mode'), queue countdown ('queue').
 const FEATURES=['party-mode','queue','bots'];

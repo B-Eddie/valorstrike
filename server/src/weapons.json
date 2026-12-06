@@ -110,7 +110,7 @@
       ]
     },
     "Warden": {
-      "fireRate": 6.5,
+      "fireRate": 7,
       "magazineSize": 18,
       "runSpeedMultiplier": 0.8,
       "equipTimeSeconds": 1,
@@ -123,7 +123,7 @@
       "altFireType": "EWeaponAltFireDisplayType::ADS",
       "adsStats": {
         "zoomMultiplier": 2,
-        "fireRate": 6.5,
+        "fireRate": 7,
         "runSpeedMultiplier": 0.76,
         "burstCount": 1,
         "firstBulletAccuracy": 0.04
@@ -360,7 +360,7 @@
     "Bandit": {
       "fireRate": 5.1,
       "magazineSize": 8,
-      "runSpeedMultiplier": 0.85,
+      "runSpeedMultiplier": 0.8,
       "equipTimeSeconds": 0.75,
       "reloadTimeSeconds": 1.5,
       "firstBulletAccuracy": 0.275,
