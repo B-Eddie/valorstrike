@@ -6,6 +6,7 @@ import BarrierMesh from '../../vendor/barrier-mesh.cjs';
 // page on wiki.playvalorant.com (fetched 2026-11-03). Where the engine has no native concept (Astra stars, Viper fuel,
 // Gekko globules, Iso's duel arena) the mechanic says what it models; nothing is a hidden placeholder.
 import Motor from './motor.cjs';
+import {path as navPath} from './path.js';
 import SovaBolt from '../../vendor/sova-bolt.cjs';
 import MeddleDecay from '../../vendor/meddle-decay.cjs';
 import {ARENA_X,ARENA_STRIDE,ARENA_HALF} from './arena.js';
@@ -54,7 +55,7 @@ export const A18={
  drift:{life:10},/* Dimensional Drift: invisible + intangible, Gatecrash stays up */
  prowler:{life:2.5,speed:9,near:2.5,r:6},seize:{r:4.5,tether:4.5,decay:75},haunt:{r:25,reveal:12,mark:2},/* Fade */
  nightfall:{dist:25,w:14,decay:75,mark:12},/* Nightfall wave */
- mosh:{r:5,life:3,dps:20,boom:70},wing:{life:5,speed:9,concuss:2.5,r:3},dizzy:{life:2.5,blind:1,r:15},thrash:{r:6,detain:6,dash:12},/* Gekko; globule reclaim: used basics return after 10 s at the drop point (lightweight: auto-return) */
+ mosh:{r:5,life:3,dps:20,boom:70},wing:{life:5,speed:9,concuss:2.5,r:3,run:6.3,hp:60,plant:4,defuse:7,aim:.9,lost:2.5}/* wiki Wingman: 60 HP, 6.3 m/s run speed; plant / defuse use the Spike's own 4 s / 7 s (the page gives no separate figure; spike.js); aim: cos of the 25 degree cone Gekko must hold on the site / Spike; lost: s stuck before the errand is dropped */,dizzy:{life:2.5,blind:1,r:15},thrash:{r:6,detain:6,dash:12},/* Gekko; globule reclaim: used basics return after 10 s at the drop point (lightweight: auto-return) */
  globule:{reclaim:10},
  frag:{r:4,inner:1,pulses:4,gap:1,dmg:60,dmgOut:25,wind:.5},fdrive:{blind:2.25,delay:1.6},zero:{r:15,supp:8},nullcmd:{life:12,pulse:3,r:20,supp:8},/* KAY/O (downed state not modelled) */
  sdrone:{life:6,r:12,reveal:3,supp:6},sd:{r:4,concuss:2.5,dmg:40},salvo:{r:4.5,inner:2.5,pulses:3,gap:.8,dmg:65,dmgOut:50,wind:1.25,fly:30},armag:{len:32,w:12,dmg:60,segs:16,seg:2,ticks:4,tick:.25,gap:.25,wind:3.08},/* Tejo */
@@ -214,6 +215,7 @@ export function cast18(sim,u,m,o,d,push){
    cast(sim,u,k,o,d,p);return true;}
   case 'Gekko':{spend();
    if(k==='c'){fx(sim,u,'mosh',p,C.mosh.life+1,C.mosh.r,{boomAt:sim.time+C.mosh.life});A.globules++;}
+   else if(k==='q'&&wingSpike(sim,u,o,d,enemies(sim,u).length>0)){A.globules++;}
    else if(k==='q'){const t=enemies(sim,u).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(t)fx(sim,u,'seeker',[u.x,u.y+1,u.z],Math.min(C.wing.life,Math.hypot(t.x-u.x,t.z-u.z)/C.wing.speed)+.05,0,{target:t.id,at:sim.time+Math.hypot(t.x-u.x,t.z-u.z)/C.wing.speed,wing:1});A.globules++;}
    else if(k==='e'){fx(sim,u,'dizzy',p,.6,C.dizzy.r,{at:sim.time+.5});A.globules++;}
    else fx(sim,u,'blast',p,.8,C.thrash.r,{detain:C.thrash.detain,at:sim.time+.7});
@@ -252,11 +254,39 @@ export function cast18(sim,u,m,o,d,push){
 }
 function cast(sim,u,k,o,d,p){sim.castEvents.push({t:'ac',i:u.id,ag:u.agent,k,o,d,p,ts:Math.round(sim.time*1000)});}
 const strip=(u,v,C)=>{const q=[v.x-u.x,v.z-u.z],f=q[0]*-Math.sin(u.look)+q[1]*-Math.cos(u.look),s=q[0]*-Math.cos(u.look)+q[1]*Math.sin(u.look);return f>0&&f<C.dist&&Math.abs(s)<C.w/2;};
+
+// ---- Gekko Wingman and the Spike (wiki Wingman: 'Only Gekko, on the attacking team, while carrying the spike with Wingman equipped. He aims
+// at a spike site and uses Alt Fire to send Wingman to plant there'; on defence he aims near the planted Spike and sends Wingman to defuse it;
+// 'If Wingman dies while carrying the spike: the spike drops at his position'). The Wingman is a 60 HP shootable body (devices.js skind),
+// the carried Spike rides it as a dropped Spike nobody can pick up (spike.js sp.wing), and the plant / defuse timers are the Spike's own.
+function wingErrandEnd(sim,e){const i=sim.effects.indexOf(e);if(i>=0)sim.effects.splice(i,1);const o=sim.units.find(n=>n.id===e.owner);if(o&&o.ability&&!o.ability.re_q)o.ability.re_q=sim.time+A18.globule.reclaim;}
+function wingDrop(sim,sp,x,y,z){if(sp.st==='drop'&&sp.wing){sp.wing=0;sp.dropper=null;sp.pickupAt=0;if(Number.isFinite(x)){sp.x=x;sp.y=y;sp.z=z;}}}
+function wingSpike(sim,u,o,d,foe){const sp=sim.spike,W=sim.world,C=A18.wing;if(!sp||!W||!W.map||!W.map.sites||!(sim.buy<=0)||!(sim.roundDelay<=0||sim.roundDelay===undefined)||sp.wing||!o||!d)return false;
+ const dl=Math.hypot(d[0],d[1],d[2])||1,cosTo=(x,y,z)=>{const vx=x-o[0],vy=y-o[1],vz=z-o[2],l=Math.hypot(vx,vy,vz);return l<1?1:l>70?-2:(vx*d[0]+vy*d[1]+vz*d[2])/l/dl;};
+ let goal=null,mode=null,site='';
+ if(u.team===sim.atk&&sp.st==='carry'&&sp.carrier===u.id){let best=C.aim;for(const [n,c] of Object.entries(W.map.sites)){const q=Math.hypot(c[0]-u.x,c[2]-u.z)<4?1:cosTo(c[0],c[1]+1,c[2]);if(q>=best&&(typeof sim.siteAt!=='function'||sim.siteAt({x:c[0],y:c[1],z:c[2]})===n)){best=q;goal=[c[0],c[1],c[2]];site=n;}}if(goal)mode='plant';}
+ else if(u.team!==sim.atk&&sp.st==='plant'&&!sim.effects.some(e=>e.spk&&e.until>sim.time)&&(!foe||cosTo(sp.x,sp.y+1,sp.z)>=C.aim||Math.hypot(sp.x-u.x,sp.z-u.z)<8)){goal=[sp.x,sp.y,sp.z];mode='defuse';}
+ if(!mode)return false;
+ const e=fx(sim,u,'seeker',[u.x,u.y+1,u.z],30,0,{wing:1,spk:mode,hp:C.hp,gx:goal[0],gy:goal[1],gz:goal[2],site,pt:0,route:[],next:0,yaw:u.look||0,stuck:0});
+ if(mode==='plant'){Object.assign(sp,{st:'drop',carrier:null,wing:e.id,wingOwner:u.id,dropper:u.id,pickupAt:Infinity,pt:0,x:u.x,y:u.y,z:u.z});}
+ return true;}
+function wingErrand(sim,e,dt){const T=sim.time,sp=sim.spike,W=sim.world,C=A18.wing,plant=e.spk==='plant';
+ if(!sp||(plant?(sp.wing!==e.id||sp.st!=='drop'):sp.st!=='plant')){wingErrandEnd(sim,e);return;}
+ if(e.until<T||e.stuck>C.lost){if(plant)wingDrop(sim,sp,e.p[0],e.p[1]-1,e.p[2]);wingErrandEnd(sim,e);return;}
+ const dx=e.gx-e.p[0],dz=e.gz-e.p[2],dist=Math.hypot(dx,dz),gy=e.p[1]-1,arrived=dist<(plant?.6:1.4)&&Math.abs(e.gy-gy)<2;
+ if(!arrived){let q=[e.gx,e.gy,e.gz];const clear=dist<.7||W.ray([e.p[0],gy+.5,e.p[2]],[dx/dist,0,dz/dist],dist)===Infinity;
+  if(!clear){if(T>=e.next){const a=W.near(e.p[0],e.p[2],gy),b=W.near(e.gx,e.gz,e.gy);e.route=a>=0&&b>=0?navPath(W,a,b):[];e.next=T+.5;}while(e.route.length&&Math.hypot(W.nav.nodes[e.route[0]][0]-e.p[0],W.nav.nodes[e.route[0]][2]-e.p[2])<.45)e.route.shift();if(e.route.length)q=W.nav.nodes[e.route[0]];}
+  const qx=q[0]-e.p[0],qz=q[2]-e.p[2],l=Math.hypot(qx,qz)||1,k=Math.min(l,C.run*dt)/l,x=e.p[0]+qx*k,z=e.p[2]+qz*k,y=W.ground(x,z,gy);
+  if(Number.isFinite(y)&&Math.abs(y-gy)<1.2&&!W.blocked(x,z,.2,y,.6)){e.p=[x,y+1,z];e.yaw=Math.atan2(qx,qz);e.stuck=0;}else e.stuck+=dt;}
+ if(plant){sp.x=e.p[0];sp.y=e.p[1]-1;sp.z=e.p[2];
+  if(arrived){e.pt+=dt;if(e.pt>=C.plant){const here={x:sp.x,y:sp.y,z:sp.z},ok=typeof sim.siteAt!=='function'||sim.siteAt(here)===e.site,own=sim.units.find(n=>n.id===e.owner);if(ok&&typeof sim.wingPlant==='function'&&sim.wingPlant(own,e.site,[sp.x,sp.y,sp.z])){}else wingDrop(sim,sp,sp.x,sp.y,sp.z);wingErrandEnd(sim,e);}}}
+ else if(arrived){sp.wdAt=T;sp.wdOwner=e.owner;}}
+function wingOrphan(sim){const sp=sim.spike;if(sp&&sp.wing&&!sim.effects.some(e=>e.id===sp.wing&&e.spk)){const o=sim.units.find(n=>n.id===sp.wingOwner);if(o&&o.ability&&!o.ability.re_q)o.ability.re_q=sim.time+A18.globule.reclaim;wingDrop(sim,sp);}}/* shot down: the Spike stays where the Wingman fell */
 // Per-frame effect + status simulation for the 18. Called from simulation.tick after unitTick.
 export function tick18(sim,dt){
- const T=sim.time,gone=[];for(const e of sim.effects.slice()){if(e.kind!=='harmon')continue;const w=sim.units.find(n=>n.id===e.tg);if(!w||!w.alive){sim.effects.splice(sim.effects.indexOf(e),1);continue;}e.p=[w.x,w.y,w.z];}
+ const T=sim.time,gone=[];for(const e of sim.effects.slice())if(e.spk)wingErrand(sim,e,dt);wingOrphan(sim);for(const e of sim.effects.slice()){if(e.kind!=='harmon')continue;const w=sim.units.find(n=>n.id===e.tg);if(!w||!w.alive){sim.effects.splice(sim.effects.indexOf(e),1);continue;}e.p=[w.x,w.y,w.z];}
  for(const u of sim.units){const A=u.ability;if(A&&u.agent==='Astra'&&u.starBackAt&&T>=u.starBackAt){u.starBackAt=0;A.stars=Math.min(A18.star.max,A.stars+1);}}/* a dissipated Star reforms in the pool (wiki Nebula/Dissipate) */
- for(const e of sim.effects){if(!e.ag||!AG18[e.ag])continue;const C=A18,own=sim.units.find(n=>n.id===e.owner);if(e.until<T){if(e.ag==='Gekko'){const k=e.kind==='mosh'?'c':e.kind==='dizzy'?'e':e.wing?'q':0;if(own&&k&&!own.ability['re_'+k])own.ability['re_'+k]=T+A18.globule.reclaim;}continue;}
+ for(const e of sim.effects){if(!e.ag||!AG18[e.ag]||e.spk)continue;const C=A18,own=sim.units.find(n=>n.id===e.owner);if(e.until<T){if(e.ag==='Gekko'){const k=e.kind==='mosh'?'c':e.kind==='dizzy'?'e':e.wing?'q':0;if(own&&k&&!own.ability['re_'+k])own.ability['re_'+k]=T+A18.globule.reclaim;}continue;}
   switch(e.kind){
    case 'meshflight':{const age=Math.max(0,T-e.born);SovaBolt.at(e.plan.tr,age,e.p);if(T>=e.landAt){const W=sim.baseWorld||sim.world,bm=BarrierMesh.create(e.plan.end,e.yaw,BarrierMesh.terrainResolver(W));e.kind='barrier';e.fogSeen=new Map();e.p=e.plan.end.slice();e.bm=bm;e.born=e.landAt;e.until=e.born+BarrierMesh.C.life;e.mesh=1;e.h=BarrierMesh.C.height;e.radius=BarrierMesh.C.arm;BarrierMesh.advance(bm,Math.min(BarrierMesh.C.life,Math.max(0,T-e.born)));e.hp=bm.nodes.reduce((sum,n)=>sum+(n?.hp||0),0);}break;}
 
