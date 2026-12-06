@@ -35,7 +35,7 @@ export async function loadWorld(assets,key){
   if(bcX[i]===x&&bcZ[i]===z&&bcR[i]===r&&bcY[i]===y&&bcH[i]===height)return bcV[i]===1;const v=blockedRaw(x,z,r,y,height);bcX[i]=x;bcZ[i]=z;bcR[i]=r;bcY[i]=y;bcH[i]=height;bcV[i]=v?1:0;return v;};
  // Playable leash (shared motor): horizontal moves stay on the navigation footprint (see motor.cjs leashOk); with the
  // move's origin (x0, z0) an outside unit may only move back toward it.
- const leashCells=Motor.leashGrid(nav.nodes,nav.valid,nav.adj),leash=(x,z,y,x0,z0)=>Motor.leashOk(leashCells,x,z,y,ground,x0,z0);
+ const leashCells=Motor.leashGrid(nav.nodes,nav.valid,nav.adj,nav.jumpLinks),leash=(x,z,y,x0,z0)=>Motor.leashOk(leashCells,x,z,y,ground,x0,z0);
  // new T.Vector3(...o): a missing component is 0 (the constructor's default)
  const c0=v=>v===undefined?0:v,setRay=(o,d)=>{RS.ox=c0(o[0]);RS.oy=c0(o[1]);RS.oz=c0(o[2]);RS.dx=c0(d[0]);RS.dy=c0(d[1]);RS.dz=c0(d[2]);RS.side=T.DoubleSide;RS.near=0;RS.far=Infinity;};
  const ray=(o,d,max=Infinity)=>{setRay(o,d);const h=FQ.cast();return h&&h.distance<max?h.distance:Infinity;};

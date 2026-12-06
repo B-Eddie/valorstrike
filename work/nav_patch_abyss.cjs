@@ -9,6 +9,12 @@
 // (<= 0.32 m rise per 0.18 m, the runtime's nmSegDrop rule), capsule clear. New nodes are appended (existing indices unchanged).
 // NOT patched (documented, need a jump the bots cannot make): B Danger (8-node plank, 3 m void gaps each end) and A Secret
 // (ledge strip with a 3 m void gap to A Link and ~4 m to A Site): no floor exists in the collision or the render mesh there.
+// JUMP LINKS (done): work/nav_jumplinks_abyss.cjs adds navigation.json jumpLinks + leash corridors in the shared motor so HUMANS can jump these gaps; bots still do not path over them.
+// JUMP STUDY (Dec 2026, real motor + server world, leash off): all four gaps are PHYSICALLY jumpable (node-to-node 3.75-3.82 m, B Danger far end 3.75 m, A Secret east end 4.5 m;
+// level reach at 6.75 m/s is 4.55 m, 0.675 s airtime; simulated run-jumps land within 0.1 m of the far node at 6.75 and 5.4 m/s, both directions). But the shared motor LEASH (motor.cjs leashOk,
+// world.js leash) keeps every unit within ~1.5 m of a nav node, so the mid-gap capsule is rejected (vx -> 0 at the ledge, unit falls back) for bots AND humans. A jump link therefore needs (1) leash
+// corridors along flagged links in the shared motor / nmLeash, (2) jump execution in server bots (simulation.js) and page bots, (3) costed edges in path.js, nmPath and the worker mirror. No walkable
+// or droppable route exists (nearest reachable node is 3.75 m away, no node above within horizontal reach), so no one-way drop edges are valid either.
 const fs=require('fs'),vm=require('vm'),path=require('path');const root=path.join(__dirname,'..');
 const T=require(path.join(root,'server/node_modules/three/build/three.cjs')),ctx={THREE:T,console,window:{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'vendor/three-mesh-bvh.umd.js'),'utf8'),ctx);
 const src=fs.readFileSync(path.join(__dirname,'native_maps_runtime.js'),'utf8'),a0=src.indexOf('var NM_Q='),z0=src.indexOf('{const b=blocked',a0);vm.runInContext(src.slice(a0,z0)+'\nthis.checkCapsule=nmBlocked;',ctx);
