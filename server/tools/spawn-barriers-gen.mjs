@@ -83,7 +83,7 @@ export function leak(w,key,side,SB,o={}){const nav=w.nav,N=nav.nodes,U=undirecte
 export function writeData(path,data){let s=fs.readFileSync(path,'utf8');const a=s.indexOf(' // ---- DATA'),b=s.indexOf(' // ---- END DATA ----');
  const body=Object.keys(data).sort().map(k=>'  '+k+':{'+['atk','def'].map(sd=>sd+':['+data[k][sd].map(P=>'{p:'+JSON.stringify(P.p)+',y:'+JSON.stringify(P.y)+',in:'+P.in+'}').join(',')+']').join(',')+'}').join(',\n');
  s=s.slice(0,a)+' // ---- DATA (server/tools/spawn-barriers-gen.mjs --write) ----\n const DATA={\n'+body+'\n };\n'+s.slice(b);fs.writeFileSync(path,s);}
-if(import.meta.url===`file://${process.argv[1]}`){const args=process.argv.slice(2),write=args.includes('--write'),maps=args.filter(a=>!a.startsWith('--')).length?args.filter(a=>!a.startsWith('--')):['ascent','bind','breeze','haven','lotus','split'];
+if(import.meta.url===`file://${process.argv[1]}`){const args=process.argv.slice(2),write=args.includes('--write'),maps=args.filter(a=>!a.startsWith('--')).length?args.filter(a=>!a.startsWith('--')):['ascent','bind','breeze','haven','lotus','split','sunset','icebox','pearl','fracture','abyss'];
  if(write){const SB=require('../../vendor/spawn-barriers.cjs'),data=Object.assign({},SB.DATA);for(const key of maps){const w=await loadWorld(assets,key),r=await generate(key,w);data[key]={atk:r.atk.groups.map(({p,y,in:i})=>({p,y,in:i})),def:r.def.groups.map(({p,y,in:i})=>({p,y,in:i}))};
    // seal: a capsule that still slips past a panel end (a gap the wall rays missed) -> that end grows 0.5 m, again
    for(const side of ['atk','def'])for(let it=0;it<16;it++){SB.set(key,data[key]);const L=leak(w,key,side,SB,{trace:true});if(!L.cap&&!L.nav)break;const path=L.path||L.navAt.map(n=>[n[0],n[2]]);let best=null;

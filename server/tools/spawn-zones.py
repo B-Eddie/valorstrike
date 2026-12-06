@@ -25,6 +25,11 @@ LBL = {  # overlay label centres at 900 px (approx.)
  'haven': {'Attacker Side Spawn': (430, 811), 'Defender Side Spawn': (539, 137), 'A Site': (756, 355), 'B Site': (454, 370), 'C Site': (167, 375)},
  'lotus': {'Attacker Side Spawn': (463, 732), 'Defender Side Spawn': (536, 162), 'A Site': (762, 361), 'B Site': (452, 416), 'C Site': (152, 372)},
  'breeze': {'Attacker Side Spawn': (385, 755), 'Defender Side Spawn': (505, 121), 'A Site': (737, 356), 'B Site': (130, 235)},
+ 'sunset': {'Attacker Side Spawn': (482, 833), 'Defender Side Spawn': (449, 80), 'A Site': (743, 314), 'B Site': (104, 338)},
+ 'icebox': {'Attacker Side Spawn': (599, 638), 'Defender Side Spawn': (540, 185), 'A Site': (750, 307), 'B Site': (246, 388)},
+ 'pearl': {'Attacker Side Spawn': (478, 801), 'Defender Side Spawn': (510, 86), 'A Site': (756, 315), 'B Site': (147, 366)},
+ 'fracture': {'Attacker Side Spawn': (414, 725), 'Attacker Side Bridge': (471, 122), 'Defender Side Spawn': (449, 388), 'A Site': (751, 480), 'B Site': (69, 486)},
+ 'abyss': {'Attacker Side Spawn': (478, 753), 'Defender Side Spawn': (490, 73), 'A Site': (764, 438), 'B Site': (132, 368)},
 }
 
 def lit(v):

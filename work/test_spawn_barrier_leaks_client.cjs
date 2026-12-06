@@ -28,7 +28,7 @@ const tree=k=>{const b=f=>fs.readFileSync(path.join(srv,'public/worlds',k,f)),p=
 // runs start only where a player can stand (on the leash, beside a playable navigation node of that level), as the server probe.
 const KNOWN={},known=[];
 const FULL=!!process.env.SBL_FULL,SAMPLE={breeze:{atk:[3],def:[4]},haven:{atk:[3]},bind:{atk:[1,4]},lotus:{atk:[0,2]}};
-const MAPS=(process.env.SBL_MAPS||(FULL?'ascent,bind,breeze,haven,lotus,split':Object.keys(SAMPLE).join(','))).split(',');
+const MAPS=(process.env.SBL_MAPS||(FULL?'ascent,bind,breeze,haven,lotus,split,sunset,icebox,pearl,fracture,abyss':Object.keys(SAMPLE).join(','))).split(',');
 if(!fs.existsSync(path.join(srv,'public/worlds',MAPS[0],'bvh0.bin'))){console.log('test_spawn_barrier_leaks_client: SKIP (no server/public/worlds collision: npm run build:worlds)');process.exit(0);}
 const ZONES=JSON.parse(fs.readFileSync(path.join(srv,'tools/spawn-zones.json'),'utf8'));
 const RUNS=[['fj',1.2,30],['fj',4,30],['l45j',1.2,30],['r45j',1.2,30],['fcj',1.2,30],['fj',4,10],['l45j',1.2,10],['r45j',1.2,10]],JUMP=1.165,MARGIN=.6,RISE=1.3,BAND=3.5;
