@@ -4984,6 +4984,742 @@
    "peak": -0.4,
    "g": 1.4,
    "o": 0.002
+  },
+  "ability/a18i_Astra_GravityWell_pop": {
+   "sha256": "d6ec9ffd6617f274de1d460e9de50d02050a10f68a57a196fd9998e614f4b63c",
+   "role": "ability",
+   "lufs": -12.16,
+   "peak": 0.08,
+   "g": -3.8,
+   "o": 0
+  },
+  "ability/a18i_Astra_Nebula_dep": {
+   "sha256": "7aad54c8b7a0ac20755d1eca25ba3389b122d9c3bb3483b951f491504ca530e1",
+   "role": "ability",
+   "lufs": -8.2,
+   "peak": 1.12,
+   "g": -7.8,
+   "o": 0
+  },
+  "ability/a18i_Astra_Nebula_end": {
+   "sha256": "c1112cf5b7162900502ea1268165081f10a82f4553499b378ff8ab3e8976ae7f",
+   "role": "ability",
+   "lufs": -9.54,
+   "peak": 0.44,
+   "g": -6.5,
+   "o": 0
+  },
+  "ability/a18i_Astra_NovaPulse_pop": {
+   "sha256": "09c0b49c74e435f8f3d6ac78bc5be085de08e503b0e075a8bdab900f990a2696",
+   "role": "ability",
+   "lufs": -12.55,
+   "peak": -0.15,
+   "g": -3.4,
+   "o": 0
+  },
+  "ability/a18i_Astra_Divide_dep": {
+   "sha256": "94981b5063de878e8c93ea89bcb366e926d9c2b5e221fe5e1cbe5a5e7089d39c",
+   "role": "ability",
+   "lufs": -11.18,
+   "peak": 0.13,
+   "g": -4.8,
+   "o": 0
+  },
+  "ability/a18i_Astra_Divide_end": {
+   "sha256": "0ea019d0fac02982717f7d5acc38b15a6c4a0aa97b8acaf973b4c6a5e4fef6a8",
+   "role": "ability",
+   "lufs": -10.68,
+   "peak": 0.13,
+   "g": -5.3,
+   "o": 0
+  },
+  "ability/a18i_Brimstone_Stim_dep": {
+   "sha256": "49f7f07e3437f1bb49067eb1bd53c2602fac1aa44aa05e3b2fc4047c7bb2b7c1",
+   "role": "ability",
+   "lufs": -15.54,
+   "peak": -1.28,
+   "g": -0.5,
+   "o": 0
+  },
+  "ability/a18i_Brimstone_Stim_end": {
+   "sha256": "ae6ca64f0b9c96f54bc535d3a8f9cb12f2a794932a3dc96b2f6491f28ceb11fd",
+   "role": "ability",
+   "lufs": -25.65,
+   "peak": -6.52,
+   "g": 7.5,
+   "o": 0
+  },
+  "ability/a18i_Brimstone_SkySmoke_dep": {
+   "sha256": "360c60d0249c43559b9152f0755662c4645c71ee2c1b0e15a86754032d9ff35b",
+   "role": "ability",
+   "lufs": -14.19,
+   "peak": -0.11,
+   "g": -1.8,
+   "o": 0
+  },
+  "ability/a18i_Brimstone_SkySmoke_end": {
+   "sha256": "d4b132eb0c609605b1439a6d97c61d5e627150e8d2efd8b076e8efa284e9ad21",
+   "role": "ability",
+   "lufs": -25.61,
+   "peak": -10.16,
+   "g": 9.6,
+   "o": 0.013
+  },
+  "ability/a18i_Brimstone_Incendiary_pop": {
+   "sha256": "fc69c436030d26eb2c30b79ee0d10610f6bd42d62dfa8a3e0ddc3f5274dd460e",
+   "role": "ability",
+   "lufs": -9.66,
+   "peak": 0.78,
+   "g": -6.3,
+   "o": 0
+  },
+  "ability/a18i_Brimstone_Incendiary_end": {
+   "sha256": "dd93394c651d85b9836c12d5052fd56e546fd41b3e44690d6c7c344b7b2668ff",
+   "role": "ability",
+   "lufs": -21.98,
+   "peak": -8.85,
+   "g": 6,
+   "o": 0
+  },
+  "ability/a18i_Brimstone_Orbital_pop": {
+   "sha256": "3ea5c37d6996aec1d68b2fa17b13bcc39a864987fdc5ab9fc38d198db16353ba",
+   "role": "ability",
+   "lufs": -7.68,
+   "peak": 0.85,
+   "g": -8.3,
+   "o": 0
+  },
+  "ability/a18i_Clove_Ruse_dep": {
+   "sha256": "2467f84284ff07898c78477c7b552e62551180ce5857a0b1262bb3ff6829745a",
+   "role": "ability",
+   "lufs": -18.57,
+   "peak": -1.51,
+   "g": 2.5,
+   "o": 0.03
+  },
+  "ability/a18i_Clove_Ruse_end": {
+   "sha256": "7c1df2340561d9a0f237caf66ac543ac549adc4abe0d025bf654ea0dfc9221c9",
+   "role": "ability",
+   "lufs": -26.55,
+   "peak": -11.62,
+   "g": 10.6,
+   "o": 0.093
+  },
+  "ability/a18i_Clove_Meddle_pop": {
+   "sha256": "13f49f5b5374b1ccb063caa1503347d51d50849ab996ec6aab7a48463eb45e8e",
+   "role": "ability",
+   "lufs": -14.8,
+   "peak": -2.63,
+   "g": -1.2,
+   "o": 0
+  },
+  "ability/a18i_Deadlock_GravNet_pop": {
+   "sha256": "5441ce412bfe5dbf2a36072ab726d12fee0034304b59d4c81ed038e01f50946b",
+   "role": "ability",
+   "lufs": -10.89,
+   "peak": 0.8,
+   "g": -5.1,
+   "o": 0
+  },
+  "ability/a18i_Deadlock_Barrier_dep": {
+   "sha256": "37dd3f7b555af30d015c62dcadca41a215e302e098bfd4af67a50d2b40c849dc",
+   "role": "ability",
+   "lufs": -12.34,
+   "peak": 0.49,
+   "g": -3.7,
+   "o": 0
+  },
+  "ability/a18i_Deadlock_Sensor_dep": {
+   "sha256": "f6464eafac7af24c6e0f45dfb156d746c675acfda34c4f65e18cc60471c99d38",
+   "role": "ability",
+   "lufs": -20.59,
+   "peak": -2.01,
+   "g": 3,
+   "o": 0
+  },
+  "ability/a18i_Deadlock_Sensor_pop": {
+   "sha256": "f0d6a2bb6dc171827581cdfb043f94387594c8ec57f90debbed5539090511ca5",
+   "role": "ability",
+   "lufs": -12.94,
+   "peak": -2.49,
+   "g": -3.1,
+   "o": 0.006
+  },
+  "ability/a18i_Deadlock_Annihilate_dep": {
+   "sha256": "550383b69dedeff46ba1c946bfe8efe1d3311caff50418dc00f031aea4ebb260",
+   "role": "ability",
+   "lufs": -11.19,
+   "peak": 0.39,
+   "g": -4.8,
+   "o": 0.018
+  },
+  "ability/a18i_Deadlock_Annihilate_end": {
+   "sha256": "affcc46109a13f9cf0d08de60830a5367d7368d979af23ed203ca437282bab70",
+   "role": "ability",
+   "lufs": -11.02,
+   "peak": 0.52,
+   "g": -5,
+   "o": 0.004
+  },
+  "ability/a18i_Fade_Prowler_pop": {
+   "sha256": "2dc8be425ebef063a9592c87c5bf709fa322cf5913a8c081c11f8532fa7e63b4",
+   "role": "ability",
+   "lufs": -11.61,
+   "peak": -0.26,
+   "g": -4.4,
+   "o": 0.003
+  },
+  "ability/a18i_Fade_Haunt_pop": {
+   "sha256": "cc8f6240977790e7343a00f0f3379ba27f58906bf245207dfb38da7d92d23a30",
+   "role": "ability",
+   "lufs": -12.75,
+   "peak": 0.35,
+   "g": -3.3,
+   "o": 0
+  },
+  "ability/a18i_Fade_Seize_pop": {
+   "sha256": "bf16de8a296b5b999733a113dd307727d0dd445e21e062f9656cb319bd6fbf5b",
+   "role": "ability",
+   "lufs": -11.26,
+   "peak": 0.88,
+   "g": -4.7,
+   "o": 0
+  },
+  "ability/a18i_Fade_Seize_end": {
+   "sha256": "26e02961c840ac7e1e8d4fa3214b32b6c4e3f1280c4fa7b24bbfb8e3a394651f",
+   "role": "ability",
+   "lufs": -22.77,
+   "peak": -10.79,
+   "g": 6.8,
+   "o": 0.021
+  },
+  "ability/a18i_Fade_Nightfall_pop": {
+   "sha256": "a5f6e9032264405051257a94f8c3e0b8d6d1bfb636328160fbb41ae321c07872",
+   "role": "ability",
+   "lufs": -20.67,
+   "peak": -3.33,
+   "g": 4.3,
+   "o": 0
+  },
+  "ability/a18i_Gekko_Mosh_dep": {
+   "sha256": "cbdd5a3c131881c77485497c9e79c9f2a215987e5a210440d01db0ec3f2dd50c",
+   "role": "ability",
+   "lufs": -13.17,
+   "peak": 0.14,
+   "g": -2.8,
+   "o": 0
+  },
+  "ability/a18i_Gekko_Mosh_pop": {
+   "sha256": "5d1393a56d0143e6afc2d17e663484dde8b61c3556048b092627f01568674a23",
+   "role": "ability",
+   "lufs": -9.34,
+   "peak": 0.12,
+   "g": -6.7,
+   "o": 0
+  },
+  "ability/a18i_Gekko_Dizzy_pop": {
+   "sha256": "f1533e30c7b38ff221638df6130370af0924e6f023c3b3cc97152d6d7de198c3",
+   "role": "ability",
+   "lufs": -19.96,
+   "peak": -4.52,
+   "g": 4,
+   "o": 0.004
+  },
+  "ability/a18i_Gekko_Wingman_pop": {
+   "sha256": "9f9d5cb716d942dcd767e5c3ad9af6dfbbdd44f86c5ad153a1b6cd8e95e198d4",
+   "role": "ability",
+   "lufs": -12.62,
+   "peak": 0.25,
+   "g": -3.4,
+   "o": 0
+  },
+  "ability/a18i_Gekko_Thrash_pop": {
+   "sha256": "384a3e91a9a6a84146673b0bd399e735ec5bdeaf59c3891f4f1fdb5dcce33879",
+   "role": "ability",
+   "lufs": -11.85,
+   "peak": -0.95,
+   "g": -4.2,
+   "o": 0
+  },
+  "ability/a18i_Harbor_Surge_pop": {
+   "sha256": "ef0c552844731ce60b76bd1616d7958276cde6dd0696febf18664f06cd4bc193",
+   "role": "ability",
+   "lufs": -15.81,
+   "peak": 0.48,
+   "g": -0.2,
+   "o": 0
+  },
+  "ability/a18i_Harbor_Reckoning_dep": {
+   "sha256": "52ebafb96b0d7b3858dc9d70fcf8aaaa47c9f90b77b1b8e7a78ac4ed5cc41b0d",
+   "role": "ability",
+   "lufs": -16.23,
+   "peak": -5.13,
+   "g": 0.2,
+   "o": 0.004
+  },
+  "ability/a18i_Harbor_Reckoning_end": {
+   "sha256": "6ce986e818e4d36981e4b94d05d1f5b54b31248eb3a1194a4b7da3baae5bfb1d",
+   "role": "ability",
+   "lufs": -21.82,
+   "peak": -7.37,
+   "g": 5.8,
+   "o": 0.09
+  },
+  "ability/a18i_Harbor_HighTide_dep": {
+   "sha256": "6b43fed63f892de3e8dbcd88230c810dfd36b672c2f83c187f2bdba9af1c7bf4",
+   "role": "ability",
+   "lufs": -27.33,
+   "peak": -10.25,
+   "g": 11.3,
+   "o": 0.008
+  },
+  "ability/a18i_Harbor_HighTide_end": {
+   "sha256": "564a62f24745edc8d83d077514eaa3c4b58aac8374e353ab55973de7aeb307af",
+   "role": "ability",
+   "lufs": -19.27,
+   "peak": -6.17,
+   "g": 3.3,
+   "o": 0
+  },
+  "ability/a18i_Harbor_Cove_dep": {
+   "sha256": "29dd5f86bd4b28249e5155330f43b48b0cd4c477278b15f9a7216b6988389ca4",
+   "role": "ability",
+   "lufs": -14.38,
+   "peak": 0.29,
+   "g": -1.6,
+   "o": 0.011
+  },
+  "ability/a18i_Harbor_Cove_end": {
+   "sha256": "0def64a02ae648be669915252a2459e625b8b1cb67215f70e1a2e4babfb8623a",
+   "role": "ability",
+   "lufs": -13.62,
+   "peak": 0.24,
+   "g": -2.4,
+   "o": 0.023
+  },
+  "ability/a18i_Hush_Flash_pop": {
+   "sha256": "d4ca88379dc6b61dd39caa85488199208933535464ec9dc89cd4df788513c238",
+   "role": "ability",
+   "lufs": -10.68,
+   "peak": 0.22,
+   "g": -5.3,
+   "o": 0
+  },
+  "ability/a18i_Hush_Displacement_pop": {
+   "sha256": "fb62b7e3291348e8238e0ae7044dae0be03950049cb0225151b54037620278c5",
+   "role": "ability",
+   "lufs": -20.74,
+   "peak": -8.44,
+   "g": 4.7,
+   "o": 0
+  },
+  "ability/a18i_Hush_Suspension_pop": {
+   "sha256": "a66b5d8ca0ba42653a5d62b3f1f81fcaa979b34e745d9005611a5be161aa0763",
+   "role": "ability",
+   "lufs": -12,
+   "peak": 0.19,
+   "g": -4,
+   "o": 0
+  },
+  "ability/a18i_Hush_Suspension_end": {
+   "sha256": "08fb5841a9dafe4f7787ac663e93fbf3321d94503c358be1071ebc34deb6b0bb",
+   "role": "ability",
+   "lufs": -14.11,
+   "peak": -0.35,
+   "g": -1.9,
+   "o": 0.089
+  },
+  "ability/a18i_Iso_Contingency_dep": {
+   "sha256": "d2b8e6bac731737016b851eace647499ed35dd04908e6f339762c9323d25308a",
+   "role": "ability",
+   "lufs": -17.34,
+   "peak": -3.25,
+   "g": 1.3,
+   "o": 0
+  },
+  "ability/a18i_Iso_Contingency_end": {
+   "sha256": "9af558b173618388cfdfb129b683bc59d7250ddebd1813c43bcee3901e39958b",
+   "role": "ability",
+   "lufs": -17.39,
+   "peak": -1.58,
+   "g": 1.4,
+   "o": 0
+  },
+  "ability/a18i_Iso_Undercut_pop": {
+   "sha256": "02d3117bef5efc91a6d996a7e8e59ae67cd2be369bafd6ed6d890fad4bcfa7de",
+   "role": "ability",
+   "lufs": -19.43,
+   "peak": -3.14,
+   "g": 3.4,
+   "o": 0
+  },
+  "ability/a18i_Iso_KillContract_dep": {
+   "sha256": "5d5e96fe139bbac5b948617fb58f66f63ae8cbde4a50fecdba6844bf74e58f54",
+   "role": "ability",
+   "lufs": -19.4,
+   "peak": -3.05,
+   "g": 3.4,
+   "o": 0.21
+  },
+  "ability/a18i_Iso_KillContract_end": {
+   "sha256": "536282895fbc99d6cd2874926149ddbbd3fcf4d923da9a692903d70ca7a7fd03",
+   "role": "ability",
+   "lufs": -18.02,
+   "peak": -1.5,
+   "g": 2,
+   "o": 0.01
+  },
+  "ability/a18i_KAYO_Frag_pop": {
+   "sha256": "46b3f2e3b2da76fbdc62fe7283133a664c20b82967e6b83e165b2aa1ddefcaf2",
+   "role": "ability",
+   "lufs": -11.15,
+   "peak": 0.27,
+   "g": -4.8,
+   "o": 0
+  },
+  "ability/a18i_KAYO_ZeroPoint_pop": {
+   "sha256": "9f42d0ce2a0a3f2aeeb9493531695de5a403329f2ed0a4a1c32045d3242cc5fd",
+   "role": "ability",
+   "lufs": -10.29,
+   "peak": 0.94,
+   "g": -5.7,
+   "o": 0
+  },
+  "ability/a18i_KAYO_Flash_pop": {
+   "sha256": "c7fe0911158fc8082c0348f408e4e658f1d226d80ba65aa03ab4e6a95b9e1e2e",
+   "role": "ability",
+   "lufs": -10.43,
+   "peak": 1,
+   "g": -5.6,
+   "o": 0
+  },
+  "ability/a18i_KAYO_NullCmd_pulse": {
+   "sha256": "2b1b9af0a9da4d6bb21d21137ffa587d9629d44fe827f019bf77757fe07726d6",
+   "role": "ability",
+   "lufs": -11.78,
+   "peak": -1.07,
+   "g": -4.2,
+   "o": 0.018
+  },
+  "ability/a18i_Miks_MPulse_pop": {
+   "sha256": "7aae9a7433caa8aaf5b7691304bdd467da2cb7499337b1524f3ddc0bfc378ad3",
+   "role": "ability",
+   "lufs": -13.08,
+   "peak": 0.66,
+   "g": -2.9,
+   "o": 0
+  },
+  "ability/a18i_Miks_Waveform_dep": {
+   "sha256": "e75da10e3e7ee4de62ed71052f1d4c04daaac60e05019f3eae7007c27c64743c",
+   "role": "ability",
+   "lufs": -22.57,
+   "peak": -5.68,
+   "g": 6.6,
+   "o": 0.034
+  },
+  "ability/a18i_Miks_Waveform_end": {
+   "sha256": "b1f4a3ea5207801f4e9bf41e33237ef5c18a322336e83a90be9e1c35d4cb1338",
+   "role": "ability",
+   "lufs": -22.17,
+   "peak": -6.8,
+   "g": 6.2,
+   "o": 0.034
+  },
+  "ability/a18i_Miks_Harmonize_on": {
+   "sha256": "cfb794e33d95b2b6c980b07a5715c16c415e0cf52667b16428fab176cd521f7f",
+   "role": "ability",
+   "lufs": -19.46,
+   "peak": -2.4,
+   "g": 3.4,
+   "o": 0.026
+  },
+  "ability/a18i_Miks_Bassquake_pop": {
+   "sha256": "2e10375e9601c1918e2c2895aa6095c58be713ba674cf3fa3fbd1313dae6f1f6",
+   "role": "ability",
+   "lufs": -9.77,
+   "peak": 1.54,
+   "g": -6.2,
+   "o": 0
+  },
+  "ability/a18i_Neon_Relay_pop": {
+   "sha256": "86418d4eaeddccc37d971b264acf41ccc6d48ed239490fcc821a12a7da58aa7e",
+   "role": "ability",
+   "lufs": -19.21,
+   "peak": -2.23,
+   "g": 3.2,
+   "o": 0
+  },
+  "ability/a18i_Neon_Overdrive_pop": {
+   "sha256": "3f865ca47db9e5b0ac06545219e8bb9f5f8137f4a95ef30cdc30ad6c6a63a90a",
+   "role": "ability",
+   "lufs": -16.6,
+   "peak": -2.87,
+   "g": 0.6,
+   "o": 0
+  },
+  "ability/a18i_Neon_FastLane_end": {
+   "sha256": "e2c7a2bd7513d829da7a005fb432382f51dc64fd88132cd29dc8f1ec578ace32",
+   "role": "ability",
+   "lufs": -9.27,
+   "peak": 0.37,
+   "g": -6.7,
+   "o": 0
+  },
+  "ability/a18i_Tejo_Drone_pop": {
+   "sha256": "077689155fe5937b48cc23ea7672a5ad26240e7760f9ac09a6fd123dee00f84c",
+   "role": "ability",
+   "lufs": -18.53,
+   "peak": -6.2,
+   "g": 2.5,
+   "o": 0
+  },
+  "ability/a18i_Tejo_SpecialDelivery_pop": {
+   "sha256": "5d94037155377b594e34a6585eb5c67a1f966f61a63e3f9ff34112a3a2156374",
+   "role": "ability",
+   "lufs": -10.99,
+   "peak": 0.16,
+   "g": -5,
+   "o": 0
+  },
+  "ability/a18i_Tejo_Armageddon_pop": {
+   "sha256": "fd7f90af6fbd6b405fd0a9174e1291efdba5505cf1293de66ec7d96a09ccfec8",
+   "role": "ability",
+   "lufs": -13.75,
+   "peak": -0.05,
+   "g": -2.3,
+   "o": 0
+  },
+  "ability/a18i_Veto_Crosscut_dep": {
+   "sha256": "efd85e5d0466cbcb210bfdbb48352c0a7017f9112024190df6169ec69f85e3ac",
+   "role": "ability",
+   "lufs": -23.35,
+   "peak": -5.18,
+   "g": 6.2,
+   "o": 0
+  },
+  "ability/a18i_Veto_Crosscut_tp": {
+   "sha256": "9f93c0743b9788e5caffd5ab0bc6ac40ccb57ab7de733d01fbf32ec06685a37d",
+   "role": "ability",
+   "lufs": -11.43,
+   "peak": -0.54,
+   "g": -4.6,
+   "o": 0
+  },
+  "ability/a18i_Veto_Interceptor_dep": {
+   "sha256": "2d4102f5ee447a5bbe20d24e81f9194ac69a69e003669d36e6917fb788cdd852",
+   "role": "ability",
+   "lufs": -10.93,
+   "peak": 0.42,
+   "g": -5.1,
+   "o": 0
+  },
+  "ability/a18i_Veto_Interceptor_end": {
+   "sha256": "9ca99db705a83a866307c06563b708f0577abd141f044f3afc11eb4ada25445c",
+   "role": "ability",
+   "lufs": -19.91,
+   "peak": -6.41,
+   "g": 3.9,
+   "o": 0
+  },
+  "ability/a18i_Veto_Interceptor_zap": {
+   "sha256": "2e4ceec9cece7284d9b2490abc5a1a498504b0e53f125ca87768b492c40544bd",
+   "role": "ability",
+   "lufs": -16.47,
+   "peak": -1.88,
+   "g": 0.5,
+   "o": 0
+  },
+  "ability/a18i_Veto_Chokehold_dep": {
+   "sha256": "85977380b519092956b9247ba22e67be5f69bfdbe25e54e5c4005ffa6c9e920e",
+   "role": "ability",
+   "lufs": -8.47,
+   "peak": 0.43,
+   "g": -7.5,
+   "o": 0
+  },
+  "ability/a18i_Veto_Chokehold_pop": {
+   "sha256": "a29240106b1b2608a0ba621bfeb4c80bacd0fbe2869f066889c509cbf5cba5fe",
+   "role": "ability",
+   "lufs": -12.66,
+   "peak": -0.48,
+   "g": -3.3,
+   "o": 0
+  },
+  "ability/a18i_Viper_ToxicScreen_dep": {
+   "sha256": "ac165022b11d97e0485ee024256f5b5809a56c8004a80bf52cbc650a9c6ec8d6",
+   "role": "ability",
+   "lufs": -14.69,
+   "peak": -0.02,
+   "g": -1.3,
+   "o": 0
+  },
+  "ability/a18i_Viper_ToxicScreen_end": {
+   "sha256": "297ac1893f2a8994a14c3a74e4edf658c99db2778e13fdaa691763b3bd1fba43",
+   "role": "ability",
+   "lufs": -16.35,
+   "peak": -0.03,
+   "g": 0.4,
+   "o": 0
+  },
+  "ability/a18i_Viper_PoisonCloud_pop": {
+   "sha256": "9a6a08000ca9ff3dcd8e78216e2a21c2335c1f7f790b572ac7ac039dfe694703",
+   "role": "ability",
+   "lufs": -15.69,
+   "peak": 0.32,
+   "g": -0.3,
+   "o": 0
+  },
+  "ability/a18i_Viper_Pit_dep": {
+   "sha256": "b96ab8462ea5af3825c7a40323a0b874dd00588e769d578694a7dc2a09903511",
+   "role": "ability",
+   "lufs": -13.86,
+   "peak": 1.19,
+   "g": -2.1,
+   "o": 0
+  },
+  "ability/a18i_Viper_Pit_end": {
+   "sha256": "439dfd8d4852dee20e2eb8242557a33f615217371bc4d5986f9c6bee0d408d87",
+   "role": "ability",
+   "lufs": -10.37,
+   "peak": 0.92,
+   "g": -5.6,
+   "o": 0
+  },
+  "ability/a18i_Vyse_Razorvine_dep": {
+   "sha256": "1e837826f194bfacfc6db921a812181414c8705e755c55e29efcb8331fb0b273",
+   "role": "ability",
+   "lufs": -15.04,
+   "peak": -1.83,
+   "g": -1,
+   "o": 0
+  },
+  "ability/a18i_Vyse_Razorvine_pop": {
+   "sha256": "5b4f014012d6dccb637d32c3f0d2db1bf8286782b19d66b678c8d6c2b3e75792",
+   "role": "ability",
+   "lufs": -19,
+   "peak": -4.16,
+   "g": 3,
+   "o": 0
+  },
+  "ability/a18i_Vyse_ArcRose_dep": {
+   "sha256": "0dc4be15ef4bf73f982272b30e6220fce0b5c504e61e656a4f47cd47b42857ee",
+   "role": "ability",
+   "lufs": -11.95,
+   "peak": 0.67,
+   "g": -4.1,
+   "o": 0
+  },
+  "ability/a18i_Vyse_ArcRose_pop": {
+   "sha256": "ba44a7048714350bc9d517ee1f2e23232fb2af80a90f2abb5dc4c5fa79ea1279",
+   "role": "ability",
+   "lufs": -13.9,
+   "peak": 0.51,
+   "g": -2.1,
+   "o": 0
+  },
+  "ability/a18i_Vyse_Shear_dep": {
+   "sha256": "e06c394235ce63ebba1d37e1fbcb2b81876c41006fe8b8e6c4221234d18a8dc6",
+   "role": "ability",
+   "lufs": -29.22,
+   "peak": -15.14,
+   "g": 13.2,
+   "o": 0.013
+  },
+  "ability/a18i_Vyse_Shear_pop": {
+   "sha256": "a6cdcd26223bdf32460507e819df4b7da757233d3cd87240626b3f68d58f11d7",
+   "role": "ability",
+   "lufs": -30.87,
+   "peak": -15.67,
+   "g": 14.9,
+   "o": 0
+  },
+  "ability/a18i_Vyse_Garden_pop": {
+   "sha256": "93a996412452230cc3a7355e8941073b091326a5efea19e427b8c58c311de235",
+   "role": "ability",
+   "lufs": -19.68,
+   "peak": -7.27,
+   "g": 3.7,
+   "o": 0
+  },
+  "ability/a18i_Waylay_Saturate_pop": {
+   "sha256": "aba685e7497c2c7b2c5672ff0792ceeab0a432624919df21d3ec3b4c24578ee9",
+   "role": "ability",
+   "lufs": -13.63,
+   "peak": 0.58,
+   "g": -2.4,
+   "o": 0
+  },
+  "ability/a18i_Waylay_Refract_tp": {
+   "sha256": "7caa14d6798c5f08e452a5b8d98c9e6bdb43359da0d10b3c5238463d75d7f277",
+   "role": "ability",
+   "lufs": -19.03,
+   "peak": -4.65,
+   "g": 3,
+   "o": 0
+  },
+  "ability/a18i_Waylay_Lightspeed_tp": {
+   "sha256": "18b91367c0326c07db9cf63b4d7ec18d0b46901dba71969e7ae6c02e000fa2d1",
+   "role": "ability",
+   "lufs": -16.86,
+   "peak": -0.97,
+   "g": 0.9,
+   "o": 0
+  },
+  "ability/a18i_Waylay_Paths_pop": {
+   "sha256": "e5ca33b3c1e7c5eeca58feedb3144190e927e2dc7aaa7b8453a9aff37615025e",
+   "role": "ability",
+   "lufs": -17.16,
+   "peak": -1.83,
+   "g": 1.2,
+   "o": 0.007
+  },
+  "ability/a18i_Yoru_Fakeout_dep": {
+   "sha256": "815efed3d564987f011aa4cc4c93bc7712b63284b862c064bb5915d79139d351",
+   "role": "ability",
+   "lufs": -18.34,
+   "peak": -2.18,
+   "g": 2.3,
+   "o": 0.028
+  },
+  "ability/a18i_Yoru_Fakeout_pop": {
+   "sha256": "b9e6e9d54e19cc193e52c711dd97446c4ffcf03876f2c696f362c20baba0a9d3",
+   "role": "ability",
+   "lufs": -12.83,
+   "peak": 0.92,
+   "g": -3.2,
+   "o": 0
+  },
+  "ability/a18i_Yoru_Gatecrash_tp": {
+   "sha256": "1d9a7c3e1603d8ccb664165f2e20e63594670a51bc652588d02cee495532c44d",
+   "role": "ability",
+   "lufs": -12.26,
+   "peak": 0.86,
+   "g": -3.7,
+   "o": 0.012
+  },
+  "ability/a18i_Yoru_Blindside_pop": {
+   "sha256": "8286adfefbbc225ba692555c9ee9459c22ba45dde6005a08cde3b21e77cb45d4",
+   "role": "ability",
+   "lufs": -15.62,
+   "peak": 0.06,
+   "g": -0.4,
+   "o": 0
+  },
+  "ability/a18i_Yoru_Drift_dep": {
+   "sha256": "fbbd129e97c8860ed709ca50f05145f5f057078e47d6a0ffa12fbce65b94e90d",
+   "role": "ability",
+   "lufs": -10.58,
+   "peak": 0.43,
+   "g": -5.4,
+   "o": 0.019
+  },
+  "ability/a18i_Yoru_Drift_end": {
+   "sha256": "e450062386d4c25d51eebdbc537bf0104b5602d58e5966b0fab47bd706bbd308",
+   "role": "ability",
+   "lufs": -12.7,
+   "peak": 0.09,
+   "g": -3.3,
+   "o": 0.002
   }
  }
 }
