@@ -16,5 +16,16 @@ const near=p=>{let best=-1,bd=Infinity;nav.nodes.forEach((n,i)=>{if(!nav.valid[i
   let best=-1,bd=Infinity;for(let i=0;i<NN;i++)if(todo.includes(comp[i])&&dist[i]<bd){bd=dist[i];best=i;}if(best<0||!isFinite(bd))break;
   for(let i=best;i>=0;i=prev[i])if(!nav.valid[i]){nav.valid[i]=true;fixed++;}
  }
+ /* stage 2 (BRIDGE_DEF=0 skips): the stage above joins islands by undirected component, but one-way drops mean a spawn can still reach far less than the unfiltered graph does (Pearl: the defenders' flood was 2752 of 9963 nodes, B side unreachable). Grow the DEFENDERS' directed flood: re-enable the fewest invalid nodes (Dijkstra over the unfiltered edges) to reach every island (>= BRIDGE2_MIN nodes, default 50: smaller ones are props and ledges, e.g. a 35-node crate top in Fracture's defender spawn that bots then tried to climb) that the unfiltered graph reaches from a spawn. */
+ if(process.env.BRIDGE_DEF!=='0'){const MIN2=+(process.env.BRIDGE2_MIN||50),flo=(adj,s)=>{const m=new Uint8Array(NN),st=[s];m[s]=1;while(st.length){const x=st.pop();for(const y of adj[x])if(!m[y]){m[y]=1;st.push(y);}}return m;},UR=new Uint8Array(NN);for(const s of nav.spawnNodes){const r=flo(un,s);for(let i=0;i<NN;i++)if(r[i])UR[i]=1;}
+  for(let round=0;round<200;round++){
+   const adj=un.map((l,i)=>nav.valid[i]?l.filter(j=>nav.valid[j]):[]),F=flo(adj,nav.spawnNodes[1]),und=Array.from({length:NN},()=>[]);for(let a=0;a<NN;a++)if(nav.valid[a])for(const b of adj[a]){und[a].push(b);und[b].push(a);}
+   const comp=new Int32Array(NN).fill(-1),sizes=[];for(let i=0;i<NN;i++){if(!nav.valid[i]||F[i]||!UR[i]||comp[i]>=0)continue;const id=sizes.length;let n=0;const st=[i];comp[i]=id;while(st.length){const x=st.pop();n++;for(const y of und[x])if(!F[y]&&UR[y]&&comp[y]<0){comp[y]=id;st.push(y);}}sizes.push(n);}
+   const big=new Set();sizes.forEach((n,id)=>{if(n>=MIN2)big.add(id);});if(!big.size)break;
+   const dist=new Float64Array(NN).fill(Infinity),prev=new Int32Array(NN).fill(-1),heap=[];for(let i=0;i<NN;i++)if(F[i]){dist[i]=0;heap.push([0,i]);}
+   while(heap.length){heap.sort((a,b)=>b[0]-a[0]);const [d,i]=heap.pop();if(d>dist[i])continue;for(const j of un[i]){const nd=d+(nav.valid[j]?1:200);if(nd<dist[j]){dist[j]=nd;prev[j]=i;heap.push([nd,j]);}}}
+   let best=-1,bd=Infinity;for(let i=0;i<NN;i++)if(comp[i]>=0&&big.has(comp[i])&&dist[i]<bd){bd=dist[i];best=i;}if(best<0||!isFinite(bd))break;
+   for(let i=best;i>=0;i=prev[i])if(!nav.valid[i]){nav.valid[i]=true;fixed++;}
+  }}
  nav.adj=un.map((l,i)=>nav.valid[i]?l.filter(j=>nav.valid[j]):[]);console.log(key,'BRIDGE re-enabled',fixed,'nodes');}
 const seen=new Set([nav.spawnNodes[0]]),q=[...seen];while(q.length){const i=q.pop();for(const j of nav.adj[i])if(!seen.has(j)){seen.add(j);q.push(j);}}nav.validation.attackerToDefender=seen.has(nav.spawnNodes[1]);nav.validation.reachable=seen.size;nav.validation.capsuleClear=nav.valid.filter(Boolean).length;nav.validation.capsuleRadius=CR;meta.navigationValidation=nav.validation;fs.writeFileSync(file,JSON.stringify(nav));fs.writeFileSync(path.join(dir,'map.json'),JSON.stringify(meta));console.log(key,nav.validation);}
