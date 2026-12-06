@@ -97,7 +97,7 @@ function xvStatic(gl, config) {
     if (!o.isMesh) return; for (let p = o; p; p = p.parent) if (!p.visible) return;
     const geo = o.geometry.clone(), ps = geo.attributes.position;
     if (o.isSkinnedMesh) { o.skeleton.update(); for (let i = 0; i < ps.count; i++) { v.fromBufferAttribute(ps, i); o.boneTransform(i, v); ps.setXYZ(i, v.x, v.y, v.z); } geo.deleteAttribute('skinIndex'); geo.deleteAttribute('skinWeight'); geo.computeVertexNormals(); }
-    geo.applyMatrix4(o.matrixWorld); geo.userData.shared = true; const mesh = new THREE.Mesh(geo, o.material); mesh.name = o.name; out.add(mesh);
+    geo.applyMatrix4(o.matrixWorld); geo.userData.shared = true; try { for (const m of [].concat(o.material)) if (!m.envMap) xvFPEnvMat(m); } catch (e) {} const mesh = new THREE.Mesh(geo, o.material); mesh.name = o.name; out.add(mesh);
   }); mx.stopAllAction(); return out;
 }
 function xvAgentName(n) { const a = xAgOf(n); return XUB_AG[a] ? a : Object.keys(XUB_AG)[String(n || '').split('').reduce((s,c) => s + c.charCodeAt(0), 0) % Object.keys(XUB_AG).length]; }
@@ -412,9 +412,10 @@ function xvFPLoad(ag,w) {
     const sc=THREE.SkeletonUtils.clone(arms.scene), ws=THREE.SkeletonUtils.clone(weapon.scene), holder=sc.getObjectByName((cfg.MODEL_HELD_JSON.Settings.FP||{}).Bone||'R_WeaponMaster'); if(!holder)throw new Error('weapon attachment missing');
     xvConstraints(ws,cfg.MODEL_HELD_JSON,true); xvShareSkeletons(ws); xvShareSkeletons(sc); holder.add(ws); const rot=(cfg.MODEL_HELD_JSON.Settings.FP||{}).Rotation||{X:0,Y:90,Z:0}; ws.rotation.set(rot.X*Math.PI/180,rot.Y*Math.PI/180,rot.Z*Math.PI/180);
     const root=new THREE.Group();root.name='valorant-viewmodel';root.add(sc);root.rotation.y=Math.PI/2;
-    sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=o.receiveShadow=false;o.raycast=XNR;o.renderOrder=10;let weaponMesh=false;for(let p=o;p;p=p.parent)if(p===ws)weaponMesh=true;const conv=m=>weaponMesh?m.clone():new THREE.MeshLambertMaterial({name:m.name,color:m.color,map:m.map,side:THREE.DoubleSide});o.material=Array.isArray(o.material)?o.material.map(conv):conv(o.material);}});
+    sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=o.receiveShadow=false;o.raycast=XNR;o.renderOrder=10;let weaponMesh=false;for(let p=o;p;p=p.parent)if(p===ws)weaponMesh=true;const conv=m=>weaponMesh?xvFPEnvMat(m.clone()):new THREE.MeshLambertMaterial({name:m.name,color:m.color,map:m.map,side:THREE.DoubleSide});o.material=Array.isArray(o.material)?o.material.map(conv):conv(o.material);}});
     const am=new THREE.AnimationMixer(sc),gm=new THREE.AnimationMixer(ws),ac={},gc={};const fclips=anims.filter((g,i)=>/^FP_/.test(files[i])).flatMap(g=>g.animations),gclips=weapon.animations.concat(anims.filter((g,i)=>/^GN_/.test(files[i])).flatMap(g=>g.animations));
     fclips.forEach(c=>ac[c.name]=am.clipAction(c));gclips.forEach(c=>gc[c.name]=gm.clipAction(c));
+    /* Blender export suffix: Wasteland Spectre's Equip is stored as 'GN_Core_MP5_S0_Equip.001' - alias it to the name the animation set asks for. */for(const[m,t]of[[ac,fclips],[gc,gclips]])for(const c of t){const n=c.name.replace(/\.\d{3}$/,'');if(n!==c.name&&!m[n])m[n]=m[c.name];}
     const F={root,sc,ws,am,gm,ac,gc,entries,ag,w,skin,ov:xvFPArmsOv(ag),kind:null,age:0};xvFPPlay(F,'idle');am.update(0);gm.update(0);sc.updateMatrixWorld(true);
     const cam=sc.getObjectByName('Camera');const pos=cam?cam.getWorldPosition(new THREE.Vector3()):new THREE.Vector3(0,1.67,0);root.position.copy(pos).negate();F.origin=root.position.clone();xvFPPlay(F,'equip');return F;
   });
@@ -423,6 +424,17 @@ function xvFPClear(F){if(!F)return;if(F.root.parent)F.root.parent.remove(F.root)
 // Built viewmodels are kept per agent|weapon (a few, most recent last) so swapping back is instant and replays the
 // authored equip; the agent's knife, Classic and current weapon are warmed as soon as a match is running.
 var XVFP={max:6,c:new Map(),warm:''};
+// Viewmodel reflections: the weapon materials are fully metallic (valorant skins: metalness 1, normal + emissive maps) and the match scene has no
+// environment, so every metal read as flat black. One small PMREM "bright room" (sky gradient + three soft panels) lights their reflections.
+var XVENV={t:null,tried:false};
+function xvFPEnvTex(){if(XVENV.t||XVENV.tried)return XVENV.t;XVENV.tried=true;try{if(typeof renderer==='undefined'||!renderer||typeof THREE.PMREMGenerator!=='function')return null;const es=new THREE.Scene(),g=new THREE.SphereGeometry(10,24,12),cols=[],c=new THREE.Color(),pos=g.attributes.position;
+ for(let i=0;i<pos.count;i++){const y=pos.getY(i)/10;c.setRGB(.22,.25,.3).lerp(new THREE.Color(.95,.97,1),Math.max(0,y)*.9+.1);cols.push(c.r,c.g,c.b);}
+ g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));es.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+ const panel=(x,y,z,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(4,2.5),new THREE.MeshBasicMaterial({color:new THREE.Color(k,k,k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m);};
+ panel(4,5,6,3);panel(-6,2,2,1.6);panel(0,-4,-6,.8);
+ const pm=new THREE.PMREMGenerator(renderer);XVENV.t=pm.fromScene(es,.04).texture;pm.dispose();es.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}catch(e){}
+ return XVENV.t;}
+function xvFPEnvMat(m){try{if(m&&m.isMeshStandardMaterial&&!m.transparent&&!m.alphaTest&&!m.alphaMap&&!m.vertexColors&&!/glass|reddot|reflex|lens/i.test(m.name||'')){/* glass keeps its pre-linked program: an env variant of it would link at the first draw (test_gun_draw_warm) */const t=xvFPEnvTex();if(t){m.envMap=t;m.envMapIntensity=m.metalness>0?.9:.35;m.needsUpdate=true;}}}catch(e){}return m;}
 function xvFPGet(ag,w){const key=xvFPKey(ag,w),ov=xvFPArmsOv(ag),F=XVFP.c.get(key);if(F){XVFP.c.delete(key);XVFP.c.set(key,F);return Promise.resolve(F);}
   if(XVFP.c.has(key+'#'))return XVFP.c.get(key+'#');
   const P=xvFPLoad(ag,w).then(F=>{XVFP.c.delete(key+'#');if(xvFPArmsOv(ag)!==ov){xvFPClear(F);return F;}for(const k of XVFP.c.keys())if(!k.endsWith('#')&&k.split('|')[0]!==ag&&XVFP.c.get(k)!==XV.fp){xvFPClear(XVFP.c.get(k));XVFP.c.delete(k);}
@@ -479,7 +491,10 @@ function xvFPTick(dt) {
   const hide=o=>{if(!o)return;XV.hidden.push([o,o.visible]);o.visible=false;}; gun.children.forEach(c=>{if(c!==muzzle)hide(c);});knife.children.forEach(hide);[VMA.R,VMA.L,KARM].forEach(hide);
   if(kn&&kSwing>(F.lastSwing||0)+.05&&kHv)F.kt=-1e9;if(kn&&kSwing>(F.lastSwing||0)+.05)XV.event=kHv?'alt Attack':xvKnCombo(F);F.lastSwing=kSwing;
   const rp=mode==='duel'?(du.reload>0?1-du.reload/OP_RELOAD:-1):mode==='aim'?(AM.rl>0?1-AM.rl/WEAP[aimW()].rld:-1):reloading>0?1-reloading/xRT():-1;
-  if(rp>=0){XV.event=null;xvFPPlay(F,'reload',rp);}else if(VM.ins>0&&F.kind!=='inspect')xvFPPlay(F,'inspect');else if(XV.event){F.kind=null;xvFPPlay(F,XV.event);XV.event=null;}else if(F.kind==='inspect'&&VM.ins<=0)xvFPPlay(F,'idle');else if(F.kind==='reload'||(F.kind!=='idle'&&F.age>(F.duration||(F.action?F.action.getClip().duration:.4))))xvFPPlay(F,'idle');
+  if(rp>=0){XV.event=null;xvFPPlay(F,'reload',rp);}else if(VM.ins>0&&F.kind!=='inspect')xvFPPlay(F,'inspect');else if(XV.event){F.kind=null;xvFPPlay(F,XV.event);XV.event=null;}else if(F.kind==='inspect'&&VM.ins<=0)xvFPPlay(F,'idle');else if(F.kind==='reload'||F.kind==='single Reload'||(F.kind!=='idle'&&F.age>(F.duration||(F.action?F.action.getClip().duration:.4))))xvFPPlay(F,'idle');
+  /* Skin glow: the emissive parts of a skin (everything with an emissive map or colour) breathe slowly, like the lit trim of a VALORANT skin. */
+  if(F.skin&&F.skin!=='standard'){if(!F.em){F.em=[];F.ws.traverse(o=>{if(o.isMesh)for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m&&m.isMeshStandardMaterial&&(m.emissiveMap||(m.emissive&&m.emissive.getHex()>0))&&!F.em.includes(m))F.em.push(m);});}
+   const t=performance.now()/1000;F.em.forEach((m,i)=>{m.emissiveIntensity=1+.22*Math.sin(t*2.6+i*1.7)+.08*Math.sin(t*6.1+i);});}
   F.am.update(dt);F.gm.update(dt);if(rp>=0)xvFPPlay(F,'reload',rp);F.age+=dt;
   // Match the source's narrower viewmodel FOV while keeping the game's world-camera FOV.
   const s=Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/Math.tan(THREE.MathUtils.degToRad(43.383/2));F.root.scale.set(s,s,1);F.root.position.set(F.origin.x*s,F.origin.y*s,F.origin.z);F.root.position.y+=Math.sin(VM.bob||0)*.003*(1-xAD.k);
