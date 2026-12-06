@@ -23,7 +23,7 @@ const rt=/NM_TEXSTATS=\{on:true,code:'([0-9a-f]{16})'/.exec(src);if(!rt||rt[1]!=
 function serve(port,root){return new Promise(r=>{const s=http.createServer((q,res)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p==='/')p='/index.html';const f=path.join(root,p);if(!f.startsWith(root)){res.writeHead(403);return res.end();}fs.readFile(f,(e,d)=>{if(e){res.writeHead(404);return res.end();}res.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});res.end(d);});});s.listen(port,'127.0.0.1',()=>r(s));});}
 const tick=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
- const srv=await serve(PORT,ROOT),browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist']});
+ const srv=await serve(PORT,ROOT),browser=await chromium.launch({channel:process.env.PW_CHANNEL||undefined,headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist']});
  const opts={viewport:{width:1280,height:720}};if(process.env.UA)opts.userAgent=process.env.UA;
  const R={code:CODE,ua:process.env.UA||'desktop',maps:{}};let bad=0;
  async function page(){const ctx=await browser.newContext(opts);

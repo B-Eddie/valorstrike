@@ -1,0 +1,682 @@
+[
+ {
+  "key": "ability/a18_Astra_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Astra/Abilities/Ability_C_Gravity_Well/Rift_Abil_C_BlackHole_Cast_1P_1 (SFX).mp3",
+  "blob_sha": "3389238e684a8491ff11ce4f2f3b5b6469c69aac",
+  "bytes": 25412,
+  "agent": "Astra",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Astra_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Astra/Abilities/Ability_E_Nebula___Dissipate/Rift_Abil_E_Cast_1P_1 (SFX).mp3",
+  "blob_sha": "5a9d0e1e14a1fdcccb52767c71c7525bc6ebb60f",
+  "bytes": 16052,
+  "agent": "Astra",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Astra_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Astra/Abilities/Ability_Q_Nova_Pulse/Rift_Abil_Q_Flash_Cast_1P_1 (SFX).mp3",
+  "blob_sha": "8411cb72596614a6eb3f70b7c647b974dfe0adcb",
+  "bytes": 20948,
+  "agent": "Astra",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Astra_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Astra/Abilities/Ability_X_Ultimate_Cosmic_Divide/Rift_Abil_X_Wall_Cast_1P (SFX).mp3",
+  "blob_sha": "af3cfd73f6bbd9a5d31f634bf4d062bcc2cc27cb",
+  "bytes": 67364,
+  "agent": "Astra",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Brimstone_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Brimstone/Abilities/Ability_C_Stim_Beacon/Sarge_StimBeacon_Cast_1  (SFX).mp3",
+  "blob_sha": "b46dff714bc67610df0ba618e0a20f4256fc108f",
+  "bytes": 5948,
+  "agent": "Brimstone",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Brimstone_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Brimstone/Abilities/Ability_E_Sky_Smoke/Sarge_Smoke_Cast_1 (SFX).mp3",
+  "blob_sha": "c2625f22eaff3abb15d81028ffe34ba170c8ad3f",
+  "bytes": 10748,
+  "agent": "Brimstone",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Brimstone_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Brimstone/Abilities/Ability_Q_Incendiary/Sarge_Molotov_Fire_1P_1 (SFX).mp3",
+  "blob_sha": "56d2b099da9199ad3e3ddddfdc07986c02dcb365",
+  "bytes": 8084,
+  "agent": "Brimstone",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Brimstone_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Brimstone/Abilities/Ability_X_Ultimate_Orbital_Strike/Sarge_OrbitalStrike_Cast_A_1 (SFX).mp3",
+  "blob_sha": "ee4be54df04a7d338f1b6aca8c01ff4c9074038a",
+  "bytes": 3500,
+  "agent": "Brimstone",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Clove_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Clove/Abilities/Ability_C_Pick-Me-Up/Smonk_AbilC_Armor_Cast_1P_V3_1 (SFX).mp3",
+  "blob_sha": "ba0820b9166601c653cab2dbb82f09c2f485abd8",
+  "bytes": 51572,
+  "agent": "Clove",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Clove_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Clove/Abilities/Ability_E_Ruse/Smonk_AbilE_Smoke_Cast_1P_V5 (SFX).mp3",
+  "blob_sha": "d005e1092015ac10a6f8ac72befbba20002f0f95",
+  "bytes": 32876,
+  "agent": "Clove",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Clove_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Clove/Abilities/Ability_Q_Meddle/Smonk_AbilQ_Butterfly_Knife_Cast_1P_V4 (SFX).mp3",
+  "blob_sha": "05ae569f30902131b48006d59e5d45eb497e340a",
+  "bytes": 20924,
+  "agent": "Clove",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Clove_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Clove/Abilities/Ability_X_Ultimate_Not_Dead_Yet/Smonk_AbilX_Res_Cast_A_1P_V3 (SFX).mp3",
+  "blob_sha": "0c76cc4774291abb5426855e505063a40dd139d9",
+  "bytes": 65708,
+  "agent": "Clove",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Deadlock_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Deadlock/Abilities/Ability_C_GravNet/Cable_AbilC_OH_ST-004 (SFX).mp3",
+  "blob_sha": "310b2a6eeee6d2d609cbeb0ce9b5ea9c81d86780",
+  "bytes": 24380,
+  "agent": "Deadlock",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Deadlock_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Deadlock/Abilities/Ability_E_Barrier_Mesh/2023-01-17_Cable_OHThrow_M (SFX).mp3",
+  "blob_sha": "365b5d49a3071c12dea267c254d09a5313e389cf",
+  "bytes": 11372,
+  "agent": "Deadlock",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Deadlock_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Deadlock/Abilities/Ability_Q_Sonic_Sensor/Char_Cable_AbilQ_Cast_M (SFX).mp3",
+  "blob_sha": "017995d13acea9e2db75a68ef47abccf0c77450e",
+  "bytes": 8708,
+  "agent": "Deadlock",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Deadlock_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Deadlock/Abilities/Ability_X_Ultimate_Annihilation/Char_Cable_AbilX_FishHook_Fire_01 (SFX).mp3",
+  "blob_sha": "648fe5369375fbb92ec29bc5df16889412c6e72c",
+  "bytes": 47756,
+  "agent": "Deadlock",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Fade_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Fade/Abilities/Ability_C_Prowler/BountyHunter_C_Cast_1_1P (SFX).mp3",
+  "blob_sha": "684bb86c2a96a8a0332e5dbf5d3a85668d0d8c62",
+  "bytes": 24620,
+  "agent": "Fade",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Fade_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Fade/Abilities/Ability_E_Haunt/BH_E_Haunt_Cast_1_1P (SFX).mp3",
+  "blob_sha": "379b361838f5e5e87eb127afd47eb501aa0b02c8",
+  "bytes": 34796,
+  "agent": "Fade",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Fade_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Fade/Abilities/Ability_Q_Seize/BH_Q_Seize_Throw_1P_1 (SFX).mp3",
+  "blob_sha": "013d08c49db2e04442b86a6eb1d77ee9e81ea55d",
+  "bytes": 20348,
+  "agent": "Fade",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Fade_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Fade/Abilities/Ability_X_Ultimate_Nightfall/BH_X_Nightfall_Cast_1P_1 (SFX).mp3",
+  "blob_sha": "cc1af4e1229761a479259f7e5e0b699c3eaac60f",
+  "bytes": 30452,
+  "agent": "Fade",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Gekko_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Gekko/Abilities/Ability_C_Mosh_Pit/Aggrobot_AbilC_BubbleGrenade_Throw_OH_1 (SFX).mp3",
+  "blob_sha": "730c6378f586b5cbf899a8489883bc76902222e4",
+  "bytes": 8828,
+  "agent": "Gekko",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Gekko_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Gekko/Abilities/Ability_E_Dizzy/Aggrobot_S0_AbilE_Zamboni_Fire_2 (SFX).mp3",
+  "blob_sha": "4f4e3c3ec8541f7022c040f56443b2a8fd9eebb1",
+  "bytes": 13316,
+  "agent": "Gekko",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Gekko_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Gekko/Abilities/Ability_Q_Wingman/Char_Aggrobot_AbilQ_Cast_01 (SFX).mp3",
+  "blob_sha": "f27f487fbf87008e700d4d38b8844af33ee2bc85",
+  "bytes": 10628,
+  "agent": "Gekko",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Gekko_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Gekko/Abilities/Ability_X_Ultimate_Thrash/Char_Aggrobot_RollyPooly_Cast_v2_01 (SFX).mp3",
+  "blob_sha": "c6ac7d9945f18969978e62182ae165cec07c8e5d",
+  "bytes": 68684,
+  "agent": "Gekko",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Harbor_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Harbor/Abilities/Ability_C_Cascade/Mage_Abil_X_Wave_Cast_03 (SFX).mp3",
+  "blob_sha": "f4c457f70f7c9dd8742014465b6185e766982d3d",
+  "bytes": 52004,
+  "agent": "Harbor",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Harbor_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Harbor/Abilities/Ability_E_High_Tide/Mage_AbilE_WaterWall_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "fecab6d0d4abda086e24f64dbf89742b9fb78856",
+  "bytes": 40652,
+  "agent": "Harbor",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Harbor_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Harbor/Abilities/Ability_Q_Cove/Mage_Abil_CoveSmoke_Cast_1P_02 (SFX).mp3",
+  "blob_sha": "0e692e23a7eaf05d058724a828332221469ea75c",
+  "bytes": 33740,
+  "agent": "Harbor",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Hush_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Hush/Abilities/Ability_C_Flow/Paprika_AbilC_Dash_Windup_Cast_A_1P_V1 (SFX).mp3",
+  "blob_sha": "21b73b7dedc1425184fb26a8f4946fea9ae2d327",
+  "bytes": 17612,
+  "agent": "Hush",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Hush_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Hush/Abilities/Ability_E_Displacement/Paprika_AbilE_Pull_Cast_1P_V3 (SFX).mp3",
+  "blob_sha": "2e0147c1e2fd301135a29602fa43d3a1d6b44f9c",
+  "bytes": 8564,
+  "agent": "Hush",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Hush_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Hush/Abilities/Ability_Q_Flash/Paprika_AbilQ_Flash_Cast_1P_V4 (SFX).mp3",
+  "blob_sha": "dd5b1e396ff05777ea75add35e42ef16ff8bcb64",
+  "bytes": 14588,
+  "agent": "Hush",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Hush_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Hush/Abilities/Ability_X_Suspension/Paprika_AbilX_Levitate_Cast_1P_V3 (SFX).mp3",
+  "blob_sha": "76bc1a73b596bb7ae047c698f78ab2a635bbcd0b",
+  "bytes": 41804,
+  "agent": "Hush",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Iso_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Iso/Abilities/Ability_C_Contingency/Sequoia_Abil_C_Wall_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "3df48195a9edf02607739f89bad7d1c3dfeb5e1a",
+  "bytes": 40129,
+  "agent": "Iso",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Iso_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Iso/Abilities/Ability_E_Double_Tap/Sequoia_AbilE_GridShot_Orb_Spawn_01 (SFX).mp3",
+  "blob_sha": "e1ccfe46d6396aee5407f1fc21d20003e2835ee9",
+  "bytes": 38122,
+  "agent": "Iso",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Iso_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Iso/Abilities/Ability_Q_Undercut/Sequoia_AbilQ_Fragile_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "196f953d2469cd4ca6f7336138d4c84ea9c0f5a9",
+  "bytes": 31359,
+  "agent": "Iso",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Iso_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Iso/Abilities/Ability_X_Ultimate_Kill_Contract/Sequoia_AbilX_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "ae0d859810fdd50425aa1b3265afb0eb722961e9",
+  "bytes": 37439,
+  "agent": "Iso",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_KAYO_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/KAYO/Abilities/Ability_C_FRAGment/Grenadier_Abil_Semtex_Equip_1P_01 (SFX).mp3",
+  "blob_sha": "39f5ed176037f7f1a39ec0afc7f4724240ecd646",
+  "bytes": 38540,
+  "agent": "KAYO",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_KAYO_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/KAYO/Abilities/Ability_E_ZEROpoint/Grenadier_Abil_Knife_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "9a3e4bd6ce5d869a48cf68d1e08638249f54d1f0",
+  "bytes": 13892,
+  "agent": "KAYO",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_KAYO_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/KAYO/Abilities/Ability_Q_FLASHdrive/Grenadier_AbilQ_Flash_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "52c6dad2da407acfe99d7feda7accf12a545a4ff",
+  "bytes": 14300,
+  "agent": "KAYO",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_KAYO_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/KAYO/Abilities/Ability_X_Ultimate_NULLcmd/Grenadier_AbilX_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "368311d6280fc6a9b3bf978ecb75ef3f7012fde7",
+  "bytes": 65612,
+  "agent": "KAYO",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Miks_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Miks/Abilities/Ability_C_M-pulse/Iris_AbilC_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "455fb336c6d3b31c1ab43fec944dcada2aa2eb0d",
+  "bytes": 19148,
+  "agent": "Miks",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Miks_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Miks/Abilities/Ability_E_Waveform/Iris_Abil_E_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "16ece8d546da6ec4f876c4831d8b34f8c52b5887",
+  "bytes": 36620,
+  "agent": "Miks",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Miks_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Miks/Abilities/Ability_Q_Harmonize/Iris_Abil_Q_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "3507a18220c33a98150fe751543ba635b22c68ac",
+  "bytes": 34628,
+  "agent": "Miks",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Miks_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Miks/Abilities/Ability_X_Ultimate_Bassquake/Iris_AbilX_Cast_1P_alt_01 (SFX).mp3",
+  "blob_sha": "4e7c6634a609b3ad42428c73c7bbf1e77d15d8d2",
+  "bytes": 46052,
+  "agent": "Miks",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Neon_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Neon/Abilities/Ability_E_High_Gear/Sprinter_AbilQ_Cast_v2_1 (SFX).mp3",
+  "blob_sha": "1e67991a62e258688f895587ed907095649497d1",
+  "bytes": 38516,
+  "agent": "Neon",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Tejo_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Tejo/Abilities/Ability_C_Stealth_Drone/Cashew_AbilC_Drone_Cast_1P_V1 (SFX).mp3",
+  "blob_sha": "ffe19b03197f02a16b33812fa1f824da095a2e79",
+  "bytes": 19148,
+  "agent": "Tejo",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Tejo_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Tejo/Abilities/Ability_E_Guided_Salvo/Cashew_Abil_E_Rocket_Cast_1P_1_V2 (SFX).mp3",
+  "blob_sha": "bb20b1056177b4ea943d650d682256b3a0bbff0f",
+  "bytes": 27116,
+  "agent": "Tejo",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Tejo_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Tejo/Abilities/Ability_Q_Special_Delivery/Cashew_AbilQ_Semtex_Cast_1P_V2 (SFX).mp3",
+  "blob_sha": "34572b9f06fe6b3dfa051d9b43a4c839d16a6337",
+  "bytes": 20396,
+  "agent": "Tejo",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Tejo_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Tejo/Abilities/Ability_X_Ultimate_Armageddon/Cashew_AbilX_AirStrike_ConfirmLoc_A_V2 (SFX).mp3",
+  "blob_sha": "cc5c5921e906da13097c71a84799a64ce8fbce99",
+  "bytes": 15236,
+  "agent": "Tejo",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Veto_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Veto/Abilities/Ability_C_Crosscut/Pine_AbilC_TP_Cast_1P_V5 (SFX).mp3",
+  "blob_sha": "a83d1dea51b3e9133e2de376da1429fafc1e7fdd",
+  "bytes": 13148,
+  "agent": "Veto",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Veto_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Veto/Abilities/Ability_E_Interceptor/Pine_AbilE_RadEater_Cast_1P_V4 (SFX).mp3",
+  "blob_sha": "92baa1bfd6f24b8d63be346d886bba487dbd1b61",
+  "bytes": 16652,
+  "agent": "Veto",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Veto_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Veto/Abilities/Ability_Q_Chokehold/Pine_AbilQ_Trap_Cast_1P_V2 (SFX).mp3",
+  "blob_sha": "5d614af998fff114fdb9f9ec99a2b6fca6c3b139",
+  "bytes": 17156,
+  "agent": "Veto",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Veto_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Veto/Abilities/Ability_X_Ultimate_Evolution/Pine_AbilX_Inex_Cast_1P_V11 (SFX).mp3",
+  "blob_sha": "e5111f5cf481efbfdab5099d209db14d28d2eb75",
+  "bytes": 73724,
+  "agent": "Veto",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Viper_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Viper/Abilities/Ability_C_Snake_Bite/Pandemic_AbilC_Equip_1P_01 (SFX).mp3",
+  "blob_sha": "3470d0427b7b0e5e8959a91c7c50e029fecbcbd2",
+  "bytes": 49676,
+  "agent": "Viper",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Viper_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Viper/Abilities/Ability_E_Toxic_Screen/pandemic_e_fire_1P_01 (SFX).mp3",
+  "blob_sha": "eea8d11f80f1596ab128026de6c7db2cd6ea03de",
+  "bytes": 16148,
+  "agent": "Viper",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Viper_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Viper/Abilities/Ability_Q_Poison_Cloud/Pandemic_Abil_PoisonLauncher_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "81935635d17b6c05a0649fb7117fb73078a745b0",
+  "bytes": 19676,
+  "agent": "Viper",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Viper_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Viper/Abilities/Ability_X_Ultimate_Viper_s_Pit/Pandemic_Abil_Smoke_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "8159b85d6537bf692ac25716fa2d4c714f3b46f0",
+  "bytes": 30572,
+  "agent": "Viper",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Vyse_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Vyse/Abilities/Ability_C_Razorvine/Nox_AbilC_Wire_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "d6f5cb08935f80bf96f1e1edef264a702b3fc264",
+  "bytes": 15500,
+  "agent": "Vyse",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Vyse_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Vyse/Abilities/Ability_E_Arc_Rose/Nox_AbilE_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "5c253f32de9a952b44c32b26183acf8de7553c4a",
+  "bytes": 17948,
+  "agent": "Vyse",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Vyse_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Vyse/Abilities/Ability_Q_Shear/Nox_AbilQ_Cast_1P_A_01 (SFX).mp3",
+  "blob_sha": "1a113935ae58b0a04e24b976735c2cc461a1a952",
+  "bytes": 16004,
+  "agent": "Vyse",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Vyse_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Vyse/Abilities/Ability_X_Ultimate_Steel_Garden/Nox_AbilX_Cast_1P_A_01 (SFX).mp3",
+  "blob_sha": "a5297a6d1f82f9ce67746065534fc8a11d9b0acf",
+  "bytes": 20036,
+  "agent": "Vyse",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Waylay_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Waylay/Abilities/Ability_C_Saturate/Terra_AbilC_Cast_01 (SFX).mp3",
+  "blob_sha": "e3dc7d48942f1e14e578526b8d9141f8b47dd7a9",
+  "bytes": 22004,
+  "agent": "Waylay",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Waylay_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Waylay/Abilities/Ability_E_Refract/Terra_AblilE_Rewind_Depart_1P_01 (SFX).mp3",
+  "blob_sha": "1770ab9c3b946d562fcf1baac3b25b55e9f86157",
+  "bytes": 48308,
+  "agent": "Waylay",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Waylay_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Waylay/Abilities/Ability_Q_Lightspeed/Terra_AbilQ_Dash_Forward_01 (SFX).mp3",
+  "blob_sha": "b45e18ec4e4cdd7ab48c5592ce1caf1c57017592",
+  "bytes": 15404,
+  "agent": "Waylay",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Waylay_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Waylay/Abilities/Ability_X_Ultimate_Convergent_Paths/Terra_AbilX_Cast_01 (SFX).mp3",
+  "blob_sha": "cf65aac2a6b3c4ffb28b58f78b8b6bd8bcee7b1c",
+  "bytes": 30956,
+  "agent": "Waylay",
+  "slot": "x"
+ },
+ {
+  "key": "ability/a18_Yoru_c",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Yoru/Abilities/Ability_C_Fakeout/Stealth_Abil4_Puddle_Activate_1P (SFX).mp3",
+  "blob_sha": "4a029af1bf3b9cd8d4047a154dc459b3b728ea1d",
+  "bytes": 17180,
+  "agent": "Yoru",
+  "slot": "c"
+ },
+ {
+  "key": "ability/a18_Yoru_e",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Yoru/Abilities/Ability_E_Gatecrash/Stealth_AbilE_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "e2b1d8f5446e3a501991b905093a1cbf4436b1cd",
+  "bytes": 37484,
+  "agent": "Yoru",
+  "slot": "e"
+ },
+ {
+  "key": "ability/a18_Yoru_q",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Yoru/Abilities/Ability_Q_Blindside/Stealth_AbilQ_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "f168dae26e8769ae06bf097f8772092b507b652e",
+  "bytes": 28364,
+  "agent": "Yoru",
+  "slot": "q"
+ },
+ {
+  "key": "ability/a18_Yoru_x",
+  "repository": "Dartsgame974/SpikeMedia",
+  "ref": "0d0505fc199f3915c6db2d51864b091dd6e4f7b5",
+  "path": "Valorantek/SFX/UI/Agents/Yoru/Abilities/Ability_X_Ultimate_Dimensional_Drift/Stealth_Abil4_Cast_1P_01 (SFX).mp3",
+  "blob_sha": "0fa4639f3dad224921005dfeed1b6264e28fdc9a",
+  "bytes": 37988,
+  "agent": "Yoru",
+  "slot": "x"
+ }
+]

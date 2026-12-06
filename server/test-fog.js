@@ -60,7 +60,7 @@ const adv=(s,t)=>{s.time+=t;};
 {const {s,a,b}=setup('dm');const c=s.add('C','Sova');s.units.push(c);Object.assign(c,{x:-10,y:0,z:20,alive:true,loading:false,vx:0,vz:0,input:{},ch:0,team:a.team});b.z=6;adv(s,.05);
  assert.notEqual(row(view(s,c),b)[22],1,'C sees B');assert.equal(row(view(s,a),b)[22],1,'A does not get C\'s sight in DM');}
 // 13. out of the match phase nothing is fogged; fogRow keeps the row length (27: [24] Blade Storm knives, [25] rope ascender, test-ropes.js, [26] Spike action, work/test_spike_anim.cjs)
-{const {s,a,b}=setup();s.phase='post';assert.equal(row(view(s,a),b)[22],0);assert.equal(fogRow(s.rows()[0]).length,27);{const r=s.rows()[0].slice();r[24]=5;r[25]=3;const f=fogRow(r);assert.equal(f[24],0);assert.equal(f[25],0);}}
+{const {s,a,b}=setup();s.phase='post';assert.equal(row(view(s,a),b)[22],0);assert.equal(fogRow(s.rows()[0]).length,28);{const r=s.rows()[0].slice();r[24]=5;r[25]=3;const f=fogRow(r);assert.equal(f[24],0);assert.equal(f[25],0);}}
 // 13b. Dimensional Drift (wiki): a drifting Yoru is unseen by enemies - sight, proximity and reveals never mark him;
 // his running footsteps are heard only within 15 m (update history); he still sees out
 {const {s,a,b}=setup();b.agent='Yoru';b.z=20;b.driftUntil=s.time+10;adv(s,.05);assert.equal(row(view(s,a),b)[22],1,'drifting: in sight yet hidden');assert.notEqual(row(view(s,b),a)[22],1,'the drifter still sees out');

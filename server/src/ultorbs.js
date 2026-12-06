@@ -11,7 +11,7 @@ import {gainUlt} from './abilities.js';
 // reach: a bot channels from within 1.4 m (goalPath leaves a loose goal up to 1.2 m short; the capture radius r is 1.6 m), give: s an
 // errand may take before the bot gives the orb up (lane-botfeel3: bots froze 0.96-1.2 m off an orb for the rest of the round).
 export const ULT_ORB=Object.freeze({cap:2,r:1.6,dy:2,botChance:.2,botRange:45,reach:1.4,give:12});
-export const ORB_SPOTS=Object.freeze({ascent:['A Main','B Main'],bind:['A Short','B Long'],haven:['A Long','C Long'],split:['A Ramps','B Alley'],lotus:['A Main','C Mound'],breeze:['A Shop','B Elbow']});
+export const ORB_SPOTS=Object.freeze({ascent:['A Main','B Main'],bind:['A Short','B Long'],haven:['A Long','C Long'],split:['A Ramps','B Alley'],lotus:['A Main','C Mound'],sunset:['A Main','B Main'],abyss:['A Main', 'B Main'],fracture:['A Main', 'B Main'],pearl:['A Main', 'B Main'],icebox:['A Belt', 'B Green'],breeze:['A Shop','B Elbow']});
 // The round's orbs: [{id, x, y, z, by: unit id channelling, t: seconds channelled}] (empty when the map has no callout table).
 export function ultOrbSpawn(sim){const W=sim.world,calls=W.map?.callouts||[],names=ORB_SPOTS[sim.map]||[],N=W.nav?.nodes||[];sim.ultOrbs=[];
  names.forEach((name,id)=>{const c=calls.find(q=>q.name===name);if(!c?.position)return;const p=c.position,i=W.near?W.near(p[0],p[2],p[1]):-1,q=i>=0&&N[i]?N[i]:p;sim.ultOrbs.push({id,x:q[0],y:q[1],z:q[2],by:null,t:0});});

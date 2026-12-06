@@ -107,7 +107,10 @@ def on_map(x,z):
  return 0<=ix<W and 0<=iz<H and pixels[iz,ix,3]>.1
 
 step=.75;x0=math.floor(verts[:,0].min());x1=math.ceil(verts[:,0].max());z0=math.floor(verts[:,2].min());z1=math.ceil(verts[:,2].max());del verts
-lo=min(c['position'][1] for c in META['callouts'])-2;hi=max(c['position'][1] for c in META['callouts'])+3;nodes=[];cells=collections.defaultdict(list);up=Vector((0,1,0));down=-up;directions=[Vector((math.cos(a*math.pi/4),0,math.sin(a*math.pi/4))) for a in range(8)]
+lo=min(c['position'][1] for c in META['callouts'])-2;hi=max(c['position'][1] for c in META['callouts'])+3
+# Maps whose API callouts carry no elevation (Sunset: every z is 0) declare the walkable height band in source.json as navY=[lo,hi].
+if META.get('navY'):lo,hi=META['navY']
+nodes=[];cells=collections.defaultdict(list);up=Vector((0,1,0));down=-up;directions=[Vector((math.cos(a*math.pi/4),0,math.sin(a*math.pi/4))) for a in range(8)]
 for ix in range(math.ceil((x1-x0)/step)+1):
  x=x0+ix*step
  for iz in range(math.ceil((z1-z0)/step)+1):
@@ -139,6 +142,10 @@ for (ix,iz),ids in cells.items():
     adj[a].append(b)
 
 def near(p):
+ if META.get('navY'):# no usable callout y: the LOWEST floor node within 2.5 m of the spawn / site footprint (roofs and ledges stack above it)
+  c=[i for i in range(len(nodes)) if (nodes[i][0]-p[0])**2+(nodes[i][2]-p[2])**2<6.25]
+  if c:return min(c,key=lambda i:nodes[i][1])
+  return min(range(len(nodes)),key=lambda i:(nodes[i][0]-p[0])**2+(nodes[i][2]-p[2])**2)
  return min(range(len(nodes)),key=lambda i:(nodes[i][0]-p[0])**2+(nodes[i][2]-p[2])**2+4*(nodes[i][1]-p[1])**2)
 starts=[near(META['attacker']),near(META['defender'])];targets={k:near(p) for k,p in META['sites'].items()};seen=set([starts[0]]);q=[starts[0]]
 while q:

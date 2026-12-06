@@ -14,7 +14,7 @@
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import vm from 'node:vm';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {createRequire} from 'node:module';
 import {loadWorld} from './src/world.js';
 const here=path.dirname(new URL(import.meta.url).pathname),root=path.join(here,'..'),require=createRequire(import.meta.url),T=require('three'),{MeshBVH,CENTER}=require('three-mesh-bvh'),Motor=require('./src/motor.cjs');
-const MAPS=['ascent','bind','haven','split','lotus','breeze'],quick=process.argv.includes('--quick');
+const MAPS=['ascent','bind','haven','split','lotus','breeze','sunset','icebox','pearl','fracture','abyss'],quick=process.argv.includes('--quick');
 assert.equal(fs.readFileSync(path.join(root,'vendor/valorant-feel.js'),'utf8'),fs.readFileSync(path.join(here,'src/motor.cjs'),'utf8'),'client and server motor are the same file');
 // 1. prebuilt worlds == build-world output
 if(!quick){const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'vs-worlds-'));fs.mkdirSync(path.join(tmp,'s'));fs.symlinkSync(path.join(root,'models'),path.join(tmp,'models'));

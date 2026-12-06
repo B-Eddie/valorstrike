@@ -110,7 +110,7 @@ if (typeof mpCliSnap === 'function') { const c0 = mpCliSnap; let last = 0; mpCli
 // loadout's armour cap, tdmArmOf), a 3 m / 6 s zone for that unit's team. Offline the page runs it; online it draws the server's
 // tro / trz rows. Inferred (unpublished): rate, reach, hurt-only, zone size, spots (Riot's TDM maps are not in the game).
 var TDMREC = { buff: 6, respawn: 30, r: 0.9, dy: 1.8, zone: 3, zoneLife: 6, hpRate: 100 / 6, L: [], Z: [], key: null, t: 0, geo: null, mat: null, rg: null, rm: null, zm: null,
-  spots: { ascent: ['Mid Courtyard', 'Mid Market', 'A Main', 'B Main'], bind: ['A Short', 'B Long', 'A Lobby', 'B Hall'], haven: ['Mid Courtyard', 'A Long', 'C Long', 'B Site'], split: ['Mid Bottom', 'Mid Top', 'A Main', 'B Lobby'], lotus: ['B Main', 'A Main', 'C Main', 'B Site'], breeze: ['Mid Wood Doors', 'Mid Top', 'A Shop', 'B Elbow'] } };
+  spots: { ascent: ['Mid Courtyard', 'Mid Market', 'A Main', 'B Main'], bind: ['A Short', 'B Long', 'A Lobby', 'B Hall'], haven: ['Mid Courtyard', 'A Long', 'C Long', 'B Site'], split: ['Mid Bottom', 'Mid Top', 'A Main', 'B Lobby'], lotus: ['B Main', 'A Main', 'C Main', 'B Site'], sunset: ['Mid Courtyard', 'Mid Top', 'A Main', 'B Main'], abyss: ['Mid Top', 'Mid Bottom', 'A Main', 'B Main'], fracture: ['A Link', 'B Link', 'A Main', 'B Main'], pearl: ['Mid Plaza', 'Mid Doors', 'A Main', 'B Main'], icebox: ['Mid Boiler', 'Mid Pallet', 'A Belt', 'B Green'], breeze: ['Mid Wood Doors', 'Mid Top', 'A Shop', 'B Elbow'] } };
 window.XTDM_REC_SPOTS = TDMREC.spots; window.xTdmRec = TDMREC;
 function tdmRecOn() { return typeof FV !== 'undefined' && !!FV.dm && !!FV.tdm && !FV.esc; }
 function tdmRecMesh() { // a green cross in a turning ring
