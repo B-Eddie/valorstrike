@@ -227,8 +227,8 @@ if(typeof xTradeChk==='function'){const tc0=xTradeChk;xTradeChk=function(team,fo
   if(u.xKb!=null)for(let j=0;j<foes.length;j++){const f=foes[j],t=live?f:f.t;if(live&&!f.alive)continue;if(t&&(t===player?u.xKb==='You':t.name===u.xKb)){kn=f;break;}}
    for(let j=0;j<foes.length;j++){const f=foes[j];if(live&&!f.alive)continue;if(kn&&f!==kn)continue;const fx=live?f.g.position.x:f.x,fz=live?f.g.position.z:f.z,d=Math.hypot(fx-q.x,fz-q.z);if(d<kd){kd=d;kx=fx;kz=fz;has=true;kf=f;}}
    const kt=kf?(live?kf:kf.t):null,kId=kt?(kt===player?'player':kt.name):null;
-   if(has){const near=[];let busy=0,al=0;for(let j=0;j<team.length;j++)if(team[j].alive)al++;for(let j=0;j<team.length;j++){const m=team[j];if(!m.alive||m===u)continue;if(m.trT>0){busy++;continue;}const d=Math.hypot(m.g.position.x-q.x,m.g.position.z-q.z),B=xbBrain(m);
-     if(d<BotBrain.TRADE.range&&(!B||BotBrain.onMateDeath(B,xbTrRand(m),d,al)==='trade'))near.push({id:j,d,m});else if(d<BotBrain.TRADE.range)near.push({id:j,d,m,no:1});}
+   if(has){const near=[];let busy=0,al=0,fl=0;for(let j=0;j<team.length;j++)if(team[j].alive)al++;for(let j=0;j<foes.length;j++)if(!live||foes[j].alive)fl++;/* bots-human-4: enemies alive, as the server's foesLeft (spike.js onMateDeath): outnumbered -> less trading */for(let j=0;j<team.length;j++){const m=team[j];if(!m.alive||m===u)continue;if(m.trT>0){busy++;continue;}const d=Math.hypot(m.g.position.x-q.x,m.g.position.z-q.z),B=xbBrain(m);
+     if(d<BotBrain.TRADE.range&&(!B||BotBrain.onMateDeath(B,xbTrRand(m),d,al,fl)==='trade'))near.push({id:j,d,m});else if(d<BotBrain.TRADE.range)near.push({id:j,d,m,no:1});}
     const g0=BotBrain.nearest(near,BotBrain.RESPOND.trade-busy),go=new Set(near.filter(c=>!c.no&&g0.has(c.id)).map(c=>c.id));/* the nearest mates are the ones who can trade; one whose draw says no is not replaced by a farther one (no extra bodies on the contact) */let k=busy;near.sort((a,b)=>a.d-b.d);
     for(const c of near){const m=c.m;if(go.has(c.id)){const t=BotBrain.tradeSpot(k++,m.g.position.x,m.g.position.z,kx,kz,T);m.tr=[t[0],t[1]];m.trT=4;m.np=null;m.xHold=null;if(kId)BotBrain.memNote(xbMem(m),kId,kx,(kt&&kt.g?kt.g.position.y:0)||0,kz,xbNow(),'heard');}
      else{m.xHold={until:now+1200,x:kx,z:kz};m.hear=m.hear||[0,0];m.hear[0]=kx;m.hear[1]=kz;m.hearT=Math.max(m.hearT||0,1.2);}}
@@ -714,7 +714,23 @@ function xpaCorner(u,tx,ty,tz){const C=nmActive();if(!C||!C.nav)return null;cons
 // the spot to pre-aim: a fresh sound (hearT; its height when xHear below noted it, a trade / hold spot has none) else the freshest contact; null = none
 function xpaSpot(u){if(u.hearT>0&&u.hear){const H=u.xpaH;return [u.hear[0],H&&H[0]===u.hear[0]&&H[2]===u.hear[1]?H[1]:null,u.hear[1]];}const c=typeof xbGlance==='function'?xbGlance(u):null;return c?[c.x,c.y,c.z]:null;}
 if(typeof xHear==='function'){const h0=xHear;xHear=function(p){const r=h0.apply(this,arguments);try{if(p&&Number.isFinite(p.y))for(const L of [bots,allies])for(const u of L)if(u&&u.hearT>=1.2&&u.hear&&u.hear[0]===p.x&&u.hear[1]===p.z)u.xpaH=[p.x,p.y,p.z];}catch(e){}return r;};}
+// (2c) Human prefire (bots-human-4; = server spike.js botPrefire, shared BotBrain.prefireCall): a bot that heard / saw an enemy
+// in the last PREFIRE.window s and is clearing the corner that enemy comes round (its view already on it, 2.5-14 m of it) or holds
+// an angle with a fresh sound in front of it, now and then fires a short burst at that corner before the enemy shows - from its
+// own memory only (xbBest: a heard spot, never the real position). One seeded decision per bot, contact and window (not per
+// frame); the burst ends at first sight. Sound + tracer + one round of its magazine per shot; no damage (nobody is in the line it knows of).
+var XPF={e:null,d:null};
+function xbPrefire(u,dt,k){if(!window.BotBrain||!u||!u.g||u.nt||!xhpOn(u)||typeof xbAm!=='function')return;const F=BotBrain.PREFIRE,now=xbNow(),A=u.xPf,Am=xbAm(u);
+ if(A&&now<A.until){if((u.see||0)>0||xbAmBlocked(u)||!xbAmGun(Am.w)){u.xPf=null;return;}if(now>=A.start&&botCanShoot(u)&&(typeof botStopped!=='function'||botStopped(u))){u.cd=(u.cd||0)-dt;/* stop to shoot, as every other page-side shot (botStopped): a burst waits for the counter-strafe */if(u.cd<=0){const W=(typeof WEAP!=='undefined'&&WEAP[Am.w])||{},p=u.g.position,e=XPF.e||(XPF.e=new RV()),d=XPF.d||(XPF.d=new RV());u.cd=1/(W.rate||4);xbAmFire(u,Am.w);e.set(p.x,(p.y||0)+1.5,p.z);d.set(A.tx-e.x,A.ty-e.y,A.tz-e.z).normalize();try{SFX.at(p,Am.w);}catch(er){}try{bFx(e,d,null,Math.min(40,A.dist+4));}catch(er){}A.n=(A.n||0)+1;if(A.n>=A.shots)A.until=0;}}return;}
+ if((u.see||0)>0||(u.ts||0)>0||u.blind>0||u.xFd||xbAmBlocked(u)||!xbAmGun(Am.w))return;
+ const c=xbBest(u,F.window);if(!c)return;const key=c.id+'|'+Math.floor(now/F.window);if(u.xPfKey===key)return;const B=xbBrain(u);if(!B)return;
+ const p=u.g.position,yaw=u.g.rotation.y;let kind,aimErr,dist,tx,ty,tz;
+ if(u.mv){if(!k)return;kind='contact';aimErr=Math.abs(xAng(yaw-Math.atan2(k[0]-p.x,k[2]-p.z)));dist=Math.hypot(k[0]-p.x,k[2]-p.z);tx=k[0];ty=(k[1]||0)+1.5;tz=k[2];}
+ else{if(!u.xHp||c.kind!=='heard')return;kind='hold';aimErr=Math.abs(xAng(yaw-Math.atan2(c.x-p.x,c.z-p.z)));dist=Math.hypot(c.x-p.x,c.z-p.z);tx=c.x;ty=(c.y||p.y||0)+1.5;tz=c.z;}
+ const rand=BotRoutes.rng(BotRoutes.hash((u.name||'')+'|prefire|'+key+'|'+xbvSeed())),call=BotBrain.prefireCall(B,rand,{kind,age:now-c.t,aimErr,dist,seen:c.kind==='seen',moving:!!u.mv,cool:now<(u.xPfNext||0),busy:false,armed:true});
+ if(!call)return;u.xPfKey=key;u.xPf={start:now+call.delay,until:now+call.delay+call.dur,shots:call.shots,n:0,kind,tx,ty,tz,dist,aimErr,age:now-c.t};u.xPfNext=u.xPf.until+F.cool;u.xPrefires=(u.xPrefires||0)+1;}
 if(typeof xFace==='function'){const f1=xFace;xFace=function(u,dt,vx,vz){if(u&&u.g&&xhpOn(u)){let k=null;try{const S=xpaSpot(u);k=S&&xpaCorner(u,S[0],S[1],S[2]);}catch(e){k=null;}
+  try{xbPrefire(u,dt,k);}catch(e){}
   const p=u.g.position,y=k?xbFaceTo(u,Math.atan2(k[0]-p.x,k[2]-p.z)+(u.xpaK&&u.xpaK.o||0),dt):null;if(y!==null){if(u.hearT>0)u.hearT-=dt;u.g.rotation.y=y;u.xpaA=k;return;}}if(u)u.xpaA=null;return f1.apply(this,arguments);};}
 // (3) Out of the geometry. A bot whose capsule ends up inside the map (snapped onto a crate lip / ledge by the floor
 // follow, or spawned against one: every axis move then reads blocked and it stands there for the rest of the round - one

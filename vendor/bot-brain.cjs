@@ -564,7 +564,7 @@
  // to shoot, or null. Threats first: an incoming Boom Bot, a Lockdown, a Turret that can fire on the bot, then the trap /
  // information devices near it (Alarmbot, Trademark, Trapwire, Spycam), a Nanoswarm it found; a Sage Barrier only when it
  // blocks the bot's route (blocking) and is close: a barrier off to the side is walked around, not shot.
- const SHOOT_UTIL={hunter:{range:20,pri:6},boombot:{range:15,pri:6},lockdown:{range:30,pri:5},turret:{range:30,pri:4},alarmbot:{range:12,pri:3},trademark:{range:12,pri:3},trapwire:{range:12,pri:3},spycam:{range:20,pri:2},owl:{range:20,pri:2},nanoswarm:{range:8,pri:1},barrier:{range:14,pri:0,block:true}};
+ const SHOOT_UTIL={wingman:{range:20,pri:5},hunter:{range:20,pri:6},boombot:{range:15,pri:6},lockdown:{range:30,pri:5},turret:{range:30,pri:4},alarmbot:{range:12,pri:3},trademark:{range:12,pri:3},trapwire:{range:12,pri:3},spycam:{range:20,pri:2},owl:{range:20,pri:2},nanoswarm:{range:8,pri:1},barrier:{range:14,pri:0,block:true}};
  function shootUtility(c){let best=null,bs=-Infinity;for(const x of c||[]){const S=SHOOT_UTIL[x&&x.kind];if(!S||!x.los||!(x.d<=S.range)||(S.block&&!x.blocking))continue;const sc=S.pri*100-x.d;if(sc>bs){bs=sc;best=x;}}return best;}
 
  // Jett Tailwind for bots (server spike.js botUtility and the offline index.html xBJett share it). The first E arms it at
@@ -874,5 +874,39 @@
  const HOP={none:.35,rate:[.6,3],gap:4,run:4};
  function hopRate(P){if(P&&P._hop!=null)return P._hop;const r=seeded(P,0x40b2c7e9),x=r(),ag=clamp(P&&P.aggression!=null?P.aggression:.5,0,1),k=x<HOP.none?0:(HOP.rate[0]+(x-HOP.none)/(1-HOP.none)*(HOP.rate[1]-HOP.rate[0]))*(.7+.6*ag);if(P)P._hop=k;return k;}
  function hop(P,rand,dt){const k=hopRate(P)/60;return k>0&&rand()<k*Math.max(0,dt||0);}
- return {hash,rng,clamp,pickW,REACT,personality,reaction,crosshair,crosshairAt,firePattern,peek,attackPlan,defensePlan,roles,teamBuy,buyFor,BUYK,onMateDeath,onSound,ATTACK,DEFENSE,utility,UTIL,UTILX,teamGap,fightCast,turnStep,trackLag,wrapA,SPIKE,plantSpot,PLANT,plantDeep,postPlant,retake,postPlay,SHOOT_UTIL,shootUtility,TAILWIND,tailwindDash,tailwindKeys,LEVEL,level,aimTraits,AIM_H,aimHeight,halfWidth,aimPlan,aimAt,readyToFire,planFire,idlePitch,recoilPull,discipline,hitPart,BUY,buyArea,buyRoute,buyExit,buySpot,buyWander,buyHold,buyNew,buyTick,buyNext,buySep,SENS,cm360,sensOf,turnRate,SENSE,inView,audible,earSpot,memNew,memNote,memForget,memBest,repeek,mayFire,nextShot,areas,DFORM,GAP,midPoint,RESPOND,nearest,tradeSpot,follow,buyNear,buyCross,reactR,reacts,FIRE,sprayFade,sprayPull,turnAcc,trackTurn,cornerPick,PRE,pathCorner,preAimErr,FLASH,flashRead,blindPlay,PEEK,peekStep,RELOAD,reloadPlay,reloadBack,trailNote,reloadSpot,TRADE,WALK,quiet,ULTX,ultCall,ultReady,ADAD,adadNew,adadStep,adadSet,routeCorner,HOLD,holdCorners,holdNext,SIGHT,sightKeep,sightAt,sightSame,VIEW,calmK,calm,glance,urgent,HUNT,hunt,RELOAD_AT,reloadPace,reloadCall,BACK,backOff,HOP,hopRate,hop};
+ // ---- Lane choice and human prefire (bots-human-4: "freedom, preaiming, playing smart") ----
+ // laneChoice: on top of the team plan's role (areas / roles), one bot may take its own lane: an attacker on a default / slow
+ // plan weighs the plan's site (aggressive) against the others (patient: information first); a defender who is not the last
+ // body on its site may hold forward of it (from the attackers' side, aggression) or play mid for a while, then fall back to
+ // its site at its own commit time. Always keeps every site's anchors (c.anchors = bodies seated on this bot's site that are
+ // not already off it, this bot included; < 2 -> stays; c.swaps / c.mids / c.fwds = lanes the team already has: at most 1 site swap,
+ // 1 mid player, 1 forward holder per site), never the carrier, an aggro / retake / rotator / fake / lurk role.
+ // c {atk, type, site (the role's), stage (its staged site | null), planSite, sites, load ({site: teammates staged there, this bot not counted}), anchors, carrier, slot}; rand: its own stream
+ // -> null (keeps the plan) or {kind, site?, stage?, why}.
+ const LANE={maxSwaps:1,maxMid:1,maxFwd:1,atkPlans:{default:1,slow:1},defPlans:{standard:1,stack:1},fwd:{p:[.1,.5],frac:[.28,.48],until:[14,34]},mid:{frac:[.55,.8],until:[16,36],w:.45}, site:{ag:1.5,pa:1.5,base:.6,crowd:1,peel:[8,16]}};
+ function laneChoice(P,rand,c){
+  if(!c||c.carrier)return null;const ag=clamp(P.aggression==null?.5:P.aggression,0,1),pa=clamp(P.patience==null?.5:P.patience,0,1),x1=rand(),x2=rand(),x3=rand(),x4=rand();
+  if(c.atk){if(!LANE.atkPlans[c.type]||!c.stage||!c.sites||c.sites.length<2)return null;const w={},ld=c.load||{};for(const s of c.sites)w[s]=(s===c.planSite?LANE.site.base+ag*LANE.site.ag:LANE.site.base+pa*LANE.site.pa)/(1+(ld[s]||0)*LANE.site.crowd);/* fewer bodies already staged there -> likelier: a lane is a way to spread, not to pile onto the plan's site */
+   const pick=pickW(()=>x1,w);if(pick===c.stage||(c.swaps||0)>=LANE.maxSwaps)return null;/* peel: s after the role's last hold (bots.js puts the lane there, not in the team's staging) */return {kind:'site',site:pick,peel:LANE.site.peel[0]+x2*(LANE.site.peel[1]-LANE.site.peel[0]),why:ag>pa?'aggressive':'patient'};}
+  if(!LANE.defPlans[c.type]||c.stage||(c.anchors||0)<2)return null;
+  const p=clamp(LANE.fwd.p[0]+ag*.4-pa*.15,LANE.fwd.p[0],LANE.fwd.p[1]);if(x1>=p)return null;
+  const mid=x2<LANE.mid.w/(LANE.mid.w+.6+ag);if(mid?(c.mids||0)>=LANE.maxMid:(c.fwds||0)>=LANE.maxFwd)return null;/* one body per lane: the team does not clump on the same forward / mid spot */
+  if(mid)return {kind:'mid',stage:{site:'mid',frac:LANE.mid.frac[0]+x3*(LANE.mid.frac[1]-LANE.mid.frac[0]),until:LANE.mid.until[0]+x4*(LANE.mid.until[1]-LANE.mid.until[0])},why:'mid'};
+  return {kind:'fwd',stage:{site:c.site,frac:LANE.fwd.frac[0]+x3*(LANE.fwd.frac[1]-LANE.fwd.frac[0]),until:LANE.fwd.until[0]+x4*(LANE.fwd.until[1]-LANE.fwd.until[0]),from:'atk'},why:'forward'};
+ }
+ // prefireCall: a human clearing an angle where it heard / saw an enemy a moment ago sometimes shoots it before the enemy
+ // shows (a prefire) - from what it knows only: a remembered contact (age <= window s) whose corner it is about to clear
+ // ('contact': the crosshair is already on that corner, 2.5-14 m of it), or a held angle with a fresh sound in front of it
+ // (3-30 m; 'hold': rarer). c {kind, age (s), aimErr (rad: crosshair off the corner / sound), dist (m), seen, moving, cool, busy, armed};
+ // rand: a draw stream seeded per bot and contact (one decision per memory, not per tick) -> null or {shots, dur, delay}.
+ const PREFIRE={window:5,p:{contact:.12,hold:.04},seenK:1.3,cool:8,dist:{contact:[2.5,14],hold:[3,30]},aim:{contact:.1,hold:.35},shots:[2,5],dur:[.12,.4],delay:[0,.12]};
+ function prefireCall(P,rand,c){
+  if(!c||c.busy||c.cool||!c.armed||!(c.age>=0&&c.age<=PREFIRE.window))return null;
+  const hold=c.kind==='hold';if(!(c.aimErr<=PREFIRE.aim[hold?'hold':'contact']))return null;
+  const D=PREFIRE.dist[hold?'hold':'contact'];if(!(c.dist>=D[0]&&c.dist<=D[1]))return null;
+  const ag=clamp(P.aggression==null?.5:P.aggression,0,1),p=PREFIRE.p[hold?'hold':'contact']*(.5+ag)*(c.seen?PREFIRE.seenK:1)*(1-.3*clamp(P.patience==null?.5:P.patience,0,1));
+  if(rand()>=p)return null;const n=PREFIRE.shots[0]+Math.floor(rand()*(PREFIRE.shots[1]-PREFIRE.shots[0]+1));
+  return {shots:n,dur:PREFIRE.dur[0]+rand()*(PREFIRE.dur[1]-PREFIRE.dur[0]),delay:PREFIRE.delay[0]+rand()*(PREFIRE.delay[1]-PREFIRE.delay[0])};
+ }
+ return {hash,rng,clamp,pickW,REACT,personality,reaction,crosshair,crosshairAt,firePattern,peek,attackPlan,defensePlan,roles,teamBuy,buyFor,BUYK,onMateDeath,onSound,ATTACK,DEFENSE,utility,UTIL,UTILX,teamGap,fightCast,turnStep,trackLag,wrapA,SPIKE,plantSpot,PLANT,plantDeep,postPlant,retake,postPlay,SHOOT_UTIL,shootUtility,TAILWIND,tailwindDash,tailwindKeys,LEVEL,level,aimTraits,AIM_H,aimHeight,halfWidth,aimPlan,aimAt,readyToFire,planFire,idlePitch,recoilPull,discipline,hitPart,BUY,buyArea,buyRoute,buyExit,buySpot,buyWander,buyHold,buyNew,buyTick,buyNext,buySep,SENS,cm360,sensOf,turnRate,SENSE,inView,audible,earSpot,memNew,memNote,memForget,memBest,repeek,mayFire,nextShot,areas,DFORM,GAP,midPoint,RESPOND,nearest,tradeSpot,follow,buyNear,buyCross,reactR,reacts,FIRE,sprayFade,sprayPull,turnAcc,trackTurn,cornerPick,PRE,pathCorner,preAimErr,FLASH,flashRead,blindPlay,PEEK,peekStep,RELOAD,reloadPlay,reloadBack,trailNote,reloadSpot,TRADE,WALK,quiet,ULTX,ultCall,ultReady,ADAD,adadNew,adadStep,adadSet,routeCorner,HOLD,holdCorners,holdNext,SIGHT,sightKeep,sightAt,sightSame,VIEW,calmK,calm,glance,urgent,HUNT,hunt,RELOAD_AT,reloadPace,reloadCall,BACK,backOff,HOP,hopRate,hop,LANE,laneChoice,PREFIRE,prefireCall};
 });
