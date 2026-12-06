@@ -17,7 +17,7 @@ const LINEUPS={a:{en:['Raze','Skye','Sova','Breach','Phoenix'],al:['Cypher','Sag
 async function run(key){
  const {boot}=require('./page_harness.cjs');const L=LINEUPS[key];
  const H=boot({real3:true,seed:key==='a'?3:5}),xe=H.xe;let gt=0;const adv=async ms=>{for(let t=0;t<ms;t+=50){H.advance(Math.min(50,ms-t)-1e-6);gt+=50;await new Promise(r=>setImmediate(r));}};
- xe(`F_EN.splice(0,F_EN.length,...${JSON.stringify(L.en)});F_MATES.splice(0,F_MATES.length,...${JSON.stringify(L.al)});J.pick="Jett";FV.pick="ascent";FV.srOn=0;FV.repOn=0;window.xSwift=0;xLob0=false;true`);
+ xe(`F_EN.splice(0,F_EN.length,...${JSON.stringify(L.en)});F_MATES.splice(0,F_MATES.length,...${JSON.stringify(L.al)});J.pick="Jett";FV.pick="ascent";FV.srOn=0;FV.repOn=0;window.xSwift=0;xLob0=false;/* startFive -> xBuildTeams redraws both rosters from all 29 agents unless this pre-draw flag keeps the spliced line-up (the roster was random: Fade, Miks, Neon ... which have no offline bot ult) */xTmPreDrawn=true;true`);
  // full ult points for everyone at each round start; log BotBrain.ultReady wants (first want time per unit state)
  xe(`(()=>{const f0=fRound;fRound=function(){const r=f0.apply(this,arguments);try{for(const u of bots.concat(allies)){const a=xAg(u);window.xBotUC[u.name]=(KITS[a]&&KITS[a].u)||0;}}catch(e){}return r;};
   window.__ur=[];const B=window.BotBrain;if(B&&B.ultReady){const r0=B.ultReady;B.ultReady=function(st,t,want){const k0=st&&st.k,r=r0.apply(this,arguments);try{if(want&&k0!==want)st.t0=t;if(r)__ur.push({t,t0:st.t0});}catch(e){}return r;};}return true;})()`);
