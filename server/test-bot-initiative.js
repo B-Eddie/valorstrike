@@ -22,7 +22,7 @@ out.push(`post-kill reposition ${went}/${tried} (patient ${byPa[1][1]}/${byPa[1]
 
 // 2. timing initiative: staged hold ends differ per bot and round, bounded, repeatable, impatient bots earlier
 {const sk=[],pair=[];let nOne=0;
- for(let seed=3;seed<15;seed++){const S=mk(seed);S.botSeed=seed*7919;for(let r=0;r<3;r++){S.round=r;for(const u of S.units){if(u.human)continue;u.plan=null;const L=plan(S,u);if(!L.stages.length||L.lurk||L.role.fakeGroup)continue;
+ for(let seed=3;seed<15;seed++){const S=mk(seed);S.botSeed=seed*7919;for(let r=0;r<3;r++){S.round=r;for(const u of S.units){if(u.human)continue;u.plan=null;const L=plan(S,u);if(!L.stages.length||L.lurk||L.role.fakeGroup||L.lane)continue;/* a lane of its own (bots-human-4, test-bot-lanes) replaces the role's stage: skewed too, but not the role's */
    const base=L.role.stages[0].until,d=L.stages[0].until-base;assert.ok(Math.abs(d)<=INITIATIVE+1e-9||L.stages[0].until===3,'bounded');
    sk.push(+L.initiative.toFixed(3));const P=persona(S,u).brain;pair.push([P.aggression-P.patience,L.initiative]);u.plan=null;if(+plan(S,u).initiative.toFixed(3)!==sk[sk.length-1])nOne++;}}}
  assert.equal(nOne,0,'the same bot, round and seed gives the same skew');

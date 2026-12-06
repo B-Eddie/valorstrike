@@ -113,6 +113,18 @@ export function plan(sim,u){
  const key=sim.map+'|'+round+'|'+u.team,rand=BotRoutes.rng(BotRoutes.hash(u.name+'|'+u.id+'|'+key+'|'+botSeed(sim))),atk=u.team===sim.atk,S=strategy(sim,u.team);
  const role=S.roles.get(u.id)||{site:atk?(sim.spike||{}).site:Object.keys(sim.world.map.sites)[0],stages:[],delay:0};
  const out={round,team:u.team,rand,role,strat:S.plan.type,lurk:!!role.lurk,site:role.site,stages:role.stages.map(g=>({...g,node:-1})),spot:-1,spotSite:null,post:-1,post0:null,delay:role.delay||0,walk:!!role.walk};
+ // Own lane (bots-human-4, BotBrain.laneChoice): inside the team plan one bot may take its own lane - an attacker on a default /
+ // slow plan weighs the plan's site against the others by temperament, a defender with a mate on its site holds forward or plays
+ // mid for a while and falls back at its own commit time (the stage's until). Own stream per bot and round; every site keeps its anchors.
+ if(!role.lurk&&!role.fakeGroup&&!role.aggro&&!role.retake&&sim.laneChoice!==false){const sp0=sim.spike||{},Pb=persona(sim,u).brain,Rl=BotBrain.rng(BotBrain.hash('lane|'+u.name+'|'+u.id+'|'+key+'|'+botSeed(sim))),sites=Object.keys(sim.world.map.sites);
+  const mates=[...S.roles.values()],fwd=S.laneOff||(S.laneOff=new Set()),anchors=atk?0:role.rotator?9:mates.filter(r=>r.site===role.site&&!(r.stages&&r.stages.length)&&!r.rotator&&!r.aggro&&!r.retake&&!fwd.has(r)).length;
+  const use=S.laneUse||(S.laneUse={swaps:0,mids:0,fwd:{},load:null});if(!use.load){use.load={};for(const r of S.roles.values())if(r.stages&&r.stages[0]&&!r.lurk&&!r.fakeGroup)use.load[r.stages[0].site]=(use.load[r.stages[0].site]||0)+1;}const ld=Object.assign({},use.load),s0=out.stages[0]&&out.stages[0].site;if(s0&&ld[s0])ld[s0]--;const ch=BotBrain.laneChoice(Pb,Rl,{atk,type:S.plan.type,site:role.site,stage:out.stages[0]?out.stages[0].site:null,planSite:S.plan.site,sites,load:ld,anchors,carrier:atk&&sp0.carrier===u.id,swaps:use.swaps,mids:use.mids,fwds:use.fwd[role.site]||0});
+  if(ch&&ch.kind==='site'){/* the lane is a peel after the team's opening setup, not a change of it: the plan's staged bodies and their walk
+     out stay exactly as planned (bots-spread: moving a staging body re-times the corridor and puts >= 4 within 6 m on spread plans),
+     and once the role's last hold ends this bot crosses to its own site and holds there (until = that hold + ch.peel) */
+   use.swaps++;use.load[s0]--;use.load[ch.site]=(use.load[ch.site]||0)+1;const g=out.stages[out.stages.length-1]||{frac:.5,until:30},until=Math.min(97,(g.until<900?g.until:30)+(ch.peel||8));
+   out.stages.push({site:ch.site,frac:g.frac,until,node:-1});out.lane={kind:'site',site:ch.site,from:s0,why:ch.why,until};}
+  else if(ch&&ch.stage){if(ch.kind==='mid')use.mids++;else use.fwd[role.site]=(use.fwd[role.site]||0)+1;out.stages=[{...ch.stage,node:-1}];fwd.add(role);out.lane={kind:ch.kind,site:ch.stage.site,until:ch.stage.until,why:ch.why};}}
  // Own initiative (bots-human-3): the team plan says "hold this spot until t", but players do not all leave on the same beat -
  // an impatient one (aggression over patience) goes early, a patient one lingers, each a few seconds off the call. Own stream
  // per bot and round (the plan / role / spot streams are untouched), clamped to +-INITIATIVE s, applied to staged holds only
@@ -183,7 +195,7 @@ function buyInit(sim,u){
  const rand=BotBrain.rng(BotBrain.hash('buy|'+u.name+'|'+u.id+'|'+key+'|'+botSeed(sim))),start=W.near(u.x,u.z,u.y),out={key,st:BotBrain.buyNew(persona(sim,u).brain,rand),spot:null,face:[0,u.team===sim.atk?-1:1],route:[],rg:null,stuck:0,last:[u.x,u.z],off:!A.area.f[start]||!A.walls.length};
  if(!out.off){
   // the bot's first round goal: the strategy's first staged position (its site) or its site; the full-map route there
-  const L=plan(sim,u),atk=u.team===sim.atk,g=L.stages&&L.stages[0]?L.stages[0].site:atk?(sim.spike||{}).site:L.site,site=(g==='mid'?sitePoint(sim,'mid'):W.map.sites[g])||W.map.sites[Object.keys(W.map.sites)[0]];/* a mid player lines up at the exit toward mid */
+  const L=plan(sim,u),atk=u.team===sim.atk,g=L.role&&L.role.stages&&L.role.stages[0]?L.role.stages[0].site:atk?(sim.spike||{}).site:L.site,/* the team plan's stage, not the bot's own lane (bots-human-4): the line-up exit is the team's */site=(g==='mid'?sitePoint(sim,'mid'):W.map.sites[g])||W.map.sites[Object.keys(W.map.sites)[0]];/* a mid player lines up at the exit toward mid */
   const path=site?sim.findPath(buyWalkW(W),start,W.near(site[0],site[2],site[1])):null;let ex=site?BotBrain.buyExit(N,path,A.walls):null;/* walked: no rope on the way out (buyAdj) */
   /* its goal inside its own area (a defender's own site): it walks there and holds instead of lining up */
   const h=!ex&&BotBrain.buyHold(N,path,A.area,A.walls,A.spots,(x,z,y)=>buyOk(W,A,y)(x,z),i=>!!A.bl[i]);if(h){out.spot=h.p;out.node=h.node;out.hold=true;A.spots.push(h.p);out.face=h.face;return u.buyMill=out;}
