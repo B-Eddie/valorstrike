@@ -9,7 +9,8 @@ const THREE=require(path.join(root,'server/node_modules/three/build/three.cjs'))
 const rt=fs.readFileSync(path.join(root,'work/valorant_runtime.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const a=rt.indexOf('function xvCull('),b=rt.indexOf('\nfunction xvAgent(',a);assert(a>=0&&b>a,'xvCull defined before xvAgent');const src=rt.slice(a,b);
 assert(html.includes(src),'index.html carries the regenerated runtime');
-assert(rt.includes('cull = []; sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; cull.push(o);')&&rt.includes('M.m.updateMatrixWorld(true); X.cull = xvCull(cull);'),'xvAgent measures after the idle pose is applied');
+/* 2c1a5fb8 (3 Dec) moved the rig build into xvRig / xvPrep: the meshes are listed in xvRig (frustumCulled=false), the idle pose is applied (mx.update) before the spheres are measured - at prep for a pre-built rig (P.cull), else in xvAgent after the parent transform (xvCull(P.list)) */
+assert(rt.includes('o.castShadow = true; o.frustumCulled = false; list.push(o);')&&rt.indexOf('X.a.idle.play(); X.a.aim.play(); X.w.idle = X.w.aim = 1; mx.update(.01);')<rt.indexOf('P.cull = xvCull(list)')&&rt.includes('M.m.updateMatrixWorld(true); X.cull = P.cull || xvCull(P.list);'),'xvAgent measures after the idle pose is applied');
 assert(/c\.dead = 1; if \(c\.sx && c\.sx\.cull\) for \(const o of c\.sx\.cull\) o\.frustumCulled = false;/.test(html),'xDie turns culling off for corpses');
 const ctx={THREE,Number,Math};vm.createContext(ctx);vm.runInContext(src+';globalThis.xvCull=xvCull;',ctx);
 const ABT=THREE.SkinnedMesh.prototype.applyBoneTransform;

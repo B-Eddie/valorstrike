@@ -4,7 +4,7 @@
 // so source.connect(oldSlot.gain) threw "AudioNode.connect: Argument 1 is not valid...".
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),crypto=require('crypto');
 const m=JSON.parse(fs.readFileSync('audio/manifest.json'));
-for(const[k,f]of Object.entries(m.files)){const b=fs.readFileSync(f.url);assert.equal(b.length,f.bytes,k);assert.equal(crypto.createHash('sha256').update(b).digest('hex'),f.sha256,k);assert(f.duration>0&&f.duration<30,k);assert(f.source.startsWith('https://'),k);}
+for(const[k,f]of Object.entries(m.files)){const b=fs.readFileSync(f.url);assert.equal(b.length,f.bytes,k);assert.equal(crypto.createHash('sha256').update(b).digest('hex'),f.sha256,k);assert(f.duration>0&&f.duration<30,k);assert(f.source.startsWith('https://')||(k.startsWith('ka/')&&/^kingdomarchives\.com /.test(f.source)),k);/* a73653e0 (27 Nov): the 799 ka/ voiceline + killbanner entries carry a named source (kingdomarchives.com), not a URL, on purpose */}
 assert.equal(Object.keys(m.weapons).length,19);for(const c of ['prime','blastx'])for(const i of [1,2,3,4,5])assert(m.files[c+'/kill'+i]);for(const k of Object.values(m.abilities))assert(m.files[k],k);
 let created=0,starts=0,stops=0;
 class N{constructor(context,kind='node'){this.context=context;this.kind=kind;this.gain={value:1};this.playbackRate={value:1};this.positionX={value:0};this.positionY={value:0};this.positionZ={value:0};this.outs=[];}
