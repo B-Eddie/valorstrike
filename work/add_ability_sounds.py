@@ -6,7 +6,7 @@ original MP3 bytes: audio/ability-a18_<Agent>_<slot>.<sha12>.mp3, audio/manifest
 import json,hashlib,subprocess,sys,tempfile,urllib.parse
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-plan=json.loads((ROOT/'work/ability_sounds_plan.json').read_text())
+plan=json.loads((ROOT/(sys.argv[1] if len(sys.argv)>1 else 'work/ability_sounds_plan.json')).read_text())  # optional plan arg, e.g. work/ability_impact_plan.json
 man_p=ROOT/'audio/manifest.json';man=json.loads(man_p.read_text())
 tmp=Path(tempfile.mkdtemp(prefix='vs-abil-'))
 for j in plan:
