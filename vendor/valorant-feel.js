@@ -335,9 +335,19 @@ function recoveryTime(w){return RECOVERY[w]||.28;}
 // Running / airborne recoil multiplier (patch 6.11: Vandal, Phantom, Spectre vertical x1.8; patch 4.0: Frenzy x1.5).
 function recoilMove(state,w){const k=w==='Frenzy'?1.5:['Vandal','Phantom','Spectre'].includes(w)?1.8:1;if(k===1)return 1;const sp=state.sf!=null?state.sf:(state.mv?1:0);return state.air||(sp>=.65&&!state.wk&&!state.cr)?k:1;}
 function sprayBloom(R,w,t){const rec=recoveryTime(w),el=t-(R.shot||0),H=BLOOM_HOLD[w];if(H)return el<.375?(R.bloom||0)*Math.max(0,1-Math.max(0,el-H.hold)*H.ease):0;return el<rec?(R.bloom||0)*Math.max(0,1-el/rec):0;}
-function sprayStep(R,w,weight,t,random=Math.random,cap=.024){const n=R.sequence++,rifle=SPRAY_RIFLES.includes(w);
- if(n===0){R.drift=random()<.5?-1:1;R.recoilX=0;R.recoilY=0;}else{R.recoilY=Math.min(rifle?.065:.05,R.recoilY+(rifle?(n<7?.006:.0015):.008)*weight);if(n>6){R.recoilX+=R.drift*.003*weight;if(Math.abs(R.recoilX)>.022){R.drift=-Math.sign(R.recoilX);}if(random()<.12)R.drift*=-1;}}
- R.bloom=BLOOM_HOLD[w]?Math.max(0,cap):cap<0?Math.max(cap,(R.bloom||0)-.0015*weight):Math.min(cap,(R.bloom||0)+.0015*weight);R.shot=t;return n;}
+// Bullets to reach the max spread (wiki.playvalorant.com/Frenzy v6.11 "Maximum spread and recoil reached at 6 bullets >>> 5 bullets";
+// /Stinger v11.08 PC "Total spread accrued faster from 7 bullets -> 6 bullets"; /Ares v4.01 "Spread changed from .8 down to .7 after 10
+// bullets >>> 1.0 down to .7 after 13 bullets"): these guns add (max - first) / N per shot, not .0015 x recoil weight.
+const BLOOM_BULLETS={Frenzy:5,Stinger:6,Ares:13};
+// Yaw 'protected bullets' (no horizontal switch / drift while spraying), PC v11.08: Vandal "increased from 4 -> 6 bullets"
+// (/Vandal), Phantom "6 -> 8 bullets" (/Phantom), Spectre "4 -> 5 bullets" (/Spectre); every other gun keeps the generic 7.
+const YAW_PROTECT={Vandal:6,Phantom:8,Spectre:5};
+// Crouch recoil factor: Vandal v0.50 "Horizontal (Yaw) Recoil reduced by 15% while crouched and stationary" (crouch-walking gets none);
+// Ares v9.05 "Revert crouch benefits nerf from standard 25% back to 40%" -> x.6 (all others x.85).
+function crouchRecoil(state,w){return state.cr&&!state.mv?(w==='Ares'?.6:.85):1;}
+function sprayStep(R,w,weight,t,random=Math.random,cap=.024){const n=R.sequence++,rifle=SPRAY_RIFLES.includes(w),yp=YAW_PROTECT[w],NB=BLOOM_BULLETS[w];
+ if(n===0){R.drift=random()<.5?-1:1;R.recoilX=0;R.recoilY=0;}else{R.recoilY=Math.min(rifle?.065:.05,R.recoilY+(rifle?(n<7?.006:.0015):.008)*weight);if(n>(yp!=null?yp-1:6)){R.recoilX+=R.drift*.003*weight;if(Math.abs(R.recoilX)>.022){R.drift=-Math.sign(R.recoilX);}if(random()<.12)R.drift*=-1;}}
+ R.bloom=BLOOM_HOLD[w]?Math.max(0,cap):NB?(cap<0?Math.max(cap,(R.bloom||0)+cap/NB):Math.min(cap,(R.bloom||0)+cap/NB)):cap<0?Math.max(cap,(R.bloom||0)-.0015*weight):Math.min(cap,(R.bloom||0)+.0015*weight);R.shot=t;return n;}
 function disk(random=Math.random){const a=random()*Math.PI*2,r=Math.sqrt(random());return [Math.cos(a)*r,Math.sin(a)*r];}
 // Fire cadence (qa-36, wiki.playvalorant.com weapon pages, fetched 2026-10-26; shared by the server fire() and the page shoot()).
 //  ADS bursts: Bulldog "Alt Fire: 3-round burst", rounds 13.333/s, 2.105 bursts/s; Stinger "4-round burst", rounds 18/s,
@@ -425,5 +435,5 @@ function bodySteer(P,others,x,z){
  for(const Q of others){if(!Q||Q===P||!bodyMeet(P,Q))continue;const dx=Q.x-P.x,dz=Q.z-P.z,a=dx*ux+dz*uz,l=dx*rx+dz*rz;if(a<=0||a>=C.bodyLook||Math.abs(l)>=R2||a>=ahead)continue;ahead=a;side=l>.02?-1:1;}
  if(ahead===Infinity)return [x,z];
  const k=1.5*Math.min(1,(C.bodyLook-ahead)/(C.bodyLook-R2)),sx=ux+rx*side*k,sz=uz+rz*side*k,L=Math.hypot(sx,sz);return [sx*m/L,sz*m/L];}
-return {C,tagK,ROPES,ROPE,ropeFind,ropeLinks,step,dash,dashStep,runs,footfall,fallDamage,velocity,brake,groundMove,spread,bloomCap,SPREAD,CADENCE,cadenceShot,cadenceGap,cadenceOwed,CLASSIC_ALT,classicAltSpread,BUCKY_ALT,recoveryTime,recoilMove,disk,damp,approach,clipBlocked,CLIPS,REC,sprayReset,sprayBloom,sprayStep,leashGrid,leashOk,leashNear,bodies,bodySteer};
+return {C,tagK,ROPES,ROPE,ropeFind,ropeLinks,step,dash,dashStep,runs,footfall,fallDamage,velocity,brake,groundMove,spread,bloomCap,SPREAD,CADENCE,cadenceShot,cadenceGap,cadenceOwed,CLASSIC_ALT,classicAltSpread,BUCKY_ALT,recoveryTime,recoilMove,crouchRecoil,disk,damp,approach,clipBlocked,CLIPS,REC,sprayReset,sprayBloom,sprayStep,leashGrid,leashOk,leashNear,bodies,bodySteer};
 });
