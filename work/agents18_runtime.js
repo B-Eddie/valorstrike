@@ -66,6 +66,19 @@ const A18TAC = { mode: null, arm: "e", wall: null, pts: null };
 // request bare and returned before the ability-anim key wrapper could run, so the entry stayed "animated by
 // its own path" and the confirmed cast's first-person animation never played online. Mechanics stay the
 // server's; this only drives the local gesture and the refusal feedback.
+function a18WingPlant(P) { // wiki Wingman: an attacking Gekko holding the Spike aims at a site and sends Wingman to plant it (the Spike's own 4 s, run on fSpike's carry branch via sp.wpl)
+  a18WingPlant.jx = null;
+  try {
+    const sp = mode === "five" && xFvOK && FV.sp; if (!sp || sp.st !== "carry" || sp.c !== player || !FV.atk || sp.wpl) return false;
+    const o = pEye(), d = jAim(); let best = 0.9, goal = null;
+    for (const k of Object.keys(SITES)) { const x = SITES[k][0], z = SITES[k][1]; if (!inSite({ x, z })) continue; const vx = x - o.x, vy = (P.y || 0) - o.y, vz = z - o.z, l = Math.hypot(vx, vy, vz) || 1, c = Math.hypot(P.x - x, P.z - z) < 4 ? 1 : l > 70 ? -2 : (vx * d.x + vy * d.y + vz * d.z) / l; if (c >= best) { best = c; goal = { x, z }; } }
+    if (!goal) return false;
+    const w = { c: player, arr: false, age: 0, p: { x: goal.x, y: P.y || 0, z: goal.z } }; sp.wpl = w;
+    const tg = { alive: true, g: { position: new THREE.Vector3(goal.x, P.y || 0, goal.z) } }; let jx = null; try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(goal.x - P.x, goal.z - P.z)); } catch (er) {}
+    a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, tg, t: 14, sp: 6.3, arrive: () => { if (FV.sp === sp && sp.wpl === w) w.arr = true; } });
+    say("Wingman · running to the site", 900); a18WingPlant.jx = jx; return true;
+  } catch (er) { return false; }
+}
 function a18CastReq(k, fk) {
   const m = { t: "ab", k }; if (fk) m.fk = fk; netSend(m);
   try {
@@ -234,6 +247,7 @@ function a18Key(code) {
       return true; }
     case "Gekko": { spend();
       if (k === "c") { let mph = null; { const zm = a18Zone(p, C.mosh.life, C.mosh.r, C.mosh.dps, "Mosh Pit", 0x4ad01a); try { mph = gkxMoshPool({ x: p.x, y: p.y || 0, z: p.z }, C.mosh.r, C.mosh.life); jxBind(zm, mph, 1); } catch (er) {} } a18Fx({ kind: "boom", p, t: C.mosh.life, r: C.mosh.r, dmg: C.mosh.boom, name: "Mosh Pit" }); a18Glob("c", mph); }
+      else if (k === "q" && a18WingPlant(P)) { a18Glob("q", a18WingPlant.jx); }
       else if (k === "q") { const t = a18BotsIn(new THREE.Vector3(P.x, 0, P.z), 30)[0]; let jx = null; if (t) { try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(t.g.position.x - P.x, t.g.position.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, jxEnd: (fe) => { try { gkxWingmanBoom({ x: fe.p.x, y: fe.jy || 0, z: fe.p.z }); } catch (er) {} }, tg: t, t: C.wing.life, sp: C.wing.speed, conc: C.wing.concuss }); } a18Glob("q", jx); }
       else if (k === "e") { let jo = null; try { jo = gkxDizzy(p.x, (p.y || 0) + 1.2, p.z, Math.atan2(p.x - P.x, p.z - P.z)); } catch (er) {} a18Orb(p, 0.5, () => { try { if (jo) jo.end(); } catch (er) {} for (const b of a18BotsIn(p, C.dizzy.r)) b.blind = Math.max(b.blind || 0, C.dizzy.blind); SFX.ab("cbPop", p); }, !!jo); a18Glob("e", jo); }
       else { let jo = null; try { jo = gkxThrash(p.x, p.y || 0, p.z, Math.atan2(p.x - P.x, p.z - P.z)); } catch (er) {} a18Orb(p, 0.7, () => { try { if (jo) jo.end(); gkxThrashBoom({ x: p.x, y: p.y || 0, z: p.z }, C.thrash.r); } catch (er) {} for (const b of a18BotsIn(p, C.thrash.r)) b.teth = C.thrash.detain; SFX.ab("cbPop", p); }, !!jo); }
