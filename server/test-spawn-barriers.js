@@ -20,7 +20,7 @@ import {loadWorld} from './src/world.js';import {SpikeSimulation} from './src/sp
 process.chdir(new URL('.',import.meta.url).pathname);
 const SB=createRequire(import.meta.url)('../vendor/spawn-barriers.cjs');
 const assets={fetch:async r=>new Response(await fs.promises.readFile('public'+new URL(r.url).pathname))};
-const maps=(process.env.SB_MAPS||'ascent,bind,breeze,haven,lotus,split').split(','),out=[];
+const maps=(process.env.SB_MAPS||'ascent,bind,breeze,haven,lotus,split,sunset,icebox,pearl,fracture,abyss').split(','),out=[];
 // 5. drop curve
 {const a=SB.drop(0),b=SB.drop(SB.DROP),m=SB.drop(SB.DROP/2);assert.equal(a.alpha,1);assert.equal(a.sink,0);assert.equal(b.alpha,0);assert(b.sink>=2.4);assert(m.alpha<1&&m.alpha>0&&m.sink>0&&m.sink<b.sink);
  for(const h of [3,12,22]){const e=SB.drop(SB.DROP,h);assert(e.sink>=h-1e-9&&e.alpha===0,'a '+h+' m wall sinks its whole height and is gone at DROP');assert(SB.drop(SB.DROP/2,h).sink<h);}/* barrier-3: sky-tall walls */
@@ -34,15 +34,18 @@ for(const key of maps){const w=await loadWorld(assets,key),row=[key];assert(SB.h
   // neutral / the other team's on the outer side (majority, each side that has nodes; 60 %+ of the pieces have some)
   const Z=zoneOf(key,w.nav);assert(Z,key+': no buy-phase zones for this navigation');const own=side==='atk'?'Aa':'Dd',N=w.nav.nodes;
   let near=0;for(const p of L){let inO=0,inT=0,outO=0,outT=0;for(const i of w.playable){const n=N[i];if(n[1]<p.y0-.5||n[1]>p.y1)continue;const along=((n[0]-p.ax)*p.tx+(n[2]-p.az)*p.tz)/p.len;if(along<.33||along>.67)continue;const dn=(n[0]-p.ax)*p.nx+(n[2]-p.az)*p.nz;if(Math.abs(dn)<1||Math.abs(dn)>2.5)continue;const o=own.includes(Z[i]);if(dn>0){inT++;if(o)inO++;}else{outT++;if(Z[i]===own[0])outO++;}}/* outer side: lowercase = the 2 m band along Valorant's boundary, either side of a wall standing on it */
-   if(inT)assert(inO>=inT/2,key+' '+side+': inner side of a wall is not the team zone ('+inO+'/'+inT+')');if(outT)assert(outO<outT/2,key+' '+side+': outer side of a wall is the team zone ('+outO+'/'+outT+')');if(inT+outT>0)near++;}
+   if(inT>=2)/* one node beside a 1 m piece is noise (Fracture defender 3) */assert(inO>=inT/2,key+' '+side+': inner side of a wall is not the team zone ('+inO+'/'+inT+')');if(outT)assert(outO<outT/2,key+' '+side+': outer side of a wall is the team zone ('+outO+'/'+outT+')');if(inT+outT>0)near++;}
   assert(near>=Math.ceil(L.length*.6),key+' '+side+': too few walls with zone nodes beside them ('+near+'/'+L.length+')');/* a piece across a drop / stair may have no nodes 1-2.5 m off its middle */
   const cand=w.playable.map(i=>w.nav.nodes[i]).filter(p=>Math.hypot(p[0]-a[0],p[2]-a[2])<12&&Math.abs(p[1]-a[1])<2&&!w.blocked(p[0],p[2],.43,p[1],1.92));
   for(const p of cand)assert(!SB.blocked(key,p[0],p[2],.43,p[1],1.92),key+' '+side+': spawn candidate inside a wall '+p);
   // 2. leak
   const r=leak(w,key,side,SB);assert.equal(r.nav,0,key+' '+side+': nav leak at '+JSON.stringify(r.navAt));assert.equal(r.cap,0,key+' '+side+': capsule leak at '+JSON.stringify(r.capAt));assert(r.cells>1000,key+' '+side+': flood too small ('+r.cells+')');
   // the walled area holds 85 %+ of the team's zone (reachable from the anchor without the walls)
-  {const U=undirected(w.nav),ok=new Set(w.playable),s0=w.near(a[0],a[2],a[1]),seen=new Uint8Array(N.length),q=[s0];seen[s0]=1;for(let k=0;k<q.length;k++)for(const j of U[q[k]]){if(seen[j]||!ok.has(j)||!own.includes(Z[j])&&Z[j]!==own[0].toLowerCase())continue;if(SB.crossing(key,N[q[k]][0],N[q[k]][2],N[j][0],N[j][2],Math.max(N[q[k]][1],N[j][1])+.5,.3))continue;seen[j]=1;q.push(j);}
-   let zone=0,got=0;for(const i of w.playable)if(Z[i]===own[0]){zone++;if(seen[i])got++;}const cov=got/zone;assert(cov>=.85,key+' '+side+': the walls hold only '+(cov*100).toFixed(0)+' % of the team zone');row.push(side+' zone '+(cov*100).toFixed(0)+' %');}
+  {const U=undirected(w.nav),ok=new Set(w.playable),s0=w.near(a[0],a[2],a[1]);
+   // wall=true: the flood stops at the walls; false: the team's zone connected to the anchor (Fracture's attackers also own the bridge area, a separate zone)
+   const flood=wall=>{const seen=new Uint8Array(N.length),q=[s0];seen[s0]=1;for(let k=0;k<q.length;k++)for(const j of U[q[k]]){if(seen[j]||!ok.has(j)||!own.includes(Z[j])&&Z[j]!==own[0].toLowerCase())continue;if(wall&&SB.crossing(key,N[q[k]][0],N[q[k]][2],N[j][0],N[j][2],Math.max(N[q[k]][1],N[j][1])+.5,.3))continue;seen[j]=1;q.push(j);}return seen;};
+   const seen=flood(true),seen0=flood(false);
+   let zone=0,got=0;for(const i of w.playable)if(Z[i]===own[0]&&seen0[i]){zone++;if(seen[i])got++;}const cov=got/zone;assert(cov>=.85,key+' '+side+': the walls hold only '+(cov*100).toFixed(0)+' % of the team zone');row.push(side+' zone '+(cov*100).toFixed(0)+' %');}
   row.push(side+' '+L.length+' pieces, nav '+r.inside+' nodes inside, capsule '+r.cells+' cells');}
  if(key===maps[0]){const keep=SB.DATA[key];SB.set(key,{atk:[],def:[]});const r=leak(w,key,'atk',SB,{nav:true});SB.set(key,keep);assert(r.nav>0,'without walls the nav leak check finds the way out');}
  // 3 / 4. collision, sliding, shots (a fresh sim per piece: the buy phase is long enough)

@@ -21,7 +21,7 @@ const visual=cut('var XSBV={','window.xSbVis=XSBV;'),nmq=cut('var NM_Q=','\n'),o
 const clamp=html.split('\n').filter(l=>l.includes('player.z = FV.atk ? Math.max(e, player.z) : Math.min(-e, player.z)'));
 assert.equal(clamp.length,2,'fiveTick + mpCliTick5 buy clamps');for(const l of clamp)assert(/if \(!\(typeof xSbOn === "function" && xSbOn\(\)\)\)/.test(l),'plane clamp only without native walls: '+l.trim().slice(0,80));
 assert(/A\.visible = B\.visible = !nat;/.test(html),'XBR plane hidden on a native map');
-const maps=['ascent','bind','breeze','haven','lotus','split'];let summary=[];
+const maps=['ascent','bind','breeze','haven','lotus','split','sunset','icebox','pearl','fracture','abyss'];let summary=[];
 for(const key of maps){
  const scene=new T.Scene(),ctx={THREE:T,Math,Object,Number,Infinity,Array,JSON,String,Error,console,scene,running:true,mode:'five',FV:{buy:30,dm:false,atk:true},performance:{now:()=>ctx.now},now:0};
  ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);vm.runInContext(vendor,ctx);
