@@ -13,9 +13,6 @@ for u,v in THREE_JS.items():s=s.replace('<script src="'+u+'"></script>','<script
 a='// ---- VALORANT ASSET INTEGRATION ----';b='// ---- END VALORANT ASSET INTEGRATION ----'
 if a in s:s=s[:s.index(a)]+s[s.index(b)+len(b):]
 block=(root/'work/valorant_runtime.js').read_text();
-# Interactive doors (vendor/doors.cjs, set window.XDoors) are shared with the server (server/src/spike.js); work/doors_runtime.js
-# is the client half (map panels, tick, collision / shot / USE / snapshot hooks), appended after the native map runtime.
-block+='\n'+(root/'vendor/doors.cjs').read_text();
 na='// ---- ORIGINAL VALORANT MAPS ----';nb='// ---- END ORIGINAL VALORANT MAPS ----'
 if na in s:s=s[:s.index(na)]+s[s.index(nb)+len(nb):]
 fa='// ---- VALORANT FEEL ----';fb='// ---- END VALORANT FEEL ----'
@@ -23,7 +20,7 @@ if fa in s:s=s[:s.index(fa)]+s[s.index(fb)+len(fb):]
 # Path worker (work/path_worker_runtime.js) right after the native maps: its nmPath wrapper must be the innermost one (BOT VARIETY / ropes wrap it later); the worker blob carries vendor/bot-routes.cjs as a JSON string.
 pwa='// ---- PATH WORKER ----';pwb='// ---- END PATH WORKER ----'
 while pwa in s:s=s[:s.index(pwa)]+s[s.index(pwb)+len(pwb):]
-block+='\n'+(root/'work/native_maps_runtime.js').read_text()+'\n'+(root/'work/doors_runtime.js').read_text()+'\n'+(root/'work/path_worker_runtime.js').read_text().rstrip('\n').replace('/*XPW_ROUTES_SRC*/null',__import__('json').dumps((root/'vendor/bot-routes.cjs').read_text()),1)+'\n'+(root/'work/feel_runtime.js').read_text();ra='// Repair pass: bone-following damage volumes and joint-constrained corpse physics.';rb='// ---- END REPAIR PASS ----'
+block+='\n'+(root/'work/native_maps_runtime.js').read_text()+'\n'+(root/'work/path_worker_runtime.js').read_text().rstrip('\n').replace('/*XPW_ROUTES_SRC*/null',__import__('json').dumps((root/'vendor/bot-routes.cjs').read_text()),1)+'\n'+(root/'work/feel_runtime.js').read_text();ra='// Repair pass: bone-following damage volumes and joint-constrained corpse physics.';rb='// ---- END REPAIR PASS ----'
 if ra in s:s=s[:s.index(ra)]+s[s.index(rb)+len(rb):]
 block+='\n'+(root/'work/repair_runtime.js').read_text();sa='// ---- TRUSTED ONLINE SERVER ----';sb='// ---- END TRUSTED ONLINE SERVER ----'
 if sa in s:s=s[:s.index(sa)]+s[s.index(sb)+len(sb):]
@@ -69,8 +66,8 @@ block+='\n'+(root/'work/skins_runtime.js').read_text().rstrip('\n').replace('/*S
 aa='// ---- DOWNLOADED GAME AUDIO ----';ab='// ---- END DOWNLOADED GAME AUDIO ----'
 if aa in s:s=s[:s.index(aa)]+s[s.index(ab)+len(ab):]
 block+='\n'+(root/'work/audio_runtime.js').read_text().rstrip('\n').replace('/*GAME_AUDIO_JSON*/null',__import__('json').dumps(__import__('json').loads((root/'audio/manifest.json').read_text()),separators=(',',':')))
-# Per-sound playback level / start trim (audio/levels.json, work/audio_levels_build.cjs): {key:[gain dB, trim s]}, entries that change nothing left out.
-_lv={k:[v['g'],v['o']] for k,v in __import__('json').loads((root/'audio/levels.json').read_text())['files'].items() if v['g'] or v['o']}
+# Per-sound playback level / start trim (audio/levels.json, work/audio_levels_build.cjs): {key:[gain dB, trim s]}, every entry (as index.html carries it since aa0a81df).
+_lv={k:[v['g'],v['o']] for k,v in __import__('json').loads((root/'audio/levels.json').read_text())['files'].items()}
 block=block.replace('/*GAME_AUDIO_LEVELS*/null',__import__('json').dumps(_lv,separators=(',',':')),1)
 za='// ---- SKIN FINISHERS ----';zb='// ---- END SKIN FINISHERS ----'
 if za in s:s=s[:s.index(za)]+s[s.index(zb)+len(zb):]
@@ -133,6 +130,11 @@ block+='\n'+(root/'work/ka_content_runtime.js').read_text().rstrip('\n')
 kda='// ---- KINGDOM ARCHIVES DEVICE MODELS ----';kdb='// ---- END KINGDOM ARCHIVES DEVICE MODELS ----'
 if kda in s:s=s[:s.index(kda)]+s[s.index(kdb)+len(kdb):]
 block+='\n'+(root/'work/ka_devices_runtime.js').read_text().rstrip('\n')
+# Interactive doors, last (as index.html carries them since 574c343b): vendor/doors.cjs (UMD, sets window.XDoors; shared with the server's
+# spike.js) then work/doors_runtime.js (client half: map panels, tick, collision / shot / USE / snapshot hooks), in one marked block.
+xda='// ---- INTERACTIVE DOORS ----';xdb='// ---- END INTERACTIVE DOORS ----'
+while xda in s:s=s[:s.index(xda)]+s[s.index(xdb)+len(xdb):]
+block+='\n'+xda+'\n'+(root/'vendor/doors.cjs').read_text()+'\n'+(root/'work/doors_runtime.js').read_text().rstrip('\n')+'\n\n'+xdb
 mark='xReady = true; // every mode is initialised; lobby launches may now start them';s=s.replace(mark,block+'\n'+mark)
 if '<script src="models/valorant/manifest.js"></script>' not in s:s=s.replace('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>','<script src="models/valorant/manifest.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>')
 # Find the actual three script tag, which may use an onerror handler.
