@@ -235,7 +235,11 @@ function nmArrayScene(root){if(!nmArrOk())return null;const gl=renderer.getConte
  /* ios lane: the probe uploads the map's first image as a test layer (same source type as the layers); a failure keeps the 2D materials */if(!nmArrProbe(gl,srcs[0].data))return null;
  const sizes=srcs.map(s=>{const img=s.data,sm=[...srcKeys.get(s)].every(k=>keyTris.get(k)<300),wh=nmArrSize(img.width,img.height,sm,cap);return {w:wh[0],h:wh[1],e:srcTex.get(s).encoding};});
  /* a layer larger than MAX_TEXTURE_SIZE (or a square bucket over it) cannot be stored: the whole map keeps its 2D materials (three resizes those) */if(mxT&&sizes.some(z=>Math.max(z.w,z.h)>mxT)){NM_ARR_PROBE.why='layer over MAX_TEXTURE_SIZE';return null;}
- const arrays=nmArrBuckets(sizes,NM_ARR.minExact,maxL),where=new Map();
+ /* PVS (models/valorant/maps/<map>/pvs.json is generated at the uncapped plan): the buckets - and with them the array materials, the strip
+    chunks and the PVS signature - come from the UNCAPPED layer sizes; a texture cap (LOW, <=4 GB devices, iOS) only shrinks each array's
+    storage. Capped buckets merged differently, so the chunk list never matched the file there and every chunk was drawn (Ascent 874 vs 850). */
+ const sizes0=cap?srcs.map(s=>{const img=s.data,sm=[...srcKeys.get(s)].every(k=>keyTris.get(k)<300),wh=nmArrSize(img.width,img.height,sm,0);return {w:wh[0],h:wh[1],e:srcTex.get(s).encoding};}):sizes;
+ const arrays=nmArrBuckets(sizes0,NM_ARR.minExact,maxL),where=new Map();if(cap)for(const a of arrays){const wh=nmArrSize(a.W,a.H,false,cap);a.W=wh[0];a.H=wh[1];}
  arrays.forEach((a,ai)=>{const t=new THREE.DataArrayTexture(null,a.W,a.H,a.ids.length),t0=srcTex.get(srcs[a.ids[0]]);t.encoding=a.e;t.anisotropy=t0.anisotropy;t.userData.nmArrId=ai+1;t.userData.nmLayers=a.ids.map(i=>({source:srcs[i],w:sizes[i].w,h:sizes[i].h,image:null}));t.name='nmArr'+(ai+1)+' '+a.W+'x'+a.H+'x'+a.ids.length;t.addEventListener('dispose',nmArrDispose);a.tex=t;a.ids.forEach((i,l)=>where.set(srcs[i],[ai,l]));});
  const pal=[],palIx=new Map(),plan=[];
  for(const o of list){const m=o.material,w=where.get(m.map.source);if(!w)continue;const c=m.color,sc=m.userData.nmSolidCut?.25:0,pk=w[0]+'|'+w[1]+'|'+c.r+'|'+c.g+'|'+c.b+'|'+sc;let pi=palIx.get(pk);if(pi===undefined){pi=pal.length/4;palIx.set(pk,pi);pal.push(c.r,c.g,c.b,w[1]+sc);}plan.push([o,w[0],pi]);}
