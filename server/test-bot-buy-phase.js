@@ -27,7 +27,7 @@ async function buyRun(W,map,round,o={}){
  const left=bots.filter(u=>u.alive&&Math.hypot(u.x-atDrop.get(u)[0],u.z-atDrop.get(u)[1])>1).length;
  return {S,buy,end,closest,pair,moving,left,n:bots.length};
 }
-const maps=(process.env.BB_MAPS||'ascent,bind,breeze,haven,lotus,split,sunset,icebox,abyss').split(',');
+const maps=(process.env.BB_MAPS||'ascent,bind,breeze,haven,lotus,split,sunset,icebox,pearl,fracture,abyss').split(',');
 for(const map of maps){const W=await loadWorld(assets,map);
  for(const round of [1,13]){const R=await buyRun(W,map,round),tag=map+' r'+round;
   const lined=R.end.filter(e=>e.mode==='wait'||e.mode==='peek'||e.mode==='hold').length,dmax=Math.max(...R.end.map(e=>e.d)),dmin=Math.min(...R.end.map(e=>e.d));
