@@ -13,6 +13,9 @@ for u,v in THREE_JS.items():s=s.replace('<script src="'+u+'"></script>','<script
 a='// ---- VALORANT ASSET INTEGRATION ----';b='// ---- END VALORANT ASSET INTEGRATION ----'
 if a in s:s=s[:s.index(a)]+s[s.index(b)+len(b):]
 block=(root/'work/valorant_runtime.js').read_text();
+# Interactive doors (vendor/doors.cjs, set window.XDoors) are shared with the server (server/src/spike.js); work/doors_runtime.js
+# is the client half (map panels, tick, collision / shot / USE / snapshot hooks), appended after the native map runtime.
+block+='\n'+(root/'vendor/doors.cjs').read_text();
 na='// ---- ORIGINAL VALORANT MAPS ----';nb='// ---- END ORIGINAL VALORANT MAPS ----'
 if na in s:s=s[:s.index(na)]+s[s.index(nb)+len(nb):]
 fa='// ---- VALORANT FEEL ----';fb='// ---- END VALORANT FEEL ----'
@@ -20,7 +23,7 @@ if fa in s:s=s[:s.index(fa)]+s[s.index(fb)+len(fb):]
 # Path worker (work/path_worker_runtime.js) right after the native maps: its nmPath wrapper must be the innermost one (BOT VARIETY / ropes wrap it later); the worker blob carries vendor/bot-routes.cjs as a JSON string.
 pwa='// ---- PATH WORKER ----';pwb='// ---- END PATH WORKER ----'
 while pwa in s:s=s[:s.index(pwa)]+s[s.index(pwb)+len(pwb):]
-block+='\n'+(root/'work/native_maps_runtime.js').read_text()+'\n'+(root/'work/path_worker_runtime.js').read_text().rstrip('\n').replace('/*XPW_ROUTES_SRC*/null',__import__('json').dumps((root/'vendor/bot-routes.cjs').read_text()),1)+'\n'+(root/'work/feel_runtime.js').read_text();ra='// Repair pass: bone-following damage volumes and joint-constrained corpse physics.';rb='// ---- END REPAIR PASS ----'
+block+='\n'+(root/'work/native_maps_runtime.js').read_text()+'\n'+(root/'work/doors_runtime.js').read_text()+'\n'+(root/'work/path_worker_runtime.js').read_text().rstrip('\n').replace('/*XPW_ROUTES_SRC*/null',__import__('json').dumps((root/'vendor/bot-routes.cjs').read_text()),1)+'\n'+(root/'work/feel_runtime.js').read_text();ra='// Repair pass: bone-following damage volumes and joint-constrained corpse physics.';rb='// ---- END REPAIR PASS ----'
 if ra in s:s=s[:s.index(ra)]+s[s.index(rb)+len(rb):]
 block+='\n'+(root/'work/repair_runtime.js').read_text();sa='// ---- TRUSTED ONLINE SERVER ----';sb='// ---- END TRUSTED ONLINE SERVER ----'
 if sa in s:s=s[:s.index(sa)]+s[s.index(sb)+len(sb):]
