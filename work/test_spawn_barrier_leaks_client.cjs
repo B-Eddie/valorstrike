@@ -19,10 +19,11 @@
 const fs=require('fs'),path=require('path'),vm=require('vm');const root=path.join(__dirname,'..');
 const srv=path.join(root,'server'),req=require('module').createRequire(path.join(srv,'package.json')),T=req('three'),{MeshBVH}=req('three-mesh-bvh');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),fails=[],out=[];
+const connBlock=()=>{const i=html.indexOf('function nmConnected(C){');if(i<0)throw Error('page function missing: nmConnected');const t='catch(e){}}',e=html.indexOf(t,i);return html.slice(i,e+t.length);};
 const line=s=>{const i=html.indexOf(s);if(i<0)throw Error('page function missing: '+s);return html.slice(i,html.indexOf('\n',i));};
 const fnBlock=s=>{const i=html.indexOf(s);if(i<0)throw Error('page function missing: '+s);return html.slice(i,html.indexOf('\n}',i)+2);};
 const sbSrc=fs.readFileSync(path.join(root,'vendor/spawn-barriers.cjs'),'utf8').trimEnd();if(!html.includes(sbSrc))throw Error('index.html does not carry vendor/spawn-barriers.cjs verbatim (run python3 work/install_valorant.py)');
-const page=[line('const NM_NONE=[];'),line('function nmCellNum(C){'),line('function nmNear(C,x,z,y,yBand){'),line('function nmHeight(C,x,z,y){'),line('var NM_Q='),fnBlock('function nmBlocked(C,x,z,r,y,height=1.8){'),line('function nmLeash(C,x,z,y,x0,z0){'),line('function nmConnected(C){')].join('\n');
+const page=[line('const NM_NONE=[];'),line('function nmCellNum(C){'),line('function nmNear(C,x,z,y,yBand){'),line('function nmHeight(C,x,z,y){'),line('var NM_Q='),fnBlock('function nmBlocked(C,x,z,r,y,height=1.8){'),line('function nmLeash(C,x,z,y,x0,z0){'),connBlock()].join('\n');
 const tree=k=>{const b=f=>fs.readFileSync(path.join(srv,'public/worlds',k,f)),p=b('position.bin'),ix=b('index.bin'),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(p.buffer.slice(p.byteOffset,p.byteOffset+p.byteLength)),3));g.setIndex(new T.BufferAttribute(new Uint32Array(ix.buffer.slice(ix.byteOffset,ix.byteOffset+ix.byteLength)),1));const meta=JSON.parse(b('meta.json')),roots=[];for(let n=0;n<meta.roots;n++){const r=b('bvh'+n+'.bin');roots.push(r.buffer.slice(r.byteOffset,r.byteOffset+r.byteLength));}return MeshBVH.deserialize({index:g.index.array,roots},g,{setIndex:false});};
 // barrier-3: Bind attackers' east door (panel 1) KNOWN gap closed - its foot goes down to the trench floor - 0.4 (5.69);
 // runs start only where a player can stand (on the leash, beside a playable navigation node of that level), as the server probe.
