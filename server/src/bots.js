@@ -105,11 +105,19 @@ export function strategy(sim,team){
  log.push({type:plan.type,site:plan.site||plan.stack});if(log.length>8)log.shift();
  return sim._strat[team]={key,plan,roles,members};
 }
+// Seconds a bot's staged hold ends off the plan's time: negative = leaves early (impatient), positive = lingers. x: one draw in [0, 1).
+export const INITIATIVE=4;
+export function initiativeSkew(Pb,x){const bias=((Pb.patience||.5)-(Pb.aggression||.5))*3.2,s=bias+(x-.5)*3;return Math.max(-INITIATIVE,Math.min(INITIATIVE,s));}
 export function plan(sim,u){
  const round=sim.round||0;if(u.plan&&u.plan.round===round&&u.plan.team===u.team)return u.plan;
  const key=sim.map+'|'+round+'|'+u.team,rand=BotRoutes.rng(BotRoutes.hash(u.name+'|'+u.id+'|'+key+'|'+botSeed(sim))),atk=u.team===sim.atk,S=strategy(sim,u.team);
  const role=S.roles.get(u.id)||{site:atk?(sim.spike||{}).site:Object.keys(sim.world.map.sites)[0],stages:[],delay:0};
  const out={round,team:u.team,rand,role,strat:S.plan.type,lurk:!!role.lurk,site:role.site,stages:role.stages.map(g=>({...g,node:-1})),spot:-1,spotSite:null,post:-1,post0:null,delay:role.delay||0,walk:!!role.walk};
+ // Own initiative (bots-human-3): the team plan says "hold this spot until t", but players do not all leave on the same beat -
+ // an impatient one (aggression over patience) goes early, a patient one lingers, each a few seconds off the call. Own stream
+ // per bot and round (the plan / role / spot streams are untouched), clamped to +-INITIATIVE s, applied to staged holds only
+ // (not a lurker's or a faker's, which are tied to the rotation time, nor a retake's open-ended hold).
+ if(!role.lurk&&!role.fakeGroup&&out.stages.length){const Pb=persona(sim,u).brain,Ri=BotBrain.rng(BotBrain.hash('init|'+u.name+'|'+u.id+'|'+key+'|'+botSeed(sim))),sk=initiativeSkew(Pb,Ri());for(const g of out.stages)if(g.until<900)g.until=Math.max(3,g.until+sk);out.initiative=sk;}
  if(role.lurk){out.lurkSite=role.stages[0].site;out.lurkUntil=100-role.stages[0].until;}
  return u.plan=out;
 }

@@ -468,7 +468,7 @@
  // ---- Reactions ----
  // A teammate died at dist metres: trade (push the killer), fall back, or hold. Returns 'trade' | 'fallback' | 'hold'. Within
  // 10 m most go (65-95 % by aggression), farther out about half, past TRADE.range m nobody.
- function onMateDeath(P,rand,dist,alive){if(dist>TRADE.range)return 'hold';const t=.45+P.aggression*.5+(alive>=3?.1:0)-(dist>10?.25:0);/* lane-botfeel2: a mate close to the death nearly always swings for the trade (was aggression*.8 + .15: 7 of 16 mates 4 m away went) */const x=rand();return x<t?'trade':x<t+P.patience*.5?'fallback':'hold';}
+ function onMateDeath(P,rand,dist,alive,foes){if(dist>TRADE.range)return 'hold';let t=.45+P.aggression*.5+(alive>=3?.1:0)-(dist>10?.25:0),fb=P.patience*.5;/* bots-human-3: foes (optional: enemies alive) - a team a man down gives ground more (fall-back share up, taken from holding; the trade share is kept: fewer trades clumped the Haven attackers, test-bot-spread), one a man up swings on the trade; foes absent = as before */if(foes!=null){const n=alive-foes;if(n<0){const k=Math.min(2,-n);fb+=.1*k;}else if(n>0)t+=.06*Math.min(2,n);t=clamp(t,.1,.97);}/* lane-botfeel2: a mate close to the death nearly always swings for the trade (was aggression*.8 + .15: 7 of 16 mates 4 m away went) */const x=rand();return x<t?'trade':x<t+fb?'fallback':'hold';}
  // A sound heard (gunshot / running footsteps): 'turn' (face it, keep going), 'hold' (stop and hold that angle) or 'push'.
  function onSound(P,rand,kind,dist){const x=rand();if(kind==='shot'&&dist<20&&x<P.aggression*.35)return 'push';return x<P.patience*.6?'hold':'turn';}
  // ---- Utility timing ("use utility before entry") ----
