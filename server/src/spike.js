@@ -254,10 +254,19 @@ export class SpikeSimulation extends Simulation{
  botSense(){if(this._senseT===this.time)return;this._senseT=this.time;hearTick(this);/* castAt stamps for the cast reactions */const U=this.units,sites=this.world.map.sites,names=Object.keys(sites);
   for(const d of U){const was=d._wasAlive;d._wasAlive=d.alive;if(!(was&&!d.alive))continue;let k=U.find(e=>e.alive&&e.team!==d.team&&d.lastKiller!=null&&e.id===d.lastKiller)||null,kd=Infinity;/* lane-botfeel2: the killer the killfeed names; else the enemy nearest the body */if(!k)for(const e of U)if(e.alive&&e.team!==d.team){const q=Math.hypot(e.x-d.x,e.z-d.z);if(q<kd){kd=q;k=e;}}
    const alive=U.filter(v=>v.alive&&v.team===d.team).length;
+   const foesLeft=U.filter(v=>v.alive&&v.team!==d.team).length;/* bots-human-3: numbers (BotBrain.onMateDeath foes) */
+   // Post-kill reposition (bots-human-3: "play more like humans"): a player who just won a duel from an angle does not stand
+   // in it - the next enemy has the sound and the spot - it steps back off the line (a patient player more often). Reuses the
+   // fall-back reaction; own stream per bot (no draw on the persona / plan streams); not the carrier, not mid-fight, not
+   // while a trade / push is on, not around the planted Spike (retake / post-plant keep their own play).
+   if(k&&!k.human&&k.alive&&!k.sawTarget&&k.team!==d.team&&this.spike.st!=='plant'&&!(this.spike.st==='carry'&&this.spike.carrier===k.id)&&!(k.react&&k.react.until>this.time)&&Math.hypot(k.x-d.x,k.z-d.z)<45){
+    const Pk=persona(this,k),R=k.krR||(k.krR=BotBrain.rng(BotBrain.hash('kreloc|'+k.name+'|'+k.id+'|'+botSeed(this)))),pa=Pk.brain.patience;
+    if(R()<.12+.4*pa){const dx=k.x-d.x,dz=k.z-d.z,l=Math.hypot(dx,dz)||1,back=4+R()*3,n=this.world.nav.nodes[this.world.near(k.x+dx/l*back,k.z+dz/l*back,k.y)];
+     if(n&&Math.hypot(n[0]-d.x,n[2]-d.z)>l+1)k.react={kind:'fallback',x:n[0],y:n[1],z:n[2],until:this.time+1.5+R()*1.5,kr:1};}}
    // at most RESPOND.trade of the mates that want to trade go (of the nearest; already-trading mates count), the second one
    // GAP m to the side of the killer's spot; the rest hold their spot facing the fight (bots-spread-1: no team collapse)
    const want=[],cand=[];
-   for(const m of U){if(!m.alive||m.human||m.team!==d.team||m.sawTarget)continue;const dist=Math.hypot(m.x-d.x,m.z-d.z),P=persona(this,m),c=BotBrain.onMateDeath(P.brain,P.r,dist,alive);if(dist<=BotBrain.TRADE.range&&!(m.react&&m.react.kind==='trade'&&m.react.until>this.time))cand.push({id:m.id,d:dist});if(c==='hold'||!k)continue;
+   for(const m of U){if(!m.alive||m.human||m.team!==d.team||m.sawTarget)continue;const dist=Math.hypot(m.x-d.x,m.z-d.z),P=persona(this,m),c=BotBrain.onMateDeath(P.brain,P.r,dist,alive,foesLeft);if(dist<=BotBrain.TRADE.range&&!(m.react&&m.react.kind==='trade'&&m.react.until>this.time))cand.push({id:m.id,d:dist});if(c==='hold'||!k)continue;
     if(c==='trade')want.push({m,P,id:m.id,d:dist});
     else{const dx=m.x-k.x,dz=m.z-k.z,l=Math.hypot(dx,dz)||1,n=this.world.nav.nodes[this.world.near(m.x+dx/l*6,m.z+dz/l*6,m.y)];if(n)m.react={kind:'fallback',x:n[0],y:n[1],z:n[2],until:this.time+1.5+P.r()*1.5};}}
    if(want.length){const busy=U.filter(v=>v.alive&&v.team===d.team&&v.react&&v.react.kind==='trade'&&v.react.until>this.time&&!want.some(w=>w.m===v)).length,g0=BotBrain.nearest(cand,BotBrain.RESPOND.trade-busy),go=new Set(want.filter(w=>g0.has(w.id)).map(w=>w.id));/* lane-botfeel2 (= page): the nearest mates are the ones who can trade; one whose draw says no is not replaced by a farther one */let j=busy;
