@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {createRequire} from 'node:module';
 import {SpikeSimulation} from './src/spike.js';import {loadWorld} from './src/world.js';import {botView,persona} from './src/bots.js';import {path} from './src/path.js';
 const B=createRequire(import.meta.url)('../vendor/bot-brain.cjs'),R=createRequire(import.meta.url)('../vendor/bot-routes.cjs');
-const MAPS=(process.env.MAPS||'ascent,bind,haven').split(','),NS=+(process.env.N||6),PROBE=!!process.env.PROBE,D=180/Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const MAPS=(process.env.MAPS||'ascent,bind,haven').split(','),NS=+(process.env.N||12)/* 12 = the sample the thresholds were fitted on; N=6 leaves ~9 first sights on Bind and its median swings 14-35 deg with the seed set */,PROBE=!!process.env.PROBE,D=180/Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // 1. unit: a corridor along +z from the bot, a wall hides everything past z = 6 except the lane at x 3
 {const pts=[[0,0,1],[0,0,2],[0,0,3],[0,0,4],[0,0,5],[0,0,6],[0,0,7],[3,0,8],[3,0,9]],vis=q=>q[2]<=6.5;
  const A=B.holdCorners([{pts,w:1}],vis,0,0,0);assert.equal(A.length,1);assert.deepEqual([A[0].x,A[0].y,A[0].z],[0,B.PRE.head,6.5],'the corner: midway between the last point in sight and the first hidden one, at head height');
