@@ -57,6 +57,15 @@ assert.equal(reloadTime({weapon:'Outlaw',ammo:1}),2.3,'Outlaw one barrel 2.3 s')
 // Bandit / Warden spread rows (wiki "Spread values"): Bandit .275/.21 -> 1.97/1.48, +.5/1.2/2.7/7, no ADS; Warden .15/.13 -> 1/.85,
 // +.8/3/6/10, ADS .04/.034 -> 1.02/.87; recovery Bandit .4 (v13.00 buff .45 -> .4).
 assert.deepEqual(Motor.SPREAD.Bandit,[.275,.21,1.97,1.48,.5,1.2,2.7,7]);assert.deepEqual(Motor.SPREAD.Warden,[.15,.13,1,.85,.8,3,6,10,.04,.034,1.02,.87]);assert.equal(Motor.recoveryTime('Bandit'),.4);
+// Bloom reaches its max after N bullets (Frenzy v6.11: 5, Stinger v11.08: 6, Ares v4.01: 13, falling 1.0 -> .7); yaw protected bullets
+// (PC v11.08: Vandal 6, Phantom 8, Spectre 5); Ares crouch recoil x.6 (v9.05), others x.85 only crouched AND stationary (Vandal v0.50).
+{for(const [w,N] of [['Frenzy',5],['Stinger',6],['Ares',13]]){const cap=Motor.bloomCap({},w,weapons[w]),R={};Motor.sprayReset(R,w,1);
+  for(let i=0;i<N;i++){assert.ok(Math.abs(R.bloom||0)<Math.abs(cap)*.999999||i===0,w+' not at max before shot '+N);Motor.sprayStep(R,w,1,1+i*.01,()=>.5,cap);}
+  assert.ok(Math.abs(R.bloom-cap)<1e-9,w+' bloom = max after '+N+' bullets');Motor.sprayStep(R,w,1,1.2,()=>.5,cap);assert.ok(Math.abs(R.bloom-cap)<1e-9,w+' stays at max');}
+ for(const [w,P] of [['Vandal',6],['Phantom',8],['Spectre',5],['Sheriff',7]]){const R={};Motor.sprayReset(R,w,1);let first=-1;
+  for(let i=0;i<20;i++){Motor.sprayStep(R,w,1,1+i*.01,()=>.5,.024);if(first<0&&R.recoilX)first=i;}assert.equal(first,P,w+' yaw starts after '+P+' protected bullets');}
+ assert.equal(Motor.crouchRecoil({cr:true,mv:false},'Ares'),.6);assert.equal(Motor.crouchRecoil({cr:true,mv:false},'Vandal'),.85);
+ assert.equal(Motor.crouchRecoil({cr:true,mv:true},'Vandal'),1,'crouch-walking: no recoil reduction');assert.equal(Motor.crouchRecoil({cr:false,mv:false},'Ares'),1);}
 // Outlaw 13.01 bloom: scoped first shot 0 deg; the second scoped shot (1/2.75 s later) ~2.14 deg; the bloom holds 2.25 deg for the
 // 0.15 s recovery; the spray resets after .375 s; unscoped spread stays 3.5 deg every shot.
 {const deg=t=>Math.atan(t)*180/Math.PI,p=weapons.Outlaw;
