@@ -49,8 +49,8 @@
  function units(){
   const U=[];
   try{if(player&&player.hp>0)U.push({x:player.x,y:player.y,z:player.z});}catch(e){}
-  try{for(const a of allies)if(a&&a.alive!==false&&a.hp!==0)U.push({x:a.g.position.x,y:a.g.position.y,z:a.g.position.z,bot:1});}catch(e){}
-  try{for(const b of bots)if(b&&b.alive)U.push({x:b.g.position.x,y:b.g.position.y,z:b.g.position.z,bot:1});}catch(e){}
+  try{for(const a of allies)if(a&&a.alive!==false&&a.hp!==0)U.push({x:a.g.position.x,y:a.g.position.y,z:a.g.position.z,bot:1,ref:a});}catch(e){}
+  try{for(const b of bots)if(b&&b.alive)U.push({x:b.g.position.x,y:b.g.position.y,z:b.g.position.z,bot:1,ref:b});}catch(e){}
   return U;
  }
  function xDoorTick(){

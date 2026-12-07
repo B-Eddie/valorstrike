@@ -12,8 +12,8 @@ import {loadWorld} from './src/world.js';import {SpikeSimulation} from './src/sp
 process.chdir(new URL('.',import.meta.url).pathname);
 const Doors=createRequire(import.meta.url)('../vendor/doors.cjs');
 const assets={fetch:async r=>new Response(await fs.promises.readFile('public'+new URL(r.url).pathname))};
-// VALORANT: Icebox, Pearl and Split have no doors
-assert.deepEqual(Object.keys(Doors.DATA).sort(),['abyss','ascent','bind','breeze','fracture','haven','lotus','sunset'],'door maps');
+// VALORANT: Icebox, Pearl and Split have no doors; Breeze / Fracture / Haven doors have no opening in the port (doors.cjs header)
+assert.deepEqual(Object.keys(Doors.DATA).sort(),['abyss','ascent','bind','lotus','sunset'],'door maps');
 const run=(M,st,U,t,dt=.05)=>{for(let i=0;i<Math.round(t/dt);i++)Doors.step(M,st,U,dt);};
 const maps=(process.env.DOORS_MAPS||Object.keys(Doors.DATA).join(',')).split(',');
 for(const key of maps){const L=Doors.list(key);assert(L.length>0,key+': no doors');
@@ -23,7 +23,7 @@ for(const key of maps){const L=Doors.list(key);assert(L.length>0,key+': no doors
  for(const d of L){let best=1e9;for(const p of w.nav.nodes){const q=(p[0]-d.x)**2+(p[2]-d.z)**2;if(q<best)best=q;}
   assert(Math.sqrt(best)<4.5,key+' '+d.id+': not on the navigation ('+Math.sqrt(best).toFixed(1)+' m)');
   let fy=1e9;for(const p of w.nav.nodes)if(Math.hypot(p[0]-d.x,p[2]-d.z)<2.5)fy=Math.min(fy,Math.abs(p[1]-d.y));assert(fy<2.2,key+' '+d.id+': floor '+d.y+' is not a nav floor');
-  if(d.kind==='panel'||d.id==='breeze-mid'||d.id==='fracture-a-door')continue;// panels cover a wall face; the Breeze Mid / Fracture A Hall doorways open onto corridors with no floor or nav in the port (Fracture: the hall door is baked closed into the mesh at x 26.5)
+  if(d.kind==='panel')continue;// a panel covers a wall face
   // the slab fills a doorway: a jamb within reach of both ends of the width axis, nothing static in the slab's middle,
   // and a walkable passage on both sides
   const F=Doors.frame(d),o=[d.x,d.y+1,d.z],r1=w.ray(o,[F.ux,0,F.uz],d.w),r2=w.ray(o,[-F.ux,0,-F.uz],d.w);
@@ -65,9 +65,6 @@ for(const key of maps){const L=Doors.list(key);assert(L.length>0,key+': no doors
  run(M,st,[inside],.6);assert(!Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'opens for a unit inside the room');
  run(M,st,[],.5);assert(!Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'the close delay holds it open');
  run(M,st,[],4);assert(Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'auto closes once alone');}
-// Fracture / Breeze: two-way auto doors
-{const M='fracture',d=Doors.door(M,'fracture-a-door'),F=Doors.frame(d),st=Doors.newState(M);for(const s of [-1,1]){Doors.reset(M,st);run(M,st,[{x:d.x+F.vx*s*1.5,y:d.y,z:d.z+F.vz*s*1.5}],.6);assert(!Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'A Hall door opens from side '+s);}
- Doors.reset(M,st);assert(Doors.ray(M,st,d.x-F.vx*3,d.y+1,d.z-F.vz*3,F.vx,0,F.vz,6),'a closed auto door stops shots');}
 // Lotus: rotating doors
 {const M='lotus',A='lotus-a-door',d=Doors.door(M,A),i=Doors.list(M).indexOf(d),st=Doors.newState(M);
  assert(Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'a rotating door is closed at rest');
@@ -84,15 +81,13 @@ for(const key of maps){const L=Doors.list(key);assert(L.length>0,key+': no doors
  assert(!Doors.ray(M,st,d.x-4,d.y+.9,d.z,1,0,0,20),'a destroyed door passes shots');
  Doors.reset(M,st);assert(st[0].hp===d.hp&&Doors.blocked(M,st,d.x,d.z,.45,d.y+.9,1.8),'reset restores it');
  // a bot pressed against a vent door shoots it down
- for(let k=0;k<40;k++)Doors.assist(M,st,[{x:d.x+.8,y:d.y,z:d.z}],.05);assert(Doors.dead(st[0]),'bot assist breaks a 120 HP vent door in 2 s');}
-{const M='lotus',st=Doors.newState(M),d=Doors.door(M,'lotus-c-door'),F=Doors.frame(d);Doors.assist(M,st,[{x:d.x+F.vx,y:d.y,z:d.z+F.vz}],.05);assert(st[1].tgt===1,'bot assist presses a rotating door switch');
- const s2=Doors.newState('ascent');Doors.setOpen('ascent',s2,'ascent-a-tree',false);const a=Doors.door('ascent','ascent-a-tree'),G=Doors.frame(a);Doors.assist('ascent',s2,[{x:a.x-G.vx,y:a.y,z:a.z-G.vz}],.05);assert.equal(s2[1].tgt,1,'bot assist reopens a closed shutter');}
-{const M='haven',d=Doors.door(M,'haven-mid-1'),st=Doors.newState(M);
- assert(!Doors.blocked(M,st,d.x,d.z,.45,d.y+.9,1.8),'a Mid Doors panel never blocks movement');
- assert(Doors.ray(M,st,d.x-4,d.y+.9,d.z,1,0,0,20),'a panel stops shots');
- for(let i=0;i<20;i++){Doors.damage(M,st,'haven-mid-1',30);Doors.damage(M,st,'haven-mid-2',30);}
- assert(Doors.dead(st[0])&&Doors.dead(st[1]),'panels destroyed');assert(!Doors.ray(M,st,d.x-4,d.y+.9,d.z,1,0,0,20),'destroyed panels pass shots');
-}
+ const near={x:d.x+.6,y:d.y,z:d.z};for(let k=0;k<15;k++)Doors.assist(M,st,[near],.05);assert.equal(st[0].hp,d.hp,'a bot that just arrived at a vent door leaves it alone');
+ const by={x:d.x+1.5,y:d.y,z:d.z};for(let k=0;k<60;k++)Doors.assist(M,st,[by],.05);assert.equal(st[0].hp,d.hp,'a bot holding 1.5 m from the door never wears it down');
+ for(let k=0;k<60;k++)Doors.assist(M,st,[near],.05);assert(Doors.dead(st[0]),'a bot stuck against a vent door shoots it down (1 s stuck + < 1 s)');}
+{const M='lotus',st=Doors.newState(M),d=Doors.door(M,'lotus-c-door'),F=Doors.frame(d),b={x:d.x+F.vx*.7,y:d.y,z:d.z+F.vz*.7};Doors.assist(M,st,[b],.05);assert.equal(st[1].tgt,0,'no instant press');for(let k=0;k<25;k++)Doors.assist(M,st,[b],.05);assert(st[1].tgt===1,'a bot stuck at a rotating door presses its switch');
+ const s2=Doors.newState('ascent');Doors.setOpen('ascent',s2,'ascent-a-tree',false);const a=Doors.door('ascent','ascent-a-tree'),G=Doors.frame(a);
+ let p={x:a.x-G.vx*.7,y:a.y,z:a.z-G.vz*.7};for(let k=0;k<40;k++){p={...p,x:p.x-G.vx*.05,z:p.z-G.vz*.05};Doors.assist('ascent',s2,[p],.05);}assert.equal(s2[1].tgt,0,'a bot walking away from a closed shutter leaves it closed');
+ const q={x:a.x-G.vx*.7,y:a.y,z:a.z-G.vz*.7};for(let k=0;k<25;k++)Doors.assist('ascent',s2,[q],.05);assert.equal(s2[1].tgt,1,'a bot stuck at a closed shutter reopens it');}
 {const M='sunset',st=Doors.newState(M),rows=Doors.rows(M,st);assert(rows.length===Doors.list(M).length);
  rows[0][1]=0;rows[0][2]=0;assert(Doors.apply(M,st,rows));assert.equal(st[0].o,0);}
 // 3. SpikeSimulation
@@ -117,6 +112,6 @@ for(const key of maps){const L=Doors.list(key);assert(L.length>0,key+': no doors
  assert(s2.traceShot(o2,[N2.x,0,N2.z],50)>10,'a destroyed vent door passes shots');
  // a server bot standing at a closed rotating door presses its switch
  const lw=await loadWorld(assets,'lotus'),s3=new SpikeSimulation(lw,'five','lotus',()=>.5);s3.add('h');s3.start(false);const bot=s3.units.find(x=>!x.human),ld=Doors.door('lotus','lotus-a-door'),LF=Doors.frame(ld);
- if(bot){Object.assign(bot,{x:ld.x+LF.vx,y:ld.y,z:ld.z+LF.vz,alive:true});s3.doorTick(.05);assert.equal(s3.doorState[0].tgt,1,'server bot presses the Lotus A door switch');}
+ if(bot){for(const x of s3.units)if(x!==bot)x.alive=false;for(let k=0;k<25;k++){Object.assign(bot,{x:ld.x+LF.vx*.7,y:ld.y,z:ld.z+LF.vz*.7,alive:true});s3.doorTick(.05);}assert.equal(s3.doorState[0].tgt,1,'server bot stuck at the Lotus A door presses its switch');}
 }
 console.log('test-doors: OK');
