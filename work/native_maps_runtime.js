@@ -688,7 +688,16 @@ function nmPlace(u,C,point,index){
 {const pts=dmPts;dmPts=function(){const C=nmActive();return C?C.nav.nodes.filter((_,i)=>(C.playable?C.playable[i]:(!C.nav.valid||C.nav.valid[i]))&&i%Math.max(1,Math.floor(C.nav.nodes.length/150))===0).map(p=>[p[0],p[2]]):pts();};const spawnB=dmSpawnB,spawnP=dmSpawnP;dmSpawnB=function(b){const r=spawnB.apply(this,arguments),C=nmActive();if(C)nmPlace(b,C,C.nav.nodes[nmNear(C,b.g.position.x,b.g.position.z)],1);return r;};dmSpawnP=function(){const r=spawnP.apply(this,arguments),C=nmActive();if(C)nmPlace(player,C,C.nav.nodes[nmNear(C,player.x,player.z)],1);return r;};}
 // DM bypasses the agent ability tick that formerly grounded bots. Ground every live
 // native-map unit independently, preserving explicit knock-up/rope animations.
-(window.XHK||(window.XHK=[])).push(function nmGroundUnits(){const C=nmActive();if(!C||!running||paused)return;for(const b of bots.concat(allies)){if(b.nt||!b.alive||!b.g||b.ku>0||b.xk!=null||b.xj!=null||b.xup)continue;const p=b.g.position;p.y=nmHeight(C,p.x,p.z,p.y+.01);}});
+// Bots falling under the floor (7 Dec 2026): the page's bot floor snap was one ray under the capsule's centre (nmHeight), so a
+// bot walking a nav path over a crack between collision pieces or a steep sliver (Icebox B, Ascent mid trims, Breeze, Split,
+// Pearl, Fracture ...: 150 nav-edge spots on 9 maps, server/tools/eval-ground-drops.mjs PAGE=1) snapped 1-10 m down onto the
+// floor below, or 10 m into nothing (nmHeight's last resort) and on down every frame. The server's bots stand on the shared
+// motor's support (motor.cjs floorNear: centre + 4 probes at 0.2 m, then the 0.34 m ring) and never did. nmUnitFloor is that
+// support on nmHeight, asked only when the centre ray drops more than 0.3 m (a stair step down keeps the one ray); with no
+// surface anywhere below (nmHeight's reference - 10 m) the unit keeps its height instead of falling out of the map.
+const NM_UF4=[[.2,0],[-.2,0],[0,.2],[0,-.2]];
+function nmUnitFloor(C,x,z,y){const c=nmHeight(C,x,z,y+.01);if(!(c<y-.3))return c;let f=nmHeight(C,x,z,y+.05);for(let k=0;k<4;k++)f=Math.max(f,nmHeight(C,x+NM_UF4[k][0],z+NM_UF4[k][1],y+.05));if(f<y-.45)for(let k=0;k<8;k++){const a=k*Math.PI/4;f=Math.max(f,nmHeight(C,x+Math.cos(a)*.34,z+Math.sin(a)*.34,y+.05));}const g=Math.max(c,f);return g<y-9.5?y:g;}
+(window.XHK||(window.XHK=[])).push(function nmGroundUnits(){const C=nmActive();if(!C||!running||paused)return;for(const b of bots.concat(allies)){if(b.nt||!b.alive||!b.g||b.ku>0||b.xk!=null||b.xj!=null||b.xup)continue;const p=b.g.position;p.y=nmUnitFloor(C,p.x,p.z,p.y);}});
 // Accurate map overview from Riot's minimap projection, rotated by exactly the scene's rigid transform.
 function nmMapProjection(C,W,H){const pad=8,b=C.bounds,s=(Math.min(W,H)-pad*2)/Math.max(b.x2-b.x1,b.z2-b.z1),ox=(W-(b.x2-b.x1)*s)/2,oz=(H-(b.z2-b.z1)*s)/2;return {s,ox,oz,X:x=>ox+(x-b.x1)*s,Z:z=>oz+(z-b.z1)*s,world:(x,z)=>[b.x1+(x-ox)/s,b.z1+(z-oz)/s]};}
 // Team spotting for the native minimap (Valorant-style): an enemy shows while the player or a living teammate
