@@ -2,9 +2,11 @@
 // Client half of vendor/doors.cjs: builds a panel for every door of the loaded native map inside that map's group,
 // mirrors the host / server state, animates auto + operated doors, blocks movement through nmBlocked and shots through
 // xSbShotD, and turns USE (F) near an operated door into a toggle on the host / server. Offline / host: the local tick
-// drives the state; online client: the snapshot's `dr` rows do.
+// drives the state (bots press switches / break doors through XDoors.assist); online client: the snapshot's `dr` rows do.
+// This block runs inside the game scope: nmBlocked, xSbShotD, shoot, mpSend, mpCliSnap, mpHost5 and fSpawn are that
+// scope's function bindings, so the hooks reassign the bindings themselves (window.nmBlocked = ... was never called).
 (function(){
- const XD={key:'',group:null,st:null,meshes:[],last:0,shotHit:false};
+ const XD={key:'',group:null,st:null,meshes:[],last:0,shotHit:false,hooks:0};
  window.XDOOR=XD;
  function auth(){try{return !(typeof MP!=='undefined'&&MP&&MP.on&&MP.role==='client');}catch(e){return true;}}
  function active(){try{return typeof NM!=='undefined'&&NM.current&&mode==='five'&&FV&&FV.map===NM.current.key?NM.current:null;}catch(e){return null;}}
@@ -19,18 +21,17 @@
   const g=new THREE.Group();g.name='doors-'+C.key;C.M.g.add(g);XD.group=g;
   const L=X.list(C.key);
   for(let i=0;i<L.length;i++){const d=L[i];
-   const mat=new THREE.MeshLambertMaterial({color:d.kind==='break'?0x9b7a58:d.kind==='panel'?0x565c63:d.kind==='swing'?0x74563c:0x7d838b});
+   const mat=new THREE.MeshLambertMaterial({color:d.kind==='break'?0x9b7a58:d.kind==='panel'?0x565c63:d.kind==='rotate'?0x74563c:d.kind==='toggle'?0x5d646c:0x7d838b});
    const mesh=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,.18),mat);mesh.castShadow=false;mesh.receiveShadow=true;
    mesh.position.y=d.h/2;
-   const frame=new THREE.Group();frame.position.set(d.x,d.y,d.z);frame.rotation.y=d.ax?Math.PI/2:0;
-   let pivot=null;
-   if(d.kind==='swing'){pivot=new THREE.Group();pivot.position.x=-d.w/2;mesh.position.x=d.w/2;pivot.add(mesh);frame.add(pivot);}
-   else frame.add(mesh);
-   // a thin frame post on both sides, so an open door still reads as a doorway
-   const postMat=new THREE.MeshLambertMaterial({color:0x3f444a});
-   for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.16,d.h+.12,.24),postMat);p.position.set(s*d.w/2,(d.h+.12)/2,0);frame.add(p);}
+   // the frame's local x is the door's width axis u = (cos a, sin a): three.js turns local x to (cos t, -sin t), so t = -a
+   const frame=new THREE.Group();frame.position.set(d.x,d.y,d.z);frame.rotation.y=-(d.a!=null?d.a:d.ax?90:0)*Math.PI/180;
+   frame.add(mesh);
+   if(d.kind!=='panel'){// a thin frame post on both sides, so an open door still reads as a doorway
+    const postMat=new THREE.MeshLambertMaterial({color:0x3f444a});
+    for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.16,d.h+.12,.24),postMat);p.position.set(s*d.w/2,(d.h+.12)/2,0);frame.add(p);}}
    g.add(frame);
-   XD.meshes.push({d,frame,mesh,pivot});
+   XD.meshes.push({d,frame,mesh});
   }
   xDoorPaint();
   return XD;
@@ -38,24 +39,25 @@
  function xDoorPaint(){
   const st=XD.st;if(!st)return;
   for(let i=0;i<XD.meshes.length;i++){const m=XD.meshes[i],d=m.d,s=st[i];if(!s)continue;
-   const dead=(d.kind==='break'||d.kind==='panel')&&s.hp<=0;
-   m.frame.visible=!dead;if(dead)continue;
-   if(m.pivot)m.pivot.rotation.y=-s.o*Math.PI/2;
-   else m.mesh.position.x=s.o*(d.w+.12);
+   const dead=!!d.hp&&s.hp<=0;
+   m.mesh.visible=!dead;if(dead)continue;
+   if(d.kind==='rotate')m.mesh.rotation.y=s.o*Math.PI;           // turns 180 degrees about its centre
+   else if(d.kind==='toggle')m.mesh.position.y=d.h/2+s.o*d.h*.98; // shutter rises into the lintel
+   else if(d.kind==='auto')m.mesh.position.x=s.o*(d.w+.12);        // slides along +u, as XDoors.box
   }
  }
  function units(){
   const U=[];
   try{if(player&&player.hp>0)U.push({x:player.x,y:player.y,z:player.z});}catch(e){}
-  try{for(const a of allies)if(a&&a.alive!==false&&a.hp!==0)U.push({x:a.g.position.x,y:a.g.position.y,z:a.g.position.z});}catch(e){}
-  try{for(const b of bots)if(b&&b.alive)U.push({x:b.g.position.x,y:b.g.position.y,z:b.g.position.z});}catch(e){}
+  try{for(const a of allies)if(a&&a.alive!==false&&a.hp!==0)U.push({x:a.g.position.x,y:a.g.position.y,z:a.g.position.z,bot:1});}catch(e){}
+  try{for(const b of bots)if(b&&b.alive)U.push({x:b.g.position.x,y:b.g.position.y,z:b.g.position.z,bot:1});}catch(e){}
   return U;
  }
  function xDoorTick(){
   const C=active();if(!C)return;const X=window.XDoors;if(!X)return;
   ensure(C);
   const now=performance.now(),dt=XD.last?Math.min(.05,(now-XD.last)/1000):.016;XD.last=now;
-  if(XD.st&&auth()&&running)X.step(C.key,XD.st,units(),dt);
+  if(XD.st&&auth()&&running){const U=units();X.step(C.key,XD.st,U,dt);X.assist(C.key,XD.st,U.filter(u=>u.bot),dt);}
   xDoorPaint();
  }
  window.xDoorTick=xDoorTick;
@@ -63,43 +65,43 @@
  function xDoorApply(rows){const C=active();if(!C||!XD.st||!rows)return;try{if(window.XDoors.apply(C.key,XD.st,rows))xDoorPaint();}catch(e){}}
  window.xDoorRows=xDoorRows;window.xDoorApply=xDoorApply;
  // movement collision: nmBlocked already answered for static geometry / spawn walls / clips
- {const b0=window.nmBlocked;window.nmBlocked=function(C,x,z,r,y,h){
+ if(typeof nmBlocked==='function'){const b0=nmBlocked;nmBlocked=function(C,x,z,r,y,h){
    if(b0.apply(this,arguments))return true;
    try{if(XD.st&&XD.group&&C&&C.key===XD.key&&mode==='five'&&!FV.dm)return window.XDoors.blocked(C.key,XD.st,x,z,r,y,h);}catch(e){}
    return false;
-  };}
- // shots: the door slab caps the ray; destructible doors take the bullet's body damage (once per trigger pull)
- {const s0=window.xSbShotD;window.xSbShotD=function(o,d,max){
+  };window.nmBlocked=nmBlocked;XD.hooks++;}
+ // shots: the door slab caps the ray (no wallbang through it); destructible doors take the gun's body damage (once per trigger pull)
+ if(typeof xSbShotD==='function'){const s0=xSbShotD;xSbShotD=function(o,d,max){
    let dist=s0.apply(this,arguments);
    try{
-    const C=active();if(!C||!XD.st||!XD.group)return dist;
+    const C=active();if(!C||!XD.st||!XD.group||FV.dm)return dist;
     const hit=window.XDoors.hit(C.key,XD.st,o.x,o.y,o.z,d.x,d.y,d.z,max);
     if(!hit||hit.distance>=dist)return dist;
     dist=hit.distance;
     if(!XD.shotHit&&typeof rw!=='undefined'&&rw!=='knife'){
-     XD.shotHit=true;
-     if(auth())window.XDoors.damage(C.key,XD.st,hit.id,30);
-     else try{if(typeof MP!=='undefined'&&MP&&MP.on)mpSend(MP.hc,{t:'doorhit',id:hit.id});}catch(e){}
+     XD.shotHit=true;let dmg=30;try{const W=WEAP[wName()];if(W&&W.body>0)dmg=W.body;}catch(e){}
+     if(auth())window.XDoors.damage(C.key,XD.st,hit.id,dmg);
+     else try{if(typeof MP!=='undefined'&&MP&&MP.on&&!(typeof NET!=='undefined'&&NET.socket))mpSend(MP.hc,{t:'doorhit',id:hit.id,dmg});}catch(e){}
     }
     return dist;
    }catch(e){return dist;}
-  };}
- {const sh0=window.shoot;window.shoot=function(){XD.shotHit=false;return sh0.apply(this,arguments);};}
- // online: door state travels in the host's snapshots; a client's USE / hits go to the host
-  {const send0=window.mpSend;window.mpSend=function(conn,m){
-   try{if(m&&m.t==='s'){const dr=xDoorRows();if(dr&&dr.length)m.dr=dr;}}catch(e){}
+  };window.xSbShotD=xSbShotD;XD.hooks++;}
+ if(typeof shoot==='function'){const sh0=shoot;shoot=function(){XD.shotHit=false;return sh0.apply(this,arguments);};window.shoot=shoot;XD.hooks++;}
+ // online: door state travels in the host's snapshots; a client's USE / hits go to the host (or the server)
+ if(typeof mpSend==='function'){const send0=mpSend;mpSend=function(conn,m){
+   try{if(m&&m.t==='s'&&auth()){const dr=xDoorRows();if(dr&&dr.length)m.dr=dr;}}catch(e){}
    return send0.apply(this,arguments);
-  };} 
- {const snap0=window.mpCliSnap;window.mpCliSnap=function(m){const r=snap0.apply(this,arguments);try{if(m&&m.dr)xDoorApply(m.dr);}catch(e){}return r;};}
- {const host0=window.mpHost5;window.mpHost5=function(c,u,m){
+  };window.mpSend=mpSend;XD.hooks++;}
+ if(typeof mpCliSnap==='function'){const snap0=mpCliSnap;mpCliSnap=function(m){const r=snap0.apply(this,arguments);try{if(m&&m.dr)xDoorApply(m.dr);}catch(e){}return r;};window.mpCliSnap=mpCliSnap;XD.hooks++;}
+ if(typeof mpHost5==='function'){const host0=mpHost5;mpHost5=function(c,u,m){
    try{
-    if(m&&m.t==='door'){const C=active();if(C&&XD.st){const d=window.XDoors.near(C.key,XD.st,u.x,u.z,2.6,u.y);if(d&&d.id===m.id)window.XDoors.toggle(C.key,XD.st,d.id);}return true;}
-    if(m&&m.t==='doorhit'){const C=active();if(C&&XD.st)window.XDoors.damage(C.key,XD.st,String(m.id||''),30);return true;}
+    if(m&&m.t==='door'){const C=active();if(C&&XD.st&&u){const d=window.XDoors.near(C.key,XD.st,u.x,u.z,2.6,u.y);if(d&&d.id===m.id)window.XDoors.toggle(C.key,XD.st,d.id);}return true;}
+    if(m&&m.t==='doorhit'){const C=active();if(C&&XD.st)window.XDoors.damage(C.key,XD.st,String(m.id||''),Math.max(0,Math.min(160,+m.dmg||30)));return true;}
    }catch(e){}
    return host0.apply(this,arguments);
-  };}
- // a new round restores doors (auto doors open + close again, shootable doors full HP)
- {const sp0=window.fSpawn;window.fSpawn=function(){const C=active();if(C&&XD.st&&auth()){try{window.XDoors.reset(C.key,XD.st);xDoorPaint();}catch(e){}}return sp0.apply(this,arguments);};}
+  };window.mpHost5=mpHost5;XD.hooks++;}
+ // a new round restores doors (shutters open, auto / rotating doors closed, destructible doors full HP)
+ if(typeof fSpawn==='function'){const sp0=fSpawn;fSpawn=function(){const C=active();if(C&&XD.st&&auth()){try{window.XDoors.reset(C.key,XD.st);xDoorPaint();}catch(e){}}return sp0.apply(this,arguments);};window.fSpawn=fSpawn;XD.hooks++;}
  // USE near an operated door
  addEventListener('keydown',e=>{
   if(e.code!=='KeyF'||e.repeat)return;
