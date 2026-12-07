@@ -55,6 +55,10 @@ function supported(P,world,y,height){if(!world.blocked(P.x,P.z,.4,y-.03,height)|
 // Only floors at or below the feet count, so a wall top beside the capsule never becomes its base.
 // Largest capsule radius in [.3, .4] free of collision at (x, z, feet y): .4 when the full capsule is free (0.1 mm steps).
 function clearance(world,x,z,y,height){if(!world.blocked(x,z,.4,y,height))return .4;let lo=.3,hi=.4;if(world.blocked(x,z,lo,y,height))return lo;for(let n=0;n<10;n++){const m=(lo+hi)/2;if(world.blocked(x,z,m,y,height))hi=m;else lo=m;}return lo;}
+// Floor a walking capsule follows down where the centre ray finds none within a step (a seam between stair meshes reads as a
+// hole at one point): the highest of the centre and the 0.2 m probes at or below the feet (a floor above the feet - the tread
+// behind, uphill on a ramp - is not below it). Where the centre has a floor within a step, that floor is followed.
+function floorBelow(world,x,z,y){let f=-Infinity;for(const [ox,oz]of [[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2]]){const g=world.ground(x+ox,z+oz,y+.05);if(g<=y+.001&&g>f)f=g;}return f;}
 function floorNear(world,x,z,y){let f=world.ground(x,z,y+.05);for(const [ox,oz]of [[.2,0],[-.2,0],[0,.2],[0,-.2]])f=Math.max(f,world.ground(x+ox,z+oz,y+.05));if(f<y-.45)for(let k=0;k<8;k++){const a=k*Math.PI/4;f=Math.max(f,world.ground(x+Math.cos(a)*.34,z+Math.sin(a)*.34,y+.05));}return f;}
 // Player clips: invisible walls over open map edges the source collision leaves open (Ascent A: a hole beside the A ramp,
 // open on every side, no floor below). Movement only: the client's nmBlocked and the server world's blocked() both ask
@@ -280,12 +284,18 @@ function step(P,input,dt,world){
   if(vy>0&&world.ceiling&&world.ceiling(P.x,P.z,P.y+height,next+height)){vy=0;next=P.y;}
   // Rising into geometry beside the axis (an overhang, a wall lip) the centre ceiling ray misses: stop at the highest free height.
   if(next>oldY&&world.blocked(P.x,P.z,VR,next,height)&&!world.blocked(P.x,P.z,VR,oldY,height)){let lo=oldY,hi=next;for(let n=0;n<10;n++){const mid=(lo+hi)/2;if(world.blocked(P.x,P.z,VR,mid,height))hi=mid;else lo=mid;}next=lo;vy=Math.min(vy,0);}
+  // Walking down stairs (user 7 Dec 2026, "walking on stairs is buggy"): a capsule on the floor (grounded, or on it at the end of
+  // the last sub-step) follows the floor down within the step height, as Unreal's walking movement does. Before, it walked off
+  // each tread / outran gravity down a stair ramp and fell: ~40 % airborne frames and a landing every 70-90 ms (landing
+  // spread, camera dip, viewmodel landing) going down any staircase (tools/eval-stairs-feel.mjs, test-stairs-feel.js).
+  // A real ledge (more than the step height) is still a fall; a jump, a glide or a unit already airborne is not followed.
+  let snapped=false;if((grounded||!P.air)&&!jumped&&vy<=0&&!input.glide&&next>gy&&next<oldY){const f=oldY-gy<=C.stepHeight+.001?gy:floorBelow(world,P.x,P.z,oldY);if(oldY-f<=C.stepHeight+.001){next=Math.min(next,f);vy=0;snapped=true;}}
   if(next<=gy){next=gy;if(P.air&&vy<-.5){landed=true;P.ls=C.landSpreadTime;P.landImpact=Math.min(1,-vy/10);drop=P.glided?0:Math.max(drop,(P.fallTop??oldY)-gy);}P.glided=false;vy=0;}
   // Descending beside a riser must not settle the capsule inside the stair face.
   // (Thin probe up the wall, full radius in the last 45 cm above the floor so a landing beside a nosing never ends inside it.)
   if(next<oldY&&!world.blocked(P.x,P.z,VR,oldY,height)&&(world.blocked(P.x,P.z,VR,next,height)||(next-gy<.45&&world.blocked(P.x,P.z,.4,next,height)))){let lo=next,hi=oldY;for(let n=0;n<10;n++){const mid=(lo+hi)/2;if(world.blocked(P.x,P.z,.4,mid,height))lo=mid;else hi=mid;}next=hi;vy=0;}
-  if(grounded&&!jumped&&next>oldY&&next-oldY<.5)P.eyeOffset=(P.eyeOffset||0)-(next-oldY);
-  P.eyeOffset=damp(P.eyeOffset||0,0,18,h);P.y=next;P.vy=vy;P.air=vy>0||(next>gy+.00001&&!supported(P,world,next,height));P.fallTop=P.air?Math.max(P.fallTop??oldY,next):next;
+  if((grounded||snapped)&&!jumped&&next!==oldY&&Math.abs(next-oldY)<.5)P.eyeOffset=(P.eyeOffset||0)-(next-oldY);/* the eye eases over a step down as over a step up */
+  P.eyeOffset=damp(P.eyeOffset||0,0,18,h);P.y=next;P.vy=vy;P.air=vy>0||(!snapped&&next>gy+.00001&&!supported(P,world,next,height));P.fallTop=P.air?Math.max(P.fallTop??oldY,next):next;
  }
  const speed=Math.hypot(P.vx||0,P.vz||0);P.mv=speed>.1;P.sf=speed/Math.max(.001,input.speed);P.speed=speed;P.fallY=P.y;P.fallDrop=landed?drop:0;return {landed,jumped,speed,drop};
 }
