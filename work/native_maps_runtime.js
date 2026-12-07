@@ -170,6 +170,58 @@ function nmMatKey(m){return [m.type,m.map?m.map.uuid:'',m.color?m.color.getHexSt
 // (diffuse x texel); decals, blended, texture-missing, untextured and shared-geometry meshes keep their own material.
 // Render-only: collision, raycasts and the nav use the collision mesh, never these meshes. WebGL1: unchanged.
 var NM_ARR={on:true,chunks:110,smallPiece:24000,minExact:6,layers:256,pw:256,ios:true};
+// gldiag (vs-black, 7 Dec 2026): opt-in GL diagnostics for the black-walls report on new maps (Jeff's MacBook Air Firefox),
+// which neither SwiftShader Chromium nor Firefox softpipe reproduce. ?gldiag=1 shows an overlay: GL renderer, caps,
+// extensions, the array probe, shader compile / link failures, getError counts per texture call, texture-array uploads, and
+// a sample test that draws texel averages of every map texture array (a black layer reads ~0). "copy" puts it on the
+// clipboard. ?nmarr=0 keeps every map material on per-texture 2D textures (A/B against the array path).
+// Without these parameters nothing here runs: no hooks, no overlay, NM_ARR unchanged.
+var NM_GLDIAG=(function(){var q='';try{q=String(location.search||'');}catch(e){}var on=/[?&]gldiag=1(&|$)/.test(q);if(/[?&]nmarr=0(&|$)/.test(q))NM_ARR.on=false;if(!on||typeof WebGL2RenderingContext==='undefined')return null;
+ var D={err:{},shader:[],arr:[],cur:null,pend:0,t0:Date.now(),sample:null},P=WebGL2RenderingContext.prototype,ge=P.getError;
+ // an error seen here is handed back by the page's next getError, so the game's own checks (the array probe) behave as without the hook
+ P.getError=function(){if(this.__gdPend){var e=this.__gdPend;this.__gdPend=0;return e;}return ge.call(this);};
+ var wrap=function(name,after){var f=P[name];if(typeof f!=='function')return;P[name]=function(){var r=f.apply(this,arguments);var e=this.__gdPend||ge.call(this);if(e){this.__gdPend=e;var k=name+' 0x'+e.toString(16);D.err[k]=(D.err[k]||0)+1;}if(after)try{after.call(this,arguments,e);}catch(x){}return r;};};
+ var ob=P.bindTexture;P.bindTexture=function(t,x){if(t===this.TEXTURE_2D_ARRAY)D.cur=x;return ob.apply(this,arguments);};
+ wrap('texStorage3D',function(a,e){if(a[0]===this.TEXTURE_2D_ARRAY){D.arr.push({tex:D.cur,w:a[3],h:a[4],layers:a[5],levels:a[1],fmt:'0x'+a[2].toString(16),up:0,upErr:0,mipErr:0,err:e?'0x'+e.toString(16):''});if(D.arr.length>64)D.arr.shift();}});
+ var findA=function(){for(var i=D.arr.length-1;i>=0;i--)if(D.arr[i].tex===D.cur)return D.arr[i];return null;};
+ wrap('texSubImage3D',function(a,e){var A=findA();if(A&&a[1]===0){if(e)A.upErr++;else A.up++;}});
+ wrap('texImage3D');wrap('texImage2D');wrap('texSubImage2D');wrap('texStorage2D');wrap('compressedTexImage2D');
+ wrap('generateMipmap',function(a,e){if(a[0]===this.TEXTURE_2D_ARRAY&&e){var A=findA();if(A)A.mipErr++;}});
+ var cs=P.compileShader;P.compileShader=function(s){var r=cs.apply(this,arguments);try{if(!this.getShaderParameter(s,this.COMPILE_STATUS))D.shader.push('compile: '+String(this.getShaderInfoLog(s)||'').slice(0,300));}catch(x){}return r;};
+ var lp=P.linkProgram;P.linkProgram=function(p){var r=lp.apply(this,arguments);try{if(!this.getProgramParameter(p,this.LINK_STATUS))D.shader.push('link: '+String(this.getProgramInfoLog(p)||'').slice(0,300));}catch(x){}return r;};
+ // sample test: texel average of a few layers of every map texture array, at mip 0 and the 1x1 mip, through a 1x1 RGBA8 target
+ D.sampleArrays=function(){var r=typeof renderer!=='undefined'?renderer:null,gl=r&&r.getContext&&r.getContext(),C=typeof NM!=='undefined'&&NM.current,root=C&&C.M&&C.M.g;if(!gl||!root)return 'no map loaded';var out=[],seen=new Set();
+  var V='#version 300 es\nvoid main(){gl_Position=vec4(0.,0.,0.,1.);gl_PointSize=1.;}',F='#version 300 es\nprecision highp float;uniform highp sampler2DArray A;uniform float L,M;out vec4 o;void main(){vec4 s=vec4(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++)s+=textureLod(A,vec3((vec2(x,y)+.5)/4.,L),M);o=s/16.;}';
+  var mk=function(k,src){var s=gl.createShader(k);gl.shaderSource(s,src);gl.compileShader(s);return s;},pr=gl.createProgram(),vs=mk(gl.VERTEX_SHADER,V),fs=mk(gl.FRAGMENT_SHADER,F);gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return 'sample program: '+gl.getProgramInfoLog(pr);
+  var rt=gl.createTexture(),fb=gl.createFramebuffer(),px=new Uint8Array(4);gl.bindTexture(gl.TEXTURE_2D,rt);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,rt,0);
+  gl.viewport(0,0,1,1);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.CULL_FACE);gl.colorMask(true,true,true,true);gl.useProgram(pr);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(gl.getUniformLocation(pr,'A'),0);
+  root.traverse(function(o){var ms=[].concat(o.material||[]);for(var i=0;i<ms.length;i++){var t=ms[i]&&ms[i].nmArrTex;if(!t||seen.has(t))continue;seen.add(t);var g=r.properties.get(t).__webglTexture,n=t.image&&t.image.depth||0,W=t.image&&t.image.width||1,top=Math.floor(Math.log2(Math.max(W,t.image&&t.image.height||1)));if(!g){out.push(t.name+': NO GL TEXTURE');continue;}
+   gl.bindTexture(gl.TEXTURE_2D_ARRAY,g);var row=[],black=0,ls=[0,n>>1,n-1].filter(function(v,j,a){return v>=0&&a.indexOf(v)===j;});
+   for(var j=0;j<ls.length;j++)for(var m=0;m<2;m++){gl.uniform1f(gl.getUniformLocation(pr,'L'),ls[j]);gl.uniform1f(gl.getUniformLocation(pr,'M'),m?top:0);gl.drawArrays(gl.POINTS,0,1);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(px[0]+px[1]+px[2]<6)black++;row.push('L'+ls[j]+(m?'@1x1':'@0')+' '+px[0]+','+px[1]+','+px[2]+','+px[3]);}
+   out.push(t.name+(black?' BLACK x'+black:'')+' | '+row.join(' | '));}});
+  var e=ge.call(gl);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteTexture(rt);gl.deleteProgram(pr);gl.deleteShader(vs);gl.deleteShader(fs);try{r.resetState();}catch(x){}
+  if(e)out.push('sample getError 0x'+e.toString(16));if(!out.length)out.push('no texture arrays on this map (2D path'+(NM_ARR.on?'':' forced by ?nmarr=0')+')');return out.join('\n');};
+ D.report=function(){var r=typeof renderer!=='undefined'?renderer:null,gl=r&&r.getContext&&r.getContext(),L=[];L.push('gldiag '+new Date().toISOString()+' '+navigator.userAgent);
+  if(!gl){L.push('no renderer yet');return L.join('\n');}
+  try{var di=gl.getExtension('WEBGL_debug_renderer_info');L.push('renderer: '+gl.getParameter(gl.RENDERER)+' | '+(di?gl.getParameter(di.UNMASKED_VENDOR_WEBGL)+' / '+gl.getParameter(di.UNMASKED_RENDERER_WEBGL):'')+' | '+gl.getParameter(gl.VERSION)+' | '+gl.getParameter(gl.SHADING_LANGUAGE_VERSION));
+   var caps=['MAX_TEXTURE_SIZE','MAX_ARRAY_TEXTURE_LAYERS','MAX_3D_TEXTURE_SIZE','MAX_TEXTURE_IMAGE_UNITS','MAX_VERTEX_TEXTURE_IMAGE_UNITS','MAX_COMBINED_TEXTURE_IMAGE_UNITS','MAX_FRAGMENT_UNIFORM_VECTORS','MAX_VERTEX_UNIFORM_VECTORS','MAX_VARYING_VECTORS','MAX_VERTEX_ATTRIBS','MAX_RENDERBUFFER_SIZE','MAX_SAMPLES'];
+   L.push('caps: '+caps.map(function(k){return k.replace('MAX_','')+'='+gl.getParameter(gl[k]);}).join(' '));L.push('ext: '+(gl.getSupportedExtensions()||[]).join(' '));
+   var a=gl.getContextAttributes()||{};L.push('ctx: aa='+a.antialias+' lost='+gl.isContextLost()+' dpr='+devicePixelRatio+' canvas='+gl.drawingBufferWidth+'x'+gl.drawingBufferHeight);}catch(x){L.push('caps error '+x);}
+  try{L.push('array path: NM_ARR.on='+NM_ARR.on+' probe='+(NM_ARR_PROBE.gl?NM_ARR_PROBE.ok:'not run')+(NM_ARR_PROBE.why?' why='+NM_ARR_PROBE.why:'')+' texCap='+nmTexCap()+' quality='+(typeof nmQuality==='function'?nmQuality():'?')+' deviceMemory='+navigator.deviceMemory);}catch(x){}
+  try{var C=NM.current;L.push('map: '+(C&&C.key||'none')+' texMissing='+(NM.texMissing||0)+(C&&C.mem?' mem='+JSON.stringify(C.mem).slice(0,400):''));var cnt={};if(C&&C.M&&C.M.g)C.M.g.traverse(function(o){if(!o.isMesh)return;[].concat(o.material||[]).forEach(function(m){var k=(m.nmArrTex?'arr':m.map?(m.map.image?'2d':'2d-noimage'):'nomap')+(m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile?'+hook':'')+(m.visible===false?'-hidden':'');cnt[k]=(cnt[k]||0)+1;});});L.push('map materials: '+JSON.stringify(cnt));}catch(x){}
+  L.push('getError by call (0 listed = none): '+JSON.stringify(D.err));
+  L.push('texture arrays ('+D.arr.length+'): '+D.arr.map(function(A){return A.w+'x'+A.h+'x'+A.layers+' '+A.fmt+' lv'+A.levels+' up '+A.up+'/'+A.layers+(A.upErr?' upErr '+A.upErr:'')+(A.mipErr?' mipErr '+A.mipErr:'')+(A.err?' storageErr '+A.err:'');}).join('; '));
+  L.push('shader errors ('+D.shader.length+'): '+D.shader.slice(-6).join(' || '));
+  try{L.push('three: programs='+r.info.programs.length+' calls='+r.info.render.calls+' tris='+r.info.render.triangles+' textures='+r.info.memory.textures);}catch(x){}
+  if(D.sample)L.push('sample test:\n'+D.sample);return L.join('\n');};
+ var ui=function(){if(!document.body)return setTimeout(ui,500);var box=document.createElement('div');box.id='gldiag';box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:min(900px,96vw);max-height:60vh;overflow:auto;background:rgba(0,0,0,.85);color:#cfe;font:11px/1.35 monospace;padding:8px;border:1px solid #4a8;white-space:pre-wrap;word-break:break-all;pointer-events:auto';
+  var bar=document.createElement('div'),pre=document.createElement('div'),mkb=function(t,f){var b=document.createElement('button');b.textContent=t;b.style.cssText='margin:0 6px 6px 0;font:12px monospace;padding:3px 8px';b.onclick=function(e){e.stopPropagation();f(b);};bar.appendChild(b);};
+  mkb('copy',function(b){var s=D.report();var done=function(){b.textContent='copied';setTimeout(function(){b.textContent='copy';},1500);};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(done,function(){prompt('Copy:',s);});else prompt('Copy:',s);});
+  mkb('sample arrays',function(){D.sample=D.sampleArrays();pre.textContent=D.report();});mkb('hide',function(){box.style.display='none';});
+  box.appendChild(bar);box.appendChild(pre);['mousedown','pointerdown','click','keydown'].forEach(function(k){box.addEventListener(k,function(e){e.stopPropagation();});});document.body.appendChild(box);
+  var last='';setInterval(function(){try{var C=typeof NM!=='undefined'&&NM.current,k=C&&C.key;if(k&&k!==last&&D.arr.length){last=k;setTimeout(function(){D.sample=D.sampleArrays();},3000);}pre.textContent=D.report();}catch(x){pre.textContent='gldiag error '+x;}},2000);};
+ ui();return D;})();
 // gpu lane (user 31 Oct 2026: "so laggy it's unplayable" even on LOW; Ascent LOW 1080 drew 3.39 M triangles at the attacker
 // spawn and 2.90 M facing the map edge): the chunk plan's 110-chunk budget left pieces spanning the whole map (one window-frame
 // chunk 647 k triangles), so frustum culling dropped almost nothing (offline model: 3.29 M of 3.32 M drawn on average).
