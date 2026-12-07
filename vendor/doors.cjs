@@ -6,13 +6,11 @@
 //            impenetrable while closed, 500 HP (destroyed = open for the round)                      -> toggle + hp
 //   Bind     one automatic door in each teleporter exit room (B Exit, A Exit): opens only for a unit inside the room,
 //            gunfire passes through it                                                                  -> auto, side, shots:false
-//   Breeze   Mid automatic door (opens for anyone close, either side)                                  -> auto
-//   Fracture A Hall automatic door                                                                       -> auto
-//   Sunset   one mechanical door between B Market and Mid (switch on the Market side), 500 HP            -> toggle + hp
-//   Lotus    two rotating doors (A Main <-> A Tree, C Mound <-> C Main side): a switch turns the door 180 degrees over
-//            10 s, passable only mid-turn; and the 400 HP destructible wall between A Main and A Link -> rotate / break
-//   Abyss    the two Vent doors (120 HP each, destructible)                                              -> break
-//   Haven    Mid Doors / Garage door panels (400 HP, stop gunfire until destroyed, never walkable)       -> panel
+//   Breeze   Mid Hall automatic door; Fracture A Hall automatic door; Haven Mid Doors / Garage 400 HP panels: not
+//            placed. In this map port the Breeze doorway opens onto a corridor with no floor or nav, Fracture's A Hall
+//            is unwalkable (no floor) behind a hall door baked closed into the mesh, and Haven's garage door panels have
+//            no matching opening (the earlier panels sat invisible inside a brick wall). A door there would only look
+//            broken, so these maps have none until the geometry has the openings.  (kinds auto / panel still apply)
 //   Icebox, Pearl, Split: no doors.
 //
 // Each door is an oriented box: centre (x, y, z), width w along its width axis u = (cos a, sin a) (a in degrees; the
@@ -31,22 +29,12 @@
    {id:'bind-b-exit', kind:'auto', x:-18.67, y:10.98, z:-16.45, a:94.33, w:5.13, h:3.5, side:-1, shots:false, name:'B Teleporter Exit'},
    {id:'bind-a-exit', kind:'auto', x:55.22, y:6.95, z:1.77, a:94.33, w:5.13, h:3.5, side:-1, shots:false, name:'A Teleporter Exit'}
   ],
-  breeze:[
-   {id:'breeze-mid', kind:'auto', x:0.74, y:6.01, z:-15.24, a:0, w:1.7, h:2.2, name:'Mid Hall'}
-  ],
-  fracture:[
-   {id:'fracture-a-door', kind:'auto', x:26.06, y:8.93, z:10.59, a:90, w:1.77, h:3.2, name:'A Hall'}
-  ],
   sunset:[
    {id:'sunset-mid-courtyard', kind:'toggle', x:-2.36, y:8.0, z:-19.72, a:99.18, w:3.99, h:3.95, hp:500, tt:3, open0:1, name:'B Market Door'}
   ],
   abyss:[
    {id:'abyss-a-vent-1', kind:'break', x:4.27, y:12.02, z:1.54, a:90, w:1.73, h:3.2, hp:120, name:'Vent'},
    {id:'abyss-a-vent-2', kind:'break', x:10.75, y:12.02, z:-5.25, a:90, w:1.73, h:3.2, hp:120, name:'Vent'}
-  ],
-  haven:[
-   {id:'haven-mid-1', kind:'panel', x:-25, y:5.06, z:24.25, a:90, w:1.3, h:2.9, hp:400, name:'Mid Doors'},
-   {id:'haven-mid-2', kind:'panel', x:-25, y:5.06, z:25.55, a:90, w:1.3, h:2.9, hp:400, name:'Mid Doors'}
   ],
   lotus:[
    {id:'lotus-a-door', kind:'rotate', x:39.48, y:6.29, z:-4.1, a:-6.34, w:6.06, h:3.95, tt:10, name:'A Rotating Door'},
@@ -140,16 +128,22 @@
   }
   return ch;
  }
- // bots: a bot at a closed door it walks into presses its switch (shutters / rotating doors at rest) or shoots it
- // down (destructible doors: dps), so a door never traps a bot's route; one-way and closing doors it waits on
+ // bots: a bot pressed against a closed door that it is trying to get through (it has been stuck there for 1 s:
+ // its route crosses the doorway) presses the switch (shutters / rotating doors at rest) or shoots the door down
+ // (destructible doors: dps), so a door never traps a bot's route; a bot merely standing nearby leaves doors alone
+ const STUCK=typeof WeakMap!=='undefined'?new WeakMap():null;
  function assist(map,st,bots,dt){
-  if(!st||!bots||!bots.length)return false;const L=list(map);let ch=false;
-  for(let i=0;i<L.length;i++){const d=L[i],s=st[i];if(!s||!blocks(d,s))continue;const F=frame(d);
-   for(const u of bots){if(!live(u))continue;const dx=u.x-d.x,dz=u.z-d.z,along=Math.abs(dx*F.ux+dz*F.uz),across=Math.abs(dx*F.vx+dz*F.vz);
-    if(along>d.w/2+.6||across>1.6)continue;const y=u.y==null?d.y:u.y;if(y<d.y-1.2||y>d.y+d.h)continue;
-    if(operated(d)){if(canUse(d,s)){if(d.kind==='rotate'||s.tgt<.5){s.tgt=d.kind==='rotate'?(s.o>.5?0:1):1;ch=true;}}}
-    else if(d.kind==='break'&&dt>0){s.hp=Math.max(0,s.hp-150*dt);ch=true;}
-    break;}
+  if(!st||!bots||!bots.length||!STUCK)return false;const L=list(map);let ch=false;
+  for(const u of bots){if(!live(u))continue;const key=u.ref||u;
+   let at=null;for(let i=0;i<L.length;i++){const d=L[i],s=st[i];if(!s||!blocks(d,s))continue;const F=frame(d),dx=u.x-d.x,dz=u.z-d.z;
+    if(Math.abs(dx*F.ux+dz*F.uz)>d.w/2+.3||Math.abs(dx*F.vx+dz*F.vz)>.9)continue;const y=u.y==null?d.y:u.y;if(y<d.y-1.2||y>d.y+d.h)continue;at=i;break;}
+   const m=STUCK.get(key);
+   if(at==null){if(m)STUCK.delete(key);continue;}
+   if(!m||m.i!==at||Math.hypot(u.x-m.x,u.z-m.z)>.25){STUCK.set(key,{i:at,x:u.x,z:u.z,t:0});continue;}
+   m.t+=dt||0;if(m.t<1)continue;
+   const d=L[at],s=st[at];
+   if(operated(d)){if(canUse(d,s)&&(d.kind==='rotate'||s.tgt<.5)){s.tgt=d.kind==='rotate'?(s.o>.5?0:1):1;ch=true;}}
+   else if(d.kind==='break'&&dt>0){s.hp=Math.max(0,s.hp-150*dt);ch=true;}
   }
   return ch;
  }
