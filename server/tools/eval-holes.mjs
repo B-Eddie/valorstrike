@@ -3,7 +3,7 @@
 // Usage: node eval-holes.mjs [samplesPerMap] [maps...]
 import {loadWorld} from '../src/world.js';import fs from 'node:fs/promises';import {createRequire} from 'node:module';
 process.chdir(new URL('..',import.meta.url).pathname); // paths below are relative to server/
-const require=createRequire(import.meta.url),motor=require('../src/motor.cjs'),limit=+process.argv[2]||600,maps=process.argv.slice(3).length?process.argv.slice(3):['ascent','bind','haven','split','lotus','breeze'];
+const require=createRequire(import.meta.url),motor=require(process.env.MOTOR||'../src/motor.cjs'),limit=+process.argv[2]||600,maps=process.argv.slice(3).length?process.argv.slice(3):['ascent','bind','haven','split','lotus','breeze'];
 const assets={fetch:async r=>new Response(await fs.readFile('public'+new URL(r.url).pathname))};const out={};
 for(const key of maps){const w=await loadWorld(assets,key),N=w.nav.nodes,edges=[];for(const a of w.playable)for(const b of w.nav.adj[a])if(a<b&&w.allowed.has(b)&&Math.abs(N[b][1]-N[a][1])<.5)edges.push([a,b]);
  const step=Math.max(1,Math.floor(edges.length/limit)),holes=[];let n=0;
