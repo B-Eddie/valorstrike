@@ -70,6 +70,7 @@
   XCR.watch = function (canvas, gl) {
     if (!canvas || canvas.xCrW) return; canvas.xCrW = 1; glInfo(gl);
     canvas.addEventListener('webglcontextlost', function () {
+      if (canvas.xCrGone) return; // a renderer the page retired on purpose (xRemake: AA switch / Low preset) - not a lost game view
       var e = new Error('WebGL context lost during ' + XCR.rec.stage); e.name = 'WebGLContextLost'; XCR.lost = e; XCR.log('webglcontextlost', e, true);
       try { console.error(e); } catch (x) {}
       clearTimeout(XCR.lostT); XCR.lostT = setTimeout(function () { if (XCR.lost) msgBox(true); }, XCR.restoreMs); // not restored: say so, offer Reload (no silent black screen)
@@ -13049,7 +13050,7 @@ function xRemake() { // anti-aliasing can only be set when a renderer is made, s
   try { r = xShChk(new THREE.WebGLRenderer({ antialias: XS.aa, powerPreference: "high-performance", stencil: false })); } catch (e) { say("Couldn't switch anti-aliasing"); return; }
   r.outputEncoding = old.outputEncoding; r.physicallyCorrectLights = old.physicallyCorrectLights; r.toneMapping = old.toneMapping; r.toneMappingExposure = old.toneMappingExposure;
   const cc = new THREE.Color(); old.getClearColor(cc); r.setClearColor(cc, old.getClearAlpha());
-  old.domElement.replaceWith(r.domElement); old.dispose(); try { old.forceContextLoss(); } catch (e) {}
+  old.domElement.replaceWith(r.domElement); old.dispose(); old.domElement.xCrGone = 1; try { old.forceContextLoss(); } catch (e) {}
   renderer = r; xBind(r.domElement); xApplyShadows(); resize(); applyBright(); xPC = false; // new context: precompile again
 }
 xSeg("xFpsL", (v) => { XS.cap = v; try { localStorage.setItem("vs.cap", v); } catch (e) {} });

@@ -62,6 +62,7 @@
   XCR.watch = function (canvas, gl) {
     if (!canvas || canvas.xCrW) return; canvas.xCrW = 1; glInfo(gl);
     canvas.addEventListener('webglcontextlost', function () {
+      if (canvas.xCrGone) return; // a renderer the page retired on purpose (xRemake: AA switch / Low preset) - not a lost game view
       var e = new Error('WebGL context lost during ' + XCR.rec.stage); e.name = 'WebGLContextLost'; XCR.lost = e; XCR.log('webglcontextlost', e, true);
       try { console.error(e); } catch (x) {}
       clearTimeout(XCR.lostT); XCR.lostT = setTimeout(function () { if (XCR.lost) msgBox(true); }, XCR.restoreMs); // not restored: say so, offer Reload (no silent black screen)
