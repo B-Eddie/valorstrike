@@ -2177,14 +2177,15 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="hud" id="xAdsT"></div>
   <div class="hud" id="xAdsW"><svg viewBox="-100 -100 200 200"><defs><clipPath id="xAdsWc"><circle r="100"/></clipPath></defs><g class="h"><path fill="#17181b" fill-rule="evenodd" d="M0-150A150 150 0 1 1 0 150A150 150 0 1 1 0-150ZM0-100A100 100 0 1 0 0 100A100 100 0 1 0 0-100Z"/><circle r="101.5" fill="none" stroke="#5a4438" stroke-width="3" stroke-opacity=".7"/><circle r="128" fill="none" stroke="#2b2c30" stroke-width="6"/><rect x="-116" y="-7.7" width="6" height="15.4" rx="2" fill="#ffae22"/><rect x="110" y="-7.7" width="6" height="15.4" rx="2" fill="#ffae22"/></g><g clip-path="url(#xAdsWc)"><path class="t" d="M-33.5 0H-11.2M11.2 0H33.5M-33.5 -1.3V1.3M-22.3 -1.3V1.3M-11.2 -1.3V1.3M11.2 -1.3V1.3M22.3 -1.3V1.3M33.5 -1.3V1.3M0 11.2V33.6M-2 33.6H2"/><path class="p" d="M-.45 -101H.45V-74H-.45ZM-.45 74H.45V101H-.45ZM-101 -.4H-74V.4H-101ZM74 -.4H101V.4H74Z"/></g></svg></div><div class="hud" id="xAdsH"><svg viewBox="0 0 1340 1000" preserveAspectRatio="none"><path class="b" fill-rule="evenodd" d="M300 -51H1040L1385 140V860L1040 1051H300L-45 860V140ZM336 9H1004L1331 176V824L1004 991H336L9 824V176Z"/><path class="o" d="M300 -51H1040L1385 140V860L1040 1051H300L-45 860V140Z"/><path class="f" d="M336 9H1004L1331 176V824L1004 991H336L9 824V176Z"/><path class="g" d="M9 330V176L336 9H533M807 9H1004L1331 176V330M9 670V824L336 991H533M807 991H1004L1331 824V670"/><path d="M9 330V176L336 9H533M807 9H1004L1331 176V330M9 670V824L336 991H533M807 991H1004L1331 824V670"/></svg></div>
   <style>
-    .x-cnv{position:fixed;inset:0;pointer-events:none;z-index:6;display:none;box-shadow:inset 0 0 90px 30px rgba(255,70,85,.28),inset 0 0 160px 60px rgba(79,179,255,.18);animation:x-cnw 1.3s ease-in-out infinite alternate}
-    @keyframes x-cnw{from{transform:translate(-3px,1px) scale(1.01)}to{transform:translate(3px,-1px) scale(1.01)}}
+    /* concuss (VALORANT reference frames + wiki Status_Effect): the world goes grayscale (canvas filter, xConTick), a dark ragged ink ring frames
+       a clear centre, a light grey wash with radial streaks covers the edges (one static canvas image, xConArt), a near-white flash on the hit */
+    .x-cnv{position:fixed;inset:-3%;pointer-events:none;z-index:6;display:none;background-size:100% 100%;opacity:0;will-change:opacity,transform}
+    .x-cnv i{position:absolute;inset:0;background:#f2f2f2;opacity:0}
     .x-cns{position:fixed;left:50%;bottom:148px;transform:translateX(-50%);z-index:7;pointer-events:none;display:none;font:600 12px/1 var(--sans);letter-spacing:.12em;color:#ece8e1;background:rgba(15,25,35,.72);border:1px solid rgba(255,70,85,.6);border-radius:6px;padding:6px 10px 8px;text-align:center;min-width:120px}
     .x-cns i{display:block;height:3px;margin-top:6px;background:#ff4655;transform-origin:left;animation:x-cnb linear forwards}
     @keyframes x-cnb{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-    @media (prefers-reduced-motion:reduce){.x-cnv{animation:none}}
   </style>
-  <div class="x-cnv" id="xCnV" aria-hidden="true"></div>
+  <div class="x-cnv" id="xCnV" aria-hidden="true"><i id="xCnF"></i></div>
   <div class="x-cns" id="xCnS" role="status">◎ CONCUSSED<i id="xCnB"></i></div>
   <div class="hud" id="cross"><canvas id="xhC" width="400" height="400"></canvas></div>
   <div class="hud" id="timer">0:45</div>
@@ -3995,7 +3996,8 @@ addEventListener("keydown", (e) => {
   if (running && mode === "surf") { if (e.code === "KeyR") surfReset(true); return; }
   if (running && mode === "aim") return aimKey(e.code);
   if (running && mode === "duel") return duelKey(e.code);
-  if (!running || !player || player.hp <= 0) return;
+  if (!running || !player) return;
+  if (player.hp <= 0) { /* dead: only Clove's Ruse answers (wiki: while dead she can open the tactical map and smoke) */ if (J && J.pick === "Clove" && e.code === "KeyE") { if (jKey("KeyE")) return; } return; }
   const rf = mode === "rifle";
   if (mode === "five" && FV.menu) return;
   if (jKey(e.code) || J.dr) return;
@@ -4058,14 +4060,38 @@ const PIN = { Vandal: 1, Phantom: 1, Guardian: 1, Sheriff: 1, Operator: 1, Marsh
 // fidelity 2: standing first-shot error (rad, ~Val degrees) and run-spread scale per gun (player); rifles fall apart on the run, SMGs hold up
 const FSA = { Vandal: 0.0044, Phantom: 0.0035, Guardian: 0.0017, Sheriff: 0.0044, Bulldog: 0.0052, Operator: 0, Marshal: 0 }, MVK = { Vandal: 1.6, Phantom: 1.6, Bulldog: 1.5, Guardian: 1.8, Ares: 1.3, Odin: 1.3, Spectre: 0.55, Stinger: 0.6, Frenzy: 0.7, Classic: 0.7, Ghost: 0.8 };
 $("xXhM").addEventListener("click", (e) => { const v = e.target.closest("button"); if (v) S.xhd = v.dataset.v !== "static"; });
-// concuss (enemy Breach stun on the player): slow (sgSlow), +spread, -20% fire rate, no ADS, camera wobble, HUD status
-var xCU = 0, xCD = 3000, xCOn = false;
+// concuss (every source: Breach Fault Line / Rolling Thunder, Neon Relay Bolt, Skye Trailblazer, Astra Nova Pulse, Gekko Wingman, Tejo
+// Special Delivery, Deadlock Sonic Sensor, Hush Displacement, Miks M-pulse - offline xConcuss, online status.concuss): slow (sgSlow),
+// +spread, -20% fire rate, no ADS, HUD status, and the look (xConTick). wiki Status_Effect (Concuss / Daze): 'severely slowed', reduced
+// fire rate, no scopes / ADS, vision 'slightly blurry and grayscale' with the outer edges covered, crosshair and FOV drift, background
+// noise. Reference frames (concuss comparison clips, the concussed player's view): a ~0.25 s near-white flash on the hit, then the whole
+// view grayscale with a dark ragged ink ring around a clear centre and a light grey wash with radial streaks outside it, the first-person
+// weapon hidden, and a ~0.25 s fade back to colour at the end.
+var xCU = 0, xCD = 3000, xCOn = false, xCnT0 = 0, xCnQ = "";
 function xCon() { const t = performance.now(); return xCU > t ? (xCU - t) / xCD : 0; }
 function xConStart(ms) {
-  xCD = ms; xCU = performance.now() + ms; xCOn = true;
-  try { const v = $("xCnV"), s = $("xCnS"), b = $("xCnB"); const was = s.style.display === "block"; v.style.display = s.style.display = "block"; b.style.animationDuration = ms + "ms"; if (was && b.getAnimations) for (const an of b.getAnimations()) an.currentTime = 0; /* re-concussed while shown: restart the bar without a forced reflow (a hidden bar starts fresh when shown) */ if (ads && mode !== "duel") setScope(false); } catch (e) {}
+  const now = performance.now(), on = xCOn && xCU > now; xCD = ms; xCU = now + ms; if (!on) xCnT0 = now; xCOn = true;
+  try { const v = $("xCnV"), s = $("xCnS"), b = $("xCnB"); if (!v.style.backgroundImage) v.style.backgroundImage = "url(" + xConArt() + ")"; const was = s.style.display === "block"; v.style.display = s.style.display = "block"; b.style.animationDuration = ms + "ms"; if (was && b.getAnimations) for (const an of b.getAnimations()) an.currentTime = 0; /* re-concussed while shown: restart the bar without a forced reflow (a hidden bar starts fresh when shown) */ if (ads && mode !== "duel") setScope(false); } catch (e) {}
 }
-function xConEnd() { xCOn = false; try { $("xCnV").style.display = $("xCnS").style.display = "none"; } catch (e) {} }
+function xConEnd() { xCOn = false; xCnQ = ""; try { $("xCnV").style.display = $("xCnS").style.display = "none"; const c = document.querySelector("#game > canvas"); if (c) { c.style.filter = +S.bright === 100 ? "" : `brightness(${S.bright / 100})`; c.style.transform = ""; } } catch (e) {} }
+// The overlay image, drawn once (960 x 540, stretched): grey wash + radial streaks, a dark ink ring with ragged spikes, a clear centre.
+function xConArt() { if (xConArt.u) return xConArt.u; const W = 960, H = 540, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), cx = W / 2, cy = H / 2;
+  let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const blob = (rx, ry, jag, n) => { g.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, k = 1 + (rnd() - 0.5) * jag + 0.06 * Math.sin(a * 3 + 1); g.lineTo(cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k); } g.closePath(); };
+  g.fillStyle = "rgba(196,196,196,0.8)"; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "rgba(255,255,255,0.35)"; for (let i = 0; i < 70; i++) { const a = rnd() * Math.PI * 2, r0 = 260 + rnd() * 80; g.lineWidth = 1 + rnd() * 4; g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.62); g.lineTo(cx + Math.cos(a) * 700, cy + Math.sin(a) * 430); g.stroke(); }
+  g.globalCompositeOperation = "destination-out"; g.filter = "blur(6px)"; blob(372, 228, 0.34, 140); g.fill();
+  g.globalCompositeOperation = "source-over"; g.filter = "blur(3px)"; blob(366, 224, 0.42, 160); g.save(); g.clip();
+  const rg = g.createRadialGradient(cx, cy, 120, cx, cy, 380); rg.addColorStop(0, "rgba(18,18,20,0.95)"); rg.addColorStop(0.55, "rgba(22,22,24,0.85)"); rg.addColorStop(1, "rgba(40,40,42,0.25)"); g.setTransform(1, 0, 0, 0.62, 0, cy * 0.38); g.fillStyle = rg; g.fillRect(0, -200, W, H + 400); g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = "destination-out"; g.filter = "blur(10px)"; blob(214, 150, 0.24, 90); g.fill();
+  g.globalCompositeOperation = "source-over"; g.filter = "none"; g.fillStyle = "rgba(255,255,255,0.8)"; for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2; g.beginPath(); g.arc(cx + Math.cos(a) * (390 + rnd() * 60), cy + Math.sin(a) * (240 + rnd() * 30), 1.5 + rnd(), 0, 7); g.fill(); }
+  try { xConArt.u = cv.toDataURL("image/png"); } catch (e) { xConArt.u = ""; } return xConArt.u; }
+// per frame while concussed: flash -> grayscale + ring -> fade out; the canvas breathes (FOV / crosshair drift, compositor transform only)
+function xConTick(now) { if (!xCOn) return; const el = (now - xCnT0) / 1000, rem = (xCU - now) / 1000; if (rem <= 0) { xConEnd(); return; }
+  const env = Math.min(1, el / 0.12, rem / 0.25), fl = Math.max(0, 1 - el / 0.3), br = Math.sin(now * 0.0021), dx = Math.sin(now * 0.0013) * 0.6, dy = Math.cos(now * 0.0017) * 0.4;
+  const q = Math.round(env * 50) + "|" + Math.round(fl * 25) + "|" + Math.round(br * 20) + "|" + Math.round(dx * 10) + "|" + Math.round(dy * 10); if (q === xCnQ) return; xCnQ = q; /* style writes only when a value moved */
+  try { const v = $("xCnV"), f = $("xCnF"), c = document.querySelector("#game > canvas"); v.style.opacity = env.toFixed(2); v.style.transform = `scale(${(1 + 0.025 * br).toFixed(3)})`; f.style.opacity = (fl * fl * 0.92).toFixed(2);
+    if (c) { c.style.filter = (+S.bright === 100 ? "" : `brightness(${S.bright / 100}) `) + `grayscale(${env.toFixed(2)}) contrast(${(1 - 0.12 * env).toFixed(2)})`; c.style.transform = env > 0.02 ? `scale(${(1.03 + 0.015 * br).toFixed(3)}) translate(${dx.toFixed(1)}%,${dy.toFixed(1)}%)` : ""; } } catch (e) {} }
 function gSpread(w, W, B) { // B: optional shooter state {mv, air, cr, wk, n} (bots); defaults to the player
   if (!B && xCU > performance.now()) return gSpread0(w, W) + 0.06;
   return gSpread0(w, W, B);
@@ -5371,7 +5397,7 @@ function loop(ts) {
       camera.position.set(cx, cy, cz);
       const rk = Math.min(1, dt * (since > 0.1 ? (sprW === "Phantom" ? 11 : 8) : 1.5)); rcl -= rcl * rk; rclH -= rclH * rk; // smooth recovery
       XOB.vx = cx; XOB.vz = cz; XOB.vy = J.dr ? yaw : XOB.orb ? XOB.orb.yw : XOB.fp ? XOB.fpY : yaw - rclH;
-      if (XOB.orb && !J.dr) camera.rotation.set(XOB.orb.p, XOB.orb.yw, 0, "YXZ"); else if (XOB.fp && !J.dr) camera.rotation.set(XOB.fpP, XOB.fpY, 0, "YXZ"); else { const cq = xCU > 0 ? xCon() : 0; if (xCOn && cq <= 0) xConEnd(); camera.rotation.set(pitch + rcl, yaw - rclH, cq > 0 ? Math.sin(performance.now() * 0.0042) * 0.02618 * Math.min(1, cq * 4) : 0, "YXZ"); } camera.updateMatrixWorld(); sfxL();
+      if (XOB.orb && !J.dr) camera.rotation.set(XOB.orb.p, XOB.orb.yw, 0, "YXZ"); else if (XOB.fp && !J.dr) camera.rotation.set(XOB.fpP, XOB.fpY, 0, "YXZ"); else { const cq = xCU > 0 ? xCon() : 0; if (xCOn && cq <= 0) xConEnd(); else if (xCOn) xConTick(performance.now()); camera.rotation.set(pitch + rcl, yaw - rclH, cq > 0 ? Math.sin(performance.now() * 0.0042) * 0.02618 * Math.min(1, cq * 4) : 0, "YXZ"); } camera.updateMatrixWorld(); sfxL();
       try { if (mode !== "duel" && player.hp <= 0 && typeof xDcCam === "function" && xDcCam(dt)) camera.updateMatrixWorld(); } catch (e) { xE(e); } // VALORANT death camera (work/death_runtime.js): pulls out of the body and looks at the killer until the teammate spectate takes over
       try { xObsHide(XOB.fp && !J.dr ? XOB.fp : null); } catch (e) { xE(e); }
       const cw = xhWeap(), CW = cw ? WEAP[cw] : null;
@@ -5392,7 +5418,9 @@ function loop(ts) {
   try { if (xBmHold()) return; } catch (e) { xE(e); } // gpu lane step 5: buy menu open in the offline buy phase -> the world behind it redraws at most 10 fps
   if (XEC.w) xEnW(XEC.w.value); // enemy edge width follows the zoom (ADS / scope)
   try { xGpuBegin(); } catch (e) {}
+  const xcVm = xCOn && xCU > performance.now() ? camera.children.filter((o) => o.visible).concat(typeof VF_VIEW !== "undefined" && VF_VIEW ? VF_VIEW.scene.children.filter((o) => o.visible) : []) : null; if (xcVm) for (const o of xcVm) o.visible = false; /* concussed: no first-person weapon (reference frames); the gun rig lives in the viewmodel scene (feel_runtime VF_VIEW), not under the camera */
   try { renderer.render(scene, camera); } catch (e) { xE(e); }
+  if (xcVm) for (const o of xcVm) o.visible = true;
   try { xGpuEnd(); } catch (e) {}
 }
 // ---- SCENE GRAPH PERF ----
@@ -10170,7 +10198,8 @@ function rsTick(dt) {
       p.addScaledVector(v, Math.min(1, (12 * dt) / l)); } // 12 m/s (server ULT.seekers.speed)
     if (s.t > 0) return true; scene.remove(s.m); return false;
   });
-  bots.forEach((b) => { if (b.cnc > 0) b.cnc -= dt; if (b.ns > 0) b.ns -= dt; });
+  bots.forEach((b) => { if (b.cnc > 0) b.cnc -= dt; if (b.ns > 0) b.ns -= dt; try { xConInd(b, dt); } catch (e) {} });
+  if (typeof allies !== "undefined") for (const a of allies) if (a) { if (a.cnc > 0) a.cnc -= dt; try { xConInd(a, dt); } catch (e) {} }
 }
 function rsClear() {
   RS.bb.forEach(xBbGone); RS.pj.concat(RS.pk, RS.sk).forEach((o) => scene.remove(o.m)); if (RS.hk) scene.remove(RS.hk.m); rgEnd();
@@ -10220,7 +10249,7 @@ function pNs(t) { const o = $("xNs"); o.classList.add("on"); clearTimeout(pNs.h)
     const dx = s[0] - from.x, dz = s[1] - from.z, l = Math.hypot(dx, dz) || 1; if (l < 34 && xBUse(b, "e")) { A.be = 0; A.bw = 1; A.bf = { x: from.x, z: from.z, fx: dx / l, fz: dz / l, L: Math.round(Math.max(XFAULT.min, Math.min(XFAULT.max, l + 4 - XFAULT.near))) }; /* charged to reach just past the site */ A.bwT = XAB_WIND.faultLine; blip(70, 0.9, "sawtooth", 0.12); try { XCUE.play("rumble", { x: from.x, y: 1, z: from.z }); } catch (e) {} } }
   if (A.bw && (A.bwT -= dt) <= 0) { A.bw = 0; const F = A.bf, L = F.L || XFAULT.max, N = XFAULT.near, inS = (x, z) => { const vx = x - F.x, vz = z - F.z, a = vx * F.fx + vz * F.fz; return a > N && a < N + L && Math.abs(vx * F.fz - vz * F.fx) < XFAULT.width / 2; }; // wiki strip (XFAULT)
     (al ? bots : allies).forEach((t) => { if (t && t.alive && t.g && inS(t.g.position.x, t.g.position.z)) bcDaze(t, XFAULT.concuss); });
-    if (!al && player.hp > 0 && inS(player.x, player.z)) { BC.pst = performance.now() + XFAULT.concuss * 1000; xConStart(XFAULT.concuss * 1000); say("Concussed by Fault Line", 900); }
+    if (!al && player.hp > 0 && inS(player.x, player.z)) { BC.pst = performance.now() + XFAULT.concuss * 1000; xConcuss(player, XFAULT.concuss); say("Concussed by Fault Line", 900); }
     a18FaultVis(F.x, F.z, F.fx, F.fz, N, L, XFAULT.width / 2); feed("Breach ▸ Fault Line"); } }; }
 // bot Skye (team-agnostic): Guiding Light before a peek (2 charges), Regrowth from her 100 HP pool once a fight is over
 { const b0 = botAb; botAb = function (b, dt, see, tg, from) { b0(b, dt, see, tg, from);
@@ -10321,7 +10350,17 @@ function bcWallSpot(max) { const o = pEye(), d = jAim(); ray.set(o, d); ray.far 
   for (let i = 0; i < XBRW.depth / 0.25; i++) { p.x += ux * 0.25; p.z += uz * 0.25; if (!blocked(p.x, p.z, 0.3, fy)) { const x = p.x + ux * 1.2, z = p.z + uz * 1.2; let g = fy; try { const q = xFy(x, z, fy + 1); if (Number.isFinite(q)) g = q; } catch (e) {} return { near, far: { x, y: g, z } }; } }
   return { near, far: null }; }
 function bcWall(max) { const s = bcWallSpot(max), f = s && s.far; return f ? Object.assign(new RV(f.x, f.y + 1.2, f.z), { f: f.y }) : null; } // the far side (y 1.2 m above its floor .f), or null
-function bcDaze(b, t, ku) { b.blind = Math.max(b.blind || 0, t); b.cnc = Math.max(b.cnc || 0, t); if (ku) b.ku = 0.7; flash(b); }
+// One concuss for every offline source: the player gets the shared screen effect (xConStart / xConTick), a bot or teammate b.cnc
+// (botK slows it to 60 %, botCanShoot holds its fire) and the overhead daze mark (xConInd). Not a blind: a concussed agent still sees.
+function xConcuss(t, s) { if (!t || !(s > 0)) return; if (t === player) { if (!(player.hp > 0)) return; const now = performance.now(); if (!(xCOn && xCU > now)) xConStart(s * 1000); else if (now + s * 1000 > xCU) { xCU = now + s * 1000; xCD = Math.max(xCD, s * 1000); } return; } if (t.alive === false) return; t.cnc = Math.max(t.cnc || 0, s); }
+// Third person: a concussed agent wears a small ring of yellow-white sparks circling the head (the wiki documents none and the
+// reference clips show only the concussed view - an orientation mark for this game, kept small; one shared texture, 3 sprites a unit).
+function xConInd(b, dt) { const on = b && b.alive !== false && b.cnc > 0 && b.g; let I = b && b.xcni; if (!on) { if (I) I.visible = false; return; }
+  if (!I) { if (!xConInd.m) { const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d"), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16); rg.addColorStop(0, "rgba(255,255,240,1)"); rg.addColorStop(0.3, "rgba(255,226,110,0.9)"); rg.addColorStop(1, "rgba(255,200,60,0)"); g.fillStyle = rg; g.fillRect(0, 0, 32, 32); xConInd.m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); }
+    I = b.xcni = new THREE.Group(); for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(xConInd.m); sp.scale.setScalar(0.16); I.add(sp); } b.g.add(I); }
+  I.visible = true; const t = performance.now() / 1000, sc = b.g.scale && b.g.scale.y ? 1 / b.g.scale.y : 1; I.position.set(0, 2.0 * sc, 0); I.scale.setScalar(sc);
+  for (let i = 0; i < 3; i++) { const a = t * 3.2 + i * 2.094; I.children[i].position.set(Math.cos(a) * 0.32, Math.sin(t * 5 + i) * 0.05, Math.sin(a) * 0.32); } }
+function bcDaze(b, t, ku) { xConcuss(b, t); if (ku) b.ku = 0.7; flash(b); }
 function bcFlash(p) {
   SFX.flash(); try { a18Flare(p, 7); } catch (e) {} let n = 0;
   bots.forEach((b) => { if (!b.alive) return; const bp = new RV(b.g.position.x, 1.6, b.g.position.z), ry = b.g.rotation.y, vx = p.x - bp.x, vz = p.z - bp.z, l = Math.hypot(vx, vz) || 0.01;
@@ -10901,7 +10940,7 @@ function xBCage(b, al, from, tx, tz) { const L = xBLand(from, tx, tz, XBRCH.smok
 function xBTrail(b, al, from, tx, tz) { const L = xBLand(from, tx, tz, XBRCH.drone), e = new RV(L.x, (from.y || 0) + 0.8, L.z), by = b.name; let n = 0, bt = null, bd = XTB.br;
   const T = al ? bots.filter((t) => t && t.alive && t.g) : allies.filter((t) => t && t.alive && t.g);
   T.forEach((t) => { const q = t.g.position, d = Math.hypot(q.x - L.x, q.z - L.z); if (d < bd) { bd = d; bt = t; } if (d >= XTB.r || !los(e, new RV(q.x, (q.y || 0) + 1, q.z))) return; const c = xTbCnc(d); t.blind = Math.max(t.blind || 0, c); t.cnc = Math.max(t.cnc || 0, c); n++; });
-  if (!al && player.hp > 0) { const d = Math.hypot(player.x - L.x, player.z - L.z); if (d < bd) { bd = d; bt = player; } if (d < XTB.r && los(e, new RV(player.x, (player.y || 0) + 1, player.z))) { xConStart(xTbCnc(d) * 1000); say("Concussed by Trailblazer", 900); n++; } }
+  if (!al && player.hp > 0) { const d = Math.hypot(player.x - L.x, player.z - L.z); if (d < bd) { bd = d; bt = player; } if (d < XTB.r && los(e, new RV(player.x, (player.y || 0) + 1, player.z))) { xConcuss(player, xTbCnc(d)); say("Concussed by Trailblazer", 900); n++; } }
   if (bt) { xBotDmg(bt, XTB.bite, by, "Trailblazer"); if (bt === player && player.hp <= 0) pDie(by, "Trailblazer"); }
   const m = jM(smokeGeo, fireMat(0x7fd84a, 0.35)); m.scale.setScalar(XTB.r / 4); m.position.copy(e); jFx(m, 0.4); blip(180, 0.35, "square", 0.18); feed("Skye ▸ Trailblazer"); return n; }
 const XBTU = []; // bot Killjoy turrets (one E per round each)
@@ -13591,7 +13630,7 @@ html.xt-nocm .x-cmb{display:none!important}
     const seg = R.len / R.ticks;
     for (let k = 0; k < R.ticks; k++) setTimeout(() => { if (g !== XRCN.g || !running) return;
       const lo = R.near + seg * k, inSl = (x, z) => { const a = (x - sx) * fx + (z - sz) * fz; return a >= lo && a < lo + seg && Math.abs((x - sx) * fz - (z - sz) * fx) < R.w / 2; };
-      if (en) { if (player && player.hp > 0 && inSl(player.x, player.z)) { try { xConStart(R.cnc * 1000); } catch (e) {} } if (typeof allies !== "undefined") for (const a of allies) if (a.alive && a.g && inSl(a.g.position.x, a.g.position.z)) { a.cnc = Math.max(a.cnc || 0, R.cnc); a.blind = Math.max(a.blind || 0, R.cnc); a.ku = 0.7; } }
+      if (en) { if (player && player.hp > 0 && inSl(player.x, player.z)) { try { xConcuss(player, R.cnc); } catch (e) {} } if (typeof allies !== "undefined") for (const a of allies) if (a.alive && a.g && inSl(a.g.position.x, a.g.position.z)) { xConcuss(a, R.cnc); a.ku = 0.7; } }
       else for (const b of bots) if (b.alive && b.g && inSl(b.g.position.x, b.g.position.z)) { bcDaze(b, R.cnc, true); bcKnock(b, fx, fz, 7); }
       try { const cx = sx + fx * (lo + seg / 2), cz = sz + fz * (lo + seg / 2), gy = groundAt(cx, cz, 0.3, player.y); a18QuakeBlast(cx, Number.isFinite(gy) ? gy : 0, cz, Math.atan2(-fx, -fz), R.w, seg); blip(60, 0.5, "sawtooth", 0.15); } catch (e) {}
     }, xWf("rollingThunder") * 1000 + k * R.gap * 1000);
@@ -14965,13 +15004,13 @@ function mpAreaHit(o, x, z, r, n, w, seg, fall) { // host only: the remote caste
   xFFArea(o.own, o.en, w, n, (px, pz) => { const d = mpDist(px, pz, x, z, seg); return d < r && (fall ? fall(d) / n : true); }); // the caster's team: a third
 }
 function mpStun(u, en, x, z, r, s, auth) { // the local player on every peer (screen effect); units only on the host
-  const ffa = FV.dm && !FV.tdm; if ((en || ffa) && player.hp > 0 && Math.hypot(player.x - x, player.z - z) < r) { try { xConStart(s * 1000); } catch (e) {} }
+  const ffa = FV.dm && !FV.tdm; if ((en || ffa) && player.hp > 0 && Math.hypot(player.x - x, player.z - z) < r) { try { xConcuss(player, s); } catch (e) {} }
   if (!auth) return; const T = ffa || !en ? bots : allies;
   for (let j = 0; j < T.length; j++) { const t = T[j]; if (t && t !== u && t.alive && t.g && Math.hypot(t.g.position.x - x, t.g.position.z - z) < r) bcDaze(t, s); }
 }
 function mpFault(q) { // a relayed Fault Line quake (online): the local player concussed on every peer, units dazed only on the host (auth)
   const N = XFAULT.near, W = XFAULT.width / 2, inS = (x, z) => { const vx = x - q.x, vz = z - q.z, a = vx * q.fx + vz * q.fz; return a > N && a < N + q.L && Math.abs(vx * q.fz - vz * q.fx) < W; }, ffa = FV.dm && !FV.tdm;
-  if ((q.en || ffa) && player.hp > 0 && inS(player.x, player.z)) { try { xConStart(XFAULT.concuss * 1000); } catch (e) {} }
+  if ((q.en || ffa) && player.hp > 0 && inS(player.x, player.z)) { try { xConcuss(player, XFAULT.concuss); } catch (e) {} }
   if (q.auth && q.u && q.u.alive) { const T = ffa || !q.en ? bots : allies; for (let j = 0; j < T.length; j++) { const t = T[j]; if (t && t !== q.u && t.alive && t.g && inS(t.g.position.x, t.g.position.z)) bcDaze(t, XFAULT.concuss); } }
   a18FaultVis(q.x, q.z, q.fx, q.fz, N, Math.round(q.L), XFAULT.width / 2);
 }
@@ -17687,31 +17726,70 @@ function neoxFastLane(o, yaw, seconds) { try { const G = neoxGeos();
     walls.forEach((w) => { w.scale.y = Math.max(0.03, rise); w.material.uniforms.uP.value = die; w.material.uniforms.uT = neoxU; });
     grp.children.forEach((m) => { if (m.geometry === G.plane) m.material.opacity = 0.4 * rise * (1 - die); });
   }, undefined, [geo]); } catch (e) { try { window.neoxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
-// ---- Relay Bolt: bolt flight + concussive burst ----
+// ---- Relay Bolt: bolt flight (one bounce) + a concussive zone on the floor under each impact ----
+// Reference frames (Relay Bolt throw / bounce / blast, 4 frames/s): a cyan bolt with a yellow-cyan streak; a dark scorch where it
+// hits a wall; on the floor under EACH impact a thin white/yellow dashed ring marks the 5 m zone through the windup, then a bright
+// yellow lightning burst at the centre, leaving a dark cracked scorch decal.
+// opts: tr [[x,y,z,t],...] the shared flight (SovaBolt.relay, server rows), hits [{p:[impact], g:[floor centre], t}], wind (s, 1.0),
+// radius, age0 (s already elapsed: an online row seen late). Legacy (no hits): one burst at p after flyT, no windup.
+const neoxDASH = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
+  "void main(){float an=atan(vP.y,vP.x);float d=step(0.42,fract(an*9.549+uT*0.35));\n" +
+  "vec3 c=mix(vec3(1.0,0.93,0.45),vec3(1.0),0.55);float a=d*uA*(1.0-uP);if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
+const neoxYARC = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
+  "void main(){float x=vUv.x,y=vUv.y;\n" +
+  "float wob=0.5+0.22*sin(y*13.0+uSeed*9.0)+0.12*sign(sin(y*31.0+uSeed*4.0-uT*21.0));\n" +
+  "float d=abs(x-wob);float core=1.0-smoothstep(0.0,0.05,d);float body=1.0-smoothstep(0.03,0.2,d);\n" +
+  "float ends=smoothstep(0.0,0.1,y)*(1.0-smoothstep(0.85,1.0,y));\n" +
+  "vec3 c=vec3(1.0,0.86,0.12)*body+vec3(1.0,1.0,0.85)*core;\n" +
+  "float a=(body*0.8+core)*ends*uA*(1.0-uP);if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
+const neoxSCORCH = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
+  "float h1(float n){return fract(sin(n*91.7+uSeed)*43758.5);}\n" +
+  "void main(){vec2 q=vUv-0.5;float r=length(q)*2.0,an=atan(q.y,q.x);\n" +
+  "float blot=1.0-smoothstep(0.25+0.12*sin(an*5.0+uSeed),0.62+0.1*sin(an*3.0+uSeed*2.0),r);\n" +
+  "float k=an*1.432+3.0;float i=floor(k);float ca=(i+0.5+0.6*(h1(i)-0.5))/1.432-3.0/1.432;\n" +
+  "float w=abs(sin((an-ca)*0.5))*r*6.0;float crack=(1.0-smoothstep(0.0,0.12+0.06*h1(i+7.0),w+0.08*sin(r*23.0+i)))*(1.0-smoothstep(0.5+0.4*h1(i+3.0),1.0,r));\n" +
+  "float a=max(blot*0.62,crack*0.85)*uA*(1.0-uP);if(a<0.004)discard;gl_FragColor=vec4(vec3(0.03,0.03,0.035),a);}";
 function neoxRelayBolt(o, p, opts) { try { const G = neoxGeos(); opts = opts || {};
-  const from = neoxV3(o), to = neoxV3(p), flyT = opts.flyT || 0.28, R = opts.radius || 4.5;
-  const orb = new THREE.Group();
-  const core = new THREE.Mesh(G.sph, neoxBasic(0xd8f8ff, 0.95, true)); core.scale.setScalar(0.1); orb.add(core);
-  const shell = new THREE.Mesh(G.sph, neoxBasic(0x2a9aff, 0.5, true)); shell.scale.setScalar(0.22); orb.add(shell);
+  const from = neoxV3(o), to = neoxV3(p), R = opts.radius || 4.5, V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  const hits = Array.isArray(opts.hits) && opts.hits.length ? opts.hits.map((h) => ({ p: V(h.p), g: V(h.g || h.p), t: +h.t || 0 })) : [{ p: to.clone(), g: to.clone(), t: opts.flyT || 0.28 }];
+  const wind = Array.isArray(opts.hits) && opts.hits.length ? (opts.wind != null ? +opts.wind : 1) : 0, tr = Array.isArray(opts.tr) && opts.tr.length > 1 ? opts.tr : null;
+  const flyT = hits[hits.length - 1].t, age0 = Math.max(0, +opts.age0 || 0), Q = [0, 0, 0];
+  const orb = new THREE.Group(); orb.visible = false;
+  const core = new THREE.Mesh(G.sph, neoxBasic(0xeaffff, 0.95, true)); core.scale.setScalar(0.1); orb.add(core);
+  const shell = new THREE.Mesh(G.sph, neoxBasic(0x2a9aff, 0.55, true)); shell.scale.setScalar(0.24); orb.add(shell);
   const oArc = new THREE.Mesh(G.plane, neoxMat("arc", neoxARC, 1.7)); oArc.scale.set(0.55, 0.8, 1); orb.add(oArc);
-  const dome = new THREE.Mesh(G.sph, neoxMat("dome", neoxDOME, 0)); dome.scale.set(0.01, 0.005, 0.01); dome.position.copy(to); dome.visible = false;
-  const ring = new THREE.Mesh(G.ring, neoxBasic(0x7ae8ff, 0.85, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(to.x, (to.y || 0) + 0.06, to.z); ring.scale.setScalar(0.01); ring.visible = false;
-  const arcs = []; for (let i = 0; i < 7; i++) { const a = new THREE.Mesh(G.plane, neoxMat("arc", neoxARC, 3 + i * 1.9)); a.visible = false; arcs.push(a); }
-  const sparks = []; for (let i = 0; i < 10; i++) { const s = new THREE.Mesh(G.sph, neoxBasic(0xe8ff9a, 0.9, true)); s.scale.setScalar(0.03 + Math.random() * 0.03); s.visible = false; sparks.push(s); }
-  const objs = [orb, dome, ring].concat(arcs, sparks);
-  const fx = neoxFx(flyT + 1.0, objs, (dt, age) => {
-    if (age < flyT) { const k = age / flyT;
-      orb.position.lerpVectors(from, to, k); orb.position.y += Math.sin(k * Math.PI) * 0.4;
-      oArc.rotation.z += dt * 14; oArc.material.uniforms.uP.value = 0.3 + 0.3 * Math.sin(neoxU.value * 23);
-    } else { const ba = age - flyT;
-      if (orb.visible) { orb.visible = false; dome.visible = ring.visible = true;
-        arcs.forEach((a, i) => { const an = i / 7 * Math.PI * 2; a.visible = true; a.position.set(to.x + Math.cos(an) * R * 0.45, (to.y || 0) + 1.0, to.z + Math.sin(an) * R * 0.45); a.rotation.y = -an + Math.PI / 2; a.scale.set(0.9, 2.0, 1); });
-        sparks.forEach((s) => { s.visible = true; s.position.set(to.x, (to.y || 0) + 0.8, to.z); s.userData.v = new THREE.Vector3((Math.random() - 0.5) * 7, 2 + Math.random() * 5, (Math.random() - 0.5) * 7); }); }
-      const bs = Math.min(1, ba / 0.5);
-      dome.scale.set(R * 0.75 * (0.3 + bs * 0.9), R * 1.1 * (0.3 + bs * 0.9), R * 0.75 * (0.3 + bs * 0.9)); dome.material.uniforms.uP.value = Math.min(1, ba / 0.7);
-      ring.scale.setScalar(0.01 + bs * R); ring.material.opacity = 0.85 * (1 - bs);
-      arcs.forEach((a) => { a.material.uniforms.uP.value = Math.min(1, ba / 0.55); });
-      sparks.forEach((s) => { s.position.addScaledVector(s.userData.v, dt); s.userData.v.y -= 14 * dt; s.material.opacity = 0.9 * Math.max(0, 1 - ba / 0.6); }); }
+  const streak = new THREE.Mesh(G.plane, neoxMat("yarc", neoxYARC, 2.3)); streak.scale.set(0.35, 1.6, 1); orb.add(streak);
+  const objs = [orb], zones = hits.map((h, n) => {
+    const z = { h, burst: false };
+    // wall / ceiling impact: a dark scorch where the bolt struck (floor impacts get the floor decal below)
+    if (h.p.y - h.g.y > 0.35) { z.wall = new THREE.Mesh(G.plane, neoxMat("scorch", neoxSCORCH, 5 + n)); z.wall.scale.setScalar(0.9); z.wall.position.copy(h.p); z.wall.visible = false; objs.push(z.wall); }
+    z.ring = new THREE.Mesh(G.ring, neoxMat("dash", neoxDASH, n)); z.ring.rotation.x = -Math.PI / 2; z.ring.position.set(h.g.x, h.g.y + 0.07, h.g.z); z.ring.scale.setScalar(R); z.ring.visible = false; objs.push(z.ring);
+    z.glow = new THREE.Mesh(G.ring, neoxBasic(0xffe26a, 0.25, true)); z.glow.rotation.x = -Math.PI / 2; z.glow.position.copy(z.ring.position); z.glow.scale.setScalar(0.01); z.glow.visible = false; objs.push(z.glow);
+    z.dome = new THREE.Mesh(G.sph, neoxMat("dome", neoxDOME, 0)); z.dome.position.copy(h.g); z.dome.visible = false; objs.push(z.dome);
+    z.arcs = []; for (let i = 0; i < 6; i++) { const a = new THREE.Mesh(G.plane, neoxMat("yarc", neoxYARC, 3 + i * 1.9 + n)); a.visible = false; z.arcs.push(a); objs.push(a); }
+    z.scorch = new THREE.Mesh(G.plane, neoxMat("scorch", neoxSCORCH, 11 + n * 3)); z.scorch.rotation.x = -Math.PI / 2; z.scorch.position.set(h.g.x, h.g.y + 0.05, h.g.z); z.scorch.scale.setScalar(R * 0.9); z.scorch.visible = false; objs.push(z.scorch);
+    z.sparks = []; for (let i = 0; i < 8; i++) { const s = new THREE.Mesh(G.sph, neoxBasic(0xfff0a0, 0.9, true)); s.scale.setScalar(0.03 + Math.random() * 0.03); s.visible = false; z.sparks.push(s); objs.push(s); }
+    return z; });
+  const ttl = flyT + wind + 3.2;
+  const fx = neoxFx(ttl, objs, (dt, age0_) => { const age = age0_ + age0;
+    if (age < flyT && !(tr && age < tr[0][3])) { orb.visible = true; if (tr) { SovaBolt.at(tr, age, Q); orb.position.set(Q[0], Q[1], Q[2]); } else { const k = age / flyT; orb.position.lerpVectors(from, to, k); orb.position.y += Math.sin(k * Math.PI) * 0.4; }
+      try { orb.quaternion.copy(camera.quaternion); } catch (e) {} oArc.rotation.z += dt * 14; oArc.material.uniforms.uP.value = 0.3 + 0.3 * Math.sin(neoxU.value * 23); streak.rotation.z = Math.sin(neoxU.value * 17) * 0.6;
+    } else orb.visible = false;
+    zones.forEach((z) => { const t0 = z.h.t, el = age - t0; if (el < 0) return;
+      if (z.wall && !z.wall.visible) { z.wall.visible = true; try { z.wall.lookAt(camera.position); } catch (e) {} }
+      if (z.wall) z.wall.material.uniforms.uP.value = Math.max(0, (el - 2.5) / 1.5);
+      if (el < wind) { z.ring.visible = z.glow.visible = true; const k = el / Math.max(0.01, wind);
+        z.ring.material.uniforms.uA.value = 0.55 + 0.45 * Math.abs(Math.sin(neoxU.value * 9)); z.glow.scale.setScalar(0.2 + R * k); z.glow.material.opacity = 0.22 + 0.2 * k; return; }
+      const ba = el - wind;
+      if (!z.burst) { z.burst = true; z.glow.visible = false; z.dome.visible = z.scorch.visible = true; const g = z.h.g;
+        z.arcs.forEach((a, i) => { const an = i / z.arcs.length * Math.PI * 2 + Math.random() * 0.5; a.visible = true; a.position.set(g.x + Math.cos(an) * 0.6, g.y + 0.8, g.z + Math.sin(an) * 0.6); a.rotation.set(0, -an + Math.PI / 2, (Math.random() - 0.5) * 1.4); a.scale.set(1.1, 1.9 + Math.random(), 1); });
+        z.sparks.forEach((s) => { s.visible = true; s.position.set(g.x, g.y + 0.4, g.z); s.userData.v = new THREE.Vector3((Math.random() - 0.5) * 8, 2 + Math.random() * 5, (Math.random() - 0.5) * 8); }); }
+      const bs = Math.min(1, ba / 0.35);
+      z.ring.material.uniforms.uA.value = 1; z.ring.material.uniforms.uP.value = Math.min(1, ba / 0.5);
+      z.dome.scale.set(R * 0.8 * (0.3 + bs * 0.8), R * 0.45 * (0.3 + bs * 0.8), R * 0.8 * (0.3 + bs * 0.8)); z.dome.material.uniforms.uP.value = Math.min(1, ba / 0.45);
+      z.arcs.forEach((a) => { a.material.uniforms.uP.value = Math.min(1, ba / 0.5); });
+      z.scorch.material.uniforms.uP.value = Math.max(0, (ba - 1.6) / 1.2);
+      z.sparks.forEach((s) => { s.position.addScaledVector(s.userData.v, dt); s.userData.v.y -= 14 * dt; s.material.opacity = 0.9 * Math.max(0, 1 - ba / 0.6); }); });
   });
   return fx; } catch (e) { try { window.neoxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- High Gear: persistent crackle + ground trail. getPos() -> position each tick. ----
@@ -23471,7 +23549,15 @@ if(window.requestIdleCallback)requestIdleCallback(()=>{xHitInit();try{xCrUi();}c
  // Sage Slow Orb (wiki Slow_Orb: Class 3 projectile, "detonates on contact with horizontal terrain"): the uncharged (Class 3) bolt arc, no
  // bounce; a wall contact drops it straight down to the floor below. Returns {end, t (flight + drop), tr}.
  function orb(o,d,rayN,ground){const P=path(o,d,0,0,rayN,ground);if(P.n&&P.n[1]<.7&&ground){const gy=ground(P.end[0],P.end[2],P.end[1]);if(Number.isFinite(gy)&&gy<P.end[1]){const h=P.end[1]-gy,dt=Math.sqrt(2*h/BOLT.g),r=v=>Math.round(v*1000)/1000;P.t=r(P.t+dt);P.end=[P.end[0],r(gy),P.end[2]];P.tr.push([P.end[0],P.end[1],P.end[2],P.t]);}}return P;}
- return {BOLT,power,bounces,speed,path,at,orb};
+ // Neon Relay Bolt (wiki Relay_Bolt): thrown instantly, bounces once, a concussive zone on the first horizontal floor under EACH
+ // surface impact (1.0 s windup, 5 m, 2.5 s, v11.08); the bolt is gone after 5 s without its second impact. The throw speed is not
+ // on the wiki: RELAY.v is this project's (the Class 3 Sova bolt arc at about 30 m/s). Returns {tr, hits:[{p:[x,y,z] impact,
+ // g:[x,floor y,z] zone centre, t}]} - 1 hit when the bolt timed out in the air after its bounce, else 2.
+ const RELAY={v:30};
+ function relay(o,d,rayN,ground){const P=path(o,d,(RELAY.v-BOLT.vMin)/(BOLT.vMax-BOLT.vMin),1,rayN,ground),r=v=>Math.round(v*1000)/1000,hits=[];
+  for(let i=1;i<P.pts.length;i++){const q=P.pts[i];if(i===P.pts.length-1&&!P.n)break;/* timed out: no impact */let gy=ground?ground(q[0],q[2],q[1]+.05):q[1];if(!Number.isFinite(gy)||gy>q[1]+.05)gy=q[1];hits.push({p:[q[0],q[1],q[2]],g:[q[0],r(gy),q[2]],t:q[3]});}
+  return {tr:P.tr,hits,t:P.t};}
+ return {BOLT,power,bounces,speed,path,at,orb,relay,RELAY};
 });
 // Meddle temporal HP debt shared by offline/server. Wiki /Meddle: max 90, total 5 s;
 // decay ramp .75 s and restoration 1.75 s are wiki estimates, NOT measured game-file values.
@@ -31810,23 +31896,26 @@ window.xSurf = { spot: xSurfSpot, tick: xSurfTick, st: XSI };
 // wiki.playvalorant.com constants, fetched 2026-11-03); known deviations are listed in work/agents18-notes.md.
 const A18SET = new Set(["Astra", "Brimstone", "Clove", "Harbor", "Miks", "Viper", "Hush", "Iso", "Neon", "Waylay", "Yoru", "Fade", "Gekko", "KAY/O", "Tejo", "Deadlock", "Veto", "Vyse"]);
 const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1.25, novaConcuss: 2.5, novaR: 4.5, nebulaLife: 14.25, nebulaR: 4.1, divideLife: 21, placeR: 2.5, selectR: 6, dissipateDelay: 1.25, fakeNebula: 0.75 },
- stim: { life: 12.5, r: 4 }, incend: { life: 7, r: 4.5, rate: 60 }, skysmoke: { life: 19.25, r: 4.15 }, orbital: { delay: 2, life: 3, r: 9, dps: 133 },
- pmu: { haste: 10, overheal: 50, window: 12 }, meddle: { r: 4, decay: 90, wind: 0.75 }, ruse: { life: 12.75, r: 4.15 }, ndy: { channel: 3.3, window: 12 },
- surge: { r: 6, near: 2, slow: 2, wind: 0.6 }, tide: { dist: 45, life: 15, slow: 2, w: 2, speed: 6 }, cove: { life: 19.25, r: 4.6 }, reckon: { dist: 30, near: 3, slow: 4, speed: 7 },
+ stim: { life: 12, r: 4 }, incend: { life: 7, r: 4.5, rate: 60 }, skysmoke: { life: 19.25, r: 4.15 }, orbital: { delay: 2, life: 3, r: 9, dps: 133 },
+ pmu: { haste: 10, overheal: 50, window: 12 }, meddle: { r: 4, decay: 90, wind: 0.75 }, ruse: { life: 14, r: 4, deadLife: 6, range: 60, deadRange: 42.5, wind: 1 }, ndy: { channel: 1.5, window: 12 },
+ surge: { r: 6, near: 2, slow: 2, wind: 0.6 }, tide: { dist: 45, life: 15, slow: 2, w: 2, speed: 6 }, cove: { life: 19.25, r: 4.6 }, reckon: { dist: 30, near: 3, slow: 2, speed: 10 },
  mpulse: { life: 6, r: 6, concuss: 2, heal: 40 }, harmon: { life: 8 }, waveform: { life: 16.75, r: 4.15 }, bassq: { dist: 40, w: 46, slow: 8, knock: 5, deafen: 8 }, /* wiki: 40 m 60 deg cone, 5 m knock, 8 s deafen + slow */
  snake: { life: 6.5, r: 4, rate: 12.5 }, fuel: { max: 100, drain: 8, regen: 20 }, pcloud: { r: 4.15 }, tscreen: { len: 30 }, pit: { r: 9, decay: 30 },
  flow: { delay: 0.75, speed: 22.5, dist: 17 }, flashb: { blind: 1.5, delay: 0.5 }, displ: { r: 5, pull: 6, delay: 1, concuss: 1.4 }, susp: { speed: 12, life: 2, lev: 4, r: 7 },
- conting: { dist: 30, speed: 6, w: 8, life: 8 }, undercut: { r: 5, supp: 4, vuln: 4 }, dtap: { life: 20 }, kc: { range: 40, w: 4, duel: 13, supp: 4 },
- fastlane: { dist: 45, life: 4 }, relay: { r: 5, concuss: 2.5 }, gear: { drain: 10, regen: 20 }, od: { life: 10, dps: 150 },
- satur: { r: 4.5, hinder: 3 }, ls: { dash: 9, time: 0.35 }, refract: { life: 20, travel: 0.6 }, cpaths: { len: 36, w: 13.5, ahead: 3, wind: 1, haste: 7, hinder: 6 },
+ conting: { dist: 30, speed: 6, w: 8, life: 8 }, undercut: { r: 5, supp: 4, vuln: 4 }, dtap: { life: 12 }, kc: { range: 36, w: 4, duel: 13, supp: 4 },
+ fastlane: { dist: 45, life: 4 }, relay: { r: 5, concuss: 2.5, wind: 1 }, gear: { drain: 6.25, regen: 1.67 }, od: { life: 20, dps: 150 },
+ satur: { r: 4.5, hinder: 3 }, ls: { dash: 9, time: 0.45 }, refract: { life: 8, travel: 0.6 }, cpaths: { len: 36, w: 13.5, ahead: 3, wind: 1.6, haste: 7, hinder: 6 },
  fakeout: { life: 10, speed: 4.5 }, blindside: { blind: 1.5, delay: 0.6 }, gcrash: { life: 20, range: 30 }, drift: { life: 10 },
- prowler: { life: 2.5, speed: 9, near: 2.5 }, seize: { r: 4.5, tether: 4.5, decay: 75 }, haunt: { r: 25, reveal: 12 }, nightfall: { dist: 25, w: 14, decay: 75 },
- mosh: { r: 5, life: 3, dps: 20, boom: 70 }, wing: { life: 5, speed: 9, concuss: 2.5 }, dizzy: { life: 2.5, blind: 1, r: 15 }, thrash: { r: 6, detain: 6 }, globule: { reclaim: 10 },
+ prowler: { life: 2.5, speed: 9, near: 2.75 }, seize: { r: 4.5, tether: 4.5, decay: 75 }, haunt: { r: 25, reveal: 12 }, nightfall: { dist: 40, w: 20, decay: 75 },
+ mosh: { r: 5, life: 3, dps: 10, boom: 70 }, wing: { life: 5, speed: 9, concuss: 2.5 }, dizzy: { life: 2.5, blind: 1, r: 15 }, thrash: { r: 6, detain: 6 }, globule: { reclaim: 15 },
  frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6 }, zero: { r: 15, supp: 8 }, nullcmd: { life: 12, pulse: 3, r: 20 },
- sdrone: { life: 6, r: 12, reveal: 3, supp: 6 }, sd: { r: 4, concuss: 2.5, dmg: 40 }, salvo: { r: 4.5, inner: 2.5, pulses: 3, gap: 0.8, dmg: 65, dmgOut: 50, wind: 1.25, fly: 30 }, armag: { len: 32, w: 12, dmg: 60, segs: 16, seg: 2, ticks: 4, tick: 0.25, gap: 0.25, wind: 3.08 },
+ sdrone: { life: 6, r: 12, reveal: 3, supp: 8 }, sd: { r: 4, concuss: 2.5, dmg: 35, dmgIn: 20 }, salvo: { r: 4.5, inner: 2.5, pulses: 3, gap: 0.8, dmg: 65, dmgOut: 50, wind: 1.25, fly: 30 }, armag: { len: 32, w: 12, dmg: 60, segs: 16, seg: 2, ticks: 4, tick: 0.25, gap: 0.25, wind: 3.08 },
  mesh: { life: 30, len: 7.5 }, sensor: { life: 30, r: 8, concuss: 2.5 }, gnet: { r: 6, life: 8 }, annih: { range: 20, detain: 7 },
- xcut: { range: 25 }, choke: { life: 30, r: 6, decay: 75, slow: 2 }, cept: { life: 30, r: 10 }, evo: { life: 12, hps: 10 },
+ xcut: { range: 25 }, choke: { life: 30, r: 6, decay: 75, slow: 2 }, cept: { life: 30, r: 10 }, evo: { life: 12, hps: 40 },
  vine: { life: 30, r: 6, dps: 15 }, shear: { life: 30, r: 2.5, wall: 8 }, rose: { life: 30, blind: 2, r: 20 }, garden: { r: 20, jam: 8 } };
+// Signature recharge (wiki): seconds per charge of the 18 newer agents' E. Their signatures come back on a timer, not only with
+// the next round (Ruse 40, Cove 30, Haunt 50, ZERO/point 50, GravNet 50, Interceptor 45, Arc Rose 45).
+const A18RC = { Clove: 40, Harbor: 30, Fade: 50, "KAY/O": 50, Deadlock: 50, Veto: 45, Vyse: 45 };
 J.a18 = null; // per-agent state (stars, fuel, anchors, slides), reset by a18Reset on the pick / round reset hooks
 function a18Reset() { J.medClock=0;for(const u of [player].concat(bots,typeof allies!=="undefined"?allies:[]))if(u)u.medDecay=null; const a = J.pick; J.a18 = { starList: [], starBack: 0, stars: a === "Astra" ? 2 : 0, fuel: a === "Viper" || a === "Neon" ? A18C.fuel.max : 0, slides: 1, slideK: 0, /* wiki v9.11: one slide charge */ dtapW: 0, cloud: 0, screen: 0, pit: 0, gate: 0, gateTp: 0, mark: 0, rose: 0, xcut: 0, gear: 0, drift: 0, od: 0, evo: 0, shield: 0, duel: 0, ndyT: 0, haste: 0, stim: 0, decay: 0, decayAmt: 0, jam: 0, supp: 0 }; }
 function a18Aim(dist) { const o = pEye(), d = jAim(); ray.set(o, d); ray.far = dist || 14; const h = ray.intersectObjects(solids)[0]; const t = h ? Math.max(0, h.distance - 0.5) : (dist || 14); const p = o.clone().addScaledVector(d, t); p.y = Math.max(0.05, p.y); try { const g = xFy(p.x, p.z, Math.min(p.y, o.y) + 0.1); if (Number.isFinite(g)) p.y = Math.max(0.05, g); } catch (e) {} return p; } // lands on the floor under the aim point (was left hanging in the air at the aim height: rings, pools and devices floated ~1.5 m up)
@@ -31901,6 +31990,7 @@ function a18Deafen(sec) { try { if (typeof ac === "undefined" || !ac || typeof m
 // FLIES from the hand to its point over the fuse (it used to sit at the target from the first frame) and bursts into a ground pulse when it goes off.
 function a18Orb(p, delay, fn, hide, fly) { const m = jM(orbGeo, xAdd("a18orb" + (a18Fx.n = (a18Fx.n || 0) + 1), 0xfff6e8, 1)); let from = null; if (!hide || (fly && fly.move)) { try { const f = jAim(); from = pEye().clone().addScaledVector(f, 0.9); from.y -= 0.25; } catch (e) { from = null; } } /* fly: a module orb handle with move(): it travels the same path (Seize / Haunt used to hang at the caster's head, the camera inside it) */ if (fly && fly.move && from) { try { fly.move(from.x, from.y, from.z); } catch (e) {} } m.position.copy(from || p); if (from) m.scale.setScalar(0.6); scene.add(m); if (hide) m.visible = false;
   a18Fx({ m, t: delay, T: Math.max(0.05, delay), from, to: p.clone(), fly: fly && fly.move ? fly : null, pop: () => { fn(); if (!hide) { try { const r = a18Ring(p, 2.6, 0xfff1d0, 0.85); a18Fx({ kind: "burst", m: r, t: 0.35 }); } catch (e) {} } } }); }
+function a18Seen(P, r, dy) { const e = new RV(P.x, (P.y || 0) + 1.6, P.z), out = []; for (const t of a18BotsIn(new THREE.Vector3(P.x, 0, P.z), r, dy)) { const q = t.g.position; if (los(e, new RV(q.x, (q.y || 0) + 1, q.z))) out.push(t); } return out; } /* wiki Prowler / Wingman: chases the first enemy it SEES (a wall blocks the pick, no through-wall hunting) */
 function a18BotsIn(p, r, dy) { const out = [], py = p.y > 0.06 ? p.y : (player.y || 0); /* callers that pass a flat (x, 0, z) point mean "around the caster": on a native map (floor at y 4-12) the height test against 0 never passed, so Prowler, Wingman, Annihilation and Viper's Pit found no one */ for (const b of bots) if (b.alive && Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z) < r && Math.abs(b.g.position.y - py) < (dy || 4)) out.push(b); return out; }
 function a18StripBots(p, d, dist, w) { const out = []; for (const b of bots) if (b.alive) { const q = [b.g.position.x - p.x, b.g.position.z - p.z], f = q[0] * d.x + q[1] * d.z, s = q[0] * -d.z + q[1] * d.x; if (f > 0 && f < dist && Math.abs(s) < w / 2) out.push(b); } return out; }
 function a18Blind(p, bl) { p = p.clone(); p.y += 1.3; /* the pop is head-high over the floor point a18Aim gives */ xFlashBots(p, bl); const e = pEyeTo(PE_V), v = p.clone().sub(e), l = v.length() || 0.01; if (player.hp > 0 && l < 30 && v.dot(jAim()) / l > 0.5 && los(e, p)) xFlashPlayer(p, bl); }
@@ -31944,8 +32034,15 @@ function a18CastReq(k, fk) {
 // optimistic gesture - the entry is marked answerable and the 'ao' answer starts the cast late (or says why
 // it was refused). k outside cqex (Astra's "s" star placement) keeps its own look: no first-person cast.
 function a18TacSend(k, p) { if (NET.socket && MP.st === "game" && (MP.m5 || NET.tab)) { const m = { t: "ab", k }; if (p) m.p = p; netSend(m); try { const s = typeof XABA !== "undefined" && XABA.sent; if (typeof XABA !== "undefined") XABA.sent = null; if (s && s.k === k && typeof XABC !== "undefined" && "cqex".includes(k)) { const q = XABC.pend.find((x) => x.n === s.n); if (q) { q.el = 1; q.a = 0; } } } catch (e) {} } else a18TacLocal(k, p); }
+// Ruse (wiki): a tactical-map smoke, radius 4, 1 s windup, 14 s alive / 6 s cast dead (the dead smoke is darker). One shared
+// builder for the map path (a18TacLocal) and the crosshair fallback (a18Key); the caller owns the charge.
+function a18Ruse(pts, dead, n) { const C = A18C; n = Math.max(1, Math.min(n || 1, Math.floor(pts.length / 2)));
+  for (let i = 0; i < n; i++) { const x = Math.max(-200, Math.min(200, pts[i * 2])), z = Math.max(-200, Math.min(200, pts[i * 2 + 1])); let gy = 0; try { gy = groundAt(x, z, 0.3, (player && player.y) || 3); } catch (e) {}
+    const q = new THREE.Vector3(x, Number.isFinite(gy) ? gy : ((player && player.y) || 0), z), life = dead ? C.ruse.deadLife : C.ruse.life;
+    a18Orb(q, C.ruse.wind, () => { a18Smoke(q, life, C.ruse.r, dead ? 0x6a5a86 : 0xd8b8e8, dead ? 0x40344f : 0x8a6fd0); try { cvxRuse({ x: q.x, y: q.y, z: q.z }, C.ruse.r, life); } catch (e) {} }); } }
 function a18TacLocal(k, p) { // offline mirror of the server's m.p casts
   const A = J.a18, C = A18C;
+  if (J.pick === "Clove" && k === "e") { const dead = player.hp <= 0, n = Math.max(1, Math.min(dead ? 1 : (J.e || 1), Math.floor(p.length / 2))); a18Ruse(p, dead, n); J.e = Math.max(0, (J.e || 0) - n); if (A18RC.Clove && !(A.rcT > 0)) A.rcT = A18RC.Clove; if (dead) J.e = 0; say("Ruse", 700); return; }
   if (J.pick === "Astra") {
     if (k === "x") { const x1 = p[0], z1 = p[1], x2 = p[2], z2 = p[3], cx = (x1 + x2) / 2, cz = (z1 + z2) / 2, half = Math.max(4, Math.hypot(x2 - x1, z2 - z1) / 2); J.ult = 0; const m = a18Ring(new THREE.Vector3(cx, 0, cz), Math.min(half, 60), 0x9a6ff0, 0.5); a18Fx({ kind: "div", m, t: C.star.divideLife }); SFX.ab("updraft"); say("Cosmic Divide", 900); return; }
     if (k === "s") { // place a persistent Star, or dissipate one that is clicked (wiki Stars / Nebula-Dissipate)
@@ -31959,7 +32056,7 @@ function a18TacLocal(k, p) { // offline mirror of the server's m.p casts
     const s0 = a18StarNear(p[0], p[1], C.star.selectR); // c/q/e activate the placed star nearest the click
     if (!s0) { blip(120, 0.08, "square", 0.1); say("No Star there", 700); return; }
     a18StarDrop(s0); const q = new THREE.Vector3(s0.x, s0.y || 0, s0.z);
-    if (k === "c") { const rm = a18Ring(q, C.star.wellR, 0x8a6af0, 0.6); try { jxBind(rm, asxGravityWell({ x: q.x, y: q.y, z: q.z }, C.star.wellR, { delay: 0.75, life: C.star.wellPull }), 1); } catch (e) {} a18Fx({ kind: "gwell", p: q, t: 0.75, life: C.star.wellPull, m: rm }); }
+    if (k === "c") { const rm = a18Ring(q, C.star.wellR, 0x8a6af0, 0.6); try { jxBind(rm, asxGravityWell({ x: q.x, y: q.y, z: q.z }, C.star.wellR, { delay: 1.25, life: C.star.wellPull }), 1); } catch (e) {} a18Fx({ kind: "gwell", p: q, t: 0.75, life: C.star.wellPull, m: rm }); }
     else if (k === "q") { const rm = a18Ring(q, C.star.novaR, 0xb08af0, 0.6); try { jxBind(rm, asxNovaPulse({ x: q.x, y: q.y, z: q.z }, C.star.novaR, { delay: C.star.novaDelay }), 1); } catch (e) {} a18Fx({ kind: "nova", p: q, t: C.star.novaDelay, m: rm }); }
     else { a18Smoke(q, C.star.nebulaLife, C.star.nebulaR, 0x7a4fd0, 0xc9a8f2); try { asxNebula({ x: q.x, y: q.y, z: q.z }, C.star.nebulaR, C.star.nebulaLife); } catch (e) {} }
     SFX.ab("updraft"); return; }
@@ -31971,6 +32068,17 @@ function a18StarDrop(s0) { const L = J.a18.starList; const i = L.indexOf(s0); if
 function a18StarPts() { const out = []; for (const [, r] of a18Net) if (r.kind === "star" && r.m) out.push([r.m.position.x, r.m.position.z]); if (J.a18 && J.a18.starList) for (const s of J.a18.starList) out.push([s.x, s.z]); return out; }
 function a18Tac(k) { // true = key consumed; "no" = resources short; false = not applicable (legacy maps fall through)
   const C = A18C, on = typeof XTAC !== "undefined" && XTAC.on;
+  if (J.pick === "Clove") { /* Ruse (wiki): EQUIP a tactical map, FIRE to set smoke locations; 60 m alive / 42.5 m from the corpse, 2 charges alive and 1 while dead (v11.10) */
+    if (k !== "e") return false;
+    if (!(J.e > 0)) return "no";
+    const dead = player.hp <= 0, rr = dead ? C.ruse.deadRange : C.ruse.range, maxN = dead ? 1 : Math.min(2, J.e);
+    A18TAC.mode = "ruse"; A18TAC.pts = [];
+    if (!xTacOpen({ name: "Ruse", color: "#c8a8f0", range: rr, key: "E", valid: (x, z) => ({ x, y: 0, z }),
+      confirm: (x, z) => { if (Math.hypot(x - player.x, z - player.z) > rr) { say("Too far · " + Math.round(rr) + " m", 900); return false; } A18TAC.pts.push(x, z);
+        if (A18TAC.pts.length / 2 < maxN) { say("Click the next smoke · " + A18TAC.pts.length / 2 + "/" + maxN, 900); return false; }
+        const pts = A18TAC.pts.slice(); A18TAC.mode = null; A18TAC.pts = null; a18TacSend("e", pts); return true; },
+      cancel: () => { A18TAC.mode = null; A18TAC.pts = null; } })) { A18TAC.mode = null; return false; }
+    return true; }
   if (J.pick === "Astra") {
     if (on && A18TAC.mode === "astra") {
       if (k === "c" || k === "q" || k === "e") { A18TAC.arm = A18TAC.arm === k ? null : k; A18TAC.wall = null; say(A18TAC.arm ? { c: "Gravity Well", q: "Nova Pulse", e: "Nebula" }[A18TAC.arm] + " armed · click a placed Star" : "Click places a Star · click a Star to dissipate", 900); return true; }
@@ -32011,10 +32119,10 @@ function a18Key(code) {
   const no = () => (blip(120, 0.08, "square", 0.1), true);
   if (k === "x" && a === "Clove" && P.hp <= 0 && A.ndyT > 0) { // Not Dead Yet (wiki): self-revive channel from death
     if (J.ult < K().u) return no(); J.ult = 0; A.ndyT = 0; A.ndy = C.ndy.channel; say("Not Dead Yet", 900); SFX.ab("rewind"); try { cvxNotDeadYet({ x: P.x, y: P.y || 0, z: P.z }, C.ndy.channel + 2); } catch (e) {} return true; }
-  if (P.hp <= 0) return true;
+  if (P.hp <= 0) { if (a === "Clove" && k === "e") { const r = a18Tac(k); if (r === "no") return no(); if (r === false) { /* no map UI (legacy map): cast from the corpse, 42.5 m cap */ if (!(J.e > 0) || J.cd.e > 0) return no(); a18Ruse([P.x - Math.sin(yaw) * Math.min(8, C.ruse.deadRange), P.z - Math.cos(yaw) * Math.min(8, C.ruse.deadRange)], true, 1); J.e = 0; if (A18RC.Clove && !(A.rcT > 0)) A.rcT = A18RC.Clove; say("Ruse · dead", 700); } return true; } return true; } /* wiki Ruse: castable while dead, 1 charge, 6 s smoke */
   if (A.supp > 0) return no();
-  if (a === "Astra" || a === "Tejo") { const r = a18Tac(k); if (r === true) return true; if (r === "no") return no(); }
-  const chargeOk = k === "x" ? J.ult >= K().u : (a === "Astra" ? true : J[k] > 0); // Astra: the placed-star check inside the case is the gate, not the pool
+  if (a === "Astra" || a === "Tejo" || a === "Clove") { const r = a18Tac(k); if (r === true) return true; if (r === "no") return no(); }
+  const chargeOk = k === "x" ? J.ult >= K().u : (a === "Astra" || (a === "Neon" && k === "e") ? true : J[k] > 0); // Astra: the placed-star check inside the case is the gate, not the pool
   if (a === "Viper" && (k === "q" && A.cloud || k === "e" && A.screen || k === "x" && A.pit)) { J.cd[k] = 0.6; if (k === "q") { A.cloudOn = !A.cloudOn; if (A.cloudOn && !A.cloudM && A.fuel > 0) A.cloudM = a18Smoke(A.cloud, 3600, C.pcloud.r, 0x3a6a2a, 0x7ac24a); else if (!A.cloudOn && A.cloudM) { a18SmokeEnd(A.cloudM); A.cloudM = 0; } say(A.cloudOn ? "Poison Cloud on" : "Poison Cloud off", 600); } else if (k === "e") { A.toxOn = !A.toxOn; if (A.toxOn && !A.screenM && A.screenO && A.fuel > 0) A.screenM = a18ToxWall(A.screenO, A.screenO.yw, C.tscreen.len); else if (!A.toxOn && A.screenM) { a18ToxEnd(A.screenM); A.screenM = 0; } say(A.toxOn ? "Toxic Screen on" : "Toxic Screen off", 600); } /* Q / E again lowers the gas (VALORANT toggle); it used to stay up */ /* turning an emitter on (placed off in the buy phase, or after its fuel ran out) brings its cloud back */ else { A.pit = 0; if (A.pitM) { a18SmokeEnd(A.pitM); A.pitM = 0; } } return true; }
   if (a === "Vyse" && k === "e" && A.rose) { const p = A.rose; A.rose = 0; try { vyxArcRoseFlash({ x: p.x, y: p.y || 0, z: p.z }); if (A.roseH) A.roseH.end(); A.roseH = null; } catch (er) {} a18Blind(p, C.rose.blind); SFX.flash(); return true; }
   if (a === "Veto" && k === "c" && A.xcut) { try { vtxCrosscutTP({ x: P.x, y: P.y || 0, z: P.z }, { x: A.xcut.x, y: A.xcut.y || 0, z: A.xcut.z }, { caster: true }); if (A.xcutH) A.xcutH.end(); A.xcutH = null; } catch (er) {} P.x = A.xcut.x; P.z = A.xcut.z; P.y = A.xcut.y; A.xcut = 0; SFX.ab("dash"); return true; }
@@ -32023,16 +32131,17 @@ function a18Key(code) {
   if (a === "Hush" && (k === "q" || k === "e") && A.hov && A.hov.k === k) { hushRelease(A); return true; } /* REACTIVATE: the prepared bulb flies to the crosshair */
   if (a === "Hush" && k === "x" && A.suspOn) { A.suspPop = true; return true; } /* REACTIVATE detonates Suspension */
   if (a === "Neon" && k === "e" && A.gear > 0) { A.gear = 0; say("High Gear off", 500); return true; } /* wiki: E again cancels High Gear; ALT FIRE slides (xNeonSlide) */
+  if (a === "Neon" && k === "e" && !(A.fuel > 0) && !(A.gear > 0)) return no(); /* High Gear is gated by energy, not a charge (wiki) */
   if (!chargeOk || J.cd[k] > 0) return no();
   const p = a18Aim(14), d = jAim();
-  const spend = () => { if (k === "x") J.ult = 0; else if (a === "Astra") A.stars--; else J[k]--; J.cd[k] = 0.6; };
+  const spend = () => { if (k === "x") J.ult = 0; else if (a === "Astra") A.stars--; else J[k]--; J.cd[k] = 0.6; if (k === "e" && A18RC[a] && !(A.rcT > 0)) A.rcT = A18RC[a]; }; /* signature E: start its wiki recharge (A18RC) */
   switch (a) {
     case "Astra": {
       if (k === "x") { spend(); const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), 30, 0x9a6ff0, 0.5); try { jxBind(m, asxCosmicDivide({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-d.x, -d.z), 30, C.star.divideLife), 1); } catch (e) {} a18Fx({ kind: "div", m, t: C.star.divideLife }); SFX.ab("updraft"); return true; }
       const s0 = a18StarNear(p.x, p.z, 1e9); // c/q/e activate the placed Star nearest the crosshair (wiki Stars)
       if (!s0) return no();
       a18StarDrop(s0); const q = new THREE.Vector3(s0.x, s0.y || 0, s0.z);
-      if (k === "c") { const rm = a18Ring(q, C.star.wellR, 0x8a6af0, 0.6); try { jxBind(rm, asxGravityWell({ x: q.x, y: q.y, z: q.z }, C.star.wellR, { delay: 0.75, life: C.star.wellPull }), 1); } catch (e) {} a18Fx({ kind: "gwell", p: q, t: 0.75, life: C.star.wellPull, m: rm }); }
+      if (k === "c") { const rm = a18Ring(q, C.star.wellR, 0x8a6af0, 0.6); try { jxBind(rm, asxGravityWell({ x: q.x, y: q.y, z: q.z }, C.star.wellR, { delay: 1.25, life: C.star.wellPull }), 1); } catch (e) {} a18Fx({ kind: "gwell", p: q, t: 0.75, life: C.star.wellPull, m: rm }); }
       else if (k === "q") { const rm = a18Ring(q, C.star.novaR, 0xb08af0, 0.6); try { jxBind(rm, asxNovaPulse({ x: q.x, y: q.y, z: q.z }, C.star.novaR, { delay: C.star.novaDelay }), 1); } catch (e) {} a18Fx({ kind: "nova", p: q, t: C.star.novaDelay, m: rm }); }
       else { a18Smoke(q, C.star.nebulaLife, C.star.nebulaR, 0x7a4fd0, 0xc9a8f2); try { asxNebula({ x: q.x, y: q.y, z: q.z }, C.star.nebulaR, C.star.nebulaLife); } catch (e) {} }
       SFX.ab("updraft"); return true; }
@@ -32044,7 +32153,7 @@ function a18Key(code) {
       return true; }
     case "Clove": { if (k === "c") { if (!(J.lastKillT != null && performance.now() / 1000 - J.lastKillT < C.pmu.window)) return no(); spend(); A.haste = C.pmu.haste; P.hp = Math.min(150, P.hp + C.pmu.overheal); say("Pick-me-up", 700); try { cvxPickMeUp(1.8); } catch (e) {} return true; }
       spend(); if (k === "q") { const eye=pEye(), fl=SovaBolt.orb([eye.x,eye.y,eye.z],[d.x,d.y,d.z],xBoltRay,(x,z,y)=>groundAt(x,z,0.05,y));p.set(...fl.end);const gen=J.medGen||0;a18Orb(p,fl.t+C.meddle.wind,()=>{ if((J.medGen||0)!==gen)return; const targets=bots.concat(typeof allies!=="undefined"?allies:[]).filter(b=>b&&b.alive&&b.g).map(b=>({u:b,p:b.g.position})); if(player.hp>0)targets.push({u:player,p:player});for(const t of targets)if(Math.hypot(t.p.x-p.x,t.p.z-p.z)<C.meddle.r&&Math.abs(t.p.y-p.y)<4&&los(new THREE.Vector3(p.x,p.y+.4,p.z),new THREE.Vector3(t.p.x,t.p.y+1,t.p.z)))MeddleDecay.begin(t.u,J.medClock||0);try{cvxMeddleBurst(p,C.meddle.r);}catch(e){} }); }
-      else if (k === "e") { a18Smoke(p, C.ruse.life, C.ruse.r, 0xd8b8e8, 0x8a6fd0); try { cvxRuse({ x: p.x, y: p.y || 0, z: p.z }, C.ruse.r, C.ruse.life); /* the module lifts its dome 1.7 m itself */ } catch (e) {} } return true; }
+      else if (k === "e") { const pe = a18Aim(C.ruse.range); a18Ruse([pe.x, pe.z], false, 1); /* map unavailable on this map: crosshair fallback at the 60 m Ruse range, same 1 s windup / 14 s dome */ } return true; }
     case "Harbor": { spend();
       if (k === "c") { const eye=pEye(), fl=SovaBolt.orb([eye.x,eye.y,eye.z],[d.x,d.y,d.z],xBoltRay,(x,z,y)=>groundAt(x,z,0.05,y)); p.set(...fl.end); const gen=J.medGen||0; a18Orb(p, fl.t + C.surge.wind, () => { if((J.medGen||0)!==gen)return; for (const b of bots.concat(typeof allies !== "undefined" ? allies : []).filter(b => b && b.alive && b.g && Math.hypot(b.g.position.x-p.x,b.g.position.z-p.z)<C.surge.r && Math.abs(b.g.position.y-p.y)<4)) { b.blind = Math.max(b.blind || 0, C.surge.near); b.tagT = Math.max(b.tagT || 0,C.surge.slow); b.tagK = 0.35; b.tagS = 0; } /* Storm Surge: all players, no LOS. Offline uses the same Class 3 arc and grounded windup/radius; arc physics remain project approximations. */ if (player.hp > 0 && Math.hypot(player.x - p.x, player.z - p.z) < C.surge.r && Math.abs((player.y || 0) - (p.y || 0)) < 4) { try { pNs(C.surge.near); player.tagT=Math.max(player.tagT||0,C.surge.slow); player.tagK=0.35; player.tagS=0; say("Nearsighted by Storm Surge", 900); } catch (e) {} } SFX.ab("cbPop", p); }); }
       else if (k === "q") { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), 2, 0x3fd0c0, 0.5); let jx = null; try { jx = hbxHighTide({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-d.x, -d.z), { life: C.tide.dist / C.tide.speed + 1 }); if (jx) m.visible = false; } catch (e) {} a18Fx({ kind: "tide", m, jx, ph: P.y || 0, p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: C.tide.dist / C.tide.speed }); }
@@ -32052,7 +32161,7 @@ function a18Key(code) {
       else { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), 2.5, 0x3fd0c0, 0.7); try { jxBind(m, hbxReckoning({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-d.x, -d.z), C.reckon.dist), 1); } catch (e) {} a18Fx({ kind: "reckon", m, p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: C.reckon.dist / C.reckon.speed, hit: [] }); }
       return true; }
     case "Miks": { spend();
-      if (k === "c") a18Orb(p, 0.5, () => { try { mkxMPulse({ x: p.x, y: p.y || 0, z: p.z }, C.mpulse.r, C.mpulse.life); } catch (er) {} for (const b of a18BotsIn(p, C.mpulse.r)) b.blind = Math.max(b.blind || 0, C.mpulse.concuss); P.hp = Math.min(100, P.hp + C.mpulse.heal); SFX.ab("cbPop", p); });
+      if (k === "c") a18Orb(p, 0.5, () => { try { mkxMPulse({ x: p.x, y: p.y || 0, z: p.z }, C.mpulse.r, C.mpulse.life); } catch (er) {} for (const b of a18BotsIn(p, C.mpulse.r)) xConcuss(b, C.mpulse.concuss); P.hp = Math.min(100, P.hp + C.mpulse.heal); SFX.ab("cbPop", p); });
       else if (k === "q") { A.stim = C.harmon.life; A.haste = C.harmon.life; say("Harmonize", 700); try { const o = pEye(), h = mkxHarmonize({ x: o.x, y: o.y - 1.4, z: o.z }, null, C.harmon.life, { local: true }); if (h) J._mkH = { h, t: C.harmon.life }; } catch (er) {} }
       else if (k === "e") { a18Smoke(p, C.waveform.life, C.waveform.r, 0x6a8ad0, 0xb8c8f2); try { mkxWaveformSmoke({ x: p.x, y: p.y || 0, z: p.z }, C.waveform.r, C.waveform.life); } catch (er) {} /* legacy body kept visible: human occluder */ }
       else { try { mkxBassquake({ x: P.x, y: (P.y || 0) + 1.2, z: P.z }, { x: d.x, y: 0, z: d.z }, C.bassq.dist); } catch (er) {} a18Fx({ kind: "bassq", p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: 0.6 }); }
@@ -32074,10 +32183,14 @@ function a18Key(code) {
       else if (k === "e") { A.dtapW = 1; /* wiki: 1 s Focus windup, then the shield (blocks one hit) */ say("Double Tap", 700); try { const f = jAim(); isoxDoubleTap({ x: P.x + f.x * 2.2, y: P.y || 0, z: P.z + f.z * 2.2 }); } catch (e) {} }
       else { const t = a18StripBots(new THREE.Vector3(P.x, 0, P.z), new THREE.Vector3(d.x, 0, d.z).normalize(), C.kc.range, C.kc.w)[0]; if (!t) return no(); try { isoxKCCast({ x: t.g.position.x, y: t.g.position.y || 0, z: t.g.position.z }); } catch (e) {} a18Duel(t); }
       return true; }
-    case "Neon": { spend();
+    case "Neon": { if (k !== "e") spend(); /* High Gear spends no charge at all: fuel-gated and REACTIVATE cancels (wiki) */
       if (k === "c") { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.fastlane.dist / 2, 0x3a8af0, 0.4); try { jxBind(m, neoxFastLane({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-d.x, -d.z), C.fastlane.life), 1); } catch (e) {} a18Fx({ kind: "wallg", m, t: C.fastlane.life }); }
-      else if (k === "q") { let ok = false; try { ok = !!neoxRelayBolt({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: p.x, y: p.y, z: p.z }, { flyT: 0.4, radius: C.relay.r }); } catch (e) {} a18Orb(p, 0.4, () => { for (const b of a18BotsIn(p, C.relay.r)) b.blind = Math.max(b.blind || 0, C.relay.concuss); SFX.ab("cbPop", p); }, ok); }
-      else if (k === "e") { if (xBpOn()) J.e++; /* buy phase: High Gear spends no energy charge (wiki; spend() took it) */ A.gear = 1; say("High Gear", 700); }
+      else if (k === "q") { /* Relay Bolt (wiki): thrown instantly, bounces once; the shared flight (SovaBolt.relay = server agents18.js); a 5 m zone on the floor under each impact goes off 1.0 s later and concusses EVERY agent in it 2.5 s - the caster and teammates too, through terrain */
+        const o = pEye(), dd = jAim(), wind = C.relay.wind != null ? C.relay.wind : 1; let R = null; try { R = SovaBolt.relay([o.x, o.y - 0.15, o.z], [dd.x, dd.y, dd.z], xBoltRay, (x, z, y) => groundAt(x, z, 0.05, y)); } catch (e) { xE(e); }
+        if (!R || !R.hits.length) { SFX.ab("cbPop", p); return true; } const last = R.hits[R.hits.length - 1].g;
+        try { neoxRelayBolt(o, { x: last[0], y: last[1], z: last[2] }, { tr: R.tr, hits: R.hits, wind, radius: C.relay.r }); } catch (e) {}
+        for (const h of R.hits) { const g = new THREE.Vector3(h.g[0], h.g[1], h.g[2]); a18Orb(g, h.t + wind, () => { const near = (q) => Math.hypot(q.x - g.x, q.z - g.z) < C.relay.r && Math.abs((q.y || 0) - g.y) < 4; for (const b of bots) if (b.alive && b.g && near(b.g.position)) xConcuss(b, C.relay.concuss); if (typeof allies !== "undefined") for (const a of allies) if (a && a.alive && a.g && near(a.g.position)) xConcuss(a, C.relay.concuss); if (player.hp > 0 && near(player)) xConcuss(player, C.relay.concuss); }, true); } }
+      else if (k === "e") { A.gear = 1; if (A.fuel <= 0) A.fuel = C.fuel.max; say("High Gear", 700); }
       else { A.od = C.od.life; A.odAmmo = 40; A.odRel = 0; A.stim = C.od.life; A.gear = 1; A.fuel = C.fuel.max; /* wiki: Overdrive activates High Gear and refills energy */ say("Overdrive", 900); try { const f = jAim(); neoxOverdrive({ x: P.x + f.x * 2.2, y: P.y || 0, z: P.z + f.z * 2.2 }, 1.2); } catch (e) {} }
       return true; }
     case "Waylay": { spend();
@@ -32093,7 +32206,7 @@ function a18Key(code) {
       else { A.drift = C.drift.life; try { yoxDriftEnter({ x: P.x, y: P.y, z: P.z }); A.driftV = yoxDriftVeil(C.drift.life); } catch (e) {} say("Dimensional Drift", 900); }
       return true; }
     case "Fade": { spend();
-      if (k === "c") { const t = a18BotsIn(new THREE.Vector3(P.x, 0, P.z), 30)[0]; if (t) { let jx = null; try { jx = fdxProwler(P.x, P.y || 0, P.z, Math.atan2(t.g.position.x - P.x, t.g.position.z - P.z)); } catch (e) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, tg: t, t: C.prowler.life, sp: C.prowler.speed, near: C.prowler.near }); } }
+      if (k === "c") { const t = a18Seen(P, 30)[0]; if (t) { let jx = null; try { jx = fdxProwler(P.x, P.y || 0, P.z, Math.atan2(t.g.position.x - P.x, t.g.position.z - P.z)); } catch (e) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, tg: t, t: C.prowler.life, sp: C.prowler.speed, near: C.prowler.near }); } }
       else if (k === "q") { let jo = null; try { jo = fdxSeizeOrb(P.x, (P.y || 0) + 1.4, P.z); } catch (e) {} a18Orb(p, 0.5, () => { try { if (jo) jo.end(); fdxSeizePool({ x: p.x, y: p.y, z: p.z }, C.seize.r, C.seize.tether + 1); } catch (e) {} for (const b of a18BotsIn(p, C.seize.r)) { b.hp -= 0; b.teth = C.seize.tether; a18DecayB(b, C.seize.decay); } SFX.ab("cbPop", p); }, !!jo, jo); }
       else if (k === "e") { let jo = null; try { jo = fdxHauntOrb(P.x, (P.y || 0) + 1.4, P.z); } catch (e) {} a18Orb(p, 0.4, () => { try { if (jo) jo.end(); fdxHauntBurst({ x: p.x, y: p.y, z: p.z }); } catch (e) {} for (const b of a18BotsIn(p, C.haunt.r)) b.mark = C.haunt.reveal; SFX.ab("cbPop", p); }, !!jo, jo); }
       else { try { fdxNightfall({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(d.x, d.z), 14, 9, 2.5); } catch (e) {} a18Fx({ kind: "nightfall", p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: 0.7 }); }
@@ -32101,7 +32214,7 @@ function a18Key(code) {
     case "Gekko": { spend();
       if (k === "c") { let mph = null; { const zm = a18Zone(p, C.mosh.life, C.mosh.r, C.mosh.dps, "Mosh Pit", 0x4ad01a); try { mph = gkxMoshPool({ x: p.x, y: p.y || 0, z: p.z }, C.mosh.r, C.mosh.life); jxBind(zm, mph, 1); } catch (er) {} } a18Fx({ kind: "boom", p, t: C.mosh.life, r: C.mosh.r, dmg: C.mosh.boom, name: "Mosh Pit" }); a18Glob("c", mph); }
       else if (k === "q" && a18WingPlant(P)) { a18Glob("q", a18WingPlant.jx); }
-      else if (k === "q") { const t = a18BotsIn(new THREE.Vector3(P.x, 0, P.z), 30)[0]; let jx = null; const sp = FV && FV.sp; if (!t && mode === "five" && sp && sp.st === "plant" && !FV.atk && !sp.wd) { /* wiki Wingman: defuses the planted Spike (the normal 7 s) */ const tg = { alive: true, g: { position: new THREE.Vector3(sp.x, P.y || 0, sp.z) } }; try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(sp.x - P.x, sp.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, tg, t: 12, sp: C.wing.speed, arrive: () => { if (FV.sp === sp && sp.st === "plant") { sp.wd = true; say("Wingman defusing", 900); } } }); say("Wingman · running to the Spike", 900); a18Glob("q", jx); } else if (t) { try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(t.g.position.x - P.x, t.g.position.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, jxEnd: (fe) => { try { gkxWingmanBoom({ x: fe.p.x, y: fe.jy || 0, z: fe.p.z }); } catch (er) {} }, tg: t, t: C.wing.life, sp: C.wing.speed, conc: C.wing.concuss }); } a18Glob("q", jx); }
+      else if (k === "q") { const t = a18Seen(P, 30)[0]; let jx = null; const sp = FV && FV.sp; if (!t && mode === "five" && sp && sp.st === "plant" && !FV.atk && !sp.wd) { /* wiki Wingman: defuses the planted Spike (the normal 7 s) */ const tg = { alive: true, g: { position: new THREE.Vector3(sp.x, P.y || 0, sp.z) } }; try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(sp.x - P.x, sp.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, tg, t: 12, sp: C.wing.speed, arrive: () => { if (FV.sp === sp && sp.st === "plant") { sp.wd = true; say("Wingman defusing", 900); } } }); say("Wingman · running to the Spike", 900); a18Glob("q", jx); } else if (t) { try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(t.g.position.x - P.x, t.g.position.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, jxEnd: (fe) => { try { gkxWingmanBoom({ x: fe.p.x, y: fe.jy || 0, z: fe.p.z }); } catch (er) {} }, tg: t, t: C.wing.life, sp: C.wing.speed, conc: C.wing.concuss }); } a18Glob("q", jx); }
       else if (k === "e") { let jo = null; try { jo = gkxDizzy(p.x, (p.y || 0) + 1.2, p.z, Math.atan2(p.x - P.x, p.z - P.z)); } catch (er) {} a18Orb(p, 0.5, () => { try { if (jo) jo.end(); } catch (er) {} for (const b of a18BotsIn(p, C.dizzy.r)) b.blind = Math.max(b.blind || 0, C.dizzy.blind); SFX.ab("cbPop", p); }, !!jo); a18Glob("e", jo); }
       else { let jo = null; try { jo = gkxThrash(p.x, p.y || 0, p.z, Math.atan2(p.x - P.x, p.z - P.z)); } catch (er) {} a18Orb(p, 0.7, () => { try { if (jo) jo.end(); gkxThrashBoom({ x: p.x, y: p.y || 0, z: p.z }, C.thrash.r); } catch (er) {} for (const b of a18BotsIn(p, C.thrash.r)) b.teth = C.thrash.detain; SFX.ab("cbPop", p); }, !!jo); }
       return true; }
@@ -32113,7 +32226,7 @@ function a18Key(code) {
       return true; }
     case "Tejo": { spend();
       if (k === "c") a18Orb(p, 0.5, () => { for (const b of a18BotsIn(p, C.sdrone.r)) { b.mark = C.sdrone.reveal; b.blind = Math.max(b.blind || 0, 1); } a18Imp("Tejo_Drone_pop", p); }, false, typeof kadSdrone === "function" ? kadSdrone(p) : null);
-      else if (k === "q") a18Orb(p, 0.4, () => { for (const b of a18BotsIn(p, C.sd.r)) { jHit(b, C.sd.dmg, "Special Delivery"); b.blind = Math.max(b.blind || 0, C.sd.concuss); } a18Imp("Tejo_SpecialDelivery_pop", p); });
+      else if (k === "q") a18Orb(p, 0.4, () => { for (const b of a18BotsIn(p, C.sd.r)) { const dd = Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z); jHit(b, dd <= C.sd.r * 0.4 ? C.sd.dmg : Math.max(C.sd.dmgIn, C.sd.dmg - (C.sd.dmg - C.sd.dmgIn) * (dd - C.sd.r * 0.4) / (C.sd.r * 0.6)), "Special Delivery"); xConcuss(b, C.sd.concuss); } a18Imp("Tejo_SpecialDelivery_pop", p); });
       else if (k === "e") a18Salvo(p);
       else a18Fx({ kind: "armag", p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: C.armag.wind });
       return true; }
@@ -32181,7 +32294,7 @@ function a18Duel(t) { const A = J.a18, C = A18C; A.duel = C.kc.duel; A.duelT = t
 function a18Tick(dt) {
   J.medClock=(J.medClock||0)+dt;for(const u of [player].concat(bots,typeof allies!=="undefined"?allies:[]))if(u)MeddleDecay.tick(u,J.medClock,u===player?u.hp>0:u.alive,u.mx||100);
 
-  { const A = J.a18; if (A && A.starBack && performance.now() / 1000 >= A.starBack) { A.starBack = 0; A.stars = Math.min(4, A.stars + 1); say("Star reformed", 700); } } // Dissipate: the star returns after 1.25 s (wiki Nebula)
+  { const A = J.a18; if (A && A.starBack && performance.now() / 1000 >= A.starBack) { A.starBack = 0; A.stars = Math.min((K().mx && K().mx.c) || 5, A.stars + 1); say("Star reformed", 700); } } // Dissipate: the star returns after 25 s (wiki Nebula)
 
   if (!J.a18) return; const A = J.a18, C = A18C, P = player, T = dt;
   A.haste = Math.max(0, A.haste - dt); A.stim = Math.max(0, A.stim - dt); A.jam = Math.max(0, A.jam - dt); A.supp = Math.max(0, A.supp - dt);
@@ -32200,6 +32313,7 @@ function a18Tick(dt) {
   if (A.dtapW > 0 && (A.dtapW -= dt) <= 0) { A.dtapW = 0; A.shield = 1; A.shieldT = C.dtap.life; }
   if (A.gear > 0) { if (!xBpOn()) A.fuel = Math.max(0, A.fuel - C.gear.drain * dt); /* buy phase: no energy drain */ if (A.fuel <= 0) A.gear = 0; else A.haste = Math.max(A.haste, 0.3); }
   else if (J.pick === "Neon" && A.fuel < C.fuel.max) A.fuel = Math.min(C.fuel.max, A.fuel + C.gear.regen * dt);
+  if (A.rcT > 0) { A.rcT -= dt; if (A.rcT <= 0) { const mx = (K().mx && K().mx.e) || 1; if (J.e < mx) { J.e++; say("Signature ready · E", 700); } A.rcT = J.e < mx ? (A18RC[J.pick] || 0) : 0; } } /* timed signature recharge (A18RC) */
   if (J.pick === "Viper" && !A.cloudOn && !A.toxOn && A.fuel < C.fuel.max) A.fuel = Math.min(C.fuel.max, A.fuel + C.fuel.regen * dt);
   if ((A.cloudOn || A.toxOn) && A.fuel > 0) A.fuel = Math.max(0, A.fuel - C.fuel.drain * dt);
   if (A.fuel <= 0 && (A.cloudOn || A.toxOn)) { A.cloudOn = A.toxOn = 0; if (A.cloudM) { a18SmokeEnd(A.cloudM); A.cloudM = 0; } if (A.screenM) { a18ToxEnd(A.screenM); A.screenM = 0; } say("Out of fuel", 700); }
@@ -32210,13 +32324,13 @@ function a18Tick(dt) {
   for (let i = 0; i < F.length; i++) { const e = F[i]; e.t -= dt; let keep = true;
     switch (e.kind) {
       case "gwell": { for (const b of a18BotsIn(e.p, C.star.wellR)) { const d = [e.p.x - b.g.position.x, e.p.z - b.g.position.z], l = Math.hypot(d[0], d[1]) || 1; b.g.position.x += d[0] / l * 4 * dt; b.g.position.z += d[1] / l * 4 * dt; b.vuln = C.star.wellVuln; } if (e.t <= 0) { if (e.m) jRel(e.m); keep = false; } break; }
-      case "nova": if (e.t <= 0) { for (const b of a18BotsIn(e.p, C.star.novaR)) b.blind = Math.max(b.blind || 0, C.star.novaConcuss); SFX.ab("cbPop", e.p); if (e.m) jRel(e.m); keep = false; } break;
+      case "nova": if (e.t <= 0) { for (const b of a18BotsIn(e.p, C.star.novaR)) xConcuss(b, C.star.novaConcuss); SFX.ab("cbPop", e.p); if (e.m) jRel(e.m); keep = false; } break;
       case "stimz": if (Math.hypot(P.x - e.p.x, P.z - e.p.z) < C.stim.r && P.hp > 0) A.stim = Math.max(A.stim, 0.5); if (e.t <= 0) { jRel(e.m); keep = false; } break;
       case "orbital": if (e.t <= 0) { e.life -= dt; for (const b of a18BotsIn(e.p, C.orbital.r)) jHit(b, C.orbital.dps * dt, "Orbital Strike"); if (Math.hypot(P.x - e.p.x, P.z - e.p.z) < C.orbital.r && P.hp > 0) hurt(P, C.orbital.dps * dt, "Orbital Strike"); if (e.life <= 0) { jRel(e.m); keep = false; } } break;
       case "decay": if (e.t <= 0) { for (const b of a18BotsIn(e.p, e.r)) a18DecayB(b, e.amt); SFX.ab("cbPop", e.p); keep = false; } break;
       case "tide": case "conting": case "reckon": { e.p.addScaledVector(e.d, (e.kind === "tide" ? C.tide.speed : e.kind === "conting" ? C.conting.speed : C.reckon.speed) * dt); { let fy = 0; try { fy = xFy(e.p.x, e.p.z, (Number.isFinite(e.fy) ? e.fy : P.y || 0) + 0.6); if (Number.isFinite(e.fy) && Math.abs(fy - e.fy) > 1.5) fy = e.fy; } catch (er) {} e.fy = fy; e.m.position.set(e.p.x, fy + 0.06, e.p.z); try { if (e.jx && e.jx.setPos) e.jx.setPos({ x: e.p.x, y: fy + (e.ph || 0), z: e.p.z }); } catch (er) {} } /* the moving wall rides the floor it crosses (was y 0) */ if (e.kind === "tide") for (const b of a18BotsIn(e.p, 2)) b.hind = C.tide.slow; if (e.kind === "reckon") for (const b of a18BotsIn(e.p, C.reckon.near)) if (!e.hit.includes(b)) { e.hit.push(b); b.blind = Math.max(b.blind || 0, C.reckon.near); b.hind = C.reckon.slow; } if (e.t <= 0) { try { if (e.jx && e.jx.end) e.jx.end(); } catch (er) {} jRel(e.m); keep = false; } break; }
       case "bassq": if (e.t <= 0) { for (const b of a18StripBots(e.p, e.d, C.bassq.dist, C.bassq.w)) { const d = [b.g.position.x - e.p.x, b.g.position.z - e.p.z], l = Math.hypot(d[0], d[1]) || 1; b.g.position.x += d[0] / l * C.bassq.knock; b.g.position.z += d[1] / l * C.bassq.knock; b.hind = C.bassq.slow; } const px = P.x - e.p.x, pz = P.z - e.p.z, pl = Math.hypot(px, pz) || 1; if (pl < C.bassq.dist && (px * e.d.x + pz * e.d.z) / pl > 0.5) { player.tagT = Math.max(player.tagT || 0, C.bassq.slow); player.tagK = .5; a18Deafen(C.bassq.deafen); say("Deafened \u00b7 Bassquake", 1200); } SFX.ab("cbPop", e.p); keep = false; } break;
-      case "pull": if (e.t <= 0) { for (const b of a18BotsIn(e.p, C.displ.r)) { const d = [e.p.x - b.g.position.x, e.p.z - b.g.position.z], l = Math.hypot(d[0], d[1]) || 1; b.g.position.x += d[0] / l * Math.min(l, C.displ.pull); b.g.position.z += d[1] / l * Math.min(l, C.displ.pull); b.blind = Math.max(b.blind || 0, C.displ.concuss); } keep = false; } break;
+      case "pull": if (e.t <= 0) { for (const b of a18BotsIn(e.p, C.displ.r)) { const d = [e.p.x - b.g.position.x, e.p.z - b.g.position.z], l = Math.hypot(d[0], d[1]) || 1; b.g.position.x += d[0] / l * Math.min(l, C.displ.pull); b.g.position.z += d[1] / l * Math.min(l, C.displ.pull); xConcuss(b, C.displ.concuss); } keep = false; } break;
       case "susp": { const A = J.a18; if (e.jx && e.jx.pos) e.p.copy(e.jx.pos); else { e.d.lerp(jAim(), Math.min(1, 5 * dt)).normalize(); e.p.addScaledVector(e.d, C.susp.speed * dt); } const fl = (typeof xFy === "function" ? xFy(e.p.x, e.p.z, e.p.y + 0.5) : 0), t = a18BotsIn(e.p, 1.2)[0]; if (t || e.t <= 0 || A.suspPop || e.p.y <= fl + 0.25) { /* wiki Suspension: detonates on an agent, a horizontal surface, REACTIVATE or after 2 s; lifts every agent within ~7 m for 4 s (no suppression); Hush is not lifted */ A.levs = A.levs || []; for (const b of a18BotsIn(e.p, C.susp.r)) if (b.alive && !A.levs.some((l) => l.b === b)) { A.levs.push({ b, y0: b.g.position.y, t: C.susp.lev }); b.teth = Math.max(b.teth || 0, C.susp.lev); } try { if (e.jx && e.jx.end) e.jx.end(); } catch (er) {} A.suspOn = false; A.suspPop = false; keep = false; } break; }
       case "div": case "wallg": case "meshw": case "paths": case "garden": if (e.kind === "paths" && !e.done && e.t <= 0) { e.done = true; for (const b of a18StripBots(e.p, e.d, C.cpaths.len, C.cpaths.w)) b.hind = C.cpaths.hinder; } if (e.kind === "garden" && !e.done && e.t <= 0) { e.done = true; for (const b of a18BotsIn(e.p, C.garden.r)) b.jamB = C.garden.jam; } if (e.t <= 0) { if (e.m) jRel(e.m); keep = false; } break;
       case "pulses": if (e.t <= 0) { const fall = d => e.inner == null ? e.dmg : d <= e.inner ? e.dmg : e.dmg - (e.dmg - e.dmgOut) * (d - e.inner) / (e.r - e.inner); for (const b of a18BotsIn(e.p, e.r)) jHit(b, fall(Math.hypot(b.g.position.x - e.p.x, b.g.position.z - e.p.z)), e.name); if (e.inner != null) { for (const al of allies) if (al && al.alive) { const dd = Math.hypot(al.g.position.x - e.p.x, al.g.position.z - e.p.z); if (dd <= e.r) jHit(al, fall(dd) / 3, e.name); } const dp = Math.hypot(P.x - e.p.x, P.z - e.p.z); if (P.hp > 0 && dp <= e.r) hurt(P, fall(dp), e.name); try { const gy0 = groundAt(e.p.x, e.p.z, 0.3, typeof player !== "undefined" ? player.y : 3); a18ArmagBoom(e.p.x, Number.isFinite(gy0) ? gy0 : 0, e.p.z, 1.3); } catch (err) {} } if (e.name === "FRAG/ment") a18Imp("KAYO_Frag_pop", e.p, 400); else SFX.ab("cbPop", e.p); const bm = a18Ring(e.p, e.r, e.name === "Guided Salvo" ? 0xff6a3a : 0xffa03a, 0.75); try { const gy = groundAt(e.p.x, e.p.z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(gy)) bm.position.y = gy + 0.06; } catch (err) {} a18Fx({ kind: "burst", m: bm, t: 0.45 }); if (--e.left > 0) e.t = e.gap; else keep = false; } break;
@@ -32237,8 +32351,8 @@ function a18Tick(dt) {
       case "armagchain": { e.age += dt; const AG = C.armag; let done = true; for (let i = 0; i < AG.segs; i++) for (let j = 0; j < AG.ticks; j++) { const id = i * AG.ticks + j; if (e.fired[id]) continue; done = false; if (e.age < i * AG.gap + j * AG.tick) continue; e.fired[id] = 1; const o = new THREE.Vector3(e.p.x + e.d.x * AG.seg * i, 0, e.p.z + e.d.z * AG.seg * i); for (const b of a18StripBots(o, e.d, AG.seg, AG.w)) jHit(b, AG.dmg, "Armageddon"); /* wiki: affects allies and self (allies take a third, the server abilityDamage rule) */ { const inS = (x, z) => { const f = (x - o.x) * e.d.x + (z - o.z) * e.d.z, sd = (x - o.x) * -e.d.z + (z - o.z) * e.d.x; return f > 0 && f < AG.seg && Math.abs(sd) < AG.w / 2; }; for (const al of allies) if (al && al.alive && inS(al.g.position.x, al.g.position.z)) jHit(al, AG.dmg / 3, "Armageddon"); if (P.hp > 0 && inS(P.x, P.z)) hurt(P, AG.dmg, "Armageddon"); } for (let b = 0; b < 2; b++) { const f = (i + Math.random()) * AG.seg, sd = (Math.random() - 0.5) * (AG.w - 2), x = e.p.x + e.d.x * f - e.d.z * sd, z = e.p.z + e.d.z * f + e.d.x * sd; let gy = 0; try { const g = groundAt(x, z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(g)) gy = g; } catch (err) {} a18ArmagBoom(x, gy, z); } } if (done && e.age > AG.segs * AG.gap + AG.ticks * AG.tick) { a18ArmagFree(e.grp); keep = false; } break; }
       case "nightfall": if (e.t <= 0) { for (const b of a18StripBots(e.p, e.d, C.nightfall.dist, C.nightfall.w)) { a18DecayB(b, C.nightfall.decay); b.mark = C.nightfall.decay ? 12 : 0; } SFX.ab("cbPop", e.p); keep = false; } break;
       case "decoy": { if (!e.still) { const nx = e.p.x + e.d.x * C.fakeout.speed * dt, nz = e.p.z + e.d.z * C.fakeout.speed * dt; if (blocked(nx, nz, 0.3, e.p.y - 1)) e.still = 1; else { e.p.x = nx; e.p.z = nz; const g = groundAt(nx, nz, 0.3, e.p.y); if (Number.isFinite(g) && Math.abs(g + 1 - e.p.y) < 1.2) e.p.y = g + 1; } } /* the decoy walks the floor and stops at a wall (it ran through walls at a fixed height) */ if (e.m) { e.m.position.set(e.p.x, (groundAt(e.p.x, e.p.z, 0.3, (e.p.y || 0) + 1) || 0) + 1, e.p.z); scene.add(e.m); } try { if (e.jx && e.jx.fx && e.jx.fx.objs && e.jx.fx.objs[0]) { const o = e.jx.fx.objs[0]; o.position.set(e.p.x, groundAt(e.p.x, e.p.z, 0.3, e.p.y + 1) || 0, e.p.z); o.rotation.y = Math.atan2(e.d.x, e.d.z); } } catch (er) {} if (e.t <= 0) { if (e.m) jRel(e.m); try { if (e.jx) { yoxEnd(e.jx); yoxFakeoutPop(e.p); } } catch (er) {} a18Blind(e.p, C.blindside.blind); keep = false; } break; }
-      case "seeker": { const t = e.tg; if (!t || !t.alive) { keep = false; break; } const d = [t.g.position.x - e.p.x, t.g.position.z - e.p.z], l = Math.hypot(d[0], d[1]); if (l < 0.8 || e.t <= 0) { if (e.arrive && l < 0.8) e.arrive(); if (e.near) t.blind = Math.max(t.blind || 0, e.near); if (e.conc) t.blind = Math.max(t.blind || 0, e.conc); keep = false; } else { e.p.x += d[0] / l * e.sp * dt; e.p.z += d[1] / l * e.sp * dt; } break; }
-      case "sensor": if (e.arm > 0) e.arm -= dt; else { const t = a18BotsIn(e.p, C.sensor.r)[0]; if (t) { for (const b of a18BotsIn(e.p, C.sensor.r)) b.blind = Math.max(b.blind || 0, C.sensor.concuss); SFX.ab("cbPop", e.p); keep = false; } } if (e.t <= 0) keep = false; break;
+      case "seeker": { const t = e.tg; if (!t || !t.alive) { keep = false; break; } const d = [t.g.position.x - e.p.x, t.g.position.z - e.p.z], l = Math.hypot(d[0], d[1]); if (l < 0.8 || e.t <= 0) { if (e.arrive && l < 0.8) e.arrive(); if (e.near) t.blind = Math.max(t.blind || 0, e.near); if (e.conc) xConcuss(t, e.conc); keep = false; } else { e.p.x += d[0] / l * e.sp * dt; e.p.z += d[1] / l * e.sp * dt; } break; }
+      case "sensor": if (e.arm > 0) e.arm -= dt; else { const t = a18BotsIn(e.p, C.sensor.r)[0]; if (t) { for (const b of a18BotsIn(e.p, C.sensor.r)) xConcuss(b, C.sensor.concuss); SFX.ab("cbPop", e.p); keep = false; } } if (e.t <= 0) keep = false; break;
       case "choke": { const t = a18BotsIn(e.p, C.choke.r)[0]; if (t && !e.done) { e.done = true; for (const b of a18BotsIn(e.p, C.choke.r)) { a18DecayB(b, C.choke.decay); b.hind = C.choke.slow; } SFX.ab("cbPop", e.p); keep = false; } if (e.t <= 0) keep = false; break; }
       case "shear": { const t = a18BotsIn(e.p, C.shear.r)[0]; if (t && !e.done) { e.done = true; const m = a18Ring(e.p, C.shear.r, 0xd04a8a, 0.6); try { jxBind(m, vyxShear({ x: e.p.x, y: e.p.y || 0, z: e.p.z }, e.jyw || 0, 5, C.shear.wall), 1); } catch (er) {} a18Fx({ kind: "meshw", m, t: C.shear.wall }); } if (e.t <= 0) keep = false; break; }
       case "ceptor": if (e.t <= 0) { jRel(e.m); keep = false; } break;
@@ -32260,7 +32374,7 @@ const a18Round0 = jRound; jRound = function (match) { a18Round0(match); a18FxCle
 // kill credit: signature 2-kill resets (Iso Double Tap, Waylay Refract, Yoru Gatecrash), Neon slide charges, Clove Pick-me-up window
 const a18Kill0 = jKill; jKill = function () { a18Kill0(); if (!A18SET.has(J.pick) || !J.a18) return; const A = J.a18; if (A.ndyK > 0) { A.ndyK = 0; say("Not Dead Yet · kept alive", 900); } J.lastKillT = performance.now() / 1000; if (["Iso", "Waylay", "Yoru"].includes(J.pick) && J.e < 1 && ++J.tk >= 2) { J.e = 1; J.tk = 0; say(K().n[2] + " ready", 700); } if (J.pick === "Neon" && A.slides < 1 && ++A.slideK >= 2) { A.slides = 1; A.slideK = 0; } };
 // hook the key dispatch and the frame tick (same wrapper pattern as the other runtime blocks)
-const a18KeyJ = jKey; jKey = function (code) { if (J.pick === "Deadlock" && code === "KeyC" && !XABT.casting) return a18KeyJ(code); if (A18SET.has(J.pick) && typeof code === "string" && /^Key[CQEX]$/.test(code)) { /* only the ability keys reach the 18-agent kit: slot keys (1/2/3), reload and the rest fall through (a18Key read any other code as the ult) */ if (mode === "five" && FV.buy > 0 && FV.menu) return true; /* buy menu open: its keys buy, never cast (= main jKey / xEqKey); the buy phase itself allows abilities (VALORANT; user 2026-11-06) */ if (NET.socket && MP.st === "game" && (MP.m5 || NET.tab)) { if (["KeyC", "KeyQ", "KeyE", "KeyX"].includes(code)) { const k0 = code[3].toLowerCase(); if ((J.pick === "Astra" || J.pick === "Tejo") && a18Tac(k0)) return; if (running && player.hp > 0) a18CastReq(k0); } return; } if (!J.a18) a18Reset(); return a18Key(code), true; } return a18KeyJ(code); };
+const a18KeyJ = jKey; jKey = function (code) { if (J.pick === "Deadlock" && code === "KeyC" && !XABT.casting) return a18KeyJ(code); if (A18SET.has(J.pick) && typeof code === "string" && /^Key[CQEX]$/.test(code)) { /* only the ability keys reach the 18-agent kit: slot keys (1/2/3), reload and the rest fall through (a18Key read any other code as the ult) */ if (mode === "five" && FV.buy > 0 && FV.menu) return true; /* buy menu open: its keys buy, never cast (= main jKey / xEqKey); the buy phase itself allows abilities (VALORANT; user 2026-11-06) */ if (NET.socket && MP.st === "game" && (MP.m5 || NET.tab)) { if (["KeyC", "KeyQ", "KeyE", "KeyX"].includes(code)) { const k0 = code[3].toLowerCase(); if ((J.pick === "Astra" || J.pick === "Tejo" || J.pick === "Clove") && a18Tac(k0)) return; if (running && (player.hp > 0 || (J.pick === "Clove" && k0 === "e"))) a18CastReq(k0); } return; } if (!J.a18) a18Reset(); return a18Key(code), true; } return a18KeyJ(code); };
 addEventListener("keydown", (e) => { if (e.repeat || typeof xRecall !== "function" || (typeof paused !== "undefined" && paused)) return; if (typeof NET !== "undefined" && NET && NET.socket && MP.st === "game") { /* online: the server recalls (abilities.js recallDevice) */ const k = /^Key[CQEX]$/.test(e.code) ? e.code[3].toLowerCase() : "", a = J.pick; const pn = performance.now(); if (running && player.hp > 0 && a === "Hush" && ((NET.hushHov && NET.hushHov.k === k && pn < NET.hushHov.t) || (k === "x" && pn < (NET.suspT || 0)))) { if (k === "x") NET.suspT = 0; else NET.hushHov = null; netSend({ t: "ab", k }); e.stopImmediatePropagation(); e.preventDefault(); return; } /* Hush REACTIVATE: release the prepared bulb / detonate Suspension */ if (running && player.hp > 0 && k !== "x" && k && ((a === "Killjoy" && (k === "q" || k === "e") && J[k] < 1) || (a === "Chamber" && k === "c" && J.c < 1) || (a === "Cypher" && k === "c" && J.c < 1) || (a === "Cypher" && k === "e" && J.e < 1 && (() => { const ey = pEye(), d = jAim(); for (const o of netOwnDevs.values()) { if (o.k !== "spycam") continue; const vx = o.p[0] - ey.x, vy = o.p[1] - ey.y, vz = o.p[2] - ey.z, L = Math.hypot(vx, vy, vz) || 1; if (L <= 8 && (vx * d.x + vy * d.y + vz * d.z) / L >= 0.97) return true; } return false; })()) || (a === "Chamber" && k === "e" && BC.an && Math.hypot(player.x - BC.an.x, player.z - BC.an.z) > 18)) && !(FV.buy > 0)) { netSend({ t: "ab", k, recall: true }); e.stopImmediatePropagation(); e.preventDefault(); } return; } if (xRecall(e.code)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); // recall runs before the equip flow sees the key
 { const bpK0 = jKey; jKey = function (code) { if (typeof code === "string" && /^Key[CQEX]$/.test(code) && typeof xBpBlock === "function" && xBpBlock(code[3].toLowerCase())) return true; return bpK0.apply(this, arguments); }; } // outermost: the buy phase casts only the VALORANT setup abilities (XBPA, base page; = server BUY_PHASE), placement only where listed
 // FP ability anims for the 18 agents (work/ability_fp_runtime.js XAF): the a18 wrapper above returns
@@ -32442,9 +32556,14 @@ function a18NetMesh(kind, e) {
     if (h) jxBind(m, h, 1); } catch (er) {}
   scene.add(m); return m;
 }
-function a18NetFree(r, cleared) { if (r.kind === "agentseeker") { try { (r.ag === "Fade" ? fdxEnd : gkxEnd)(r.h); } catch (e) {} return; } if (r.kind === "skseekLocal") return; if (r.kind === "harmon0") return; if (r.kind === "harmon") { try { mkxEnd(r.h); } catch (e) {} return; } if (r.kind === "skpop") return; /* burst only on the server dn:1 signal, never on a drop */ if (r.kind === "skhawk") { try { if (r.jx) skxEnd(r.jx); } catch (e) {} return; } if (r.kind === "haunt0") return; if (r.kind === "anni0") return; if (r.kind === "anni") { try { dlxEnd(r.h); } catch (e) {} return; } if (r.kind === "fdhaunt") { try { if (r.h) fdxEnd(r.h); } catch (e) {} return; } /* the pop is driven only by the server dn flag, never by the drop */ if (r.kind === "skseek") { try { skxEnd(r.h); } catch (e) {} return; } if (r.kind === "yoxd" || r.kind === "yoxf") { try { yoxEnd(r.h); (r.kind === "yoxd" ? yoxFakeoutPop : yoxBlindsidePop)(r.p); } catch (e) {} return; } if (r.kind === "blazeNet") { if (r.w) r.w.t = 0; return; } if (r.kind === "acid") { a18AcidFree(r.ac); return; } if (r.kind === "phxhh") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "phxrib") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "salvo") { for (const m of r.ms) jRel(m); return; } if (r.kind === "armag") { a18ArmagFree(r.ag); return; } if (!r.m) return; if (r.kind === "duel") a18ArenaFree(r.m); else jRel(r.m); }
+function a18NetFree(r, cleared) { if (r.kind === "neonr") return; /* Relay Bolt: the fx runs its own course (burst + scorch) */ if (r.kind === "agentseeker") { try { (r.ag === "Fade" ? fdxEnd : gkxEnd)(r.h); } catch (e) {} return; } if (r.kind === "skseekLocal") return; if (r.kind === "harmon0") return; if (r.kind === "harmon") { try { mkxEnd(r.h); } catch (e) {} return; } if (r.kind === "skpop") return; /* burst only on the server dn:1 signal, never on a drop */ if (r.kind === "skhawk") { try { if (r.jx) skxEnd(r.jx); } catch (e) {} return; } if (r.kind === "haunt0") return; if (r.kind === "anni0") return; if (r.kind === "anni") { try { dlxEnd(r.h); } catch (e) {} return; } if (r.kind === "fdhaunt") { try { if (r.h) fdxEnd(r.h); } catch (e) {} return; } /* the pop is driven only by the server dn flag, never by the drop */ if (r.kind === "skseek") { try { skxEnd(r.h); } catch (e) {} return; } if (r.kind === "yoxd" || r.kind === "yoxf") { try { yoxEnd(r.h); (r.kind === "yoxd" ? yoxFakeoutPop : yoxBlindsidePop)(r.p); } catch (e) {} return; } if (r.kind === "blazeNet") { if (r.w) r.w.t = 0; return; } if (r.kind === "acid") { a18AcidFree(r.ac); return; } if (r.kind === "phxhh") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "phxrib") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "salvo") { for (const m of r.ms) jRel(m); return; } if (r.kind === "armag") { a18ArmagFree(r.ag); return; } if (!r.m) return; if (r.kind === "duel") a18ArenaFree(r.m); else jRel(r.m); }
 function a18NetSync(rows) {
   const seen = new Set();
+  for (const e of rows) { if (!e || e.kind !== "blast" || e.ag !== "Neon" || !Number.isFinite(e.id) || !Array.isArray(e.p) || e.p.length !== 3 || !e.p.every(Number.isFinite)) continue; seen.add(e.id); if (a18Net.has(e.id)) continue;
+    /* Neon Relay Bolt (server agents18.js, one row per floor zone): the bolt flies fr -> h from ls to la s from now (the caster's eye -> the bounce, then the bounce -> the final impact), the dashed zone holds through the windup and bursts at fa; a row first seen after its blast (dn) only marks the id. The visuals outlive the row (scorch decal); the concuss itself is the server's status.concuss. */
+    let h = null; if (!e.dn) { const H = Array.isArray(e.h) && e.h.every(Number.isFinite) ? e.h : e.p, F = Array.isArray(e.fr) && e.fr.every(Number.isFinite) ? e.fr : H, ls = Number.isFinite(e.ls) ? e.ls : 0, la = Number.isFinite(e.la) ? e.la : 0, fa = Number.isFinite(e.fa) ? e.fa : la + 1, t = Math.max(0, la), tr = la > 0 ? [[F[0], F[1], F[2], Math.max(0, ls)], [H[0], H[1], H[2], la]] : null;
+      try { h = neoxRelayBolt({ x: F[0], y: F[1], z: F[2] }, { x: e.p[0], y: e.p[1], z: e.p[2] }, { tr, hits: [{ p: H, g: e.p, t }], wind: Math.max(0, fa - t), radius: Number.isFinite(e.r) ? e.r : A18C.relay.r }); } catch (er) {} }
+    a18Net.set(e.id, { kind: "neonr", h }); }
   for (const e of rows) { if (!e || e.kind !== "blast" || (e.ag !== "Clove" && e.ag !== "Harbor") || !Number.isFinite(e.id) || !Array.isArray(e.p) || e.p.length !== 3 || !e.p.every(Number.isFinite)) continue; seen.add(e.id); let r = a18Net.get(e.id);
     /* Clove Meddle / Harbor Storm Surge: the server blast row carries ag + the explicit impact flag dn:1 (it lingers 0.25 s). The module splash plays once on dn, never on a drop (cancel/reset/death stay silent). The owner uses the authoritative row too; the legacy ring is not built for these rows. */
     if (!r) { r = { kind: "cvmed", done: false }; a18Net.set(e.id, r); } /* authoritative online casts do not run the offline kit branch: owner also needs the row splash */
@@ -32488,7 +32607,7 @@ function a18NetSync(rows) {
     if (e && e.kind === "flash" && e.ag === "Skye" && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3 && e.p.every(Number.isFinite)) { seen.add(e.id); /* Guiding Light flash windup (server fa = seconds to detonation): the burst fires when the row drops at detonation (a round reset or clear does not burst); own caster's local hawk already bursts */ let r = a18Net.get(e.id); if (!r) { r = { kind: "skpop", p: e.p.slice(), own: typeof MP !== "undefined" && MP && e.o != null && e.o === MP.me, burst: 0 }; a18Net.set(e.id, r); } if (e.dn === 1 && !r.burst) { r.burst = 1; if (!r.own) { try { skxHawkFlash({ x: e.p[0], y: e.p[1], z: e.p[2] }); } catch (er) {} } } continue; }
     if (e && ((e.kind === "decoy" && e.ag === "Yoru") || (e.kind === "flash" && e.ag === "Yoru")) && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3) { seen.add(e.id); const dec = e.kind === "decoy"; let r = a18Net.get(e.id); if (!r) { let h = null; try { if (dec) yoxFakeoutSpawn(e.p); h = dec ? yoxFakeoutFigure() : yoxBlindsideOrb(); } catch (er) {} r = { kind: dec ? "yoxd" : "yoxf", h, p: e.p.slice() }; a18Net.set(e.id, r); }
       r.p = e.p.slice(); try { const o = r.h && r.h.fx && r.h.fx.objs && r.h.fx.objs[0]; if (o) { if (r.kind === "yoxd") { o.position.set(e.p[0], groundAt(e.p[0], e.p[2], 0.3, e.p[1] + 1) || 0, e.p[2]); if (e.d) o.rotation.y = Math.atan2(e.d[0], e.d[2]); } else o.position.set(e.p[0], (e.p[1] || 0) + 1, e.p[2]); } } catch (er) {} continue; }
-    if (e && e.kind === "seeker" && (e.ag === "Skye" || e.ag === "Fade" || e.ag === "Gekko") && a18Net.has(e.id)) continue; if (e && e.kind === "haunt" && a18Net.has(e.id)) continue; if (e && e.kind === "blast" && (e.ag === "Clove" || e.ag === "Harbor")) continue; if (e && e.kind === "anni" && a18Net.has(e.id)) continue; if (!e || !A18VIS[e.kind] || !Number.isFinite(e.id) || !Array.isArray(e.p) || e.p.length !== 3) continue; seen.add(e.id);
+    if (e && e.kind === "seeker" && (e.ag === "Skye" || e.ag === "Fade" || e.ag === "Gekko") && a18Net.has(e.id)) continue; if (e && e.kind === "haunt" && a18Net.has(e.id)) continue; if (e && e.kind === "blast" && (e.ag === "Clove" || e.ag === "Harbor" || e.ag === "Neon")) continue; if (e && e.kind === "anni" && a18Net.has(e.id)) continue; if (!e || !A18VIS[e.kind] || !Number.isFinite(e.id) || !Array.isArray(e.p) || e.p.length !== 3) continue; seen.add(e.id);
     let r = a18Net.get(e.id); if (!r) { r = { m: a18NetMesh(e.kind, e), kind: e.kind }; a18Net.set(e.id, r); }
     else if (r.m) { const k = A18VIS[e.kind][0]; if (k === "orb" || k === "wave" || k === "dev" || k === "star") r.m.position.set(e.p[0], k === "orb" ? (e.p[1] || 0) + 1 : k === "star" ? (e.p[1] || 0) + 1.4 : r.m.position.y === 1.1 ? 1.1 : (e.p[1] || 0) + .3, e.p[2]); else r.m.position.x = e.p[0], r.m.position.z = e.p[2]; if (Number.isFinite(e.yaw) && k === "wall") r.m.rotation.y = -e.yaw; } }
   for (const [id, r] of a18Net) if (!seen.has(id)) { a18NetFree(r); a18Net.delete(id); }
@@ -32553,7 +32672,7 @@ function a18ImpLater(sec, n, p, gap) { if (!(sec >= 0) || sec > 120) return; con
     ["mkxHarmonize", (a) => [[0, "Miks_Harmonize_on", V(a[0])]]],
     ["mkxBassquake", (a) => [[0, "Miks_Bassquake_pop", V(a[0])]]],
     ["neoxFastLane", (a) => [[Math.max(1, a[2] || 6), "Neon_FastLane_end", V(a[0])]]],
-    ["neoxRelayBolt", (a) => [[(a[2] || {}).flyT || 0.28, "Neon_Relay_pop", V(a[1])]]],
+    ["neoxRelayBolt", (a) => { const o = a[2] || {}; return Array.isArray(o.hits) && o.hits.length ? o.hits.map((h) => [Math.max(0, h.t + (o.wind != null ? o.wind : 1) - (o.age0 || 0)), "Neon_Relay_pop", ((g) => ({ x: g[0], y: g[1], z: g[2] }))(h.g || h.p)]) : [[o.flyT || 0.28, "Neon_Relay_pop", V(a[1])]]; }], /* Relay Bolt: one pop per floor zone, at its impact + windup */
     ["neoxOverdriveBeam", (a) => [[0, "Neon_Overdrive_pop", V(a[0])]]],
     ["vtxCrosscut", (a) => [[0, "Veto_Crosscut_dep", V(a[0])]]],
     ["vtxCrosscutTP", (a) => [[0, "Veto_Crosscut_tp", V(a[1])]]],

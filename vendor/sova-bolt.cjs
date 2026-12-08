@@ -34,5 +34,13 @@
  // Sage Slow Orb (wiki Slow_Orb: Class 3 projectile, "detonates on contact with horizontal terrain"): the uncharged (Class 3) bolt arc, no
  // bounce; a wall contact drops it straight down to the floor below. Returns {end, t (flight + drop), tr}.
  function orb(o,d,rayN,ground){const P=path(o,d,0,0,rayN,ground);if(P.n&&P.n[1]<.7&&ground){const gy=ground(P.end[0],P.end[2],P.end[1]);if(Number.isFinite(gy)&&gy<P.end[1]){const h=P.end[1]-gy,dt=Math.sqrt(2*h/BOLT.g),r=v=>Math.round(v*1000)/1000;P.t=r(P.t+dt);P.end=[P.end[0],r(gy),P.end[2]];P.tr.push([P.end[0],P.end[1],P.end[2],P.t]);}}return P;}
- return {BOLT,power,bounces,speed,path,at,orb};
+ // Neon Relay Bolt (wiki Relay_Bolt): thrown instantly, bounces once, a concussive zone on the first horizontal floor under EACH
+ // surface impact (1.0 s windup, 5 m, 2.5 s, v11.08); the bolt is gone after 5 s without its second impact. The throw speed is not
+ // on the wiki: RELAY.v is this project's (the Class 3 Sova bolt arc at about 30 m/s). Returns {tr, hits:[{p:[x,y,z] impact,
+ // g:[x,floor y,z] zone centre, t}]} - 1 hit when the bolt timed out in the air after its bounce, else 2.
+ const RELAY={v:30};
+ function relay(o,d,rayN,ground){const P=path(o,d,(RELAY.v-BOLT.vMin)/(BOLT.vMax-BOLT.vMin),1,rayN,ground),r=v=>Math.round(v*1000)/1000,hits=[];
+  for(let i=1;i<P.pts.length;i++){const q=P.pts[i];if(i===P.pts.length-1&&!P.n)break;/* timed out: no impact */let gy=ground?ground(q[0],q[2],q[1]+.05):q[1];if(!Number.isFinite(gy)||gy>q[1]+.05)gy=q[1];hits.push({p:[q[0],q[1],q[2]],g:[q[0],r(gy),q[2]],t:q[3]});}
+  return {tr:P.tr,hits,t:P.t};}
+ return {BOLT,power,bounces,speed,path,at,orb,relay,RELAY};
 });

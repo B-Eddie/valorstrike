@@ -27,7 +27,7 @@ const require=createRequire(import.meta.url),Motor=require('../src/motor.cjs');
 // Shipped for Lotus and Breeze (whole walls / a building missing). Ascent 0; Bind, Haven, Split only have small metal trims /
 // lamp glows a few cm off already-solid walls (wall alignment 0.03-0.08% of wall hits, like Lotus/Breeze after) - not patched.
 export const MAPS=['lotus','breeze'];
-export const NONSOLID=/Decal|Floater|Foliage|Leaves|Grass|Plant|Palm|Tree|Bush|Vine|Ivy|Vista|Sky|Cloud|LightCone|Godray|Volumetric|Wires|Cable|Fog|Water|Smoke|Dust|Particle|Glass|LightShaft|Glow|Graffiti|Mural|Sticker|Poster|^Light_\d|LightBlocker|^Petals_M0_Petals_/i;
+export const NONSOLID=/Decal|Floater|Foliage|Leaves|Grass|Plant|Palm|Tree|Bush|Vine|Ivy|Vista|Sky|Cloud|LightCone|Godray|Volumetric|Wires|Cable|Fog|Water|Smoke|Dust|Particle|Glass|LightShaft|Glow|Graffiti|Mural|Sticker|Poster|^Light_\d|^Lights?_\d|LightBlocker|Emissive|Sconce|Lamp|Bulb|Lantern|^Petals_M0_Petals_/i;
 export const WALLS={reach:1.1,below:.1,above:2.1,grow:6,step:.2,cover:.05};
 const vk=(A,i)=>Math.round(A[i*3]*200)+','+Math.round(A[i*3+1]*200)+','+Math.round(A[i*3+2]*200);
 // collision as build-world.cjs assembles it (raw minus exclusion plus patch), as a BVH; and the raw triangle set
@@ -48,9 +48,13 @@ export function reachFn(nodes,{reach,below,above}=WALLS){const cell=new Map();fo
 // -> {tris:[[a,b,c],...] to add, samples (reachable uncovered sample count before), byMaterial}
 export function renderWalls(key,{R=null,C=null}={}){R=R||loadRender(key,{bvh:false});C=C||baseCollision(key);const P=R.pos,I=R.index,nodes=playableNodes(key),body=reachFn(nodes),high=reachFn(nodes,{...WALLS,above:WALLS.grow}),tgt={point:new T.Vector3(),distance:0},v=new T.Vector3(),byMaterial={};
  /* three-mesh-bvh closestPointToPoint can return a hit beyond maxThreshold (whole leaf scanned): check the distance */const covered=(x,y,z)=>{const r=C.bvh.closestPointToPoint(v.set(x,y,z),tgt,0,WALLS.cover);return !!r&&r.distance<=WALLS.cover;};
+ // cheap reject (Abyss: whole cliffs and backdrops are render-only): no playable node within reach of the triangle's bounds
+ const cells=new Map();for(const p of nodes){const k=Math.floor(p[0])+','+Math.floor(p[2]);(cells.get(k)||cells.set(k,[]).get(k)).push(p);}
+ const highBox=(A,B,D)=>{const x0=Math.floor(Math.min(A[0],B[0],D[0])-WALLS.reach),x1=Math.floor(Math.max(A[0],B[0],D[0])+WALLS.reach),z0=Math.floor(Math.min(A[2],B[2],D[2])-WALLS.reach),z1=Math.floor(Math.max(A[2],B[2],D[2])+WALLS.reach),y0=Math.min(A[1],B[1],D[1]),y1=Math.max(A[1],B[1],D[1]);
+  if((x1-x0+1)*(z1-z0+1)>4096)return true;for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(const p of cells.get(x+','+z)||[])if(y1>=p[1]-WALLS.below&&y0<=p[1]+WALLS.grow)return true;return false;};
  const cand=new Map();// render-only solid triangle -> uncovered samples {body, high}
  for(let t=0;t<I.length/3;t++){const m=R.prims[R.triMat[t]];if(NONSOLID.test(m.name)||m.alpha==='BLEND')continue;const a=I[t*3],b=I[t*3+1],c=I[t*3+2];if(C.raw.has([vk(P,a),vk(P,b),vk(P,c)].sort().join('|')))continue;
-  const A=[P[a*3],P[a*3+1],P[a*3+2]],B=[P[b*3],P[b*3+1],P[b*3+2]],D=[P[c*3],P[c*3+1],P[c*3+2]],L=Math.max(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]),Math.hypot(B[0]-D[0],B[1]-D[1],B[2]-D[2]),Math.hypot(D[0]-A[0],D[1]-A[1],D[2]-A[2])),n=Math.min(60,Math.max(1,Math.ceil(L/WALLS.step)));
+  const A=[P[a*3],P[a*3+1],P[a*3+2]],B=[P[b*3],P[b*3+1],P[b*3+2]],D=[P[c*3],P[c*3+1],P[c*3+2]];if(!highBox(A,B,D))continue;const L=Math.max(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]),Math.hypot(B[0]-D[0],B[1]-D[1],B[2]-D[2]),Math.hypot(D[0]-A[0],D[1]-A[1],D[2]-A[2])),n=Math.min(60,Math.max(1,Math.ceil(L/WALLS.step)));
   let lo=0,hi=0;for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const u=i/n,w=j/n,s=1-u-w,x=A[0]*s+B[0]*u+D[0]*w,y=A[1]*s+B[1]*u+D[1]*w,z=A[2]*s+B[2]*u+D[2]*w;if(!high(x,y,z))continue;if(covered(x,y,z))continue;hi++;if(body(x,y,z))lo++;}
   if(hi)cand.set(t,{lo,hi,A,B,D,m:m.name,k:R.triMat[t]});}
  // grow from body-reach seeds over shared vertices within the same primitive

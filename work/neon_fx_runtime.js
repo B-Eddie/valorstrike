@@ -101,31 +101,70 @@ function neoxFastLane(o, yaw, seconds) { try { const G = neoxGeos();
     walls.forEach((w) => { w.scale.y = Math.max(0.03, rise); w.material.uniforms.uP.value = die; w.material.uniforms.uT = neoxU; });
     grp.children.forEach((m) => { if (m.geometry === G.plane) m.material.opacity = 0.4 * rise * (1 - die); });
   }, undefined, [geo]); } catch (e) { try { window.neoxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
-// ---- Relay Bolt: bolt flight + concussive burst ----
+// ---- Relay Bolt: bolt flight (one bounce) + a concussive zone on the floor under each impact ----
+// Reference frames (Relay Bolt throw / bounce / blast, 4 frames/s): a cyan bolt with a yellow-cyan streak; a dark scorch where it
+// hits a wall; on the floor under EACH impact a thin white/yellow dashed ring marks the 5 m zone through the windup, then a bright
+// yellow lightning burst at the centre, leaving a dark cracked scorch decal.
+// opts: tr [[x,y,z,t],...] the shared flight (SovaBolt.relay, server rows), hits [{p:[impact], g:[floor centre], t}], wind (s, 1.0),
+// radius, age0 (s already elapsed: an online row seen late). Legacy (no hits): one burst at p after flyT, no windup.
+const neoxDASH = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
+  "void main(){float an=atan(vP.y,vP.x);float d=step(0.42,fract(an*9.549+uT*0.35));\n" +
+  "vec3 c=mix(vec3(1.0,0.93,0.45),vec3(1.0),0.55);float a=d*uA*(1.0-uP);if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
+const neoxYARC = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
+  "void main(){float x=vUv.x,y=vUv.y;\n" +
+  "float wob=0.5+0.22*sin(y*13.0+uSeed*9.0)+0.12*sign(sin(y*31.0+uSeed*4.0-uT*21.0));\n" +
+  "float d=abs(x-wob);float core=1.0-smoothstep(0.0,0.05,d);float body=1.0-smoothstep(0.03,0.2,d);\n" +
+  "float ends=smoothstep(0.0,0.1,y)*(1.0-smoothstep(0.85,1.0,y));\n" +
+  "vec3 c=vec3(1.0,0.86,0.12)*body+vec3(1.0,1.0,0.85)*core;\n" +
+  "float a=(body*0.8+core)*ends*uA*(1.0-uP);if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
+const neoxSCORCH = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
+  "float h1(float n){return fract(sin(n*91.7+uSeed)*43758.5);}\n" +
+  "void main(){vec2 q=vUv-0.5;float r=length(q)*2.0,an=atan(q.y,q.x);\n" +
+  "float blot=1.0-smoothstep(0.25+0.12*sin(an*5.0+uSeed),0.62+0.1*sin(an*3.0+uSeed*2.0),r);\n" +
+  "float k=an*1.432+3.0;float i=floor(k);float ca=(i+0.5+0.6*(h1(i)-0.5))/1.432-3.0/1.432;\n" +
+  "float w=abs(sin((an-ca)*0.5))*r*6.0;float crack=(1.0-smoothstep(0.0,0.12+0.06*h1(i+7.0),w+0.08*sin(r*23.0+i)))*(1.0-smoothstep(0.5+0.4*h1(i+3.0),1.0,r));\n" +
+  "float a=max(blot*0.62,crack*0.85)*uA*(1.0-uP);if(a<0.004)discard;gl_FragColor=vec4(vec3(0.03,0.03,0.035),a);}";
 function neoxRelayBolt(o, p, opts) { try { const G = neoxGeos(); opts = opts || {};
-  const from = neoxV3(o), to = neoxV3(p), flyT = opts.flyT || 0.28, R = opts.radius || 4.5;
-  const orb = new THREE.Group();
-  const core = new THREE.Mesh(G.sph, neoxBasic(0xd8f8ff, 0.95, true)); core.scale.setScalar(0.1); orb.add(core);
-  const shell = new THREE.Mesh(G.sph, neoxBasic(0x2a9aff, 0.5, true)); shell.scale.setScalar(0.22); orb.add(shell);
+  const from = neoxV3(o), to = neoxV3(p), R = opts.radius || 4.5, V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  const hits = Array.isArray(opts.hits) && opts.hits.length ? opts.hits.map((h) => ({ p: V(h.p), g: V(h.g || h.p), t: +h.t || 0 })) : [{ p: to.clone(), g: to.clone(), t: opts.flyT || 0.28 }];
+  const wind = Array.isArray(opts.hits) && opts.hits.length ? (opts.wind != null ? +opts.wind : 1) : 0, tr = Array.isArray(opts.tr) && opts.tr.length > 1 ? opts.tr : null;
+  const flyT = hits[hits.length - 1].t, age0 = Math.max(0, +opts.age0 || 0), Q = [0, 0, 0];
+  const orb = new THREE.Group(); orb.visible = false;
+  const core = new THREE.Mesh(G.sph, neoxBasic(0xeaffff, 0.95, true)); core.scale.setScalar(0.1); orb.add(core);
+  const shell = new THREE.Mesh(G.sph, neoxBasic(0x2a9aff, 0.55, true)); shell.scale.setScalar(0.24); orb.add(shell);
   const oArc = new THREE.Mesh(G.plane, neoxMat("arc", neoxARC, 1.7)); oArc.scale.set(0.55, 0.8, 1); orb.add(oArc);
-  const dome = new THREE.Mesh(G.sph, neoxMat("dome", neoxDOME, 0)); dome.scale.set(0.01, 0.005, 0.01); dome.position.copy(to); dome.visible = false;
-  const ring = new THREE.Mesh(G.ring, neoxBasic(0x7ae8ff, 0.85, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(to.x, (to.y || 0) + 0.06, to.z); ring.scale.setScalar(0.01); ring.visible = false;
-  const arcs = []; for (let i = 0; i < 7; i++) { const a = new THREE.Mesh(G.plane, neoxMat("arc", neoxARC, 3 + i * 1.9)); a.visible = false; arcs.push(a); }
-  const sparks = []; for (let i = 0; i < 10; i++) { const s = new THREE.Mesh(G.sph, neoxBasic(0xe8ff9a, 0.9, true)); s.scale.setScalar(0.03 + Math.random() * 0.03); s.visible = false; sparks.push(s); }
-  const objs = [orb, dome, ring].concat(arcs, sparks);
-  const fx = neoxFx(flyT + 1.0, objs, (dt, age) => {
-    if (age < flyT) { const k = age / flyT;
-      orb.position.lerpVectors(from, to, k); orb.position.y += Math.sin(k * Math.PI) * 0.4;
-      oArc.rotation.z += dt * 14; oArc.material.uniforms.uP.value = 0.3 + 0.3 * Math.sin(neoxU.value * 23);
-    } else { const ba = age - flyT;
-      if (orb.visible) { orb.visible = false; dome.visible = ring.visible = true;
-        arcs.forEach((a, i) => { const an = i / 7 * Math.PI * 2; a.visible = true; a.position.set(to.x + Math.cos(an) * R * 0.45, (to.y || 0) + 1.0, to.z + Math.sin(an) * R * 0.45); a.rotation.y = -an + Math.PI / 2; a.scale.set(0.9, 2.0, 1); });
-        sparks.forEach((s) => { s.visible = true; s.position.set(to.x, (to.y || 0) + 0.8, to.z); s.userData.v = new THREE.Vector3((Math.random() - 0.5) * 7, 2 + Math.random() * 5, (Math.random() - 0.5) * 7); }); }
-      const bs = Math.min(1, ba / 0.5);
-      dome.scale.set(R * 0.75 * (0.3 + bs * 0.9), R * 1.1 * (0.3 + bs * 0.9), R * 0.75 * (0.3 + bs * 0.9)); dome.material.uniforms.uP.value = Math.min(1, ba / 0.7);
-      ring.scale.setScalar(0.01 + bs * R); ring.material.opacity = 0.85 * (1 - bs);
-      arcs.forEach((a) => { a.material.uniforms.uP.value = Math.min(1, ba / 0.55); });
-      sparks.forEach((s) => { s.position.addScaledVector(s.userData.v, dt); s.userData.v.y -= 14 * dt; s.material.opacity = 0.9 * Math.max(0, 1 - ba / 0.6); }); }
+  const streak = new THREE.Mesh(G.plane, neoxMat("yarc", neoxYARC, 2.3)); streak.scale.set(0.35, 1.6, 1); orb.add(streak);
+  const objs = [orb], zones = hits.map((h, n) => {
+    const z = { h, burst: false };
+    // wall / ceiling impact: a dark scorch where the bolt struck (floor impacts get the floor decal below)
+    if (h.p.y - h.g.y > 0.35) { z.wall = new THREE.Mesh(G.plane, neoxMat("scorch", neoxSCORCH, 5 + n)); z.wall.scale.setScalar(0.9); z.wall.position.copy(h.p); z.wall.visible = false; objs.push(z.wall); }
+    z.ring = new THREE.Mesh(G.ring, neoxMat("dash", neoxDASH, n)); z.ring.rotation.x = -Math.PI / 2; z.ring.position.set(h.g.x, h.g.y + 0.07, h.g.z); z.ring.scale.setScalar(R); z.ring.visible = false; objs.push(z.ring);
+    z.glow = new THREE.Mesh(G.ring, neoxBasic(0xffe26a, 0.25, true)); z.glow.rotation.x = -Math.PI / 2; z.glow.position.copy(z.ring.position); z.glow.scale.setScalar(0.01); z.glow.visible = false; objs.push(z.glow);
+    z.dome = new THREE.Mesh(G.sph, neoxMat("dome", neoxDOME, 0)); z.dome.position.copy(h.g); z.dome.visible = false; objs.push(z.dome);
+    z.arcs = []; for (let i = 0; i < 6; i++) { const a = new THREE.Mesh(G.plane, neoxMat("yarc", neoxYARC, 3 + i * 1.9 + n)); a.visible = false; z.arcs.push(a); objs.push(a); }
+    z.scorch = new THREE.Mesh(G.plane, neoxMat("scorch", neoxSCORCH, 11 + n * 3)); z.scorch.rotation.x = -Math.PI / 2; z.scorch.position.set(h.g.x, h.g.y + 0.05, h.g.z); z.scorch.scale.setScalar(R * 0.9); z.scorch.visible = false; objs.push(z.scorch);
+    z.sparks = []; for (let i = 0; i < 8; i++) { const s = new THREE.Mesh(G.sph, neoxBasic(0xfff0a0, 0.9, true)); s.scale.setScalar(0.03 + Math.random() * 0.03); s.visible = false; z.sparks.push(s); objs.push(s); }
+    return z; });
+  const ttl = flyT + wind + 3.2;
+  const fx = neoxFx(ttl, objs, (dt, age0_) => { const age = age0_ + age0;
+    if (age < flyT && !(tr && age < tr[0][3])) { orb.visible = true; if (tr) { SovaBolt.at(tr, age, Q); orb.position.set(Q[0], Q[1], Q[2]); } else { const k = age / flyT; orb.position.lerpVectors(from, to, k); orb.position.y += Math.sin(k * Math.PI) * 0.4; }
+      try { orb.quaternion.copy(camera.quaternion); } catch (e) {} oArc.rotation.z += dt * 14; oArc.material.uniforms.uP.value = 0.3 + 0.3 * Math.sin(neoxU.value * 23); streak.rotation.z = Math.sin(neoxU.value * 17) * 0.6;
+    } else orb.visible = false;
+    zones.forEach((z) => { const t0 = z.h.t, el = age - t0; if (el < 0) return;
+      if (z.wall && !z.wall.visible) { z.wall.visible = true; try { z.wall.lookAt(camera.position); } catch (e) {} }
+      if (z.wall) z.wall.material.uniforms.uP.value = Math.max(0, (el - 2.5) / 1.5);
+      if (el < wind) { z.ring.visible = z.glow.visible = true; const k = el / Math.max(0.01, wind);
+        z.ring.material.uniforms.uA.value = 0.55 + 0.45 * Math.abs(Math.sin(neoxU.value * 9)); z.glow.scale.setScalar(0.2 + R * k); z.glow.material.opacity = 0.22 + 0.2 * k; return; }
+      const ba = el - wind;
+      if (!z.burst) { z.burst = true; z.glow.visible = false; z.dome.visible = z.scorch.visible = true; const g = z.h.g;
+        z.arcs.forEach((a, i) => { const an = i / z.arcs.length * Math.PI * 2 + Math.random() * 0.5; a.visible = true; a.position.set(g.x + Math.cos(an) * 0.6, g.y + 0.8, g.z + Math.sin(an) * 0.6); a.rotation.set(0, -an + Math.PI / 2, (Math.random() - 0.5) * 1.4); a.scale.set(1.1, 1.9 + Math.random(), 1); });
+        z.sparks.forEach((s) => { s.visible = true; s.position.set(g.x, g.y + 0.4, g.z); s.userData.v = new THREE.Vector3((Math.random() - 0.5) * 8, 2 + Math.random() * 5, (Math.random() - 0.5) * 8); }); }
+      const bs = Math.min(1, ba / 0.35);
+      z.ring.material.uniforms.uA.value = 1; z.ring.material.uniforms.uP.value = Math.min(1, ba / 0.5);
+      z.dome.scale.set(R * 0.8 * (0.3 + bs * 0.8), R * 0.45 * (0.3 + bs * 0.8), R * 0.8 * (0.3 + bs * 0.8)); z.dome.material.uniforms.uP.value = Math.min(1, ba / 0.45);
+      z.arcs.forEach((a) => { a.material.uniforms.uP.value = Math.min(1, ba / 0.5); });
+      z.scorch.material.uniforms.uP.value = Math.max(0, (ba - 1.6) / 1.2);
+      z.sparks.forEach((s) => { s.position.addScaledVector(s.userData.v, dt); s.userData.v.y -= 14 * dt; s.material.opacity = 0.9 * Math.max(0, 1 - ba / 0.6); }); });
   });
   return fx; } catch (e) { try { window.neoxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- High Gear: persistent crackle + ground trail. getPos() -> position each tick. ----

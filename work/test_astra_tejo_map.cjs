@@ -59,12 +59,12 @@ const node=async label=>xe(`(()=>{const C=nmActive();let best=null,bd=-1;C.nav.n
  const gw=xe(`(J.a18fx||[]).filter(f=>f.kind==='gwell').map(f=>({kind:f.kind,x:f.p&&f.p.x,z:f.p&&f.p.z}))`);
  check(gw.length===1&&Math.hypot(gw[0].x-P1.x,gw[0].z-P1.z)<1,'a Gravity Well activates on the placed star '+JSON.stringify(gw));
  check(xe('J.a18.starList.length')===0,'the second star is consumed');
- // dissipate: a bare click on a placed Star recalls it; it reforms in the pool after 1.25 s
+ // dissipate: a bare click on a placed Star recalls it; it reforms in the pool after 25 s (wiki Nebula / Stars)
  xe('J.a18.stars=1;true'); // a bought star (the two placements emptied the round pool)
  await moveTo(P0.x,P0.z);await click(0);check(xe('J.a18.starList.length')===1,'third Star placed for dissipate');
  const sb=xe('J.a18.stars');await moveTo(P0.x,P0.z);await click(0);
  check(xe('J.a18.starList.length')===0,'clicking a placed Star dissipates it');
- await adv(1600);check(xe('J.a18.stars')===sb+1,'the dissipated Star reforms in the pool');
+ await adv(26000);check(xe('J.a18.stars')===sb+1,'the dissipated Star reforms in the pool (25 s)');
  // X inside the map arms Cosmic Divide: two clicks spend the ult and close the map
  await tap('KeyX');check(JSON.stringify(xe('A18TAC.wall'))==='[]','X inside Astral Form arms Cosmic Divide');
  await moveTo(P0.x,P0.z);await click(0);s=st();check(s.on,'the first Divide click keeps the map open');
