@@ -1,11 +1,11 @@
-// Per-map GPU/CPU cost at spawn + mid-map, PVS on (and off with OFF=1).  node work/map_cost_compare.cjs <map> ; env RUNS=3 SECS=10 OFF=1
+// Per-map GPU/CPU cost at spawn + mid-map, PVS on (and off with OFF=1).  node work/map_cost_compare.cjs <map> ; env RUNS=3 SECS=10 OFF=1 Q=?noao
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');const ROOT=path.join(__dirname,'..');
 function fp(){const n=path.join(process.env.HOME||'','.npm','_npx');try{for(const d of fs.readdirSync(n)){const q=path.join(n,d,'node_modules','playwright');if(fs.existsSync(q))return q;}}catch(e){}return 'playwright';}
 const {chromium}=require(fp());const MAP=process.argv[2]||'ascent',RUNS=+process.env.RUNS||3,SECS=+process.env.SECS||10;
 const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.gltf':'model/gltf+json','.wasm':'application/wasm','.mp3':'audio/mpeg','.ogg':'audio/ogg','.woff2':'font/woff2','.svg':'image/svg+xml','.bin':'application/octet-stream'};
 (async()=>{const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(u==='/'||u==='/index.html'){r.writeHead(200,{'content-type':'text/html'});return r.end(fs.readFileSync(path.join(ROOT,'index.html'),'utf8').replace('window.xValorantFeel={','window.__xe=s=>eval(s);window.xValorantFeel={'));}
 const f=path.join(ROOT,u);if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);});
-await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+srv.address().port+'/index.html';
+await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+srv.address().port+'/index.html'+(process.env.Q||''); // Q='?noao' etc. for A/B
 const b=await chromium.launch({channel:'chrome',headless:false,args:['--disable-gpu-vsync','--disable-frame-rate-limit']});const pg=await(await b.newContext({viewport:{width:2540,height:1246},deviceScaleFactor:2})).newPage();
 pg.on('pageerror',e=>console.log('ERR',e.message.slice(0,120)));await pg.goto(url);await pg.waitForTimeout(4000);const E=s=>pg.evaluate(x=>window.__xe(x),s);
 await E(`FV.pick='${MAP}';xGo(()=>window.xMatchLoad(()=>startFive(),FV.pick,undefined,true))`);
