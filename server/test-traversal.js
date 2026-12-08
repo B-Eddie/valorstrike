@@ -3,22 +3,29 @@
 // site, through the SpikeSimulation (buy wall, guard/unwedge, teleporters). Also checks the buy wall releases at the
 // end of the buy phase and that Bind's two one-way teleporters move a unit from each entry to its exit.
 // TRAVERSE_MAPS=bind,lotus limits the maps; TRAVERSE_VERBOSE=1 prints every route.
-import assert from 'node:assert/strict';import {loadWorld} from './src/world.js';import {SpikeSimulation} from './src/spike.js';import {path} from './src/path.js';import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';import {loadWorld} from './src/world.js';import {SpikeSimulation} from './src/spike.js';import {path} from './src/path.js';import fs from 'node:fs/promises';import Doors from '../vendor/doors.cjs';
 const assets={fetch:async r=>new Response(await fs.readFile('public'+new URL(r.url).pathname))};
 const MAPS=(process.env.TRAVERSE_MAPS||'ascent,bind,breeze,haven,lotus,split').split(','),VERBOSE=!!process.env.TRAVERSE_VERBOSE;
 let seq=1;const drive=(s,u,r,f=1)=>s.command(u,{t:'in',seq:seq++,r,p:0,f,s:0});
 const clear=(W,u,m)=>{const d=Math.hypot(m[0]-u.x,m[2]-u.z),n=Math.ceil(d/.15);for(let i=1;i<=n;i++){const x=u.x+(m[0]-u.x)*i/n,z=u.z+(m[2]-u.z)*i/n,y=u.y+(m[1]-u.y)*i/n;if(W.blocked(x,z,.42,y+.05,1.8))return false;}return true;};
 const yawTo=(u,x,z)=>Math.atan2(-(x-u.x),-(z-u.z));
 // Walk u to the goal point; returns {ok,t,repaths,unwedged,rescued,stuckAt}.
-export function walk(s,u,goal,limit=120){const W=s.world,N=W.nav.nodes,dt=.05;let px=u.x,pz=u.z,still=0,side=0,flip=1,sideUntil=0,route=[],k=0,best=Infinity,lastGain=0,repaths=0,t=0;const u0={w:u.unwedged||0,r:u.rescued||0};
+export function walk(s,u,goal,limit=120){const W=s.world,N=W.nav.nodes,dt=.05;let px=u.x,pz=u.z,still=0,side=0,flip=1,sideUntil=0,route=[],k=0,best=Infinity,lastGain=0,repaths=0,t=0;const u0={w:u.unwedged||0,r:u.rescued||0};let doors=0;
  const plan=()=>{route=path(W,W.near(u.x,u.z,u.y),W.near(goal[0],goal[2],goal[1]));k=1;repaths++;};plan();if(!route.length)return {ok:false,t,why:'no route'};
- while(t<limit){const d=Math.hypot(u.x-goal[0],u.z-goal[2]);if(d<2&&Math.abs(u.y-goal[1])<2)return {ok:true,t,repaths:repaths-1,unwedged:(u.unwedged||0)-u0.w,rescued:(u.rescued||0)-u0.r};
+ while(t<limit){const d=Math.hypot(u.x-goal[0],u.z-goal[2]);if(d<2&&Math.abs(u.y-goal[1])<2)return {ok:true,t,repaths:repaths-1,unwedged:(u.unwedged||0)-u0.w,rescued:(u.rescued||0)-u0.r,doors};
   if(d<best-.5){best=d;lastGain=t;}if(t-lastGain>4){if(repaths>6)break;plan();lastGain=t;}
   // advance past reached waypoints, and skip ahead while the next-but-one is within 1.2 m (dense graph)
   while(k<route.length){const n=N[route[k]];if(Math.hypot(n[0]-u.x,n[2]-u.z)<.7&&Math.abs(n[1]-u.y)<1.6)k++;else break;}
   // a player pressed against a corner the straight line to the next waypoint clips sidesteps off it: after 0.3 s
   // without moving, strafe (alternating sides) for 0.35 s with forward released (backing off the face)
   const n=k<route.length?N[route[k]]:goal;if(Math.hypot(u.x-px,u.z-pz)>.01){px=u.x;pz=u.z;still=0;}else still+=dt;
+  // a closed operated door across the route (Lotus rotating doors, Ascent / Sunset shutters someone closed): when it stops
+  // pressed against it the player uses it (F, the page's {t:'door'} message, the same reach the server checks) and keeps
+  // walking into the doorway while it turns (a rotating door only opens mid-turn, vendor/doors.cjs), as the bots do (bc39c553)
+  const st=s.doorState,dk=s.doorKey,L=Doors.list(dk),dr=st&&Doors.near(dk,st,u.x,u.z,2.6,u.y),di=dr?L.indexOf(dr):-1;
+  const turning=di>=0&&st[di].o!==st[di].tgt;
+  if(dr&&!turning&&!Doors.isOpen(dr,st[di])&&still>.3&&Doors.blocked(dk,st,u.x+(n[0]-u.x)*.6/Math.max(.6,Math.hypot(n[0]-u.x,n[2]-u.z)),u.z+(n[2]-u.z)*.6/Math.max(.6,Math.hypot(n[0]-u.x,n[2]-u.z)),.45,u.y,1.8)){if(s.command(u,{t:'door',id:dr.id}))doors++;still=0;lastGain=t;}
+  if(turning){still=0;side=0;lastGain=t;}
   if(still>.3&&side===0){side=flip=-flip;sideUntil=t+.35;still=0;}if(t>sideUntil)side=0;
   s.command(u,{t:'in',seq:seq++,r:yawTo(u,n[0],n[2]),p:0,f:side?0:1,s:side});s.step(dt);t+=dt;if(!u.alive)return {ok:false,t,why:'died'};}
  return {ok:false,t,why:'stuck',stuckAt:[+u.x.toFixed(2),+u.y.toFixed(2),+u.z.toFixed(2)],repaths};}
@@ -63,5 +70,5 @@ for(const key of MAPS){const w=await loadWorld(assets,key);const sites=Object.en
    report.push([key,'A ramp pit, '+name,{ok:true,t:4}]);
    assert.equal(s.rescues.length,0,'ascent A pit '+name+': rescued by the fall guard at '+JSON.stringify(s.rescues));
    assert(minY>y0-.6,'ascent A pit '+name+': stepped off (y '+y0.toFixed(2)+' -> '+minY.toFixed(2)+')');assert.equal(over,0,'ascent A pit '+name+': capsule centre over the hole');}}
- console.log(key,'traversal pass',report.filter(r=>r[0]===key).map(r=>r[1]+' '+r[2].t.toFixed(1)+'s'+(r[2].unwedged?' unwedged '+r[2].unwedged:'')+(r[2].rescued?' rescued at known edge '+r[2].rescued:'')+(r[2].repaths?' repaths '+r[2].repaths:'')).join('; '));}
+ console.log(key,'traversal pass',report.filter(r=>r[0]===key).map(r=>r[1]+' '+r[2].t.toFixed(1)+'s'+(r[2].unwedged?' unwedged '+r[2].unwedged:'')+(r[2].rescued?' rescued at known edge '+r[2].rescued:'')+(r[2].repaths?' repaths '+r[2].repaths:'')+(r[2].doors?' door used '+r[2].doors:'')).join('; '));}
 console.log('Traversal: '+report.length+' human-driven walks (spawn→every site both teams, buy-wall release, Bind teleporters) on '+MAPS.length+' maps with the shared motor');
