@@ -32301,6 +32301,7 @@ function a18Tick(dt) {
 
   if (!J.a18) return; const A = J.a18, C = A18C, P = player, T = dt;
   A.haste = Math.max(0, A.haste - dt); A.stim = Math.max(0, A.stim - dt); A.jam = Math.max(0, A.jam - dt); A.supp = Math.max(0, A.supp - dt);
+  if (A.lsN > 0 && !J.dash) { A.lsN--; if (P.hp > 0 && running && J.pick === "Waylay") { const dk = jDashKeys(); J.dash = window.ValorantFeel.dash(dk.f, dk.s, yaw, C.ls.dash, C.ls.time); SFX.ab("dash"); } } /* Lightspeed FIRE: the second dash */
   if (A.gateTp > 0) { A.gateTp -= dt; if (A.gateTp <= 0 && A.gate) { try { yoxGatecrashTP({ x: P.x, y: P.y, z: P.z }); if (A.gateH) yoxEnd(A.gateH); A.gateH = null; } catch (e) {} P.x = A.gate.x; P.y = A.gate.y; P.z = A.gate.z; A.gate = 0; SFX.ab("dash"); } }
   if (A.drift > 0) { A.drift -= dt; if (A.drift <= 0 && A.driftV !== undefined) { try { yoxDriftExit({ x: P.x, y: P.y, z: P.z }); } catch (e) {} A.driftV = undefined; } } if (A.od > 0) A.od -= dt; if (A.evo > 0) { A.evo -= dt; if (P.hp > 0) P.hp = Math.min(100, P.hp + C.evo.hps * dt); if (A.evo <= 0 && A._evoWas) { A._evoWas = false; try { a18EvoFPRefresh(false); } catch (er) {} } }
   if (A.ncmd > 0) A.ncmd -= dt;
@@ -32311,7 +32312,6 @@ function a18Tick(dt) {
   if (A.ndyT > 0) A.ndyT -= dt;
   if (A.hov) hushHoverTick(A, dt);
   if (J.pick === "Hush" || XHTK.m.length) hushTkTick();
-  if (A.lsN > 0 && !J.dash) { A.lsN--; if (P.hp > 0 && running && J.pick === "Waylay") { const dk = jDashKeys(); J.dash = window.ValorantFeel.dash(dk.f, dk.s, yaw, C.ls.dash, C.ls.time); SFX.ab("dash"); } } /* Lightspeed FIRE: the second dash */
   if (A.flowT > 0) { A.flowT -= dt; if (P.y > groundAt(P.x, P.z, 0.3, P.y) + 0.05) { P.vy = 0; } if (A.flowT <= 0) { const dd = Math.cos(pitch), f = jAim(); J.dash = window.ValorantFeel.dash(1, 0, yaw, C.flow.dist * Math.max(0.3, dd), C.flow.dist / C.flow.speed); P.vy = Math.min(10 / (C.flow.dist / C.flow.speed), Math.max(0, f.y) * C.flow.speed); } }
   if (A.levs && A.levs.length) { for (let i = A.levs.length - 1; i >= 0; i--) { const l = A.levs[i]; l.t -= dt; if (!l.b.alive || l.t <= 0) { if (l.b.alive) l.b.g.position.y = l.y0; A.levs.splice(i, 1); } else l.b.g.position.y = l.y0 + 2.2 * Math.min(1, (C.susp.lev - l.t) / 0.4); } }
   if (A.dtapW > 0 && (A.dtapW -= dt) <= 0) { A.dtapW = 0; A.shield = 1; A.shieldT = C.dtap.life; }
@@ -32360,6 +32360,8 @@ function a18Tick(dt) {
       case "choke": { const t = a18BotsIn(e.p, C.choke.r)[0]; if (t && !e.done) { e.done = true; for (const b of a18BotsIn(e.p, C.choke.r)) { a18DecayB(b, C.choke.decay); b.hind = C.choke.slow; } SFX.ab("cbPop", e.p); keep = false; } if (e.t <= 0) keep = false; break; }
       case "shear": { const t = a18BotsIn(e.p, C.shear.r)[0]; if (t && !e.done) { e.done = true; const m = a18Ring(e.p, C.shear.r, 0xd04a8a, 0.6); try { jxBind(m, vyxShear({ x: e.p.x, y: e.p.y || 0, z: e.p.z }, e.jyw || 0, 5, C.shear.wall), 1); } catch (er) {} a18Fx({ kind: "meshw", m, t: C.shear.wall }); } if (e.t <= 0) keep = false; break; }
       case "ceptor": if (e.t <= 0) { jRel(e.m); keep = false; } break;
+      case "blindside": { e.age += dt; const q = SovaBolt.at(e.tr, Math.min(e.age, e.hit ? Math.max(0, e.bounce[3] - 0.01) : e.at), [0, 0, 0]); e.p = q; try { const o = e.jo && e.jo.fx && e.jo.fx.objs && e.jo.fx.objs[0]; if (o) o.position.set(q[0], q[1], q[2]); } catch (er) {} /* the fragment flies the arc to its first surface and winds up there for 0.6 s (wiki: after the collision it becomes visible, winds up, detonates), held ~0.3 m off the surface on its way in */
+        if (e.age >= e.at) { try { if (e.jx) e.jx.end(); } catch (er) {} if (e.hit) { try { yoxBlindsidePop({ x: q[0], y: q[1], z: q[2] }); } catch (er) {} a18Blind(new THREE.Vector3(q[0], q[1] - 1.3, q[2]), C.blindside.blind); } keep = false; } break; } /* a18Blind lifts its point 1.3 m (floor points): the air point goes in 1.3 m lower */
       case "ncmd": { e.next -= dt; if (e.next <= 0) { e.next = C.nullcmd.pulse; for (const b of a18BotsIn(new THREE.Vector3(P.x, 0, P.z), C.nullcmd.r)) b.supp = C.zero.supp; } if (e.t <= 0) { jRel(e.m); keep = false; } break; }
       case "anni": { const t = e.tg; if (!t || !t.alive || e.t <= 0) { if (t && t.alive && e.t <= 0) jHit(t, 999, "Annihilate"); keep = false; break; } const d = [P.x - t.g.position.x, P.z - t.g.position.z], l = Math.hypot(d[0], d[1]) || 1; if (l > 1.2) { t.g.position.x += d[0] / l * 2.5 * dt; t.g.position.z += d[1] / l * 2.5 * dt; } break; }
       case "star": if (e.t <= 0 || e.gone) { if (e.m) jRel(e.m); keep = false; } break;
@@ -32370,8 +32372,6 @@ function a18Tick(dt) {
   }
   F.length = w;
 }
-      case "blindside": { e.age += dt; const q = SovaBolt.at(e.tr, Math.min(e.age, e.hit ? Math.max(0, e.bounce[3] - 0.01) : e.at), [0, 0, 0]); e.p = q; try { const o = e.jo && e.jo.fx && e.jo.fx.objs && e.jo.fx.objs[0]; if (o) o.position.set(q[0], q[1], q[2]); } catch (er) {} /* the fragment flies the arc to its first surface and winds up there for 0.6 s (wiki: after the collision it becomes visible, winds up, detonates), held ~0.3 m off the surface on its way in */
-        if (e.age >= e.at) { try { if (e.jx) e.jx.end(); } catch (er) {} if (e.hit) { try { yoxBlindsidePop({ x: q[0], y: q[1], z: q[2] }); } catch (er) {} a18Blind(new THREE.Vector3(q[0], q[1] - 1.3, q[2]), C.blindside.blind); } keep = false; } break; } /* a18Blind lifts its point 1.3 m (floor points): the air point goes in 1.3 m lower */
 // Iso Double Tap shield + Yoru Dimensional Drift: the player ignores one hit / all hits (offline, player-side)
 const a18Hurt0 = hurt;
 hurt = function (t, n, by) { if (t === player && J.a18) { if (J.a18.shield) { J.a18.shield = 0; blip(880, 0.1, "sine", 0.1); return; } if (J.a18.drift > 0 || J.a18.evo > 0 && n < 0) return; } return a18Hurt0(t, n, by); };
