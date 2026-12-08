@@ -31,9 +31,13 @@ WHOLE = [r'^(Range)?Plant_\d+_M\d+_',                     # every Plant_* foliag
          r'^Wires(Dark|Yellow)?_\d+_(Ofset_)?MI$', r'^Wires_2_M0_RebelWiresMask', r'^Light_6_M0_WireSway', r'^M_Port_WindSway_Cable',
          r'^Mat_BendingRope', r'^Rope_\d+_(M0_)?MI$', r'^Ascender_0_M0_Cable', r'^SmallFlagsMovement',
          r'^Cloth_0_M0_HangingA', r'^Yarn_1_M0_HangingA', r'^Basket_1_M0_HangingA', r'^Rug_0_M0_HangingA',
-         r'^Puddle_', r'^Rug_0_M0_(Floor|AreaRug)', r'^Rug_2_M0_LargeA', r'^Spice_M0_SpiceDecal', r'^Petals_M0_PetalsWall']
+         r'^Puddle_', r'^Rug_0_M0_(Floor|AreaRug)', r'^Rug_2_M0_LargeA', r'^Spice_M0_SpiceDecal', r'^Petals_M0_PetalsWall',
+         # new maps (server/tools/map-hitbox-compare.mjs: invisible walls where alpha-cut foliage kept collision): Sunset's
+         # hanging planters' leaves, Icebox / Pearl Foliage_8 leaf cards, Pearl's bougainvillea / jacaranda canopies
+         r'^Vegetation_\d+_M\d+_PlantHanging', r'^Foliage_\d+_M\d+_MI$', r'^Tree_\d+_M\d+_\w*Canopy_MI$']
 MIXED = [r'^Tree_1_M0_PalmA_MI$', r'^Tree_0_M1_Palm_MI$', r'^Tree_4_M0_BonsaiA', r'^Tree_1_M3_FlowerD', r'^Tree_1_M2_ConiferC',
-         r'^Planter_0_M0_AMasked', r'^Garden_0_M0_PlantPotted', r'^Pot_1_M0_Plant_MI$']
+         r'^Planter_0_M0_AMasked', r'^Garden_0_M0_PlantPotted', r'^Pot_1_M0_Plant_MI$',
+         r'^Vegetation_\d+_M\d+_(TreePalm|Plant[A-Z])', r'^PlantPottedB_\d+_M\d+_']  # Sunset palms / potted plants: trunks and pots keep collision
 # (x, floorY, z, why): plants kept because excluding them opened a NEW reachable void (qa reachvoid scan before/after)
 KEEP = {'lotus': [(-60.0, 6.3, -6.25, 'only floor at a ledge west of C Main (reachvoid new-only cell)'),
                   (-59.75, 6.3, -5.25, 'only floor at a ledge west of C Main (reachvoid new-only cell)'),

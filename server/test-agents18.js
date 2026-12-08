@@ -144,7 +144,7 @@ for(const a of Object.keys(AG18)){assert.ok(kits[a],a+' in kits.json');assert.ok
  assert.equal(cast18(s,a2,{k:'s',p:[50.5,50.5]},O,D),true,'clicking the placed star dissipates it');
  assert.ok(!s.effects.some(e=>e.kind==='star'),'dissipated marker gone');
  assert.equal(a2.starBackAt>s.time,true,'the star reforms after a delay');
- run(s,200);assert.equal(a2.ability.stars,1,'the dissipated star returns to the pool');
+ run(s,26000);assert.equal(a2.ability.stars,1,'the dissipated star returns to the pool (25 s, wiki)');
  assert.equal(cast18(s,a2,{k:'x',p:[0,0,60,0]},O,D),true,'Cosmic Divide across two points');
  const dv=s.effects.find(e=>e.kind==='divide');assert.ok(dv,'the wall exists');
  assert.ok(Math.abs(dv.p[0]-30)<.01&&Math.abs(dv.p[2]-0)<.01,'midpoint between the picks');

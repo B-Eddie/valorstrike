@@ -29,12 +29,12 @@ const fails=[];const fail=s=>{fails.push(s);console.log('FAIL',s);};
   for(const [code,slot] of [['KeyC','c'],['KeyQ','q'],['KeyE','e']]){
    xe(`J.${slot}=1;J.cd.${slot}=0;true`);if(a==='Clove'&&slot==='c')xe('J.lastKillT=performance.now()/1000;true');
    if(a==='Astra')xe('J.a18.starList.push({x:player.x+3,z:player.z,fx:null});true'); // Astra C/Q/E activate a placed Star (wiki Stars): nothing happens without one
-   const before=xe(`JSON.stringify([J.${slot},(J.a18fx||[]).length,J.smokes.length,J.zones.length,J.a18.stars])`);
+   const before=xe(`JSON.stringify([J.${slot},(J.a18fx||[]).length,J.smokes.length,J.zones.length,J.a18.stars,J.a18.gear||0])`); /* gear: Neon High Gear in the buy phase spends no charge; it passed only while the previous Relay Bolt orb happened to expire inside its window */
    await tap(code,120);await adv(150);
    // equip-then-fire abilities (work/ability_equip_runtime.js, e.g. Deadlock's GravNet): the press only draws it, FIRE throws.
    // Before the round reset cleared the agents-18 fx lane, the previous match's expiring fx changed the count and hid this.
    if(xe('!!(J.eq&&J.eq.st!=="rec")')){await adv(350);H.mouse(0,true);await adv(60);H.mouse(0,false);await adv(700);}
-   const after=xe(`JSON.stringify([J.${slot},(J.a18fx||[]).length,J.smokes.length,J.zones.length,J.a18.stars])`);
+   const after=xe(`JSON.stringify([J.${slot},(J.a18fx||[]).length,J.smokes.length,J.zones.length,J.a18.stars,J.a18.gear||0])`);
    if(before===after)fail(a+': '+slot+' cast had no effect '+before);
   }
   if(H.errors.length>e0)fail(a+': '+(H.errors.length-e0)+' page errors: '+H.errors.slice(e0,e0+2).join(' | ').slice(0,200));
