@@ -37,8 +37,8 @@ const feel=fs.readFileSync(path.join(root,'work/feel_runtime.js'),'utf8');assert
 const a=html.indexOf('moveP=function(dt,run,hold){\n const P=player;'),b=html.indexOf('\ngSpread=function',a);assert(a>0&&b>a,'feel moveP found');
 const stats=JSON.parse(fs.readFileSync(path.join(root,'server','src','weapons.json'),'utf8')).weapons;
 const xTagK=new Function('return '+html.slice(html.indexOf('function xTagK'),html.indexOf('\n',html.indexOf('function xTagK'))).replace(/\}\s*$/,'}'))();
-function player(keys,secs=10){const pl={x:0,y:0,z:0,vx:0,vz:0,vy:0,ch:0,hp:100};let n=0;const cx={player:pl,J:{dis:0,dr:0},keys,yaw:0,ads:0,Math,VF:{model:M},vfWeapon:()=>'Vandal',vfProfile:w=>stats[w],sgSlow:()=>1,groundAt:()=>0,blocked:()=>false,xTagK,SFX:{land(){},selfStep(){n++;}},xStepMetal:()=>false,running:true,mode:'match',kLg:0,moveP:null};
- vm.createContext(cx);vm.runInContext(html.slice(a,b),cx);for(let i=0;i<secs*60;i++)cx.moveP(1/60);return {n,d:Math.hypot(pl.x,pl.z)};}
+function player(keys,secs=10){const pl={x:0,y:0,z:0,vx:0,vz:0,vy:0,ch:0,hp:100};let n=0;const cx={player:pl,J:{dis:0,dr:0},keys,yaw:0,ads:0,Math,VF:{model:M},vfWeapon:()=>'Vandal',vfProfile:w=>stats[w],sgSlow:()=>1,groundAt:()=>0,blocked:()=>false,xTagK,SFX:{land(){},selfStep(){n++;}},xStepMetal:()=>false,running:true,mode:'match',kLg:0,moveP:null,performance};
+ vm.createContext(cx);vm.runInContext(html.slice(a,b)+'\n'+html.slice(html.indexOf('function xHasteK('),html.indexOf('\n',html.indexOf('function xHasteK('))),cx);for(let i=0;i<secs*60;i++)cx.moveP(1/60);return {n,d:Math.hypot(pl.x,pl.z)};}
 {const r=player({KeyW:true});const k=Math.floor(r.d/1.85);assert.ok(r.n===k||r.n===k-1,'player rifle: one step per 1.85 m ('+r.n+' over '+r.d.toFixed(1)+' m)');}
 assert.equal(player({KeyW:true,ShiftLeft:true}).n,0,'player shift-walk silent');assert.equal(player({KeyW:true,ControlLeft:true}).n,0,'player crouch-walk silent');
 console.log('footstep parity: player / offline bots / allies / buy-phase bots / server row share Motor.runs + footfall (1.85 m stride, 0.65x run speed, first step silent, one per frame)');

@@ -11,8 +11,8 @@ const VFm=require(path.join(root,'vendor','valorant-feel.js'));const stats=JSON.
 const xTagK=new Function('return '+html.slice(html.indexOf('function xTagK'),html.indexOf('\n',html.indexOf('function xTagK'))).replace(/\}\s*$/,'}'))();
 const line=s=>{const i=html.indexOf(s);assert(i>=0,s);return html.slice(i,html.indexOf('\n',i));};
 function page({keys={},yaw=0,wall=Infinity,frames=40,dt=1/60,press={f:1,s:0}}){const player={x:0,y:0,z:0,vx:0,vz:0,vy:0,ch:0,hp:100},J={dis:0,dr:0,dash:null};
- const c={player,J,keys,yaw,ads:0,Math,window:{ValorantFeel:VFm},VF:{model:VFm},vfWeapon:()=>'Vandal',vfProfile:w=>stats[w],sgSlow:()=>1,groundAt:()=>0,blocked:(x,z)=>x<-wall||z<-wall,xTagK,SFX:{land(){},selfStep(){}},running:true,mode:'five',kLg:0,moveP:null};
- vm.createContext(c);vm.runInContext(html.slice(a,b)+'\n'+line('var XPAR2 = ')+'\n'+line('function jDash('),c);
+ const c={player,J,keys,yaw,ads:0,Math,window:{ValorantFeel:VFm},VF:{model:VFm},vfWeapon:()=>'Vandal',vfProfile:w=>stats[w],sgSlow:()=>1,groundAt:()=>0,blocked:(x,z)=>x<-wall||z<-wall,xTagK,SFX:{land(){},selfStep(){}},running:true,mode:'five',kLg:0,moveP:null,performance};
+ vm.createContext(c);vm.runInContext(html.slice(a,b)+'\n'+line('var XPAR2 = ')+'\n'+line('function jDash(')+'\n'+line('function xHasteK('),c);
  J.dash=vm.runInContext('jDash',c)({f:press.f,s:press.s,r:yaw});const out=[];for(let i=0;i<frames;i++){c.moveP(dt,6.75,false);out.push({t:(i+1)*dt,x:player.x,z:player.z,on:!!J.dash});}return {out,player,J};}
 // straight ahead, 60 fps: 24.4 m/s, 11 m at 0.45 s, then over; W held during it changes nothing
 {const r=page({keys:{KeyW:true},yaw:0,frames:40});const at=t=>r.out.find(o=>o.t>=t-1e-9);
