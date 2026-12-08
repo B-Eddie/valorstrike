@@ -29,14 +29,15 @@ const Q={x:15,z:5,y:-50,vx:0,vz:0,vy:0};const q0=Q.x;for(let i=0;i<30;i++)VF.ste
  const R={x:12.2,z:5,y:0,vx:0,vz:0,vy:0};for(let i=0;i<60;i++)VF.step(R,{x:1,z:0,speed:6.75},1/60,{ground:()=>0,blocked:()=>false,leash:(x,z,y,x0,z0)=>VF.leashOk(L,x,z,y,g3,x0,z0)});assert(R.x<=12.21,'motor: outside unit cannot walk further out (x '+R.x.toFixed(2)+')');
  const S={x:12.2,z:5,y:0,vx:0,vz:0,vy:0};for(let i=0;i<60;i++)VF.step(S,{x:-1,z:0,speed:6.75},1/60,{ground:()=>0,blocked:()=>false,leash:(x,z,y,x0,z0)=>VF.leashOk(L,x,z,y,g3,x0,z0)});assert(S.x<11,'motor: outside unit walks back onto the footprint');}
 // generated page wiring
-assert(html.includes('C.leash=VM_.leashGrid(C.nav.nodes,C.nav.valid,C.nav.adj)'),'page leash uses the nav components');
+/* + the Abyss jump-link corridors (eb08fc77 / 68427dff), the same arguments the server world passes */
+assert(html.includes('C.leash=VM_.leashGrid(C.nav.nodes,C.nav.valid,C.nav.adj,C.nav.jumpLinks)'),'page leash uses the nav components and jump links');
 assert(/function nmLeash\(C,x,z,y,x0,z0\)\{const VM_=window\.ValorantFeel;[^\n]*VM_\.leashOk\(C\.leash,x,z,y,\(a,b,c\)=>nmHeight\(C,a,b,c\),x0,z0\);\}/.test(html),'nmLeash uses the shared rule with the motor\'s ground');
 assert(html.includes('if(Number.isFinite(y)&&!nmLeash(C,x,z,y))return true;'),'global blocked() reports off-footprint points as blocked');
 assert(html.includes('leash:native?(x,z,y,x0,z0)=>nmLeash(native,x,z,y,x0,z0):null,ceiling:'),'player motor world has the leash');
 assert(html.includes('if(!world.blocked(nx,nz,.4,P.y,1.8-P.ch)&&!(world.leash&&!world.leash(nx,nz,P.y,P.x,P.z))){P.x=nx;P.z=nz;}'),'knife lunge respects the leash');
 // server side
 const wsrc=fs.readFileSync(path.join(root,'server/src/world.js'),'utf8'),asrc=fs.readFileSync(path.join(root,'server/src/abilities.js'),'utf8');
-assert(wsrc.includes('leash=(x,z,y,x0,z0)=>Motor.leashOk(leashCells,x,z,y,ground,x0,z0)')&&/return \{plantAt,ground,blocked,leash,/.test(wsrc),'server world exposes the leash');
+assert(wsrc.includes('leash=(x,z,y,x0,z0)=>Motor.leashOk(leashCells,x,z,y,ground,x0,z0)')&&/return \{plantAt,ground,blocked,blockedRaw,leash,/.test(wsrc)&&wsrc.includes('leashCells=Motor.leashGrid(nav.nodes,nav.valid,nav.adj,nav.jumpLinks)'),'server world exposes the leash (blockedRaw: uncached capsule test since 1fac780f) built from the same nav + jump links');
 // Tailwind (b875936): an 11 m / 0.45 s dash stepped by the shared motor's dashStep (server Simulation.step / SpikeSimulation.motor and
 // the page), which stops at a wall or the playable leash; the cast only sets u.dash = Motor.dash(...).
 {const msrc=fs.readFileSync(path.join(root,'server/src/motor.cjs'),'utf8'),ssrc=fs.readFileSync(path.join(root,'server/src/simulation.js'),'utf8')+fs.readFileSync(path.join(root,'server/src/spike.js'),'utf8');
