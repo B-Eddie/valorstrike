@@ -22,8 +22,8 @@ for(const [x,z,y,what] of [[40,-21.6,9.05,'south floor'],[40.5,-25.6,10.3,'north
 assert.equal(ctx.ValorantFeel.clipBlocked('bind',40,-23.6,.38,9.05),false);
 // above the clip top (15 m) nothing is blocked
 assert.equal(nb(40,-23.6,15.5),false,'clip has a top');
-// server side asks the same function; ray paths do not
+// server side asks the same function (blocked() = a per-position cache in front of blockedRaw since 1fac780f); ray paths do not
 const world=fs.readFileSync(path.join(root,'server/src/world.js'),'utf8');
-assert(/import Motor from '\.\/motor\.cjs'/.test(world)&&/const blocked=\(x,z,r,y,height=1\.8\)=>\{if\(Motor\.clipBlocked\(key,x,z,r,y,height\)\)return true;/.test(world),'server world blocked() asks the clips');
+assert(/import Motor from '\.\/motor\.cjs'/.test(world)&&/const blockedRaw=\(x,z,r,y,height=1\.8\)=>\{if\(Motor\.clipBlocked\(key,x,z,r,y,height\)\)return true;/.test(world)&&/const blocked=\(x,z,r,y,height=1\.8\)=>\{[^\n]*\n[^\n]*const v=blockedRaw\(x,z,r,y,height\);/.test(world),'server world blocked() asks the clips');
 assert(!/clipBlocked/.test(world.slice(world.indexOf('const ray='),world.indexOf('const ray=')+200)),'server rays ignore clips');
 console.log('player clips: Ascent A ramp pit closed for movement on client (nmBlocked) and server (world.blocked) from one shared definition; floors around it free; rays unaffected');
