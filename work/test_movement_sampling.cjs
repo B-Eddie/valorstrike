@@ -24,7 +24,7 @@ M.m.position.z=-5;scene.updateMatrixWorld(true);ctx.paused=true;ctx.xSolTick(.02
 assert.equal(updates.length,0,'pause freezes pose');ctx.paused=false;ctx.xSolTick(.02);
 assert.equal(updates.length,1);assert.equal(pre,post);
 assert(!html.includes('requestAnimationFrame(xSolTick)'),'no competing skeleton clock');
-const loop=html.slice(html.indexOf('function loop()'),html.indexOf('const XTK ='));
+const loopAt=html.search(/\nfunction loop\(\w*\) \{/),loop=html.slice(loopAt,html.indexOf('\n}\n',loopAt));assert(loopAt>0&&loop.length>200,'main render loop found');
 assert(loop.indexOf('xSolTick(rt)')>loop.indexOf('xVis(rt)'),'weights follow movement before mixer');
 assert(loop.indexOf('renderer.render(scene, camera)')>loop.indexOf('xSolTick(rt)'),'pose ready before drawing');
 console.log('movement sampling: current-frame poses at 120 Hz at 5/35/55 m; culling, pause and render order passed');
