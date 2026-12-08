@@ -18,14 +18,14 @@ const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1.25,
  mosh: { r: 5, life: 3, dps: 10, boom: 70 }, wing: { life: 5, speed: 9, concuss: 2.5 }, dizzy: { life: 2.5, blind: 1, r: 15 }, thrash: { r: 6, detain: 6 }, globule: { reclaim: 15 },
  frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6 }, zero: { r: 15, supp: 8 }, nullcmd: { life: 12, pulse: 3, r: 20 },
  sdrone: { life: 6, r: 12, reveal: 3, supp: 8 }, sd: { r: 4, concuss: 2.5, dmg: 35, dmgIn: 20 }, salvo: { r: 4.5, inner: 2.5, pulses: 3, gap: 0.8, dmg: 65, dmgOut: 50, wind: 1.25, fly: 30 }, armag: { len: 32, w: 12, dmg: 60, segs: 16, seg: 2, ticks: 4, tick: 0.25, gap: 0.25, wind: 3.08 },
- mesh: { life: 30, len: 7.5 }, sensor: { life: 30, r: 8, concuss: 2.5 }, gnet: { r: 6, life: 8 }, annih: { range: 20, detain: 7 },
+ mesh: { life: 30, len: 7.5 }, sensor: { life: 30, r: 8, concuss: 2.5 }, gnet: { r: 6.5, life: 8, wind: 0.4, slow: 0.3, rm: 1.5 }, annih: { range: 20, detain: 7 },
  xcut: { range: 25 }, choke: { life: 30, r: 6, decay: 75, slow: 2 }, cept: { life: 30, r: 10 }, evo: { life: 12, hps: 40 },
  vine: { life: 30, r: 6, dps: 15 }, shear: { life: 30, r: 2.5, wall: 8 }, rose: { life: 30, blind: 2, r: 20 }, garden: { r: 20, jam: 8 } };
 // Signature recharge (wiki): seconds per charge of the 18 newer agents' E. Their signatures come back on a timer, not only with
 // the next round (Ruse 40, Cove 30, Haunt 50, ZERO/point 50, GravNet 50, Interceptor 45, Arc Rose 45).
 const A18RC = { Clove: 40, Harbor: 30, Fade: 50, "KAY/O": 50, Deadlock: 50, Veto: 45, Vyse: 45 };
 J.a18 = null; // per-agent state (stars, fuel, anchors, slides), reset by a18Reset on the pick / round reset hooks
-function a18Reset() { J.medClock=0;for(const u of [player].concat(bots,typeof allies!=="undefined"?allies:[]))if(u)u.medDecay=null; const a = J.pick; J.a18 = { starList: [], starBack: 0, stars: a === "Astra" ? 2 : 0, fuel: a === "Viper" || a === "Neon" ? A18C.fuel.max : 0, slides: 1, slideK: 0, /* wiki v9.11: one slide charge */ dtapW: 0, cloud: 0, screen: 0, pit: 0, gate: 0, gateTp: 0, mark: 0, rose: 0, xcut: 0, gear: 0, drift: 0, od: 0, evo: 0, shield: 0, duel: 0, ndyT: 0, haste: 0, stim: 0, decay: 0, decayAmt: 0, jam: 0, supp: 0 }; }
+function a18Reset() { J.medClock=0;for(const b of bots)if(b)b.gnet=null; /* GravNet nets end with the round */for(const u of [player].concat(bots,typeof allies!=="undefined"?allies:[]))if(u)u.medDecay=null; const a = J.pick; J.a18 = { starList: [], starBack: 0, stars: a === "Astra" ? 2 : 0, fuel: a === "Viper" || a === "Neon" ? A18C.fuel.max : 0, slides: 1, slideK: 0, /* wiki v9.11: one slide charge */ dtapW: 0, cloud: 0, screen: 0, pit: 0, gate: 0, gateTp: 0, mark: 0, rose: 0, xcut: 0, gear: 0, drift: 0, od: 0, evo: 0, shield: 0, duel: 0, ndyT: 0, haste: 0, stim: 0, decay: 0, decayAmt: 0, jam: 0, supp: 0 }; }
 function a18Aim(dist) { const o = pEye(), d = jAim(); ray.set(o, d); ray.far = dist || 14; const h = ray.intersectObjects(solids)[0]; const t = h ? Math.max(0, h.distance - 0.5) : (dist || 14); const p = o.clone().addScaledVector(d, t); p.y = Math.max(0.05, p.y); try { const g = xFy(p.x, p.z, Math.min(p.y, o.y) + 0.1); if (Number.isFinite(g)) p.y = Math.max(0.05, g); } catch (e) {} return p; } // lands on the floor under the aim point (was left hanging in the air at the aim height: rings, pools and devices floated ~1.5 m up)
 function a18Smoke(p, dur, r, c1, c2, quiet) { const m = jM(smokeGeo, xSmokeM("a18" + (a18Smoke.n = (a18Smoke.n || 0) + 1), c1, c2)); m.position.set(p.x, (p.y || 0) + 1.7, p.z); scene.add(m); J.smokes.push({ m, p: m.position, t: dur, r: xSmk(m, r) }); if (!quiet) SFX.smoke(); return m; }
 function a18SmokeEnd(m) { if (!m) return; const s = J.smokes.find((q) => q.m === m); if (s) s.t = Math.min(s.t, 0.4); else jRel(m); } // a toggled-off / spent emitter: the cloud fades out and stops blocking sight (was: the mesh went, its sight block stayed)
@@ -347,7 +347,7 @@ function a18Key(code) {
       return true; }
     case "Deadlock": { if(k==="c"){const eye=pEye(),plan=a18MeshPlan([eye.x,eye.y,eye.z],[d.x,d.y,d.z]);if(!plan)return no();spend();a18MeshFlights.push({plan,age:0,yaw:Math.atan2(-d.x,-d.z),h:dlxMeshDisc(plan.tr[0].slice(0,3))});return true;}spend();
       if (k === "q") { let jx = null; try { jx = dlxSonicSensor({ x: p.x, y: p.y || 0, z: p.z }, C.sensor.life); } catch (er) {} a18Fx({ kind: "sensor", p, jx, jxEnd: (fe) => { try { if (fe.t > 0) dlxSensorBlast({ x: fe.p.x, y: fe.p.y || 0, z: fe.p.z }); } catch (er) {} }, t: C.sensor.life, arm: 1 }); }
-      else if (k === "e") a18Orb(p, 0.5, () => { try { dlxGravNet({ x: p.x, y: p.y || 0, z: p.z }, C.gnet.r, C.gnet.life); } catch (er) {} for (const b of a18BotsIn(p, C.gnet.r)) b.teth = C.gnet.life; SFX.ab("cbPop", p); });
+      else if (k === "e") a18Orb(p, C.gnet.wind, () => { try { dlxGravNet({ x: p.x, y: p.y || 0, z: p.z }, C.gnet.r, C.gnet.life); } catch (er) {} for (const b of a18BotsIn(p, C.gnet.r)) b.gnet = { rm: 0 }; SFX.ab("cbPop", p); }); /* wiki GravNet: 0.4 s windup, 6.5 m, enemies forced to crouch and slowed 70 % until they remove the net (1.5 s channel; a18Tick / botK). Was: b.teth = 8 (a field nothing read offline) */
       else { const t = a18BotsIn(new THREE.Vector3(P.x, 0, P.z), C.annih.range)[0]; if (t) { t.teth = C.annih.detain; let jx = null; try { dlxAnnihilation({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: t.g.position.x - P.x, y: 0, z: t.g.position.z - P.z }, C.annih.range); jx = dlxAnniCocoon({ x: t.g.position.x, y: t.g.position.y || 0, z: t.g.position.z }, C.annih.detain); } catch (er) {} a18Fx({ kind: "anni", tg: t, jx, jxEnd: () => {}, t: C.annih.detain }); } }
       return true; }
     case "Veto": { spend();
@@ -365,6 +365,8 @@ function a18Key(code) {
   }
   return true;
 }
+function a18GnetFree(b) { return !(b.see > 0); } // a netted bot channels the GravNet removal only with no enemy in sight
+{ const bk0 = botK; botK = function (b) { const k = bk0.apply(this, arguments); return b && b.gnet ? (b.gnet.rm > 0 ? 0 : k * A18C.gnet.slow) : k; }; } // GravNet: 70 % slow; standing still while channelling the removal
 function a18Glob(k) { (J.a18gl = J.a18gl || {})[k] = A18C.globule.reclaim; }
 function a18DecayB(b, amt) { b.hp = Math.max(1, b.hp - amt * 0.5); } // offline bot decay: half lands now (bots have no decay regen model)
 // Iso Kill Contract pocket arena - the client mirror of server/src/arena.js (same numbers): the duel cell is a
@@ -413,6 +415,7 @@ function a18Tick(dt) {
 
   if (!J.a18) return; const A = J.a18, C = A18C, P = player, T = dt;
   A.haste = Math.max(0, A.haste - dt); A.stim = Math.max(0, A.stim - dt); A.jam = Math.max(0, A.jam - dt); A.supp = Math.max(0, A.supp - dt);
+  for (const b of bots) if (b && b.gnet) { if (!b.alive) { b.gnet = null; continue; } b.cr = true; const g = b.gnet; g.rm = a18GnetFree(b) ? g.rm + dt : 0; if (g.rm >= C.gnet.rm - 1e-9) { b.gnet = null; say(b.name + " removed the GravNet", 700); } } /* GravNet: crouched (pose), slowed (botK), the removal channel runs while the bot has no enemy in sight (the Spycam dart rule) and restarts when it sees one */
   if (A.lsN > 0 && !J.dash) { A.lsN--; if (P.hp > 0 && running && J.pick === "Waylay") { const dk = jDashKeys(); J.dash = window.ValorantFeel.dash(dk.f, dk.s, yaw, C.ls.dash, C.ls.time); SFX.ab("dash"); } } /* Lightspeed FIRE: the second dash */
   if (A.gateTp > 0) { A.gateTp -= dt; if (A.gateTp <= 0 && A.gate) { try { yoxGatecrashTP({ x: P.x, y: P.y, z: P.z }); if (A.gateH) yoxEnd(A.gateH); A.gateH = null; } catch (e) {} P.x = A.gate.x; P.y = A.gate.y; P.z = A.gate.z; A.gate = 0; SFX.ab("dash"); } }
   if (A.drift > 0) { A.drift -= dt; if (A.drift <= 0 && A.driftV !== undefined) { try { yoxDriftExit({ x: P.x, y: P.y, z: P.z }); } catch (e) {} A.driftV = undefined; } } if (A.od > 0) A.od -= dt; if (A.evo > 0) { A.evo -= dt; if (P.hp > 0) P.hp = Math.min(100, P.hp + C.evo.hps * dt); if (A.evo <= 0 && A._evoWas) { A._evoWas = false; try { a18EvoFPRefresh(false); } catch (er) {} } }
