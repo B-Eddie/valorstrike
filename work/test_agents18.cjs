@@ -22,6 +22,7 @@ const fails=[];const fail=s=>{fails.push(s);console.log('FAIL',s);};
   xe('J.ult=K().u;J.cd={c:0,q:0,e:0,x:0};true');
   const fx0=xe('(J.a18fx||[]).length'),sm0=xe('J.smokes.length'),zn0=xe('J.zones.length');
   await tap('KeyX',120);await adv(200);
+  if(xe('!!(J.dr&&J.dr.a18)'))xe('drEnd();true'); // Gekko Thrash is a controlled device now (work/test_a18_devices.cjs): leave control so C/Q/E reach the kit
   const ux=xe('J.ult');
   const xUsed=ux===0||xe('J.pick==="Clove"')||xe('JSON.stringify([J.a18.pit||0,J.a18.od||0,J.a18.evo||0,J.a18.duel||0,J.a18.drift||0])')!=='[0,0,0,0,0]';
   if(!xUsed)fail(a+': X did not fire (ult '+ux+')');
@@ -31,6 +32,7 @@ const fails=[];const fail=s=>{fails.push(s);console.log('FAIL',s);};
    if(a==='Astra')xe('J.a18.starList.push({x:player.x+3,z:player.z,fx:null});true'); // Astra C/Q/E activate a placed Star (wiki Stars): nothing happens without one
    const before=xe(`JSON.stringify([J.${slot},(J.a18fx||[]).length,J.smokes.length,J.zones.length,J.a18.stars,J.a18.gear||0])`); /* gear: Neon High Gear in the buy phase spends no charge; it passed only while the previous Relay Bolt orb happened to expire inside its window */
    await tap(code,120);await adv(150);
+   const drOn=xe('!!(J.dr&&J.dr.a18)');if(drOn)xe('drEnd();true'); // Tejo Stealth Drone: controlled device
    // equip-then-fire abilities (work/ability_equip_runtime.js, e.g. Deadlock's GravNet): the press only draws it, FIRE throws.
    // Before the round reset cleared the agents-18 fx lane, the previous match's expiring fx changed the count and hid this.
    if(xe('!!(J.eq&&J.eq.st!=="rec")')){await adv(350);H.mouse(0,true);await adv(60);H.mouse(0,false);await adv(700);}
