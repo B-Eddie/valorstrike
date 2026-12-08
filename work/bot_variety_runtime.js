@@ -198,7 +198,7 @@ function xbvPath(C,u,s,e,banned,base){
  const path=base(C,s,e,banned);if(path.length<4)return path;
  if(XBV.budget.f!==XNF){XBV.budget.f=XNF;XBV.budget.n=0;}if(XBV.budget.n>=2){/* over budget: keep the lane already chosen for this goal (returning the plain A* here and the varied lane next time flip-flopped a bot between two routes: Breeze defender ramp) */if(v&&v.e===e&&v.C===C&&v.k===XBV.k){const k=xbvOnPath(N,v.path,s,0,v.path.length,4);if(k>=0){v.i=k;return v.path.slice(k);}}return path;}XBV.budget.n++; // at most two varied re-routes per frame
  const team=bots.includes(u)?bots:allies,peers=[];for(const t of team)if(t!==u&&t.alive&&t.xvr&&t.xvr.k===XBV.k)peers.push({path:t.xvr.path.slice(t.xvr.i)});
- const r=BotRoutes.route(C.nav,path,(u.name||'')+'|'+XBV.k+'|'+e,peers,null,banned,typeof nmClimbOk==='function'?(a,b)=>N[b][1]-N[a][1]<=.321||nmClimbOk(C,a,b):null); // the instinct climb rule, as nmPath
+ const r0=BotRoutes.route(C.nav,path,(u.name||'')+'|'+XBV.k+'|'+e,peers,null,banned,typeof nmClimbOk==='function'?(a,b)=>N[b][1]-N[a][1]<=.321||nmClimbOk(C,a,b):null),r=typeof xjlLane==='function'?xjlLane(C,path,r0):r0; // the instinct climb rule, as nmPath; no jump (JUMP LINKS) the A* route did not have
  u.xvr={e,C,k:XBV.k,path:r,i:0,until:now+12000};return r.slice();
 }
 if(typeof nmPath==='function'&&typeof nmNext==='function'){/* native maps present (page harnesses strip them) */const np=nmPath;let cur=null;nmPath=function(C,s,e,banned){return cur&&window.BotRoutes?xbvPath(C,cur,s,e,banned,np):np.apply(this,arguments);};
