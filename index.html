@@ -31905,7 +31905,7 @@ const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1.25,
  conting: { dist: 30, speed: 6, w: 8, life: 8 }, undercut: { r: 5, supp: 4, vuln: 4 }, dtap: { life: 12 }, kc: { range: 36, w: 4, duel: 13, supp: 4 },
  fastlane: { dist: 45, life: 4 }, relay: { r: 5, concuss: 2.5, wind: 1 }, gear: { drain: 6.25, regen: 1.67 }, od: { life: 20, dps: 150 },
  satur: { r: 4.5, hinder: 3 }, ls: { dash: 9, time: 0.45 }, refract: { life: 8, travel: 0.6 }, cpaths: { len: 36, w: 13.5, ahead: 3, wind: 1.6, haste: 7, hinder: 6 },
- fakeout: { life: 10, speed: 4.5 }, blindside: { blind: 1.5, delay: 0.6 }, gcrash: { life: 20, range: 30 }, drift: { life: 10 },
+ fakeout: { life: 10, speed: 4.5 }, blindside: { blind: 1.5, delay: 0.6, air: 2, v: 30 }, gcrash: { life: 20, range: 30 }, drift: { life: 10 },
  prowler: { life: 2.5, speed: 9, near: 2.75 }, seize: { r: 4.5, tether: 4.5, decay: 75 }, haunt: { r: 25, reveal: 12 }, nightfall: { dist: 40, w: 20, decay: 75 },
  mosh: { r: 5, life: 3, dps: 10, boom: 70 }, wing: { life: 5, speed: 9, concuss: 2.5 }, dizzy: { life: 2.5, blind: 1, r: 15 }, thrash: { r: 6, detain: 6 }, globule: { reclaim: 15 },
  frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6 }, zero: { r: 15, supp: 8 }, nullcmd: { life: 12, pulse: 3, r: 20 },
@@ -32201,7 +32201,10 @@ function a18Key(code) {
       return true; }
     case "Yoru": { spend();
       if (k === "c") { let jx = null; try { yoxFakeoutSpawn(P); jx = yoxFakeoutFigure(); } catch (e) { try { xE(e); } catch (e2) {} } a18Fx({ kind: "decoy", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), still: xBpOn() /* buy phase: stationary placement only */, t: C.fakeout.life, jx, m: jx ? null : jM(smokeGeo, xSmokeM("a18decoy", 0x8a92ff, 0xc9d2ff)) }); }
-      else if (k === "q") { let jo = null; try { jo = yoxBlindsideOrb(); if (jo && jo.fx && jo.fx.objs && jo.fx.objs[0]) jo.fx.objs[0].position.copy(p); } catch (e) {} a18Orb(p, C.blindside.delay, () => { try { if (jo) yoxEnd(jo); yoxBlindsidePop(p); } catch (e) {} a18Blind(p, C.blindside.blind); }, !!jo); }
+      else if (k === "q") { /* wiki Blindside: "FIRE to throw. After bouncing off a surface, explode, flashing all players looking at it": 0.6 s windup after the first surface hit, flash 1.5 s; no surface within 2 s of flight = it fades, no flash. Flight: the shared bolt arc (SovaBolt.path, one bounce) at C.blindside.v (throw speed not on the wiki: project value). Was: a pop at the 14 m crosshair point 0.6 s after the press */
+        const o = pEye(), dd = jAim(), B = SovaBolt.BOLT; let fl = null; try { fl = SovaBolt.path([o.x, o.y - 0.15, o.z], [dd.x, dd.y, dd.z], (C.blindside.v - B.vMin) / (B.vMax - B.vMin), 1, xBoltRay, (x, z, y) => groundAt(x, z, 0.05, y)); } catch (e) { xE(e); }
+        const b1 = fl && fl.pts.length >= 3 ? fl.pts[1] : null, hit = !!(b1 && b1[3] <= C.blindside.air); let jo = null; try { jo = yoxBlindsideOrb(); } catch (e) {}
+        if (fl) a18Fx({ kind: "blindside", tr: fl.tr, age: 0, at: hit ? b1[3] + C.blindside.delay : Math.min(C.blindside.air, fl.t), hit, bounce: b1, jo, jx: jo ? { end: () => { try { yoxEnd(jo); } catch (e) {} } } : null }); }
       else if (k === "e") { A.gate = xBpOn() ? new THREE.Vector3(P.x, P.y || 0, P.z) : a18Aim(C.gcrash.range); /* buy phase: placed where Yoru stands */ try { A.gateH = yoxGatecrashAnchor(A.gate, 30); } catch (e) {} }
       else { A.drift = C.drift.life; try { yoxDriftEnter({ x: P.x, y: P.y, z: P.z }); A.driftV = yoxDriftVeil(C.drift.life); } catch (e) {} say("Dimensional Drift", 900); }
       return true; }
@@ -32367,6 +32370,8 @@ function a18Tick(dt) {
   }
   F.length = w;
 }
+      case "blindside": { e.age += dt; const q = SovaBolt.at(e.tr, Math.min(e.age, e.hit ? Math.max(0, e.bounce[3] - 0.01) : e.at), [0, 0, 0]); e.p = q; try { const o = e.jo && e.jo.fx && e.jo.fx.objs && e.jo.fx.objs[0]; if (o) o.position.set(q[0], q[1], q[2]); } catch (er) {} /* the fragment flies the arc to its first surface and winds up there for 0.6 s (wiki: after the collision it becomes visible, winds up, detonates), held ~0.3 m off the surface on its way in */
+        if (e.age >= e.at) { try { if (e.jx) e.jx.end(); } catch (er) {} if (e.hit) { try { yoxBlindsidePop({ x: q[0], y: q[1], z: q[2] }); } catch (er) {} a18Blind(new THREE.Vector3(q[0], q[1] - 1.3, q[2]), C.blindside.blind); } keep = false; } break; } /* a18Blind lifts its point 1.3 m (floor points): the air point goes in 1.3 m lower */
 // Iso Double Tap shield + Yoru Dimensional Drift: the player ignores one hit / all hits (offline, player-side)
 const a18Hurt0 = hurt;
 hurt = function (t, n, by) { if (t === player && J.a18) { if (J.a18.shield) { J.a18.shield = 0; blip(880, 0.1, "sine", 0.1); return; } if (J.a18.drift > 0 || J.a18.evo > 0 && n < 0) return; } return a18Hurt0(t, n, by); };
