@@ -15,9 +15,9 @@ const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1.25,
  satur: { r: 4.5, hinder: 3 }, ls: { dash: 9, time: 0.45 }, refract: { life: 8, travel: 0.6 }, cpaths: { len: 36, w: 13.5, ahead: 3, wind: 1.6, haste: 7, hinder: 6 },
  fakeout: { life: 10, speed: 4.5 }, blindside: { blind: 1.5, delay: 0.6, air: 2, v: 30 }, gcrash: { life: 20, range: 30 }, drift: { life: 10 },
  prowler: { life: 2.5, speed: 9, near: 2.75 }, seize: { r: 4.5, tether: 4.5, decay: 75 }, haunt: { r: 25, reveal: 12 }, nightfall: { dist: 40, w: 20, decay: 75 },
- mosh: { r: 5, life: 3, dps: 10, boom: 70 }, wing: { life: 5, speed: 9, concuss: 2.5 }, dizzy: { life: 2.5, blind: 1, r: 15 }, thrash: { r: 6, detain: 6 }, globule: { reclaim: 15 },
+ mosh: { r: 5, life: 3, dps: 10, boom: 70 }, wing: { life: 5, speed: 9, concuss: 2.5 }, dizzy: { life: 2.5, blind: 1, r: 15 }, thrash: { r: 5, detain: 6, life: 6, speed: 11.22, lunge: 13, lungeT: 0.8 }, globule: { reclaim: 15 },
  frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6 }, zero: { r: 15, supp: 8 }, nullcmd: { life: 12, pulse: 3, r: 20 },
- sdrone: { life: 6, r: 12, reveal: 3, supp: 8 }, sd: { r: 4, concuss: 2.5, dmg: 35, dmgIn: 20 }, salvo: { r: 4.5, inner: 2.5, pulses: 3, gap: 0.8, dmg: 65, dmgOut: 50, wind: 1.25, fly: 30 }, armag: { len: 32, w: 12, dmg: 60, segs: 16, seg: 2, ticks: 4, tick: 0.25, gap: 0.25, wind: 3.08 },
+ sdrone: { life: 6, r: 16, reveal: 3, supp: 8, speed: 7 }, sd: { r: 4, concuss: 2.5, dmg: 35, dmgIn: 20 }, salvo: { r: 4.5, inner: 2.5, pulses: 3, gap: 0.8, dmg: 65, dmgOut: 50, wind: 1.25, fly: 30 }, armag: { len: 32, w: 12, dmg: 60, segs: 16, seg: 2, ticks: 4, tick: 0.25, gap: 0.25, wind: 3.08 },
  mesh: { life: 30, len: 7.5 }, sensor: { life: 30, r: 8, concuss: 2.5 }, gnet: { r: 6.5, life: 8, wind: 0.4, slow: 0.3, rm: 1.5 }, annih: { range: 20, detain: 7 },
  xcut: { range: 25 }, choke: { life: 30, r: 6, decay: 75, slow: 2 }, cept: { act: 9, r: 18, place: 7, recall: 20 }, evo: { life: 12, hps: 40 },
  vine: { life: 6, wind: 0.2, r: 6.25, per: 1.25, dmg: 10, slow: 0.85 }, shear: { life: 30, r: 2.5, wall: 8 }, rose: { life: 30, blind: 2, r: 20 }, garden: { r: 20, jam: 8 } };
@@ -225,6 +225,7 @@ function a18Tac(k) { // true = key consumed; "no" = resources short; false = not
 function a18Key(code) {
   const k = code === "KeyC" ? "c" : code === "KeyQ" ? "q" : code === "KeyE" ? "e" : "x", A = J.a18, C = A18C, a = J.pick, P = player;
   const no = () => (blip(120, 0.08, "square", 0.1), true);
+  if (J.dr && J.dr.a18) { if ((a === "Tejo" && k === "c" && J.dr.a18 === "sdrone") || (a === "Gekko" && k === "x" && J.dr.a18 === "thrash")) drEnd(); return true; } /* controlling a Stealth Drone / Thrash: recasting cancels (wiki), other ability keys wait */
   if (k === "x" && a === "Clove" && P.hp <= 0 && A.ndyT > 0) { // Not Dead Yet (wiki): self-revive channel from death
     if (J.ult < K().u) return no(); J.ult = 0; A.ndyT = 0; A.ndy = C.ndy.channel; say("Not Dead Yet", 900); SFX.ab("rewind"); try { cvxNotDeadYet({ x: P.x, y: P.y || 0, z: P.z }, C.ndy.channel + 2); } catch (e) {} return true; }
   if (P.hp <= 0) { if (a === "Clove" && k === "e") { const r = a18Tac(k); if (r === "no") return no(); if (r === false) { /* no map UI (legacy map): cast from the corpse, 42.5 m cap */ if (!(J.e > 0) || J.cd.e > 0) return no(); a18Ruse([P.x - Math.sin(yaw) * Math.min(8, C.ruse.deadRange), P.z - Math.cos(yaw) * Math.min(8, C.ruse.deadRange)], true, 1); J.e = 0; if (A18RC.Clove && !(A.rcT > 0)) A.rcT = A18RC.Clove; say("Ruse · dead", 700); } return true; } return true; } /* wiki Ruse: castable while dead, 1 charge, 6 s smoke */
@@ -332,7 +333,7 @@ function a18Key(code) {
       else if (k === "q" && a18WingPlant(P)) { a18Glob("q", a18WingPlant.jx); }
       else if (k === "q") { const t = a18Seen(P, 30)[0]; let jx = null; const sp = FV && FV.sp; if (!t && mode === "five" && sp && sp.st === "plant" && !FV.atk && !sp.wd) { /* wiki Wingman: defuses the planted Spike (the normal 7 s) */ const tg = { alive: true, g: { position: new THREE.Vector3(sp.x, P.y || 0, sp.z) } }; try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(sp.x - P.x, sp.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, tg, t: 12, sp: C.wing.speed, arrive: () => { if (FV.sp === sp && sp.st === "plant") { sp.wd = true; say("Wingman defusing", 900); } } }); say("Wingman · running to the Spike", 900); a18Glob("q", jx); } else if (t) { try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(t.g.position.x - P.x, t.g.position.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, jxEnd: (fe) => { try { gkxWingmanBoom({ x: fe.p.x, y: fe.jy || 0, z: fe.p.z }); } catch (er) {} }, tg: t, t: C.wing.life, sp: C.wing.speed, conc: C.wing.concuss }); } a18Glob("q", jx); }
       else if (k === "e") { let jo = null; try { jo = gkxDizzy(p.x, (p.y || 0) + 1.2, p.z, Math.atan2(p.x - P.x, p.z - P.z)); } catch (er) {} a18Orb(p, 0.5, () => { try { if (jo) jo.end(); } catch (er) {} for (const b of a18BotsIn(p, C.dizzy.r)) b.blind = Math.max(b.blind || 0, C.dizzy.blind); SFX.ab("cbPop", p); }, !!jo); a18Glob("e", jo); }
-      else { let jo = null; try { jo = gkxThrash(p.x, p.y || 0, p.z, Math.atan2(p.x - P.x, p.z - P.z)); } catch (er) {} a18Orb(p, 0.7, () => { try { if (jo) jo.end(); gkxThrashBoom({ x: p.x, y: p.y || 0, z: p.z }, C.thrash.r); } catch (er) {} for (const b of a18BotsIn(p, C.thrash.r)) b.teth = C.thrash.detain; SFX.ab("cbPop", p); }, !!jo); }
+      else a18DrStart("thrash"); /* wiki Thrash: "FIRE to take control. FIRE again to lunge and explode, detaining all players. FIRE while lunging to explode early"; was a pop at the crosshair after 0.7 s */
       return true; }
     case "KAY/O": { spend();
       if (k === "c") a18Frag(p);
@@ -341,7 +342,7 @@ function a18Key(code) {
       else { a18Imp("KAYO_NullCmd_pulse", P); A.stim = C.nullcmd.life; A.ncmd = C.nullcmd.life; const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.nullcmd.r, 0x8a2af0, 0.4); a18Fx({ kind: "ncmd", m, t: C.nullcmd.life, next: C.nullcmd.pulse }); }
       return true; }
     case "Tejo": { spend();
-      if (k === "c") a18Orb(p, 0.5, () => { for (const b of a18BotsIn(p, C.sdrone.r)) { b.mark = C.sdrone.reveal; b.blind = Math.max(b.blind || 0, 1); } a18Imp("Tejo_Drone_pop", p); }, false, typeof kadSdrone === "function" ? kadSdrone(p) : null);
+      if (k === "c") a18DrStart("sdrone"); /* wiki Stealth Drone: "FIRE to take control. FIRE again to reveal and suppress nearby enemies in range and line of sight" (a18DrStart / a18DrFire); was a pop at the 14 m crosshair point */
       else if (k === "q") a18Orb(p, 0.4, () => { for (const b of a18BotsIn(p, C.sd.r)) { const dd = Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z); jHit(b, dd <= C.sd.r * 0.4 ? C.sd.dmg : Math.max(C.sd.dmgIn, C.sd.dmg - (C.sd.dmg - C.sd.dmgIn) * (dd - C.sd.r * 0.4) / (C.sd.r * 0.6)), "Special Delivery"); xConcuss(b, C.sd.concuss); } a18Imp("Tejo_SpecialDelivery_pop", p); });
       else if (k === "e") a18Salvo(p);
       else a18Fx({ kind: "armag", p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: C.armag.wind });
@@ -366,6 +367,44 @@ function a18Key(code) {
   }
   return true;
 }
+// Tejo Stealth Drone / Gekko Thrash: controlled devices on the Owl Drone / Trailblazer control (J.dr: first-person view from the device,
+// WASD steers, mouse looks, FIRE = drDart, the body stays put, damage to the body or the timer ends it, drEnd restores the view).
+// J.dr.a18 marks these two; drTick / drDart / drEnd are wrapped below, Sova's and Skye's paths are untouched.
+// Drone: flies 0.3 .. 4.5 m over the floor at 7 m/s (speed not on the wiki: the Owl Drone's), 6 s; FIRE = a pulse that reveals 3 s and
+// suppresses 8 s every enemy within 16 m in its sight, then control ends. Thrash: runs the floor at 11.22 m/s; control time not on the wiki
+// (6 s here, as Trailblazer); FIRE = a 13 m lunge over 0.8 s (FIRE again explodes early), exploding on a wall or at its end: 5 m, enemies detained 6 s.
+function a18DrStart(kind) { const P = player, C = A18C, gnd = kind === "thrash", fx = -Math.sin(yaw), fz = -Math.cos(yaw); let x = P.x, z = P.z; if (!blocked(P.x + fx * 0.8, P.z + fz * 0.8, 0.25, P.y || 0)) { x += fx * 0.8; z += fz * 0.8; }
+  let fl = P.y || 0; try { const g = xFy(x, z, (P.y || 0) + 0.5); if (Number.isFinite(g)) fl = g; } catch (e) {}
+  const d = { a18: kind, gnd, p: { x, y: fl + (gnd ? 0.6 : 1.4), z }, x, y: 0, z, t: gnd ? C.thrash.life : C.sdrone.life, yw: yaw, pt: pitch, dcd: 0, h: null };
+  try { d.h = gnd ? gkxThrash(x, fl, z, yaw) : typeof kadSdrone === "function" ? kadSdrone({ x, y: fl, z }) : null; } catch (e) {}
+  J.dr = d; fireHeld = false; try { setScope(false); } catch (e) {} try { $("xDr").classList.add("on"); } catch (e) {} a18DrPose(d);
+  say(gnd ? "Thrash · WASD · click to lunge · X to cancel" : "Stealth Drone · WASD fly · click to pulse · C to cancel", 1300); SFX.ab("drone"); }
+// d.p = the device; d.x / y / z = the view the page camera reads (J.dr): the drone's own eye with its model kept just behind it (it filled the
+// lower screen), Thrash a chase view 2.6 m behind and 1.2 m over it (first person sat inside the shark model)
+function a18DrPose(d) { const sx = Math.sin(yaw), cz = Math.cos(yaw), q = d.p;
+  if (d.gnd) { d.x = q.x + sx * 2.6; d.y = q.y + 1.2; d.z = q.z + cz * 2.6; } else { d.x = q.x; d.y = q.y; d.z = q.z; }
+  try { if (d.h && d.h.move) { if (d.gnd) d.h.move(q.x, q.y - 0.6, q.z, yaw); else d.h.move(q.x + sx * 0.9, q.y - 0.45, q.z + cz * 0.9); } } catch (e) {} }
+function a18DrTick(d, dt) { const C = A18C, q = d.p; d.t -= dt;
+  if (d.lunge > 0) { const sp = C.thrash.lunge / C.thrash.lungeT * dt, nx = q.x + d.ld[0] * sp, nz = q.z + d.ld[1] * sp; d.lunge -= dt; if (blocked(nx, nz, 0.25, q.y - 0.5)) return a18DrBoom(d); q.x = nx; q.z = nz; try { const g = xFy(q.x, q.z, q.y); if (Number.isFinite(g) && Math.abs(g + 0.6 - q.y) < 2.5) q.y = g + 0.6; } catch (e) {} a18DrPose(d); if (d.lunge <= 0) return a18DrBoom(d); return; }
+  if (d.t <= 0 || player.hp <= 0 || !running) return drEnd();
+  const f = jAim(), rx = Math.cos(yaw), rz = -Math.sin(yaw), sp = (d.gnd ? C.thrash.speed : C.sdrone.speed) * dt; if (d.gnd) { const l = Math.hypot(f.x, f.z) || 1; f.x /= l; f.z /= l; }
+  const w = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), nx = q.x + (f.x * w + rx * s) * sp, nz = q.z + (f.z * w + rz * s) * sp;
+  if (!blocked(nx, q.z, 0.25, q.y - 0.7)) q.x = nx; if (!blocked(q.x, nz, 0.25, q.y - 0.7)) q.z = nz;
+  if (d.gnd) { const g = drFloor(q.x, q.z, q.y + 0.5) + 0.6; if (Number.isFinite(g) && Math.abs(g - q.y) < 2.5) q.y = g; }
+  else { const fl = drFloor(q.x, q.z, q.y), ny = Math.max(fl + 0.3, Math.min(fl + 4.5, q.y + f.y * w * sp)); if (!blocked(q.x, q.z, 0.25, ny - 0.7)) q.y = ny; }
+  a18DrPose(d); }
+function a18DrFire(d) { const C = A18C, q = d.p;
+  if (d.gnd) { if (d.lunge > 0) return a18DrBoom(d); /* FIRE while lunging: explode early */ d.lunge = C.thrash.lungeT; d.ld = [-Math.sin(yaw), -Math.cos(yaw)]; say("Thrash · lunge", 500); SFX.ab("dash"); return; }
+  const e = new RV(q.x, q.y, q.z), hit = [];
+  for (const b of bots) { if (!b.alive || !b.g) continue; const v = b.g.position; if (Math.hypot(v.x - q.x, v.z - q.z) > C.sdrone.r || Math.abs(v.y - q.y) > 6) continue; if (!los(e, new RV(v.x, (v.y || 0) + 1.2, v.z))) continue; b.mark = Math.max(b.mark || 0, C.sdrone.reveal); b.supp = Math.max(b.supp || 0, C.sdrone.supp); hit.push(b); }
+  try { a18Imp("Tejo_Drone_pop", { x: q.x, y: q.y, z: q.z }); } catch (er) {} try { const r = a18Ring(new THREE.Vector3(q.x, q.y - 1, q.z), C.sdrone.r, 0x3fd0c0, 0.5); a18Fx({ kind: "burst", m: r, t: 0.7 }); } catch (er) {}
+  say(hit.length ? "Stealth Drone · " + hit.length + " suppressed" : "Stealth Drone · nobody in sight", 900); if (hit.length) feed("Stealth Drone ▸ " + hit.map((b) => b.name).join(", ")); drEnd(); }
+function a18DrBoom(d) { const C = A18C, q = d.p; if (d.boom) return; d.boom = 1; const fl = q.y - 0.6, p = { x: q.x, y: fl, z: q.z }; let n = 0;
+  try { gkxThrashBoom(p, C.thrash.r); } catch (er) {} for (const b of bots) { if (!b.alive || !b.g) continue; const v = b.g.position; if (Math.hypot(v.x - q.x, v.z - q.z) < C.thrash.r && Math.abs(v.y - fl) < 3) { b.det = Math.max(b.det || 0, C.thrash.detain); n++; } }
+  SFX.ab("cbPop", p); say(n ? "Thrash · " + n + " detained" : "Thrash · missed", 900); drEnd(); }
+{ const drT0 = drTick; drTick = function (dt) { const d = J.dr; if (d && d.a18) return a18DrTick(d, dt); return drT0.apply(this, arguments); }; }
+{ const drF0 = drDart; drDart = function () { const d = J.dr; if (d && d.a18) return a18DrFire(d); return drF0.apply(this, arguments); }; }
+{ const drE0 = drEnd; drEnd = function () { const d = J.dr; if (d && d.a18) { try { if (d.h && d.h.end) d.h.end(); } catch (e) {} d.h = null; } return drE0.apply(this, arguments); }; }
 function a18GnetFree(b) { return !(b.see > 0); } // a netted bot channels the GravNet removal only with no enemy in sight
 { const bk0 = botK; botK = function (b) { let k = bk0.apply(this, arguments); if (b && b.vine > 0) k *= A18C.vine.slow; return b && b.gnet ? (b.gnet.rm > 0 ? 0 : k * A18C.gnet.slow) : k; }; } // GravNet: 70 % slow; standing still while channelling the removal. Razorvine: 15 % slow inside an active zone
 function a18Glob(k) { (J.a18gl = J.a18gl || {})[k] = A18C.globule.reclaim; }
@@ -515,7 +554,7 @@ addEventListener("keydown", (e) => { if (e.repeat || typeof xRecall !== "functio
     if (typeof XAF !== "undefined" && typeof code === "string" && /^Key[CQEX]$/.test(code)) XAF.nk = code[3].toLowerCase(); // the nk wrapper in the FP block sits under the a18 wrapper: a18 keys never reach it
     const on = A18SET.has(J.pick) && typeof code === "string" && /^Key[CQEX]$/.test(code) && typeof jOn === "function" && jOn() && player.hp > 0 && !(mode === "five" && FV.buy > 0 && FV.menu) && !(NET.socket && MP.st === "game" && (MP.m5 || NET.tab));
     const s0 = on ? xCaSig() : 0, r = a18FpJ.apply(this, arguments);
-    if (on) { try { if (xCaSig() !== s0) xCaStart(XCA_T[(ABI_M[J.pick] || ABI_M.Jett)["CQEX".indexOf(code[3])]] || "cast"); } catch (e) {} }
+    if (on && !(J.dr && J.dr.a18)) { try { if (xCaSig() !== s0) xCaStart(XCA_T[(ABI_M[J.pick] || ABI_M.Jett)["CQEX".indexOf(code[3])]] || "cast"); } catch (e) {} }
     return r; }; }
 // Equip release must reach this final dispatch, not the pre-A18 captured jKey. Other kits retain their prior release path.
 const a18CastKey0 = XABT.castKey; XABT.castKey = code => (J.pick === "Deadlock" && code === "KeyC") || (typeof a18EqOff === "function" && a18EqOff(code)) ? jKey(code) : (a18CastKey0 || xEqKey0)(code);
