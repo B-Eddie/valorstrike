@@ -256,12 +256,94 @@ if(typeof fBotBuy==='function'){const fb0=fBotBuy;fBotBuy=function(n){
 // defender comes for it, defenders delay a push on their site (smoke / flash toward the attackers, Boom Bot after them)
 // and flash / recon before a retake. Each cast is the kit's existing bot cast (xBUse charges, enSmoke / xBFlash /
 // recon bolt / xKnPlace / xRzShells): no ability values change. Native-map 5v5 only; other modes keep the old triggers.
-// agent ability types c / q / e (server/src/abilities.js types) and the offline bot casts (index.html xBHotHands ...) for the
-// ones that had no bot path; reach as the server's planUtility
-const XBV_TY={Jett:['smoke','updraft','dash'],Phoenix:['wall','fire','flash'],Sova:['drone','shock','recon'],Sage:['wall','slow','heal'],Reyna:['leer','heal','dismiss'],Omen:['teleport','flash','smoke'],Killjoy:['fire','trap','turret'],Raze:['drone','satchel','grenade'],Skye:['heal','drone','flash'],Breach:['shock','flash','stun'],Cypher:['trap','smoke','recon'],Chamber:['trap','headhun','teleport']};
+// ---- Caster-agnostic executor (bots-human-5) ----
+// BotBrain.UTILT / utilClass is every agent's C / Q / E as a utility CLASS, and the plan (BotBrain.utility) asks for a class,
+// never for one agent's ability. An agent that has its own offline cast keeps it (XBV_CAST); every other agent goes through the
+// shared effects below - a smoke, a flash, a slow or damage zone, a concuss, a reveal, a trap, a sight-blocking wall - which take
+// the caster's team and hit only its enemies. Before this, only the 12 original agents had an offline cast path at all and the 18
+// added agents' kits carried their own type names ('cove', 'mpulse', 'prowler', 'snapbite', ...), so their bots asked for utility
+// all round and the request died in the executor (work/probe_bot_utility.cjs, Ascent seed 3: 484 intents, 4 casts).
 const XBV_CAST={Phoenix:{fire:()=>typeof xBHotHands==='function'&&xBHotHands,wall:()=>typeof xBBlaze==='function'&&xBBlaze},Sage:{slow:()=>typeof xBSlowOrb==='function'&&xBSlowOrb,wall:()=>typeof xBBarrier==='function'&&xBBarrier},Sova:{shock:()=>typeof xBShock==='function'&&xBShock},
  Omen:{flash:()=>typeof xBParanoia==='function'&&xBParanoia},Cypher:{smoke:()=>typeof xBCage==='function'&&xBCage},Skye:{drone:()=>typeof xBTrail==='function'&&xBTrail},Killjoy:{turret:()=>typeof xBTurret==='function'&&xBTurret}};
-const XBV_REACH={fire:13,slow:15,shock:40,flash:25,smoke:10,drone:20,turret:30,wall:13};
+const XBV_NM={smoke:'Smoke',flash:'Flash',slow:'Slow Orb',stun:'Concuss',wall:'Wall',fire:'Molly',frag:'Grenade',shock:'Shock Bolt',recon:'Recon',drone:'Drone',trap:'Trap',pull:'Pull',decoy:'Decoy',heal:'Heal'};
+const XBV_ERR={n:0,last:''};
+function xbuAl(b){return allies.indexOf(b)>=0;} // the caster is on the player's team
+function xbuFoes(b){return xbuAl(b)?bots:allies;} // the caster's enemy BOTS (the player is checked apart)
+// the floor under (x, z) on the caster's level: xFy's third argument is the height it searches down from, so a fixed 1.2 found
+// the lower floor under any raised area (Ascent's spawns, sites, mid) and the effects' level checks then missed everyone there
+function xbuFloor(x,z,b){let y=0;const ref=b&&b.g&&Number.isFinite(b.g.position.y)?b.g.position.y+1.2:1.2;try{y=xFy(x,z,ref);}catch(e){}return Number.isFinite(y)?y:0;}
+function xbuInSight(x,y,z,q){try{return los(new THREE.Vector3(x,y+1.5,z),new THREE.Vector3(q.x,(q.y||0)+1.2,q.z));}catch(e){return true;}}
+// a concuss: the caster's enemies in the radius and in its sight (no stun through a wall), the player too when the caster is an
+// enemy bot - never the caster's own mates (the team-aware half of "an enemy bot's flash blinds the player, not its teammates")
+function xbuConcuss(b,x,z,r,s){const y=xbuFloor(x,z,b);let n=0;
+ for(const t of xbuFoes(b)){if(!t||t.alive===false||!t.g)continue;const q=t.g.position;if(Math.hypot(q.x-x,q.z-z)>r||Math.abs((q.y||0)-y)>3.5)continue;if(!xbuInSight(x,y,z,q))continue;xConcuss(t,s);n++;}
+ if(!xbuAl(b)&&player.hp>0&&Math.hypot(player.x-x,player.z-z)<=r&&Math.abs((player.y||0)-y)<=3.5&&xbuInSight(x,y,z,player))try{xConcuss(player,s);n++;}catch(e){} // the player as the bots: in the radius, on the floor's level and in sight (no stun through a wall)
+ return n;}
+// a slow field: the shared J.slz list (7 s, half speed for whoever walks into it, as Sage's Slow Orb and the server's SLOW_ORB)
+function xbuSlowFx(b,x,z,r){const y=xbuFloor(x,z,b),m=new THREE.Mesh(slowGeo,slowMat());m.rotation.x=-Math.PI/2;m.position.set(x,y+0.05,z);m.scale.setScalar((r||3.5)/3.5);scene.add(m);
+ (J.slz||(J.slz=[])).push({m,p:m.position,t:7,own:b});try{SFX.ab("slow",m.position);}catch(e){}return true;}
+// a damage zone (a molly): 8 s of damage at a point, the caster's enemies only (xAoe carries the caster's team + friendly fire)
+const XBZONE=[];
+function xbuZone(b,x,z,nm,dps,t,fall){const y=xbuFloor(x,z,b),m=jM(zoneGeo,fireMat(0xff8a3a,0.35));m.rotation.x=-Math.PI/2;m.position.set(x,y+0.06,z);m.scale.setScalar(1.2);scene.add(m);
+ XBZONE.push({m,x,y,z,r:3.2,dps,own:b,t:t||8,nm,fall});return true;}
+function xbuZoneTick(dt){if(!XBZONE.length)return;for(let i=XBZONE.length-1;i>=0;i--){const z=XBZONE[i];
+ if(!((z.t-=dt)>0)||!running||!z.own||!z.own.alive){try{jRel(z.m);}catch(e){}XBZONE.splice(i,1);continue;}
+ try{xAoe(z.own,{x:z.x,y:z.y,z:z.z},z.r,z.dps*Math.min(dt,.2),z.nm,z.fall);}catch(e){}}}
+// a reveal (Sova / Fade / Tez / Cypher cameras, a drone): the caster's team learns where the enemies it can see are - a 'seen'
+// memory in every one of its bots, which is what they act on (no omniscience: the same memory a sighting writes)
+function xbuReveal(b,x,z,r){const y=xbuFloor(x,z,b),team=xbuAl(b)?allies:bots;let n=0;
+ for(const t of xbuFoes(b)){if(!t||t.alive===false||!t.g)continue;const q=t.g.position;if(Math.hypot(q.x-x,q.z-z)>r||Math.abs((q.y||0)-y)>6)continue;if(!xbuInSight(x,y,z,q))continue;n++;
+  try{for(const m of team)if(m&&m.alive){const k=t===player?'player':t.name;BotBrain.memNote(xbMem(m),k,q.x,q.y||0,q.z,xbNow(),'seen');}}catch(e){}}
+ // the player is not in xbuFoes (bots only): an enemy bot's reveal finds the player too, under the same radius / level / sight rules
+ if(!xbuAl(b)&&player.hp>0&&Math.hypot(player.x-x,player.z-z)<=r&&Math.abs((player.y||0)-y)<=6&&xbuInSight(x,y,z,player)){n++;
+  try{for(const m of team)if(m&&m.alive)BotBrain.memNote(xbMem(m),'player',player.x,player.y||0,player.z,xbNow(),'seen');}catch(e){}}
+ try{blip(520,0.18,"sine",0.12);}catch(e){}return n>0;}
+// a placed trap (Sonic Sensor / Alarmbot / Interceptor): the first enemy inside 3 m is concussed and takes 30
+const XBTRAP=[];
+function xbuTrap(b,x,z,nm){const y=xbuFloor(x,z,b),m=jM(zoneGeo,fireMat(xbuAl(b)?0x3fb4ff:0xf2c230,0.5));m.position.set(x,y+0.08,z);m.scale.setScalar(0.35);scene.add(m);
+ XBTRAP.push({m,x,y,z,own:b,nm,t:40});return true;}
+function xbuTrapTick(dt){if(!XBTRAP.length)return;for(let i=XBTRAP.length-1;i>=0;i--){const s=XBTRAP[i];
+ if(!((s.t-=dt)>0)||!running||!s.own||!s.own.alive){try{jRel(s.m);}catch(e){}XBTRAP.splice(i,1);continue;}
+ let hit=null;for(const t of xbuFoes(s.own)){if(!t||t.alive===false||!t.g)continue;const q=t.g.position;if(Math.hypot(q.x-s.x,q.z-s.z)<3&&Math.abs((q.y||0)-s.y)<3){hit=t;break;}}
+ if(!hit&&!xbuAl(s.own)&&player.hp>0&&Math.hypot(player.x-s.x,player.z-s.z)<3)hit=player;
+ if(!hit)continue;try{xConcuss(hit,1.4);}catch(e){}try{xBotDmg(hit,30,s.own.name,s.nm);}catch(e){}try{feed(s.nm+" · triggered");}catch(e){}
+ try{jRel(s.m);}catch(e){}XBTRAP.splice(i,1);}}
+// A bot standing in a molly steps out of it (players do not stand in fire): the shared damage zones push the bot out along
+// the shortest way while it is inside one. Wrapped around the shared velocity smoothing, so the enemy-bot loop, the ally-bot
+// loop and BOT VARIETY's own movement path all get it.
+function xbuFlee(u){if(!u||!u.g||!u.alive||u===player||!XBZONE.length)return null;const q=u.g.position;
+ for(const z of XBZONE){const dx=q.x-z.x,dz=q.z-z.z,d=Math.hypot(dx,dz);if(d>z.r-.2||Math.abs((q.y||0)-z.y)>2.5)continue;const l=d||.01;return [dx/l,dz/l];}
+ return null;}
+if(typeof xSmV==='function'){const s0=xSmV;xSmV=function(u,dt,vx,vz,speed){const r=s0.apply(this,arguments);try{const f=xbuFlee(u);if(f&&r){r[0]=f[0];r[1]=f[1];}}catch(e){}return r;};}
+// a sight-blocking wall (Cove / Toxic Screen / Barrier Mesh / Contingency): a screen of smoke across the bot's line to the point
+function xbuWallFx(b,al,x,z){const y=xbuFloor(x,z,b),dx=x-b.g.position.x,dz=z-b.g.position.z,l=Math.hypot(dx,dz)||1,px=-dz/l,pz=dx/l;
+ for(const o of [-1,0,1])enSmoke(x+px*o*3.6,z+pz*o*3.6,al,10,y,4);return true;}
+// a heal (Regrowth / Harmonize / Pick-me-up): the hurt mate nearest the caster, else the caster (40 HP)
+function xbuHealFx(b){const team=xbuAl(b)?allies:bots;let t=null,bd=1e9;
+ for(const m of team){if(!m||!m.alive||!m.g||!(m.hp<100))continue;const d=Math.hypot(m.g.position.x-b.g.position.x,m.g.position.z-b.g.position.z);if(d<bd){bd=d;t=m;}}
+ if(!t)t=b&&b.hp<100?b:null;if(!t)return false;try{t.hp=Math.min(100,(t.hp||0)+40);SFX.heal();}catch(e){return false;}return true;}
+// the one cast: class -> shared, team-aware effect. 'self' / 'turret' / anything unknown is the agent's own kit path.
+function xbvFx(b,al,from,cls,x,z,nm){
+ if(typeof cls!=='string'||!Number.isFinite(x)||!Number.isFinite(z))return false;
+ try{
+  switch(cls){
+   case 'smoke':enSmoke(x,z,al,13,xbuFloor(x,z,b),4);return true;
+   case 'wall':return xbuWallFx(b,al,x,z);
+   case 'flash':xBFlash(b,al,from,x,z,0xfff2b0,'orb',nm,860);return true;
+   case 'slow':return xbuSlowFx(b,x,z,3.5);
+   case 'pull':xbuSlowFx(b,x,z,4);return xbuConcuss(b,x,z,4.5,1.4)>0||true;
+   case 'stun':return xbuConcuss(b,x,z,4.5,2.2)>0||true;
+   case 'fire':return xbuZone(b,x,z,nm,55,8,(d)=>xAoeFall(d,{inner:1.5,outer:3.2,max:55,min:8}));
+   case 'shock':{const y=xbuFloor(x,z,b);xAoe(b,{x,y,z},3.2,60,nm,(d)=>xAoeFall(d,{inner:1.2,outer:3.2,max:60,min:10}));return true;}
+   case 'frag':{const y=xbuFloor(x,z,b);xAoe(b,{x,y,z},5,55,nm,(d)=>xAoeFall(d,{inner:2.5,outer:5.5,max:55,min:10}));return true;}
+   case 'recon':return xbuReveal(b,x,z,18);
+   case 'drone':return xbuReveal(b,x,z,10);
+   case 'trap':return xbuTrap(b,x,z,nm);
+   case 'heal':return xbuHealFx(b);
+   case 'decoy':try{xbvCast({x,y:xbuFloor(x,z,b)+1,z});}catch(e){}return true;
+  }
+ }catch(e){XBV_ERR.n++;XBV_ERR.last=String(e&&e.stack||e);}
+ return false;}
 function xbvUtilX(b){
  const C=typeof nmActive==='function'&&nmActive(),s=FV.sp;if(!C||mode!=='five'||FV.dm||FV.buy>0||!window.BotBrain||!s||!b||!b.g||!C.meta||!C.meta.sites||typeof xBAtk!=='function')return null;
  const al=allies.indexOf(b)>=0,team=al?allies:bots,atk=xBAtk(al),P=xbvPlan(b,team,atk,C),S=xbvStrat(team,atk,C);
@@ -276,10 +358,13 @@ function xbvUtil(b,see,tg,X){
  // lane-botutil: the enemy it just lost round a corner (BotBrain.utility 'peek': utility before the re-peek), the defuse, where a retaker comes from
  const cm=!see&&typeof xbBest==='function'?xbBest(b,BotBrain.UTILX.peek.age[1]):null,contact=cm?{d:Math.hypot(cm.x-p.x,cm.z-p.z),age:xbNow()-cm.t}:null;
  const thr=atk&&sp?(s.du&&s.du.g?s.du.g.position:see&&tg&&Math.hypot(tg.x-sp.x,tg.z-sp.z)<12?tg:b.hearT>0&&b.hear&&Math.hypot(b.hear[0]-sp.x,b.hear[1]-sp.z)<12?{x:b.hear[0],z:b.hear[1]}:null):null;
- const call=BotBrain.utility(xbBrain(b),{atk,plan:S.plan,role:P.role,rt:100-timeLeft,siteDist:dist(site),otherDist:dist(other),planted,spikeDist:spd,threat,defusing:!!s.du,info,used:U.used,contact});
+ // peekOk / peekTries (bots-human-5): whether the last planned cast of this round actually happened - a POST call that dies in the
+ // executor (no charge for that class, the point out of reach) is re-asked once, so an execute does not open with one smoke
+ const peekOk=!(U.missN<2&&U.miss&&now-U.miss.t<3000);
+ const call=BotBrain.utility(xbBrain(b),{atk,plan:S.plan,role:P.role,rt:100-timeLeft,siteDist:dist(site),otherDist:dist(other),planted,spikeDist:spd,threat,defusing:!!s.du,info,used:U.used,contact,peekOk,peekTries:U.missN||0});
  if(!call)return U.it=null;let t=call.aim==='spike'?[sp.x,0,sp.z]:call.aim==='threat'?(thr?[thr.x,0,thr.z]:[sp.x,0,sp.z]):call.aim==='contact'?[cm.x,0,cm.z]:call.aim==='other'?other:call.aim==='info'?(I&&I.x!=null?[I.x,0,I.z]:site):site;if(!t)return U.it=null;
  return U.it={phase:call.phase,want:call.want,x:t[0],z:t[2],until:now+2500};}
-function xbvUsed(b,X,it,kind){X.U.used++;X.U.it=null;X.U.at=performance.now()+1200+X.U.rand()*1500;(XBV.ulog||(XBV.ulog=[])).push({name:b.name,phase:it?it.phase:'post',kind,t:100-timeLeft,atk:X.atk});if(XBV.ulog.length>200)XBV.ulog.shift();}
+function xbvUsed(b,X,it,kind){X.U.used++;X.U.it=null;X.U.miss=null;X.U.at=performance.now()+1200+X.U.rand()*1500;(XBV.ulog||(XBV.ulog=[])).push({name:b.name,phase:it?it.phase:'post',kind,t:100-timeLeft,atk:X.atk});if(XBV.ulog.length>200)XBV.ulog.shift();}
 // smokes (Jett Cloudburst, Omen Dark Cover): toward the plan target in the entry / fake / delay / retake phases; attackers on a
 // utility-first plan hold them until then
 if(typeof xBChoke==='function'){const ch0=xBChoke;xBChoke=function(b,al,from,A){const X=xbvUtilX(b);if(!X)return ch0.apply(this,arguments);const it=xbvUtil(b,false,null,X);
@@ -298,16 +383,20 @@ if(typeof botAb==='function'){const ba0=botAb;botAb=function(b,dt,see,tg,from){
  if(A&&ag==='Raze'&&it&&it.phase==='delay'&&!see&&A.rzb)A.rlk={x:it.x,z:it.z,t:0}; // defenders: Boom Bot after the push
  X.U.sm=null;const c0=ch?ch.c+ch.q+ch.e:0,r=ba0.apply(this,arguments);
  if(X.U.sm&&ch&&ch.c+ch.q+ch.e<c0)xbvUsed(b,X,X.U.sm,'smoke');else if(ag==='Sova'&&it&&ch&&ch.e<e0)xbvUsed(b,X,it,'recon');
- // the plan's utility with no older bot path (Hot Hands, Slow Orb, Shock Bolt, Paranoia, Cyber Cage, Trailblazer, Turret, Blaze, Barrier Orb):
- // the first wanted type this agent has; a type an older hook owns (xBChoke / xBFl / Recon / Nanoswarm / Paint Shells) waits for it
- if(it&&b.alive&&A&&XBV_CAST[ag]&&ch&&X.U.it===it){const ty=XBV_TY[ag];for(const w of it.want){const i=ty.indexOf(w);if(i<0)continue;const k='cqe'[i],cf=XBV_CAST[ag][w],fn=cf&&cf();
-  if(!cf){if(ch[k]>=1)break;continue;}if(!fn||!(ch[k]>=1))continue;
-  const l=Math.hypot(it.x-from.x,it.z-from.z),R=XBV_REACH[w];if(l>R+2||(w!=='turret'&&w!=='flash'&&l<2))break;
-  if(xBUse(b,k)){fn(b,X.al,from,it.x,it.z);xbvUsed(b,X,it,w);}break;}}
  // post-plant: Killjoy hides her Nanoswarms on the Spike once; Raze shells it when a defender comes for it
  if(X.atk&&X.planted&&b.alive&&A){const sp=typeof spike!=='undefined'&&spike&&spike.parent?spike.position:null;if(sp){const d=Math.hypot(sp.x-X.p.x,sp.z-X.p.z);
   if(ag==='Killjoy'&&!X.U.kj&&d<12){X.U.kj=1;if(xKnPlace(b,X.al,sp.x,sp.z,2,0.5,2.5)){feed("Killjoy ▸ Nanoswarm");xbvUsed(b,X,null,'fire');}}
-  if(ag==='Raze'&&it&&it.phase==='post'&&d<16&&xBUse(b,'e')){xRzShells(A,sp.x,sp.z);xbvUsed(b,X,it,'grenade');}}}
+  if(ag==='Raze'&&it&&it.phase==='post'&&d<16&&xBUse(b,'e')){xRzShells(A,sp.x,sp.z);xbvUsed(b,X,it,'grenade');}}} // the plan's utility for THIS agent: the first wanted class its kit has a charge for, through its own cast when it has one
+// (XBV_CAST) and the shared, team-aware effect otherwise (xbvFx) - every agent can cast now, not just the 12 originals
+ if(it&&b.alive&&A&&ch&&X.U.it===it){const l=Math.hypot(it.x-from.x,it.z-from.z),nm=XBV_NM||{};
+  for(const w of it.want){const cls=w==='grenade'?'frag':w;let k=null,rc=13;
+   for(const kk of ['c','q','e'])if(ch[kk]>=1&&BotBrain.utilClass(ag,kk)===cls){k=kk;rc=BotBrain.utilReach(ag,kk);break;}
+   if(!k)continue;if(l>rc+3||(cls==='flash'?l<3:l<2))continue;
+   const cf=XBV_CAST[ag]&&XBV_CAST[ag][w],fn=cf&&cf();
+   if(fn){if(xBUse(b,k)){fn(b,X.al,from,it.x,it.z);xbvUsed(b,X,it,w);}break;}
+   if(xBUse(b,k)){const ok=xbvFx(b,X.al,from,cls,it.x,it.z,String(ag)+' ▸ '+(nm[cls]||cls));if(ok){try{feed(String(ag)+' ▸ '+(nm[cls]||cls));}catch(e){}xbvUsed(b,X,it,w);}else{/* dropped: remember it so the plan re-asks (BotBrain.utility peekOk) */X.U.miss={t:performance.now(),cls};X.U.missN=(X.U.missN||0)+1;}}
+   break;}}
+
  return r;};}
 // Sound reactions (BotBrain.onSound, as the server's botSense): a bot that hears a gunshot / running footsteps out of a
 // fight either turns to it and keeps going (xFace already does), stops and holds that angle for 0.6 s + up to 1.2 s by
@@ -333,17 +422,17 @@ if(typeof xBUse==='function'){const f=xBUse;xBUse=function(b){const r=f.apply(th
 // casts in one second never happen; self casts (dash, updraft, heal ...) and set-ups (trap, turret, Killjoy's Nanoswarm) never wait.
 // The held caller keeps its charge and tries again on its own timing.
 var XBU=window.XBU={};
-function xbuKind(b,k){const ag=typeof xBAg==='function'?xBAg(b):null,ty=ag&&XBV_TY[ag];return ty?ty['cqe'.indexOf(k)]||null:null;}
+function xbuKind(b,k){const ag=typeof xBAg==='function'?xBAg(b):null;return ag&&window.BotBrain?BotBrain.utilClass(ag,k):null;}
 function xbuLive(){return !!(window.BotBrain&&BotBrain.teamGap&&running&&mode==='five'&&!FV.dm&&!(FV.buy>0)&&typeof nmActive==='function'&&nmActive());}
 function xbuOk(b,kind){if(!window.BotBrain||!BotBrain.teamGap)return true;const L=XBU[allies.indexOf(b)>=0?1:0]||[];return BotBrain.teamGap(L,performance.now()/1000,kind);}
-function xbuNote(b,kind){if(kind&&window.BotBrain&&BotBrain.UTILX&&BotBrain.UTILX.self.includes(kind))return;const t=performance.now()/1000,i=allies.indexOf(b)>=0?1:0,L=XBU[i]||(XBU[i]=[]);while(L.length&&(t-L[0]>BotBrain.UTILX.win||L[0]>t))L.shift();L.push(t);}
+function xbuNote(b,kind){if(kind&&window.BotBrain&&BotBrain.UTILX&&(BotBrain.UTILX.self.includes(kind)||kind==='self'))return;const t=performance.now()/1000,i=allies.indexOf(b)>=0?1:0,L=XBU[i]||(XBU[i]=[]);while(L.length&&(t-L[0]>BotBrain.UTILX.win||L[0]>t))L.shift();L.push(t);}
 if(typeof xBUse==='function'){const f=xBUse;xBUse=function(b,k){let kind=null;try{if(b&&xbuLive()){kind=xbuKind(b,k);const setup=kind==='trap'||kind==='turret'||(kind==='fire'&&xBAg(b)==='Killjoy');if(!setup&&xBCh(b)[k]>=1&&!xbuOk(b,kind))return false;}}catch(e){}
  const r=f.apply(this,arguments);try{if(r&&b&&kind)xbuNote(b,kind);}catch(e){}return r;};}
 // ... and so is the player's (bots-tune-1): any charge or the ult spent this frame (quick-cast, equip-flow release, recast)
 function xbvCast(p){if(!p||typeof xHear!=='function')return;const k0=XBH.k,w0=XBH.w;XBH.k='cast';XBH.w=null;try{xHear({x:p.x,y:p.y||0,z:p.z});}finally{XBH.k=k0;XBH.w=w0;}}
 function xbvPCast(){if(typeof J==='undefined'||!J||typeof player==='undefined'||!player)return;const n=(+J.c||0)+(+J.q||0)+(+J.e||0),u=+J.ult||0,was=XBH.pc;XBH.pc={n,u,live:running&&player.hp>0&&!(mode==='five'&&(FV.buy>0||FV.esc))};
  if(was&&was.live&&XBH.pc.live&&(n<was.n||u<was.u))xbvCast({x:player.x,y:player.y||0,z:player.z});}
-if(typeof tick==='function'){const t0=tick;tick=function(){const r=t0.apply(this,arguments);try{xbvPCast();}catch(e){}return r;};}
+if(typeof tick==='function'){const t0=tick;tick=function(){const r=t0.apply(this,arguments);try{xbvPCast();}catch(e){}try{xbuZoneTick(1/60);xbuTrapTick(1/60);}catch(e){}return r;};}
 if(typeof xHear==='function'){const h0=xHear;xHear=function(p){const r=h0.apply(this,arguments);try{xbvHearMem(p,XBH.k||'shot',xbEarW());}catch(e){}try{xbvSound(p,XBH.k||'shot');}catch(e){}return r;};}
 // holding: stand still (goal = where it stands) while it faces the sound; a fight or a trade ends it
 {const g0=xGoal;xGoal=function(u,team,atk,out){if(u&&u.xHold&&u.g&&!(u.see>0)&&mode==='five'){if(performance.now()<u.xHold.until){const p=u.g.position;if(u.hearT>0){u.hear=u.hear||[0,0];u.hear[0]=u.xHold.x;u.hear[1]=u.xHold.z;}return x2(out,p.x,p.z);}u.xHold=null;}return g0.apply(this,arguments);};}
@@ -589,7 +678,10 @@ function xbvHearMem(p,kind,w){if(!p||!window.BotBrain)return;let src=null,srcBot
 // The player within cast-hearing range gives XAB_REL s of lead (the FIRE cue before the release). Blinded: back out of the
 // angle or hold still (crouched sometimes); the server's blind 'spray' is a hold here (a blind page bot has no shot path).
 function xbFlashWarn(p,popIn){if(!window.BotBrain||typeof bots==='undefined'||!p)return;const now=performance.now();
- for(const b of bots){if(!b||!b.alive||!b.g)continue;const q=b.g.position,vx=p.x-q.x,vz=p.z-q.z,l=Math.hypot(vx,vz)||.01,ry=b.g.rotation.y,facing=(vx*Math.sin(ry)+vz*Math.cos(ry))/l;
+ // ally bots read a flash too (bots-human-5): an enemy bot's flash now blinds the player's whole team (xFlashAllies), so the
+ // teammates have to be able to turn away from it the way the enemy bots do - before, only `bots` were warned and the player's
+ // bots ate every flash in the game
+ for(const b of bots.concat(typeof allies!=='undefined'?allies:[])){if(b&&b.xFd)continue;if(!b||!b.alive||!b.g)continue;const q=b.g.position,vx=p.x-q.x,vz=p.z-q.z,l=Math.hypot(vx,vz)||.01,ry=b.g.rotation.y,facing=(vx*Math.sin(ry)+vz*Math.cos(ry))/l;
   if(l>=30||facing<=.3||!los(new THREE.Vector3(q.x,1.6,q.z),p))continue;const P=xbBrain(b),pd=player?Math.hypot(player.x-q.x,player.z-q.z):99;
   const r=BotBrain.flashRead(P,xbRand(b),{sees:true,facing,min:.3,fight:b.see>0,look:ry,toward:Math.atan2(vx,vz),lead:pd<BotBrain.reactR('cast')?XAB_REL:0});
   if(r&&!(b.xFd&&b.xFd.until>now))b.xFd={at:now+r.at*1000,until:now+(popIn+BotBrain.FLASH.hold)*1000,yaw:r.yaw};}}
@@ -597,7 +689,7 @@ function xbFdOn(b){const D=b&&b.xFd;if(!D)return false;const now=performance.now
 function xbBlindPlay(b){if(!(b&&b.blind>0)){if(b)b.xBp=null;return null;}if(b.xBp)return b.xBp;const P=xbBrain(b);if(!P)return null;
  const m=xbMem(b),now=xbNow();let dist=99;for(const id in m.c){const c=m.c[id];if(c.seenT!=null&&now-c.seenT<BotBrain.FLASH.sprayMem)dist=Math.min(dist,Math.hypot(c.x-b.g.position.x,c.z-b.g.position.z));}
  const r=BotBrain.blindPlay(P,xbRand(b),{fought:dist<99,dist});return b.xBp=r.act==='spray'?{act:'hold',t:0,duck:r.duck,spray:true}:r;}
-if(typeof xBotYaw==='function'){const y0=xBotYaw;xBotYaw=function(dt){try{if(dt&&typeof bots!=='undefined')for(const b of bots)if(b&&b.g&&xbFdOn(b))b.g.rotation.y=b.xFd.yaw;}catch(e){}return y0.apply(this,arguments);};}
+if(typeof xBotYaw==='function'){const y0=xBotYaw;xBotYaw=function(dt){try{if(dt&&typeof bots!=='undefined')for(const b of bots.concat(typeof allies!=='undefined'?allies:[]))if(b&&b.g&&xbFdOn(b))b.g.rotation.y=b.xFd.yaw;}catch(e){}return y0.apply(this,arguments);};}
 if(typeof botCanShoot==='function'){const cs1=botCanShoot;botCanShoot=function(b){return cs1.apply(this,arguments)&&!xbFdOn(b);};}
 {const g1=xGoal;xGoal=function(u,team,atk,out){if(u&&u.g&&u.blind>0&&mode==='five'){const B=xbBlindPlay(u);if(B){const q=u.g.position,ry=u.g.rotation.y;return B.act==='back'?x2(out,q.x-Math.sin(ry)*3,q.z-Math.cos(ry)*3):x2(out,q.x,q.z);}}else if(u&&u.xBp&&!(u.blind>0))u.xBp=null;return g1.apply(this,arguments);};}
 // ---- Hold and clear like Valorant players (bots-overhaul, user 17:41-17:45 2026-10-26: "bots constantly stand still", "no
