@@ -482,8 +482,33 @@
  // before it rotates), 'post' (mollies / traps on the Spike when a defender comes for it, a wall over it last), 'delay'
  // (defenders slow / burn / wall off the push on their site: Sage Slow Orb then Barrier Orb, Phoenix Hot Hands then Blaze), 'retake' (defenders flash / recon the planted site before going in). aim: 'site' | 'other' |
  // 'spike' | 'info'. Lurkers stay quiet. The ability itself (charges, values, effect) is the caller's existing logic.
- const UTIL={entry:['smoke','flash','recon','drone','stun','shock','fire'],entryFirst:['flash','drone','recon','smoke','stun','shock'],fake:['smoke','flash','recon','stun'],
-  post:['fire','grenade','turret','trap','slow','shock','stun','wall'],postSmoke:['smoke','flash','stun','shock','slow','wall'],peek:['flash','stun','shock','fire','slow','drone','recon'],delay:['slow','fire','wall','smoke','stun','flash','trap','shock','grenade','recon'],retake:['flash','recon','drone','stun','smoke','shock']};
+ // ---- Utility classes (bots-human-5) ----
+ // A plan asks for a CLASS of utility, never for one agent's ability: 'smoke', 'flash', 'slow', 'stun' (a concuss), 'wall' (a
+ // sight blocker), 'fire' (a damage-over-time zone), 'shock' / 'frag' (a burst at a point), 'recon' / 'drone' (a reveal), 'trap',
+ // 'turret', 'heal', 'pull' (a hold + slow), 'decoy' (a sound), 'self' (mobility / a self buff the agent's own kit path drives).
+ // UTILT is every agent's C / Q / E as [class, reach m]; utilClass / utilReach read it, and the server's planUtility and the
+ // page's offline executor both use THOSE, so a bot casts the smoke / stun / reveal its plan asks for whatever its kit calls it.
+ // Before this table the wish lists (below) named the 12 original agents' types and the 18 added agents' abilities carried their
+ // kit names ('cove', 'mpulse', 'prowler', 'snapbite', ...), which no wish list ever asked for: those bots planned utility all
+ // round and never cast it (work/probe_bot_utility.cjs, Ascent seed 3: 484 utility intents, 4 casts).
+ const UTIL_REACH={smoke:14,wall:15,flash:25,slow:15,stun:15,fire:13,shock:40,frag:16,recon:30,drone:20,trap:12,turret:30,heal:20,pull:15,decoy:14,self:0};
+ const UTILT={
+  Jett:{c:['smoke'],q:['self'],e:['self']},Phoenix:{c:['wall'],q:['fire'],e:['flash']},Sova:{c:['drone'],q:['shock'],e:['recon',40]},
+  Sage:{c:['wall'],q:['slow'],e:['heal']},Reyna:{c:['flash',20],q:['heal'],e:['self']},Omen:{c:['self'],q:['flash'],e:['smoke',40]},
+  Killjoy:{c:['fire'],q:['trap'],e:['turret']},Raze:{c:['drone'],q:['frag',8],e:['frag']},Skye:{c:['heal'],q:['drone'],e:['flash']},
+  Breach:{c:['fire'],q:['flash'],e:['stun',25]},Cypher:{c:['trap'],q:['smoke',10],e:['recon',20]},Chamber:{c:['trap'],q:['self'],e:['self']},
+  Astra:{c:['pull'],q:['stun'],e:['smoke',20]},Brimstone:{c:['self'],q:['fire'],e:['smoke',25]},Clove:{c:['heal'],q:['fire',15],e:['smoke']},
+  Harbor:{c:['stun'],q:['wall',20],e:['wall']},Miks:{c:['stun'],q:['heal'],e:['smoke',16]},Viper:{c:['fire'],q:['smoke',16],e:['wall',25]},
+  Hush:{c:['slow'],q:['flash'],e:['pull']},Iso:{c:['wall'],q:['slow'],e:['self']},Neon:{c:['wall'],q:['stun'],e:['self']},
+  Waylay:{c:['slow'],q:['self'],e:['self']},Yoru:{c:['decoy'],q:['flash'],e:['self']},Fade:{c:['drone'],q:['slow'],e:['recon',20]},
+  Gekko:{c:['fire'],q:['drone'],e:['flash']},'KAY/O':{c:['frag'],q:['flash'],e:['stun',20]},Tejo:{c:['drone'],q:['frag'],e:['frag',30]},
+  Deadlock:{c:['wall'],q:['trap'],e:['slow']},Veto:{c:['wall',18],q:['fire',15],e:['trap',10]},Vyse:{c:['fire'],q:['wall'],e:['flash',20]}};
+ const UTIL={entry:['smoke','flash','recon','drone','stun','shock','fire','frag','slow','wall','pull'],entryFirst:['flash','drone','recon','smoke','stun','shock','frag','slow'],
+  fake:['smoke','flash','recon','stun','frag','slow'],
+  post:['fire','frag','turret','trap','slow','shock','stun','wall'],postSmoke:['smoke','flash','stun','shock','slow','wall'],peek:['flash','stun','shock','fire','slow','drone','recon','frag','pull'],delay:['slow','fire','wall','smoke','stun','flash','trap','shock','frag','recon'],retake:['flash','recon','drone','stun','smoke','shock','slow','wall','frag']};
+ // the class of one of an agent's keys ('c' | 'q' | 'e') and the distance (m) it can put that utility at
+ function utilClass(agent,key){const T=UTILT[agent],e=T&&T[key];return e?e[0]:null;}
+ function utilReach(agent,key){const T=UTILT[agent],e=T&&T[key];return e?(e[1]||UTIL_REACH[e[0]]||13):13;}
  function utility(P,ctx){
   const used=ctx.used||0,pl=ctx.plan,e=ctx.role||{};
   if(ctx.atk){
@@ -492,12 +517,18 @@
    if(ctx.planted)return used<3&&ctx.threat&&ctx.spikeDist<16?ctx.defusing?{phase:'post',want:UTIL.post,aim:'spike'}:{phase:'post',want:UTIL.postSmoke,aim:'threat'}:null;
    if(!pl||e.lurk||!(ctx.rt>=0))return null;
    if(e.fakeGroup)return used<1&&pl.rotateAt&&ctx.rt>=pl.rotateAt-6&&ctx.rt<pl.rotateAt&&ctx.otherDist<30?{phase:'fake',want:UTIL.fake,aim:'other'}:null;
-   const at=pl.type==='rush'?0:Math.max(0,pl.executeAt-3);
-   if(pl.utilFirst&&used<2&&ctx.rt>=at&&ctx.siteDist<30&&ctx.siteDist>6)return {phase:'entry',want:e.entry||(P&&P.aggression>.7)?UTIL.entryFirst:UTIL.entry,aim:'site'};
+   const at=pl.type==='rush'?0:Math.max(0,pl.executeAt-3),inWin=ctx.rt>=at&&ctx.siteDist<30&&ctx.siteDist>6;
+   if(pl.utilFirst&&used<2&&inWin)return {phase:'entry',want:e.entry||(P&&P.aggression>.7)?UTIL.entryFirst:UTIL.entry,aim:'site'};
+   // bots-human-5: the last entry call was DROPPED (no charge for the class it wanted, or the point was out of reach - a smoke
+   // 20 m off), so it asks again while the execute is still opening: an execute that opens with one smoke and nothing else is
+   // five bots walking in. At most two re-tries (ctx.peekTries), so a bot whose kit has nothing left does not loop.
+   if(pl.utilFirst&&used<3&&inWin&&ctx.peekOk===false&&ctx.peekTries<2)return {phase:'entry',want:e.entry||(P&&P.aggression>.7)?UTIL.entryFirst:UTIL.entry,aim:'site'};
    return peekCall(ctx,used);
   }
   if(ctx.planted)return used<2&&ctx.spikeDist<26&&ctx.spikeDist>7?{phase:'retake',want:UTIL.retake,aim:'spike'}:peekCall(ctx,used);
-  return used<2&&ctx.info&&ctx.siteDist<28?{phase:'delay',want:UTIL.delay,aim:'info'}:peekCall(ctx,used);
+  if(used<2&&ctx.info&&ctx.siteDist<28)return {phase:'delay',want:UTIL.delay,aim:'info'};
+  if(used<3&&ctx.info&&ctx.siteDist<28&&ctx.peekOk===false&&ctx.peekTries<2)return {phase:'delay',want:UTIL.delay,aim:'info'}; // as the entry re-try above: the delay cast was dropped
+  return peekCall(ctx,used);
  }
  // ---- Utility like a player (lane-botutil) ----
  // Before a peek: a contact (ctx.contact {d m, age s}: the enemy this bot last saw / heard, out of sight now) lost UTILX.peek.age
@@ -509,7 +540,7 @@
  // already sees this bot): a molly / slow / stun / shock / grenade within its reach (UTILX.fight m), the Jett dash / Updraft;
  // a smoke only to get out hurt, a flash only as a pop on the first sight (ctx.peek); never a heal, recon, drone, trap or turret.
  // flashOnSight: share of first sightings that still get that pop flash (was 25 % offline).
- const UTILX={gap:1.2,win:3,burst:2,self:['dash','updraft','heal','leer','dismiss','teleport','headhun'],
+ const UTILX={gap:1.2,win:3,burst:2,self:['self','dash','updraft','heal','leer','dismiss','teleport','headhun'],
   peek:{min:5,max:24,age:[.4,4],used:3},fight:{fire:13,slow:15,stun:20,shock:40,grenade:16,satchel:8,dash:99,updraft:99},flashOnSight:.1};
  function peekCall(ctx,used){const c=ctx.contact,K=UTILX.peek;if(!c||used>=K.used||!(c.d>=K.min&&c.d<=K.max&&c.age>=K.age[0]&&c.age<=K.age[1]))return null;return {phase:'peek',want:UTIL.peek,aim:'contact'};}
  function teamGap(times,now,kind){if(kind&&UTILX.self.includes(kind))return true;let n=0;for(const t of times||[]){const a=now-t;if(!(a>=0)||a>UTILX.win)continue;if(a<UTILX.gap)return false;n++;}return n<UTILX.burst;}
@@ -774,7 +805,9 @@
  // 25 m = Blade Storm drawn behind cover before the re-peek - lane-adad: with the faster first-sight aim a close fight is over
  // before the 0.45-1.3 s hesitation and the offline Jetts never cast).
  // s {see, dist, memD, memAge, planted, atk, spikeD, mateCorpseD, foeCorpseD}. Pure.
- const ULTX={delay:[.45,1.3],memAge:6,see:{Jett:[0,25],Reyna:[0,30],Phoenix:[0,30],Breach:[9,38],Chamber:[30,70]},
+ // Raze's Showstopper is a fight ult like Breach's Rolling Thunder - the same band a seen enemy opens it (bots-human-5: it had a
+ // 'mem' band only, so a Raze bot fired its rocket at a remembered spot and never at the enemy in front of it)
+ const ULTX={delay:[.45,1.3],memAge:6,see:{Jett:[0,25],Reyna:[0,30],Phoenix:[0,30],Breach:[9,38],Raze:[6,35],Chamber:[30,70]},
   mem:{Jett:[0,25],Sova:[8,60],Skye:[4,50],Breach:[10,38],Phoenix:[0,25],Raze:[6,35],Chamber:[10,60],Omen:[20,60],Killjoy:[8,30]},corpse:{Sage:25,Cypher:16},kj:30,omen:[28,95]};
  function ultCall(agent,s){if(!s)return null;const S=ULTX.see[agent];if(S&&s.see&&s.dist>=S[0]&&s.dist<=S[1])return 'enemy';
   const M=ULTX.mem[agent];if(M&&!s.see&&s.memD!=null&&s.memAge<=ULTX.memAge&&s.memD>=M[0]&&s.memD<=M[1])return 'mem';
@@ -908,5 +941,5 @@
   if(rand()>=p)return null;const n=PREFIRE.shots[0]+Math.floor(rand()*(PREFIRE.shots[1]-PREFIRE.shots[0]+1));
   return {shots:n,dur:PREFIRE.dur[0]+rand()*(PREFIRE.dur[1]-PREFIRE.dur[0]),delay:PREFIRE.delay[0]+rand()*(PREFIRE.delay[1]-PREFIRE.delay[0])};
  }
- return {hash,rng,clamp,pickW,REACT,personality,reaction,crosshair,crosshairAt,firePattern,peek,attackPlan,defensePlan,roles,teamBuy,buyFor,BUYK,onMateDeath,onSound,ATTACK,DEFENSE,utility,UTIL,UTILX,teamGap,fightCast,turnStep,trackLag,wrapA,SPIKE,plantSpot,PLANT,plantDeep,postPlant,retake,postPlay,SHOOT_UTIL,shootUtility,TAILWIND,tailwindDash,tailwindKeys,LEVEL,level,aimTraits,AIM_H,aimHeight,halfWidth,aimPlan,aimAt,readyToFire,planFire,idlePitch,recoilPull,discipline,hitPart,BUY,buyArea,buyRoute,buyExit,buySpot,buyWander,buyHold,buyNew,buyTick,buyNext,buySep,SENS,cm360,sensOf,turnRate,SENSE,inView,audible,earSpot,memNew,memNote,memForget,memBest,repeek,mayFire,nextShot,areas,DFORM,GAP,midPoint,RESPOND,nearest,tradeSpot,follow,buyNear,buyCross,reactR,reacts,FIRE,sprayFade,sprayPull,turnAcc,trackTurn,cornerPick,PRE,pathCorner,preAimErr,FLASH,flashRead,blindPlay,PEEK,peekStep,RELOAD,reloadPlay,reloadBack,trailNote,reloadSpot,TRADE,WALK,quiet,ULTX,ultCall,ultReady,ADAD,adadNew,adadStep,adadSet,routeCorner,HOLD,holdCorners,holdNext,SIGHT,sightKeep,sightAt,sightSame,VIEW,calmK,calm,glance,urgent,HUNT,hunt,RELOAD_AT,reloadPace,reloadCall,BACK,backOff,HOP,hopRate,hop,LANE,laneChoice,PREFIRE,prefireCall};
+ return {hash,rng,clamp,pickW,REACT,personality,reaction,crosshair,crosshairAt,firePattern,peek,attackPlan,defensePlan,roles,teamBuy,buyFor,BUYK,onMateDeath,onSound,ATTACK,DEFENSE,utility,UTIL,UTILX,UTILT,UTIL_REACH,utilClass,utilReach,teamGap,fightCast,turnStep,trackLag,wrapA,SPIKE,plantSpot,PLANT,plantDeep,postPlant,retake,postPlay,SHOOT_UTIL,shootUtility,TAILWIND,tailwindDash,tailwindKeys,LEVEL,level,aimTraits,AIM_H,aimHeight,halfWidth,aimPlan,aimAt,readyToFire,planFire,idlePitch,recoilPull,discipline,hitPart,BUY,buyArea,buyRoute,buyExit,buySpot,buyWander,buyHold,buyNew,buyTick,buyNext,buySep,SENS,cm360,sensOf,turnRate,SENSE,inView,audible,earSpot,memNew,memNote,memForget,memBest,repeek,mayFire,nextShot,areas,DFORM,GAP,midPoint,RESPOND,nearest,tradeSpot,follow,buyNear,buyCross,reactR,reacts,FIRE,sprayFade,sprayPull,turnAcc,trackTurn,cornerPick,PRE,pathCorner,preAimErr,FLASH,flashRead,blindPlay,PEEK,peekStep,RELOAD,reloadPlay,reloadBack,trailNote,reloadSpot,TRADE,WALK,quiet,ULTX,ultCall,ultReady,ADAD,adadNew,adadStep,adadSet,routeCorner,HOLD,holdCorners,holdNext,SIGHT,sightKeep,sightAt,sightSame,VIEW,calmK,calm,glance,urgent,HUNT,hunt,RELOAD_AT,reloadPace,reloadCall,BACK,backOff,HOP,hopRate,hop,LANE,laneChoice,PREFIRE,prefireCall};
 });
