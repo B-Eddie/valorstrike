@@ -16596,15 +16596,16 @@ function yoxFakeoutSpawn(p) { try { p = yoxP(p); const G = yoxGeos(), gy = yoxGr
   return yoxFx(0.4, [grp], (dt, age, k) => { if (age % 0.06 < dt) arcs.rejig();
     arcs.lines.forEach((m) => { m.material.opacity = 0.9 * (1 - k); }); flash.material.opacity = 0.9 * (1 - k); flash.scale.setScalar(0.4 + k * 1.1); });
  } catch (e) { yoxLogErr(e); return null; } }
-function yoxFakeoutFigure() { try { const G = yoxGeos(), grp = new THREE.Group();
-  const mk = (geo, sx, sy, sz, y, o) => { const m = new THREE.Mesh(geo, yoxBasic(0x3a6aff, o, true)); m.scale.set(sx, sy, sz); m.position.y = y; return m; };
-  const body = mk(G.cyl, 0.30, 1.05, 0.24, 0.95, 0.34), head = mk(G.sph, 0.17, 0.19, 0.17, 1.72, 0.38);
-  const legs = mk(G.cyl, 0.22, 0.55, 0.18, 0.28, 0.30);
-  const haloB = mk(G.cyl, 0.36, 1.10, 0.30, 0.95, 0.10), haloH = mk(G.sph, 0.22, 0.24, 0.22, 1.72, 0.10);
-  grp.add(body, head, legs, haloB, haloH);
+function yoxFakeoutFigure() { try { const G = yoxGeos(), grp = new THREE.Group(); // wiki Fakeout_Showcase: a dark-blue humanoid Yoru silhouette (running, arms swinging) with a blue electric edge, not a pale capsule
+  const solid = (geo, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, yoxBasic(0x04061c, 0.95, false)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); return m; };
+  const rim = (geo, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, yoxBasic(0x3a7aff, 0.07, true)); m.scale.set(sx * 1.2, sy * 1.03, sz * 1.2); m.position.set(x, y, z); return m; };
+  const torso = solid(G.cyl, 0.38, 0.62, 0.22, 0, 1.18, 0), torsoR = rim(G.cyl, 0.38, 0.62, 0.22, 0, 1.18, 0), head = solid(G.sph, 0.19, 0.21, 0.19, 0, 1.72, 0), headR = rim(G.sph, 0.19, 0.21, 0.19, 0, 1.72, 0);
+  const limb = (x, y, w, h) => { const p = new THREE.Group(); p.position.set(x, y, 0); p.add(solid(G.cyl, w, h, w, 0, -h / 2, 0), rim(G.cyl, w, h, w, 0, -h / 2, 0)); return p; };
+  const legL = limb(-0.1, 0.88, 0.14, 0.88), legR = limb(0.1, 0.88, 0.14, 0.88), armL = limb(-0.28, 1.46, 0.1, 0.62), armR = limb(0.28, 1.46, 0.1, 0.62);
+  grp.add(torso, torsoR, head, headR, legL, legR, armL, armR);
   const h = yoxFx(1e9, [grp], (dt, age) => { const fx = h.fx, left = fx.ttl - fx.age, dying = fx.ttl < 1e8 && left <= fx.die + 0.001;
-    const sh = 0.9 + 0.1 * Math.sin(yoxU.value * 9); [body, head, legs].forEach((m) => { m.material.opacity = m === head ? 0.38 * sh : 0.32 * sh; });
-    grp.position.y = Math.abs(Math.sin(age * 6)) * 0.04;
+    const sw = Math.sin(age * 10) * 0.75; legL.rotation.x = sw; legR.rotation.x = -sw; armL.rotation.x = -sw * 0.9; armR.rotation.x = sw * 0.9; torso.rotation.x = torsoR.rotation.x = -0.12;
+    grp.position.y = Math.abs(Math.sin(age * 10)) * 0.05;
     if (dying) { const dk = Math.max(0, left / fx.die); grp.scale.set(dk, Math.max(0.01, dk), dk); grp.position.y += (1 - dk) * 0.4; } }, { die: 0.3 });
   return h; } catch (e) { yoxLogErr(e); return null; } }
 function yoxFakeoutPop(p) { try { p = yoxP(p); const G = yoxGeos(), gy = yoxGround(p.x, p.z, p.y);
