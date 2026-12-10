@@ -629,6 +629,7 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 #game #xDr{position:fixed;inset:0;background:rgba(69,208,255,.16);box-shadow:inset 0 0 160px rgba(69,208,255,.6);opacity:0;pointer-events:none;z-index:5;transition:opacity .2s}
 #game #xDr.on{opacity:1}
 #game #xDr.tb{background:rgba(127,216,74,.14);box-shadow:inset 0 0 160px rgba(127,216,74,.6)}
+#game #xDr.tj{background:rgba(214,184,112,.22);box-shadow:inset 0 0 170px rgba(244,206,110,.55)} /* Tejo Stealth Drone: tan wash (wiki Stealth_Drone_Showcase) */
 #game #xNs{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s linear .35s;background:radial-gradient(circle at 50% 50%,rgba(8,4,16,0) 8%,rgba(8,4,16,.16) 16%,rgba(8,4,16,.57) 24%,rgba(8,4,16,.78) 30%,rgba(4,2,10,.97) 60%)} /* bug 5 (Leer lag): was a full-screen backdrop-filter blur(7px) + mask-image over the WebGL canvas, re-blurred every frame while nearsighted (headless: frame interval 17 -> 83 ms); the blur sat under 78-97 % black, so the mask is folded into the gradient stops (same alpha curve) and the blur dropped */
 #game #xNs.on{opacity:1;visibility:visible;transition:opacity .35s,visibility 0s}
 #feed .kf__w.x-abn b{display:inline!important;position:static!important;width:auto!important;height:auto!important;clip:auto!important;overflow:visible!important;margin-left:4px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
@@ -10510,7 +10511,7 @@ function bcTick(dt) {
   });
   BC.sf = BC.sf.filter((f) => { f.t -= dt; if (f.tm && player.hp > 0 && Math.hypot(player.x - f.p.x, player.z - f.p.z) < f.r) BC.pst = Math.max(BC.pst || 0, performance.now() + 200); /* Trademark field: the player too */ f.m.material.opacity = 0.35 * Math.min(1, f.t); if (f.t > 0) return true; jRel(f.m); return false; });
   bots.concat(allies.filter(Boolean)).forEach((b) => { if (b.chs > 0) b.chs -= dt; if (b.sks > 0) b.sks -= dt; if (b.ku > 0) { b.ku -= dt; b.kg = b.kg != null ? b.kg : b.g.position.y; b.g.position.y = b.ku > 0 ? b.kg + Math.sin((1 - b.ku / 0.7) * Math.PI) * 1.5 : b.kg; if (b.ku <= 0) b.kg = null; } else if (b.g && b.xk == null && b.xj == null && !b.xup) { const q = b.g.position, C5 = typeof nmActive === "function" && nmActive(); q.y = C5 ? nmUnitFloor(C5, q.x, q.z, q.y) : groundAt(q.x, q.z, 0.3, q.y + 0.01); } }); // bots stand on box tops / ledges like the player (same floor lookup; native maps: the motor's footprint support, nmUnitFloor - no snapping through a floor crack)
-  const tb = !!(J.dr && J.dr.tb); TB.visible = tb && !J._skT; $("xDr").classList.toggle("tb", tb);
+  const tb = !!(J.dr && J.dr.tb); TB.visible = tb && !J._skT; $("xDr").classList.toggle("tb", tb); $("xDr").classList.toggle("tj", !!(J.dr && J.dr.a18 === "sdrone"));
   if (tb) { TB.position.set(J.dr.x, J.dr.y - 0.6, J.dr.z); TB.rotation.y = yaw; const s = performance.now() / 70; TB.userData.legs.forEach((l, i) => l.rotation.x = Math.sin(s + (i % 3 ? Math.PI : 0)) * 0.6); }
   bcVm();
 }

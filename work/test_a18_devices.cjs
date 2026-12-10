@@ -24,6 +24,7 @@ const fails=[];const fail=s=>{fails.push(s);console.log('FAIL',s);};
  if(xe('!(J.dr&&J.dr.a18==="sdrone")'))fail('Tejo C did not take control of a Stealth Drone');
  else{
   if(xe('J.c')!==0)fail('drone charge not spent');
+  if(!xe('document.getElementById("xDr").classList.contains("tj")'))fail('Tejo drone view has no tan wash (xDr.tj)');
   const d0=xe('[J.dr.p.x,J.dr.p.z]');H.key('KeyW',true);await adv(1000);H.key('KeyW',false);const d1=xe('[J.dr.p.x,J.dr.p.z]'),pm=xe('[player.x,player.z]');
   const mv=Math.hypot(d1[0]-d0[0],d1[1]-d0[1]);console.log('drone moved',mv.toFixed(2));
   if(W[1]>10&&!(mv>6&&mv<7.5))fail('drone moved '+mv.toFixed(2)+' m in 1 s (7 m/s)');
