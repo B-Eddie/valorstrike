@@ -21,7 +21,7 @@
   const g=new THREE.Group();g.name='doors-'+C.key;C.M.g.add(g);XD.group=g;
   const L=X.list(C.key);
   for(let i=0;i<L.length;i++){const d=L[i];
-   const mat=new THREE.MeshLambertMaterial({color:d.kind==='break'?0x9b7a58:d.kind==='panel'?0x565c63:d.kind==='rotate'?0x74563c:d.kind==='toggle'?0x5d646c:0x7d838b});
+   const mat=new THREE.MeshLambertMaterial({color:d.color!=null?d.color:d.kind==='break'?0x9b7a58:d.kind==='panel'?0x565c63:d.kind==='rotate'?0x74563c:d.kind==='toggle'?0x5d646c:0x7d838b});
    const mesh=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,.18),mat);mesh.castShadow=false;mesh.receiveShadow=true;
    mesh.position.y=d.h/2;
    // the frame's local x is the door's width axis u = (cos a, sin a): three.js turns local x to (cos t, -sin t), so t = -a
@@ -33,6 +33,12 @@
    g.add(frame);
    XD.meshes.push({d,frame,mesh});
   }
+  // the map's door annex (floor / wall of a passage the port left open to the void; vendor/doors.cjs ANNEX): the same triangles the collision has
+  try{const A=X.annex(C.key),G=A&&X.annexGeometry(C.key);if(G){const mk=(wall)=>{const pos=[],n=G.indices.length/3;for(let t=0;t<n;t++){const a=[0,1,2].map(k=>G.indices[t*3+k]),P=a.map(i=>[G.positions[i*3],G.positions[i*3+1],G.positions[i*3+2]]),
+     ux=P[1][0]-P[0][0],uy=P[1][1]-P[0][1],uz=P[1][2]-P[0][2],vx=P[2][0]-P[0][0],vy=P[2][1]-P[0][1],vz=P[2][2]-P[0][2],ny=uz*vx-ux*vz,len=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)||1,isFloor=Math.abs(ny/len)>.5;
+     if(isFloor===!wall)for(const q of P)pos.push(q[0],q[1],q[2]);}
+     if(!pos.length)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));geo.computeVertexNormals();
+     const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:wall?A.wall:A.color,side:THREE.DoubleSide}));m.castShadow=false;m.receiveShadow=true;g.add(m);};mk(false);mk(true);}}catch(e){}
   xDoorPaint();
   return XD;
  }

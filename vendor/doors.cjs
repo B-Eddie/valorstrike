@@ -6,11 +6,11 @@
 //            impenetrable while closed, 500 HP (destroyed = open for the round)                      -> toggle + hp
 //   Bind     one automatic door in each teleporter exit room (B Exit, A Exit): opens only for a unit inside the room,
 //            gunfire passes through it                                                                  -> auto, side, shots:false
-//   Breeze   Mid Hall automatic door; Fracture A Hall automatic door; Haven Mid Doors / Garage 400 HP panels: not
-//            placed. In this map port the Breeze doorway opens onto a corridor with no floor or nav, Fracture's A Hall
-//            is unwalkable (no floor) behind a hall door baked closed into the mesh, and Haven's garage door panels have
-//            no matching opening (the earlier panels sat invisible inside a brick wall). A door there would only look
-//            broken, so these maps have none until the geometry has the openings.  (kinds auto / panel still apply)
+//   Fracture A Door: automatic sliding doors that open for any unit near them (video walkthrough: "opens up like a supermarket
+//            door as you go near it ... based off your presence"); the port has the A Hall -> A Main passage with both door
+//            leaves baked closed and no floor / north wall                                          -> two auto doors + CUTS + ANNEX
+//   Breeze Mid Doors (switch at A), Haven Mid Doors / Garage panels: not placed yet (Breeze's Mid Hall room is missing from the port
+//            geometry; see the notes in work/ for the Haven / Breeze status).  (kinds auto / panel still apply)
 //   Icebox, Pearl, Split: no doors.
 //
 // Each door is an oriented box: centre (x, y, z), width w along its width axis u = (cos a, sin a) (a in degrees; the
@@ -36,6 +36,10 @@
    {id:'abyss-a-vent-1', kind:'break', x:4.27, y:12.02, z:1.54, a:90, w:1.73, h:3.2, hp:120, name:'Vent'},
    {id:'abyss-a-vent-2', kind:'break', x:10.75, y:12.02, z:-5.25, a:90, w:1.73, h:3.2, hp:120, name:'Vent'}
   ],
+  fracture:[
+   {id:'fracture-a-door', kind:'auto', x:34.18, y:8.91, z:8.35, a:86.6, w:3.1, h:3.9, color:0xcfc2ab, name:'A Door'},
+   {id:'fracture-a-main-door', kind:'auto', x:39.34, y:8.91, z:7.75, a:86.9, w:4.0, h:3.9, color:0xcfc2ab, name:'A Main Door'}
+  ],
   lotus:[
    {id:'lotus-a-door', kind:'rotate', x:39.48, y:6.29, z:-4.1, a:-6.34, w:6.06, h:3.95, tt:10, name:'A Rotating Door'},
    {id:'lotus-c-door', kind:'rotate', x:-28.2, y:4.78, z:10.59, a:83.66, w:6.06, h:3.95, tt:10, name:'C Rotating Door'},
@@ -43,6 +47,29 @@
   ]
  };
  const EMPTY=[];
+ // Geometry the port bakes shut or lacks around a door. CUTS: axis-aligned boxes (x0,y0,z0,x1,y1,z1, map metres); every triangle whose
+ // centroid lies inside one is dropped from the collision (server world: build-world.cjs, page fallback: nmRawCollision) and made
+ // degenerate in the render meshes (nmDoorCutApply, same triangle count, so the chunk plan and pvs.json stay valid). ANNEX: extra
+ // triangles (floor / wall of the passage the port left open to the void) that collide like the rest and are drawn with the doors.
+ const CUTS={
+  fracture:[[34.0,8.93,6.5,34.35,12.7,9.95],[39.15,8.93,5.6,39.5,12.7,9.85]] // the two door leaves baked closed at both ends of the A Door passage
+ };
+ const ANNEX={
+  fracture:{color:0x6d6761,wall:0xb9a98f,tris:(function(){const x0=33.95,x2=39.49,zn=x=>6.75-(x-x0)*.2,zs=x=>10.07-(x-x0)*.0556,yf=8.91,yt=13;
+    return [[[x0,yf,zn(x0)],[x2,yf,zn(x2)],[x2,yf,zs(x2)]],[[x0,yf,zn(x0)],[x2,yf,zs(x2)],[x0,yf,zs(x0)]],
+     [[x0,yf,zn(x0)],[x2,yf,zn(x2)],[x2,yt,zn(x2)]],[[x0,yf,zn(x0)],[x2,yt,zn(x2)],[x0,yt,zn(x0)]],
+     [[38.9,yf,zs(38.9)],[x2,yf,zs(x2)],[x2,yt,zs(x2)]],[[38.9,yf,zs(38.9)],[x2,yt,zs(x2)],[38.9,yt,zs(38.9)]]];})()}
+ };
+ function cuts(map){return CUTS[map]||EMPTY;}
+ function annex(map){return ANNEX[map]||null;}
+ function inCut(B,P,a,b,c){const x=(P[a*3]+P[b*3]+P[c*3])/3,y=(P[a*3+1]+P[b*3+1]+P[c*3+1])/3,z=(P[a*3+2]+P[b*3+2]+P[c*3+2])/3;
+  for(let i=0;i<B.length;i++){const q=B[i];if(x>=q[0]&&y>=q[1]&&z>=q[2]&&x<=q[3]&&y<=q[4]&&z<=q[5])return true;}return false;}
+ // collision: the index list without the cut triangles (the same array when the map has none)
+ function dropCut(map,P,I){const B=cuts(map);if(!B.length)return I;const out=[];for(let t=0;t<I.length;t+=3)if(!inCut(B,P,I[t],I[t+1],I[t+2]))out.push(I[t],I[t+1],I[t+2]);return out.length===I.length?I:(I.constructor===Array?out:new I.constructor(out));}
+ // render: cut triangles collapse onto their first vertex in place (index count unchanged); returns how many
+ function degenerate(map,P,I){const B=cuts(map);let n=0;if(!B.length)return 0;for(let t=0;t<I.length;t+=3)if(I[t]!==I[t+1]&&inCut(B,P,I[t],I[t+1],I[t+2])){I[t+1]=I[t+2]=I[t];n++;}return n;}
+ // the annex as {positions: [x,y,z,...], indices: [...]} (collision patch; the page draws the same triangles)
+ function annexGeometry(map){const A=annex(map);if(!A)return null;const positions=[],indices=[];A.tris.forEach((t,i)=>{for(const p of t)positions.push(p[0],p[1],p[2]);indices.push(i*3,i*3+1,i*3+2);});return {positions,indices};}
  function list(map){return DATA[map]||EMPTY;}
  function has(map){return !!DATA[map];}
  function door(map,id){return list(map).find(d=>d.id===id)||null;}
@@ -154,5 +181,13 @@
   for(const r of rows){if(!Array.isArray(r)||r.length<3)continue;const i=L.findIndex(d=>d.id===r[0]);if(i<0||!st[i])continue;const s=st[i],o=clamp(+r[1]||0),hp=r[2]|0;if(s.o!==o||s.hp!==hp){s.o=o;s.tgt=o;s.hp=hp;ch=true;}}
   return ch;
  }
- return {DATA,T,list,has,door,newState,reset,blocked,ray,hit,near,toggle,setOpen,damage,dead,step,assist,rows,apply,box,frame,isOpen,canUse};
+ // collision-patch.bin layout ([u32 nv][u32 ni][f32 xyz * nv][u32 idx * ni]) with the map's annex triangles appended; the bytes of
+ // the file (Buffer / Uint8Array / ArrayBuffer, or null) in, a Uint8Array (or the input untouched when the map has no annex) out
+ function mergePatch(map,patch){const A=annexGeometry(map);if(!A)return patch;
+  let u8=null;if(patch){u8=patch instanceof ArrayBuffer?new Uint8Array(patch):new Uint8Array(patch.buffer,patch.byteOffset,patch.byteLength);if(u8.length<8)u8=null;}
+  const dv=u8?new DataView(u8.buffer,u8.byteOffset,u8.byteLength):null,pv=dv?dv.getUint32(0,true):0,pi=dv?dv.getUint32(4,true):0,na=A.positions.length/3,out=new Uint8Array(8+(pv+na)*12+(pi+A.indices.length)*4),o=new DataView(out.buffer);
+  o.setUint32(0,pv+na,true);o.setUint32(4,pi+A.indices.length,true);
+  for(let k=0;k<pv*3;k++)o.setFloat32(8+k*4,dv.getFloat32(8+k*4,true),true);for(let k=0;k<A.positions.length;k++)o.setFloat32(8+pv*12+k*4,A.positions[k],true);
+  const io=8+(pv+na)*12;for(let k=0;k<pi;k++)o.setUint32(io+k*4,dv.getUint32(8+pv*12+k*4,true),true);for(let k=0;k<A.indices.length;k++)o.setUint32(io+(pi+k)*4,A.indices[k]+pv,true);return out;}
+ return {DATA,T,CUTS,ANNEX,cuts,annex,dropCut,degenerate,annexGeometry,mergePatch,list,has,door,newState,reset,blocked,ray,hit,near,toggle,setOpen,damage,dead,step,assist,rows,apply,box,frame,isOpen,canUse};
 });
