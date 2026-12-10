@@ -32082,7 +32082,7 @@ window.xSurf = { spot: xSurfSpot, tick: xSurfTick, st: XSI };
 // Iso, Neon, Waylay, Yoru, Fade, Gekko, KAY/O, Tejo, Deadlock, Veto, Vyse). Mirrors server/src/agents18.js (same
 // wiki.playvalorant.com constants, fetched 2026-11-03); known deviations are listed in work/agents18-notes.md.
 const A18SET = new Set(["Astra", "Brimstone", "Clove", "Harbor", "Miks", "Viper", "Hush", "Iso", "Neon", "Waylay", "Yoru", "Fade", "Gekko", "KAY/O", "Tejo", "Deadlock", "Veto", "Vyse"]);
-const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1.25, novaConcuss: 2.5, novaR: 4.5, nebulaLife: 14.25, nebulaR: 4.1, divideLife: 21, placeR: 2.5, selectR: 6, dissipateDelay: 1.25, fakeNebula: 0.75 },
+const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1.25, novaConcuss: 2.5, novaR: 4.5, nebulaLife: 14.25, nebulaR: 4.75, divideLife: 21, placeR: 2.5, selectR: 6, dissipateDelay: 35, fakeNebula: 0.75 },
  stim: { life: 12, r: 4 }, incend: { life: 7, r: 4.5, rate: 60 }, skysmoke: { life: 19.25, r: 4.15 }, orbital: { delay: 2, life: 3, r: 9, dps: 133 },
  pmu: { haste: 10, overheal: 50, window: 12 }, meddle: { r: 4, decay: 90, wind: 0.75 }, ruse: { life: 14, r: 4, deadLife: 6, range: 60, deadRange: 42.5, wind: 1 }, ndy: { channel: 1.5, window: 12 },
  surge: { r: 6, near: 2, slow: 2, wind: 0.6 }, tide: { dist: 45, life: 15, slow: 2, w: 2, speed: 6 }, cove: { life: 19.25, r: 4.6 }, reckon: { dist: 30, near: 3, slow: 2, speed: 10 },
@@ -32251,14 +32251,14 @@ function a18TacLocal(k, p) { // offline mirror of the server's m.p casts
     if (k === "s") { // place a persistent Star, or dissipate one that is clicked (wiki Stars / Nebula-Dissipate)
       const s0 = a18StarNear(p[0], p[1], C.star.placeR);
       if (s0 && xBpOn()) { blip(120, 0.08, "square", 0.1); return; } /* buy phase: no Dissipate */
-      if (s0) { a18StarDrop(s0); a18Smoke(new THREE.Vector3(s0.x, 0, s0.z), C.star.fakeNebula, C.star.nebulaR, 0x7a4fd0, 0xc9a8f2); A.starBack = performance.now() / 1000 + C.star.dissipateDelay; SFX.ab("updraft"); say("Dissipate", 700); return; }
+      if (s0) { a18StarDrop(s0); a18Smoke(new THREE.Vector3(s0.x, 0, s0.z), C.star.fakeNebula, C.star.nebulaR, 0x7a4fd0, 0xc9a8f2); (A.starQ = A.starQ || []).push(performance.now() / 1000 + C.star.dissipateDelay); /* wiki Nebula / Dissipate: the star is back after the 35 s cooldown (was 1.25 s) */ SFX.ab("updraft"); say("Dissipate", 700); return; }
       if (A.stars < 1) { blip(120, 0.08, "square", 0.1); return; }
       A.stars--; const gy = (() => { try { const g = groundAt(p[0], p[1], 0.3, typeof player !== "undefined" ? player.y : 3); return Number.isFinite(g) ? g : 0; } catch (e) { return 0; } })(); /* the marker and its activations sit on the real ground, not y=0 */
       const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), new THREE.MeshLambertMaterial({ color: 0xb9a7ff, emissive: 0xb9a7ff, emissiveIntensity: 0.5 })); m.position.set(p[0], gy + 1.4, p[1]); scene.add(m);
       const fx0 = { kind: "star", m, t: 400 }; a18Fx(fx0); A.starList.push({ x: p[0], y: gy, z: p[1], fx: fx0 }); SFX.ab("updraft"); say("Star placed", 700); return; }
     const s0 = a18StarNear(p[0], p[1], C.star.selectR); // c/q/e activate the placed star nearest the click
     if (!s0) { blip(120, 0.08, "square", 0.1); say("No Star there", 700); return; }
-    a18StarDrop(s0); const q = new THREE.Vector3(s0.x, s0.y || 0, s0.z);
+    a18StarDrop(s0); const q = new THREE.Vector3(s0.x, s0.y || 0, s0.z); (J.a18.starQ = J.a18.starQ || []).push(performance.now() / 1000 + (k === "c" || k === "q" ? 60 : 35)); /* wiki: Gravity Well / Nova Pulse 60 s, Nebula 35 s before the star returns */
     if (k === "c") { const rm = a18Ring(q, C.star.wellR, 0x8a6af0, 0.6); try { jxBind(rm, asxGravityWell({ x: q.x, y: q.y, z: q.z }, C.star.wellR, { delay: 1.25, life: C.star.wellPull }), 1); } catch (e) {} a18Fx({ kind: "gwell", p: q, t: 0.75, life: C.star.wellPull, m: rm }); }
     else if (k === "q") { const rm = a18Ring(q, C.star.novaR, 0xb08af0, 0.6); try { jxBind(rm, asxNovaPulse({ x: q.x, y: q.y, z: q.z }, C.star.novaR, { delay: C.star.novaDelay }), 1); } catch (e) {} a18Fx({ kind: "nova", p: q, t: C.star.novaDelay, m: rm }); }
     else { a18Smoke(q, C.star.nebulaLife, C.star.nebulaR, 0x7a4fd0, 0xc9a8f2); try { asxNebula({ x: q.x, y: q.y, z: q.z }, C.star.nebulaR, C.star.nebulaLife); } catch (e) {} }
@@ -32355,7 +32355,7 @@ function a18Key(code) {
       if (k === "x") { spend(); const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), 30, 0x9a6ff0, 0.5); try { jxBind(m, asxCosmicDivide({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-d.x, -d.z), 30, C.star.divideLife), 1); } catch (e) {} a18Fx({ kind: "div", m, t: C.star.divideLife }); SFX.ab("updraft"); return true; }
       const s0 = a18StarNear(p.x, p.z, 1e9); // c/q/e activate the placed Star nearest the crosshair (wiki Stars)
       if (!s0) return no();
-      a18StarDrop(s0); const q = new THREE.Vector3(s0.x, s0.y || 0, s0.z);
+      a18StarDrop(s0); const q = new THREE.Vector3(s0.x, s0.y || 0, s0.z); (J.a18.starQ = J.a18.starQ || []).push(performance.now() / 1000 + (k === "c" || k === "q" ? 60 : 35)); /* wiki: Gravity Well / Nova Pulse 60 s, Nebula 35 s before the star returns */
       if (k === "c") { const rm = a18Ring(q, C.star.wellR, 0x8a6af0, 0.6); try { jxBind(rm, asxGravityWell({ x: q.x, y: q.y, z: q.z }, C.star.wellR, { delay: 1.25, life: C.star.wellPull }), 1); } catch (e) {} a18Fx({ kind: "gwell", p: q, t: 0.75, life: C.star.wellPull, m: rm }); }
       else if (k === "q") { const rm = a18Ring(q, C.star.novaR, 0xb08af0, 0.6); try { jxBind(rm, asxNovaPulse({ x: q.x, y: q.y, z: q.z }, C.star.novaR, { delay: C.star.novaDelay }), 1); } catch (e) {} a18Fx({ kind: "nova", p: q, t: C.star.novaDelay, m: rm }); }
       else { a18Smoke(q, C.star.nebulaLife, C.star.nebulaR, 0x7a4fd0, 0xc9a8f2); try { asxNebula({ x: q.x, y: q.y, z: q.z }, C.star.nebulaR, C.star.nebulaLife); } catch (e) {} }
@@ -32557,7 +32557,7 @@ function a18Duel(t) { const A = J.a18, C = A18C; A.duel = C.kc.duel; A.duelT = t
 function a18Tick(dt) {
   J.medClock=(J.medClock||0)+dt;for(const u of [player].concat(bots,typeof allies!=="undefined"?allies:[]))if(u)MeddleDecay.tick(u,J.medClock,u===player?u.hp>0:u.alive,u.mx||100);
 
-  { const A = J.a18; if (A && A.starBack && performance.now() / 1000 >= A.starBack) { A.starBack = 0; A.stars = Math.min((K().mx && K().mx.c) || 5, A.stars + 1); say("Star reformed", 700); } } // Dissipate: the star returns after 25 s (wiki Nebula)
+  { const A = J.a18; if (A && A.starQ && A.starQ.length) { const tn = performance.now() / 1000; for (let i = A.starQ.length - 1; i >= 0; i--) if (tn >= A.starQ[i]) { A.starQ.splice(i, 1); A.stars = Math.min((K().mx && K().mx.c) || 5, A.stars + 1); say("Star reformed", 700); } } } // Dissipate: the star returns after 25 s (wiki Nebula)
 
   if (!J.a18) return; const A = J.a18, C = A18C, P = player, T = dt;
   A.haste = Math.max(0, A.haste - dt); A.stim = Math.max(0, A.stim - dt); A.jam = Math.max(0, A.jam - dt); A.supp = Math.max(0, A.supp - dt);
