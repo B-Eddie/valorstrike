@@ -23,7 +23,7 @@ const fails=[];const check=(c,m)=>{if(!c){fails.push(m);console.log('FAIL',m);}}
 const st=()=>xe('({on:xTac.on(),mode:A18TAC.mode,ult:J.ult,stars:J.a18?J.a18.stars:null,e:J.e,v:!!xTac.st.v,cx:xTac.st.cx,cy:xTac.st.cy})');
 const look=(mx,my)=>H.dispatch(xe('renderer.domElement'),H.mkEvent('mousemove',{movementX:mx,movementY:my}));
 const moveTo=async(x,z)=>{const c=xe(`xTac.canvas(${x},${z})`),s=xe('xTac.st.sens');for(let i=0;i<3;i++){const p=st();look(Math.round((c[0]-p.cx)/s),Math.round((c[1]-p.cy)/s));}await adv(60);};
-const node=async label=>xe(`(()=>{const C=nmActive();let best=null,bd=-1;C.nav.nodes.forEach((n,i)=>{if(C.playable&&!C.playable[i])return;const d=Math.hypot(n[0]-player.x,n[2]-player.z);if(d>bd&&d<55){bd=d;best=n;}});return best&&{x:best[0],y:best[1],z:best[2],d:bd};})()`);
+const node=async label=>xe(`(()=>{const C=nmActive();let best=null,bd=-1;C.nav.nodes.forEach((n,i)=>{if(C.playable&&!C.playable[i])return;const d=Math.hypot(n[0]-player.x,n[2]-player.z);if(d>bd&&d<40){bd=d;best=n;}});return best&&{x:best[0],y:best[1],z:best[2],d:bd};})()`);
 
 (async()=>{
  xe('FV.pick="ascent";true');H.$('pm5v5').click();await adv(50);assert.ok(await through('Astra'),'offline 5v5 started');
@@ -52,7 +52,7 @@ const node=async label=>xe(`(()=>{const C=nmActive();let best=null,bd=-1;C.nav.n
  check(xe('J.a18.starList.length')===0,'activating consumes the placed star');
  check(s.stars===stars0-1,'activation consumes the placed star, not the pool');
  // place a second Star elsewhere, arm Gravity Well, click it: gwell at the star
- const P1=xe(`(()=>{const C=nmActive();for(const n of C.nav.nodes){const d=Math.hypot(n[0]-(${P0.x}),n[2]-(${P0.z}));if(d>12&&d<40)return {x:n[0],z:n[2]};}return null;})()`);
+ const P1=xe(`(()=>{const C=nmActive();for(const n of C.nav.nodes){const d=Math.hypot(n[0]-(${P0.x}),n[2]-(${P0.z}));if(d>12&&d<40&&Math.hypot(n[0]-player.x,n[2]-player.z)<40)return {x:n[0],z:n[2]};}return null;})()`);
  await moveTo(P1.x,P1.z);await click(0);check(xe('J.a18.starList.length')===1,'second Star placed elsewhere');
  await tap('KeyC');check(xe('A18TAC.arm')==='c','C arms Gravity Well while the map is up');
  await moveTo(P1.x,P1.z);await click(0);s=st();
@@ -64,7 +64,7 @@ const node=async label=>xe(`(()=>{const C=nmActive();let best=null,bd=-1;C.nav.n
  await moveTo(P0.x,P0.z);await click(0);check(xe('J.a18.starList.length')===1,'third Star placed for dissipate');
  const sb=xe('J.a18.stars');await moveTo(P0.x,P0.z);await click(0);
  check(xe('J.a18.starList.length')===0,'clicking a placed Star dissipates it');
- await adv(26000);check(xe('J.a18.stars')===sb+1,'the dissipated Star reforms in the pool (25 s)');
+ {const dl=xe('J.a18.starQ.length?J.a18.starQ[0]-performance.now()/1000:-1');check(dl>33&&dl<=35.5,'the dissipated Star is queued to return after 35 s (wiki) '+dl);check(xe('J.a18.stars')===sb,'not back immediately');xe('J.a18.starQ=[performance.now()/1000-1];true');await adv(200);check(xe('J.a18.stars')===sb+1,'the dissipated Star reforms in the pool when its timer is up');}
  // X inside the map arms Cosmic Divide: two clicks spend the ult and close the map
  await tap('KeyX');check(JSON.stringify(xe('A18TAC.wall'))==='[]','X inside Astral Form arms Cosmic Divide');
  await moveTo(P0.x,P0.z);await click(0);s=st();check(s.on,'the first Divide click keeps the map open');
