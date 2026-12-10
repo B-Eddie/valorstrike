@@ -6034,7 +6034,7 @@ function bUndo(e) { // weapon entry: slot back to what it held before, refund wh
   if (sl === "pis") FV.sec = e.prev || "Classic"; else FV.pri = e.prev || null;
   if (sl === "pis" || e.prev) { const m = WEAP[sl === "pis" ? FV.sec : FV.pri].mag, pa = e.pa && e.pa.ammo !== undefined ? e.pa : { ammo: m, rsv: xRsv(sl === "pis" ? FV.sec : FV.pri) }; slots[sl] = { ammo: pa.ammo, rsv: pa.rsv }; if (rw === sl) { ammo = pa.ammo; rsv = pa.rsv; reloading = 0; } }
   else { if (rw === "pri") swapW("pis"); slots.pri = {}; }
-  if (e.by) { const s = FV.bs[e.by]; if (s) s.cr = capC(s.cr + e.dp); bBack(e.by, e.dp); if (FV.reqBy === e.by) { FV.req = null; FV.reqBy = null; } }
+  if (e.by) { const s = FV.bs[e.by]; if (s) { s.cr = capC(s.cr + e.dp); if (e.drop && s.w === "Classic") s.w = e.n; } bBack(e.by, e.dp); if (FV.reqBy === e.by) { FV.req = null; FV.reqBy = null; } }
   else { FV.cr += e.p; bBack("You", e.p); }
 }
 function bCard(n, p, a) {
@@ -6043,7 +6043,7 @@ function bCard(n, p, a) {
   const meta = a ? (n === "Regen Shield" ? "+" + a + " · 100% · regen " + XRGN.pool : "+" + a + " armor · 66%") : W.pel ? W.mag + " shells · " + W.pel + "×" + W.body : W.mag + " rds · " + W.body + " / " + W.head;
   const st = !own ? "" : e && e.by ? "From " + e.by : eq ? "Equipped" : "Owned";
   const BUY_SIDE = ["Classic", "Shorty", "Frenzy", "Ghost", "Bandit", "Sheriff"]; // lane-ui4: pistols drawn in a tighter viewBox (their paths span x 4..48, y 5..18 of 64 x 20), so the six short sidearm cards read like the rifles
-  return `<div class="xb-card"><button type="button" data-n="${n}" class="xb-w${own ? " on" : ""}${no ? " xb-no" : ""}${sell ? " xb-sell" : ""}"${no ? ' aria-disabled="true"' : ""} aria-label="${n}, ${p} credits${own ? ", " + st : no ? ", not enough credits" : ""}${sell ? ", right-click to sell" : ""}"><span class="xb-top"><b>${n}</b><span class="x-tp"><i class="x-cg"></i>${p}</span></span><svg viewBox="${!a && BUY_SIDE.includes(n) ? "3 3 50 16" : "0 0 64 20"}" aria-hidden="true"><path d="${BUY_SIL[a ? "sh" : n] || BUY_SIL.Vandal}"/></svg><span class="xb-ft"><small>${meta}</small>${st ? `<em>${st}</em>` : ""}</span></button>${no && !a ? `<button type="button" class="xb-rq" data-rq="${n}" title="Ask a teammate with spare credits to buy this">${FV.req === n ? "Requested" : "Request"}</button>` : ""}</div>`;
+  return `<div class="xb-card"><button type="button" data-n="${n}" class="xb-w${own ? " on" : ""}${no ? " xb-no" : ""}${sell ? " xb-sell" : ""}"${no ? ' aria-disabled="true"' : ""} aria-label="${n}, ${p} credits${own ? ", " + st : no ? ", not enough credits" : ""}${sell ? ", right-click to sell" : ""}"><span class="xb-top"><b>${n}</b><span class="x-tp"><i class="x-cg"></i>${p}</span></span><svg viewBox="${!a && BUY_SIDE.includes(n) ? "3 3 50 16" : "0 0 64 20"}" aria-hidden="true"><path d="${BUY_SIL[a ? "sh" : n] || BUY_SIL.Vandal}"/></svg><span class="xb-ft"><small>${meta}</small>${st ? `<em>${st}</em>` : ""}</span></button>${!own && !a ? `<button type="button" class="xb-rq" data-rq="${n}" title="Ask a teammate to drop or buy this for you">${FV.req === n ? "Requested" : "Request"}</button>` : ""}</div>`;
 }
 function bTeam() {
   const ld = (w, arm) => `<span class="xb-ld"><small>${w}</small>${arm ? `<i class="xb-arm" title="${arm} armor" aria-label="${arm} armor">${arm}</i>` : ""}</span>`; // name + armour shield chip (no gun silhouette: at 1280 the ~90 px column clipped "Operator" / "Classic" beside the chip; "Classic · 25 armor" was ellipsised)
@@ -6051,7 +6051,7 @@ function bTeam() {
   let ag = ""; try { ag = jOn() ? J.pick : ""; } catch (e) {}
   const me = `<li class="xb-me"><span class="xb-ag"><b>You</b><small>${ag}</small></span><span class="x-tp"><i class="x-cg"></i>${FV.cr}</span>${ld(FV.pri || FV.sec, Math.ceil(player.armor || 0))}${rq}</li>`;
   const mates = (typeof F_MATES !== "undefined" ? F_MATES : []).map((m) => { const s = FV.bs[m] || { cr: 0, w: "Classic", arm: 0 }; let a = m; try { a = xAgOf(m); } catch (e) {}
-    return `<li><span class="xb-ag"><b>${m}</b>${a !== m ? `<small>${a}</small>` : ""}</span><span class="x-tp"><i class="x-cg"></i>${s.cr}</span>${ld(s.w || "Classic", s.arm || 0)}${FV.reqBy === m && FV.req ? `<em>Bought your ${FV.req}</em>` : ""}</li>`; }).join("");
+    return `<li><span class="xb-ag"><b>${m}</b>${a !== m ? `<small>${a}</small>` : ""}</span><span class="x-tp"><i class="x-cg"></i>${s.cr}</span>${ld(s.w || "Classic", s.arm || 0)}${FV.reqBy === m && FV.req ? `<em>${FV.reqDrop ? "Dropped you" : "Bought your"} ${FV.req}</em>` : ""}</li>`; }).join("");
   const sel = FV.sel && WEAP[FV.sel] && FV.sel !== FV.pri && FV.sel !== FV.sec && !(FV.req === FV.sel && FV.reqBy) ? FV.sel : "";
   return `<h4>Team loadout</h4><ul>${me}${mates}</ul><button type="button" id="xBRq" class="xb-rqb" data-rq="${sel}"${sel ? "" : " disabled"}>${sel ? (FV.req === sel ? "Requested " : "Request ") + sel : "Hover a gun to request"}</button>`;
 }
@@ -6095,11 +6095,11 @@ function fSell(n) { // right-click: full refund for anything bought this round, 
   else { if ((e.sl === "pis" ? FV.sec : FV.pri) !== n) { L.splice(i, 1); return false; } bUndo(e); }
   L.splice(i, 1); blip(420, 0.08, "triangle", 0.12); onSkin(); updHud(); buyRender(); xHud(); return true;
 }
-function fGive(n, by, dp) { // a teammate bought n for you (request): equip it, the teammate gets the refund if you sell it
+function fGive(n, by, dp, drop) { // a teammate bought n for you (request): equip it, the teammate gets the refund if you sell it
   const sl = bSide(n) ? "pis" : "pri", L = bLog(), i = L.findIndex((x) => x.sl === sl);
   if (i >= 0) { bUndo(L[i]); L.splice(i, 1); }
   const prev = sl === "pis" ? FV.sec : FV.pri, pa = rw === sl ? { ammo, rsv } : Object.assign({}, slots[sl]);
-  bEquip(n, sl); L.push({ n, p: 0, dp, by, sl, prev, pa }); onSkin(); updHud(); xHud();
+  bEquip(n, sl); L.push({ n, p: 0, dp, by, sl, prev, pa, drop }); onSkin(); updHud(); xHud();
 }
 function fReq(n) { // ask the team for n; a teammate with spare credits (price + 400 left over) buys it for you
   if (!n || !WEAP[n] || !bItem(n) || !(mode === "five" && FV.buy > 0) || n === FV.pri || n === FV.sec) return false;
@@ -6109,9 +6109,12 @@ function fReq(n) { // ask the team for n; a teammate with spare credits (price +
 }
 function xReqTry(n) {
   if (FV.req !== n || FV.reqBy || !(FV.buy > 0) || !running || n === FV.pri || n === FV.sec) return;
-  const p = bItem(n)[1], m = (typeof F_MATES !== "undefined" ? F_MATES : []).filter((k) => FV.bs[k] && FV.bs[k].cr >= p + 400).sort((a, b) => FV.bs[b].cr - FV.bs[a].cr)[0];
+  const mates = typeof F_MATES !== "undefined" ? F_MATES : [], p = bItem(n)[1];
+  const own = mates.find((k) => FV.bs[k] && FV.bs[k].w === n && n !== "Classic"); // a teammate already holding it drops it (free); anything else is bought for you
+  const m = own || mates.filter((k) => FV.bs[k] && FV.bs[k].cr >= p + 400).sort((a, b) => FV.bs[b].cr - FV.bs[a].cr)[0];
   if (!m) FV.reqNo = true;
-  else { const s = FV.bs[m]; s.cr -= p; sbSpend(m, p); FV.reqBy = m; fGive(n, m, p); try { say(m + " bought you a " + n, 1400); } catch (e) {} }
+  else if (own) { const s = FV.bs[m]; s.w = "Classic"; if (!bSide(n)) { const r = s.cr >= 1600 && n !== "Spectre" ? ["Spectre", 1600] : s.cr >= 1100 && !/^(Spectre|Stinger)$/.test(n) ? ["Stinger", 1100] : null; if (r) { s.w = r[0]; s.cr -= r[1]; sbSpend(m, r[1]); } } FV.reqBy = m; FV.reqDrop = true; fGive(n, m, 0, true); try { say(m + " dropped you a " + n, 1400); } catch (e) {} }
+  else { const s = FV.bs[m]; s.cr -= p; sbSpend(m, p); FV.reqBy = m; FV.reqDrop = false; fGive(n, m, p); try { say(m + " bought you a " + n, 1400); } catch (e) {} }
   if (FV.menu) buyRender();
 }
 function buyMenu(on) {
