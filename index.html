@@ -20535,7 +20535,7 @@ function xvRig(kit, rim, prep) {
 function xvEvoSet(M, on) { const X = M && M.sx; if (!X || !X.sym || !X.sym.length) return false; on = !!on; if (X.evoOn === on) return on; X.evoOn = on;
   for (const o of X.sym) { o.visible = on; o.castShadow = on; } for (const o of X.baseM) { o.visible = !on; o.castShadow = !on; } return on; }
 function xvEvoStart(M, secs) { if (!M || !M.sx || M.dead) return false; M.evoEnd = Date.now() + secs * 1000; return xvEvoSet(M, true); }
-{const pre = xUbPre, dead = xUbDead; xUbPre = function(M) { const X = M && M.sx; if (X && X.evoOn && (M.dead || Date.now() > M.evoEnd)) xvEvoSet(M, false); return pre(M); };
+if (typeof xUbPre === 'function' && typeof xUbDead === 'function') {const pre = xUbPre, dead = xUbDead; xUbPre = function(M) { const X = M && M.sx; if (X && X.evoOn && (M.dead || Date.now() > M.evoEnd)) xvEvoSet(M, false); return pre(M); };
  xUbDead = function(M, d) { const X = M && M.sx; if (X && X.evoOn) xvEvoSet(M, false); return dead(M, d); }; }
 function xvTake(kit, rim) { const m = XVP.get(kit), P = m && m.get(rim); if (!P) return null; m.delete(rim); return P; }
 function xvPrep() { // one rig a frame for the units the next round respawns (same names -> same agent kits and team rim colours)
