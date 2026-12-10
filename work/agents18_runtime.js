@@ -163,6 +163,10 @@ function a18Ruse(pts, dead, n) { const C = A18C; n = Math.max(1, Math.min(n || 1
 function a18TacLocal(k, p) { // offline mirror of the server's m.p casts
   const A = J.a18, C = A18C;
   if (J.pick === "Clove" && k === "e") { const dead = player.hp <= 0, n = Math.max(1, Math.min(dead ? 1 : (J.e || 1), Math.floor(p.length / 2))); a18Ruse(p, dead, n); J.e = Math.max(0, (J.e || 0) - n); if (A18RC.Clove && !(A.rcT > 0)) A.rcT = A18RC.Clove; if (dead) J.e = 0; say("Ruse", 700); return; }
+  if (J.pick === "Brimstone" && k === "e") { const n = Math.max(1, Math.min(J.e || 0, Math.floor(p.length / 2), 3)); if (!(J.e > 0)) return; /* one smoke per charge, never more than the pool holds */
+    for (let i = 0; i < n; i++) { const x = Math.max(-200, Math.min(200, p[i * 2])), z = Math.max(-200, Math.min(200, p[i * 2 + 1])); let gy = 0; try { gy = groundAt(x, z, 0.3, (player && player.y) || 3); } catch (e) {} const q = new THREE.Vector3(x, Number.isFinite(gy) ? gy : ((player && player.y) || 0), z);
+      a18Orb(q, 0.8, () => { a18Smoke(q, C.skysmoke.life, C.skysmoke.r, 0x8a929a, 0xd0c8b8); try { brxSkySmoke({ x: q.x, y: q.y, z: q.z }, C.skysmoke.r, C.skysmoke.life); } catch (e) {} }, true); }
+    J.e = Math.max(0, J.e - n); J.cd.e = 0.6; say("Sky Smoke", 700); return; }
   if (J.pick === "Astra") {
     if (k === "x") { const x1 = p[0], z1 = p[1], x2 = p[2], z2 = p[3], cx = (x1 + x2) / 2, cz = (z1 + z2) / 2, half = Math.max(4, Math.hypot(x2 - x1, z2 - z1) / 2); J.ult = 0; const m = a18Ring(new THREE.Vector3(cx, 0, cz), Math.min(half, 60), 0x9a6ff0, 0.5); a18Fx({ kind: "div", m, t: C.star.divideLife }); SFX.ab("updraft"); say("Cosmic Divide", 900); return; }
     if (k === "s") { // place a persistent Star, or dissipate one that is clicked (wiki Stars / Nebula-Dissipate)
@@ -188,6 +192,16 @@ function a18StarDrop(s0) { const L = J.a18.starList; const i = L.indexOf(s0); if
 function a18StarPts() { const out = []; for (const [, r] of a18Net) if (r.kind === "star" && r.m) out.push([r.m.position.x, r.m.position.z]); if (J.a18 && J.a18.starList) for (const s of J.a18.starList) out.push([s.x, s.z]); return out; }
 function a18Tac(k) { // true = key consumed; "no" = resources short; false = not applicable (legacy maps fall through)
   const C = A18C, on = typeof XTAC !== "undefined" && XTAC.on;
+  if (J.pick === "Brimstone") { /* wiki Sky Smoke: EQUIP the tactical map, FIRE to place a smoke per charge (up to 3), ALT FIRE casts; map range is the whole map. Offline only: online the server's cast gate has no map form for Brimstone, so the crosshair cast stays there. */
+    if (k !== "e" || (NET.socket && MP.st === "game")) return false;
+    if (!(J.e > 0) || J.cd.e > 0) return "no";
+    const maxN = Math.min(3, J.e); A18TAC.mode = "sky"; A18TAC.pts = [];
+    if (!xTacOpen({ name: "Sky Smoke", color: "#e0c890", range: 400, key: "E", valid: (x, z) => ({ x, y: 0, z }),
+      confirm: (x, z) => { A18TAC.pts.push(x, z);
+        if (A18TAC.pts.length / 2 < maxN) { say("Click the next smoke · " + A18TAC.pts.length / 2 + "/" + maxN, 900); return false; }
+        const pts = A18TAC.pts.slice(); A18TAC.mode = null; A18TAC.pts = null; a18TacSend("e", pts); return true; },
+      cancel: () => { A18TAC.mode = null; A18TAC.pts = null; } })) { A18TAC.mode = null; return false; }
+    return true; }
   if (J.pick === "Clove") { /* Ruse (wiki): EQUIP a tactical map, FIRE to set smoke locations; 60 m alive / 42.5 m from the corpse, 2 charges alive and 1 while dead (v11.10) */
     if (k !== "e") return false;
     if (!(J.e > 0)) return "no";
@@ -242,7 +256,7 @@ function a18Key(code) {
     if (J.ult < K().u) return no(); J.ult = 0; A.ndyT = 0; A.ndy = C.ndy.channel; say("Not Dead Yet", 900); SFX.ab("rewind"); try { cvxNotDeadYet({ x: P.x, y: P.y || 0, z: P.z }, C.ndy.channel + 2); } catch (e) {} return true; }
   if (P.hp <= 0) { if (a === "Clove" && k === "e") { const r = a18Tac(k); if (r === "no") return no(); if (r === false) { /* no map UI (legacy map): cast from the corpse, 42.5 m cap */ if (!(J.e > 0) || J.cd.e > 0) return no(); a18Ruse([P.x - Math.sin(yaw) * Math.min(8, C.ruse.deadRange), P.z - Math.cos(yaw) * Math.min(8, C.ruse.deadRange)], true, 1); J.e = 0; if (A18RC.Clove && !(A.rcT > 0)) A.rcT = A18RC.Clove; say("Ruse · dead", 700); } return true; } return true; } /* wiki Ruse: castable while dead, 1 charge, 6 s smoke */
   if (A.supp > 0) return no();
-  if (a === "Astra" || a === "Tejo" || a === "Clove") { const r = a18Tac(k); if (r === true) return true; if (r === "no") return no(); }
+  if (a === "Astra" || a === "Tejo" || a === "Clove" || (a === "Brimstone" && k === "e")) { const r = a18Tac(k); if (r === true) return true; if (r === "no") return no(); }
   const chargeOk = k === "x" ? J.ult >= K().u : (a === "Astra" || (a === "Neon" && k === "e") ? true : J[k] > 0); // Astra: the placed-star check inside the case is the gate, not the pool
   if (a === "Viper" && (k === "q" && A.cloud || k === "e" && A.screen || k === "x" && A.pit)) { J.cd[k] = 0.6; if (k === "q") { A.cloudOn = !A.cloudOn; if (A.cloudOn && !A.cloudM && A.fuel > 0) A.cloudM = a18Smoke(A.cloud, 3600, C.pcloud.r, 0x3a6a2a, 0x7ac24a); else if (!A.cloudOn && A.cloudM) { a18SmokeEnd(A.cloudM); A.cloudM = 0; } say(A.cloudOn ? "Poison Cloud on" : "Poison Cloud off", 600); } else if (k === "e") { A.toxOn = !A.toxOn; if (A.toxOn && !A.screenM && A.screenO && A.fuel > 0) A.screenM = a18ToxWall(A.screenO, A.screenO.yw, C.tscreen.len); else if (!A.toxOn && A.screenM) { a18ToxEnd(A.screenM); A.screenM = 0; } say(A.toxOn ? "Toxic Screen on" : "Toxic Screen off", 600); } /* Q / E again lowers the gas (VALORANT toggle); it used to stay up */ /* turning an emitter on (placed off in the buy phase, or after its fuel ran out) brings its cloud back */ else { A.pit = 0; if (A.pitM) { a18SmokeEnd(A.pitM); A.pitM = 0; } } return true; }
   if (a === "Veto" && k === "e" && A.cept) { const e = A.cept; if (e.st !== "idle") return no(); e.st = "on"; e.t = C.cept.act; try { jxBind(e.m, vtxInterceptor({ x: e.p.x, y: e.p.y || 0, z: e.p.z }, C.cept.r, C.cept.act), 1); } catch (er) {} say("Interceptor active", 700); SFX.ab("cbPop", e.p); return true; } /* REACTIVATE: 9 s active */
