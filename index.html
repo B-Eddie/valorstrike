@@ -12136,7 +12136,23 @@ function xTdfOp() { try { return J.pick === "Chamber" && BC.eq === "sn"; } catch
 { const g1 = gSpread; gSpread = function (w, W, B) { return !B && xAD.bs ? xClassicAlt(player) + (xCU > performance.now() ? 0.06 : 0) : g1(w, W, B); }; } // Classic ALT FIRE: the wiki Alt Fire spread row (xClassicAlt)
 { const m0 = moveP; moveP = function (dt, run, hold) { const kn = rw === "knife" || (mode === "aim" && aimW() === "Knife"); return m0(dt, mode === "duel" ? run : run * vRunK(kn ? "knife" : wName()), hold); }; } // weapon run speed (VRUN): knife 6.75, pistols/SMGs 5.73, rifles 5.4, heavies 5.13
 { const m1 = moveP; moveP = function (dt, run, hold) { return m1(dt, mode === "duel" ? run : ads === 1 ? run * 0.76 : ads === 2 ? run * 0.4 : run, hold); }; } // ADS x0.76, sniper scoped x0.4 (~2.7 m/s)
-{ const sh0 = shoot; shoot = function (hv) { const a0 = ammo, sc = ads === 2, r = sh0.apply(this, arguments); if (sc && ads === 2 && ammo < a0 && XSZ[wName()]) setScope(false); return r; }; } // sniper shot unscopes (Operator / Marshal / Outlaw)
+// SNIPER AUTO RE-SCOPE (user: "snipers are supposed to auto aim after you take a shot while aiming"; wiki.playvalorant.com/Operator patch v9.03:
+// "Fixed an issue with auto re-scoping staying active while the gun goes through a reload"). A scoped shot drops the lens for the bolt cycle
+// (fcd / du.bolt / AM.cd); when it ends and the aim button is still down the lens comes back at the zoom level the player had. Released aim
+// in the meantime, reload, weapon switch, death, round end or a manual re-scope cancel it. Unscoped shots keep the hip inaccuracy (gSpread).
+var xRH = { down: false }, xRS = null; // xRH: right mouse button held; xRS: pending re-scope { w, lv }
+addEventListener("mousedown", (e) => { if (e.button === 2) xRH.down = true; }, true); addEventListener("mouseup", (e) => { if (e.button === 2) xRH.down = false; }, true); addEventListener("blur", () => { xRH.down = false; xRS = null; });
+function xRSbolt() { return mode === "duel" ? du.bolt > 0 : mode === "aim" ? AM.cd > 0 : fcd > 0; }
+function xRSwrap(f, sn) { return function () { const sc = mode === "duel" ? du.scoped : ads === 2, lv = xSC.lv, a0 = typeof ammo === "number" ? ammo : 0, r = f.apply(this, arguments); const now = mode === "duel" ? du.scoped : ads === 2;
+  if (sc && now && (sn === "duel" || sn === "aim" || (typeof ammo === "number" && ammo < a0)) && XSZ[xSCw()]) { setScope(false); xRS = { w: xSCw(), lv: lv || 1 }; } else if (sc && !now && xSCw() in XSZ && xRSbolt()) xRS = { w: xSCw(), lv: lv || 1 }; return r; }; }
+shoot = xRSwrap(shoot, "shoot"); if (typeof duelShoot === "function") duelShoot = xRSwrap(duelShoot, "duel"); if (typeof aimFire === "function") aimFire = xRSwrap(aimFire, "aim");
+function xRSstep() { if (!xRS) return;
+  const sc = mode === "duel" ? du.scoped : ads === 2, dead = mode !== "duel" && (!player || player.hp <= 0);
+  if (!running || dead || sc || !xRH.down || xSCw() !== xRS.w || (mode === "duel" ? du.reload > 0 : mode === "aim" ? AM.rl > 0 : reloading > 0)) { xRS = null; return; }
+  if (xRSbolt()) return; // still cycling the bolt
+  const lv = xRS.lv; xRS = null; xSC.soft = 1; try { setScope(true); } finally { xSC.soft = 0; }
+  if (lv > 1 && (mode === "duel" || xSCw() === "Operator") && (mode === "duel" ? du.scoped : ads === 2)) { xSC.lv = lv; xSCgo(XSZ.Operator[lv - 1], false); } }
+(window.XHK = window.XHK || []).push(xRSstep); // sniper shot unscopes (Operator / Marshal / Outlaw) then auto re-scopes while aim is held
 { const k1 = jKey; jKey = function (code) { const r = k1.apply(this, arguments); if (r && ads && mode !== "duel" && /^Key[CQEX]$/.test(code)) try { setScope(false); } catch (e) {} return r; }; } // ability cast unscopes
 (window.XHK = window.XHK || []).push(() => { if (ads && mode !== "duel" && (!running || $("game").style.display === "none" || (mode !== "aim" && (!player || player.hp <= 0 || reloading > 0)))) setScope(false); else if (!ads && !du.scoped && xSC.tz !== 1) xSCgo(1, true); }); // safety net: scope never survives a death, round end, reload or the lobby
 { const sh = shoot; shoot = function (hv) { const c = fcd, r = sh.apply(this, arguments); if (ads === 1 && fcd > c) { fcd /= 0.9; kick *= 0.85; } return r; }; }
