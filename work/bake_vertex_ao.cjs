@@ -7,7 +7,8 @@
 //   R = short-range ambient occlusion (cosine rays around the normal, AO_R m, linear falloff): contact darkening
 //   G = sky occlusion (rays in a cos^SKY_LOBE lobe around +Y up to SKY_R m, weighted by the surface's own cosine; normalised by the
 //       sky the surface could see at all, so an open wall is 0 like an open floor): alleys, eaves, interiors
-//   B = specular mask by material name (SPEC below: metal / tech panels / glossy tile); A = 0 (spare).
+//   B = specular mask by material name (SPEC below: metal / tech panels / glossy tile); A = blend-layer phase
+//   (written by work/bake_blend_layers.py; this bake writes 0 = layer A: re-run that one after a re-bake).
 //   --mask rewrites only B of an existing bake (no rays).
 // Values are OCCLUSION (0 = open), so the GL default for a missing attribute (0,0,0,1) is a no-op in the shader.
 // Every primitive gets the attribute (the sky dome 0): nmOptimizeScene groups by attribute set, a partial set would change
