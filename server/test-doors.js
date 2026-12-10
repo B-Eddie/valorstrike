@@ -8,12 +8,12 @@
 //     bots open a closed door, and the snapshot carries the rows.
 //   DOORS_MAPS=ascent,abyss narrows the map data check.
 import fs from 'node:fs';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
-import {loadWorld} from './src/world.js';import {SpikeSimulation} from './src/spike.js';
+import {loadWorld} from './src/world.js';import {SpikeSimulation} from './src/spike.js';import {path} from './src/path.js';
 process.chdir(new URL('.',import.meta.url).pathname);
 const Doors=createRequire(import.meta.url)('../vendor/doors.cjs');
 const assets={fetch:async r=>new Response(await fs.promises.readFile('public'+new URL(r.url).pathname))};
-// VALORANT: Icebox, Pearl and Split have no doors; Breeze / Fracture / Haven doors have no opening in the port (doors.cjs header)
-assert.deepEqual(Object.keys(Doors.DATA).sort(),['abyss','ascent','bind','lotus','sunset'],'door maps');
+// VALORANT: Icebox, Pearl and Split have no doors; Breeze / Haven: see the doors.cjs header
+assert.deepEqual(Object.keys(Doors.DATA).sort(),['abyss','ascent','bind','fracture','lotus','sunset'],'door maps');
 const run=(M,st,U,t,dt=.05)=>{for(let i=0;i<Math.round(t/dt);i++)Doors.step(M,st,U,dt);};
 const maps=(process.env.DOORS_MAPS||Object.keys(Doors.DATA).join(',')).split(',');
 for(const key of maps){const L=Doors.list(key);assert(L.length>0,key+': no doors');
@@ -114,4 +114,32 @@ for(const key of maps){const L=Doors.list(key);assert(L.length>0,key+': no doors
  const lw=await loadWorld(assets,'lotus'),s3=new SpikeSimulation(lw,'five','lotus',()=>.5);s3.add('h');s3.start(false);const bot=s3.units.find(x=>!x.human),ld=Doors.door('lotus','lotus-a-door'),LF=Doors.frame(ld);
  if(bot){for(const x of s3.units)if(x!==bot)x.alive=false;for(let k=0;k<25;k++){Object.assign(bot,{x:ld.x+LF.vx*.7,y:ld.y,z:ld.z+LF.vz*.7,alive:true});s3.doorTick(.05);}assert.equal(s3.doorState[0].tgt,1,'server bot stuck at the Lotus A door presses its switch');}
 }
+// Fracture: the A Door passage (two automatic sliding doors with a passage between A Hall and A Main). The port baked both door
+// leaves shut and left the passage floorless / open to the void: vendor/doors.cjs CUTS drop the baked leaves from the collision,
+// ANNEX adds the floor and the north wall, work/door_nav_patch.cjs adds the navigation.
+{const key='fracture',w=await loadWorld(assets,key),L=Doors.list(key),[d1,d2]=L,F1=Doors.frame(d1);
+ assert.equal(L.length,2,'two doors');assert(Doors.cuts(key).length===2&&Doors.annex(key),'cuts + annex');
+ // collision: the baked leaves are gone (a ray along the passage from A Hall reaches A Main), the annex floor is there, the north wall closes the passage
+ assert(w.ray([30,d1.y+1.6,8.2],[1,0,0],40)>17,'the baked leaves no longer block the passage (ray from A Hall)');
+ for(const x of [34.6,36,37.5,38.9])assert(Math.abs(w.ground(x,8.2,d1.y+.6)-d1.y)<.1,'passage floor at x '+x+': '+w.ground(x,8.2,d1.y+.6));
+ assert(w.ray([36.5,d1.y+1,8.2],[0,0,-1],5)<3,'the passage has a north wall');
+ for(const x of [33,34.1,36,39.2,40.5])assert(!w.blocked(x,8.2,.45,w.ground(x,8.2,d1.y+.6),1.8),'walkable at x '+x);
+ // navigation: the passage nodes are valid and connected both ways (A Hall <-> A Main)
+ const nav=w.nav,nodeAt=(x,z)=>nav.nodes.findIndex((p,i)=>nav.valid[i]&&Math.abs(p[0]-x)<.05&&Math.abs(p[2]-z)<.05&&Math.abs(p[1]-d1.y)<.7);
+ const a=nodeAt(33.25,8),b=nodeAt(40,8);assert(a>=0&&b>=0,'nodes beside the passage');
+ const seen=new Set([a]),q=[a];for(let k=0;k<q.length;k++)for(const j of nav.adj[q[k]])if(!seen.has(j)&&nav.valid[j]){seen.add(j);q.push(j);}
+ assert(seen.has(b),'A Hall reaches A Main through the passage nodes');assert(nodeAt(36.25,8)>=0&&nodeAt(36.25,9.5)>=0,'passage nodes');
+ // automatic: closed with nobody near, opens for a unit approaching from either side, holds a moment, closes when alone; shots stop at a closed door
+ const st=Doors.newState(key);assert(Doors.blocked(key,st,d1.x,d1.z,.45,d1.y,1.8)&&Doors.blocked(key,st,d2.x,d2.z,.45,d2.y,1.8),'both doors start closed');
+ for(const [d,F,side] of [[d1,F1,-1],[d1,F1,1],[d2,Doors.frame(d2),-1],[d2,Doors.frame(d2),1]]){const s2=Doors.newState(key),u={x:d.x+F.vx*side*1.5,y:d.y,z:d.z+F.vz*side*1.5};run(key,s2,[u],.7);assert(!Doors.blocked(key,s2,d.x,d.z,.45,d.y,1.8),d.id+' opens for a unit '+(side<0?'west':'east')+' of it');
+  run(key,s2,[],.5);assert(!Doors.blocked(key,s2,d.x,d.z,.45,d.y,1.8),d.id+' holds open for a moment');run(key,s2,[],4);assert(Doors.blocked(key,s2,d.x,d.z,.45,d.y,1.8),d.id+' closes once alone');}
+ {const o=[d1.x-F1.vx*4,d1.y+1.2,d1.z-F1.vz*4],r=Doors.ray(key,st,o[0],o[1],o[2],F1.vx,0,F1.vz,20);assert(r&&r.id===d1.id&&Math.abs(r.distance-4)<.4,'a closed A Door stops a shot');}
+ // a bot (server sim) walks A Hall -> passage -> A Main through both doors
+ const s=new SpikeSimulation(w,'five',key,()=>.5),u=s.add('one');s.add('two');s.start(false);for(let n=0;n<960&&s.buy>0;n++){for(const x of s.units)s.command(x,{t:'in',seq:n+1,r:x.look||0,p:0,f:0,s:0});s.step(.05);}
+ Object.assign(u,{x:30,y:d1.y,z:8.2,alive:true,vx:0,vz:0,vy:0});/* the other human stands in spawn (killing it would end the round) */
+ const goal=[43,8.43,8.2],W=s.world,route=path(W,W.near(u.x,u.z,u.y),W.near(goal[0],goal[2],goal[1]));assert(route.length>1,'route A Hall -> A Main');
+ let seq=1000,t=0,k=1,opened=[0,0];while(t<30&&Math.hypot(u.x-goal[0],u.z-goal[2])>1.2){while(k<route.length&&Math.hypot(W.nav.nodes[route[k]][0]-u.x,W.nav.nodes[route[k]][2]-u.z)<.6)k++;const n=k<route.length?W.nav.nodes[route[k]]:goal;
+  s.command(u,{t:'in',seq:seq++,r:Math.atan2(-(n[0]-u.x),-(n[2]-u.z)),p:0,f:1,s:0});s.step(.05);t+=.05;for(let i=0;i<2;i++)if(s.doorState[i].o>.5)opened[i]=1;}
+ assert(Math.hypot(u.x-goal[0],u.z-goal[2])<=1.2,'the walker crosses the A Door passage into A Main ('+[u.x,u.z].map(v=>v.toFixed(2))+' after '+t.toFixed(1)+' s)');assert(opened[0]&&opened[1],'it opened both doors on the way');
+ console.log('fracture A Door passage: walked A Hall -> A Main in '+t.toFixed(1)+' s through two automatic doors');}
 console.log('test-doors: OK');
