@@ -32528,7 +32528,7 @@ function a18Key(code) {
       return true; }
     case "Tejo": { spend();
       if (k === "c") a18DrStart("sdrone"); /* wiki Stealth Drone: "FIRE to take control. FIRE again to reveal and suppress nearby enemies in range and line of sight" (a18DrStart / a18DrFire); was a pop at the 14 m crosshair point */
-      else if (k === "q") a18Orb(p, 0.9, () => { for (const b of a18BotsIn(p, C.sd.r)) { const dd = Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z); jHit(b, dd <= C.sd.inner ? C.sd.dmg : Math.max(C.sd.dmgIn, C.sd.dmg - (C.sd.dmg - C.sd.dmgIn) * (dd - C.sd.inner) / (C.sd.r - C.sd.inner)), "Special Delivery"); xConcuss(b, C.sd.concuss); } a18Imp("Tejo_SpecialDelivery_pop", p); });
+      else if (k === "q") a18Orb(p, 0.9, () => { for (const b of a18BotsIn(p, C.sd.r)) { const dd = Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z); jHit(b, dd <= C.sd.inner ? C.sd.dmg : Math.max(C.sd.dmgIn, C.sd.dmg - (C.sd.dmg - C.sd.dmgIn) * (dd - C.sd.inner) / (C.sd.r - C.sd.inner)), "Special Delivery"); xConcuss(b, C.sd.concuss); } a18Imp("Tejo_SpecialDelivery_pop", p); try { const gr = a18Ring(p, C.sd.r, 0xffc04a, 0.28), gi = a18Ring(p, C.sd.inner + 0.4, 0xff8a1a, 0.5); a18Fx({ kind: "burst", m: gr, t: 0.6 }); a18Fx({ kind: "burst", m: gi, t: 0.45 }); } catch (e) {} /* wiki Special Delivery showcase: a golden dome / ring over the 5.25 m concussion zone and a hot core */ });
       else if (k === "e") a18Salvo(p);
       else a18Fx({ kind: "armag", p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: C.armag.wind });
       return true; }
