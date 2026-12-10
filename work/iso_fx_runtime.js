@@ -57,6 +57,16 @@ const isoxLATTICE = "uniform float uT;uniform float uP;uniform float uSeed;unifo
   "vec3 c=mix(fill,edgeC,edge);\n" +
   "float a=(0.42+0.55*edge)*uA*(1.0-uP);\n" +
   "if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
+// Contingency wall look (wiki Contingency_Showcase): a short panel of small honeycomb cells, each a pale-lavender hexagon outline with an inner ring and a glowing centre on translucent violet
+const isoxCONT = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
+  "float hexDist(vec2 p){p=abs(p);return max(dot(p,normalize(vec2(1.0,1.73))),p.x);}\n" +
+  "vec2 hexGv(vec2 uv){vec2 r=vec2(1.0,1.73);vec2 h=r*0.5;vec2 a=mod(uv,r)-h;vec2 b=mod(uv-h,r)-h;return dot(a,a)<dot(b,b)?a:b;}\n" +
+  "void main(){vec2 uv=vec2(vUv.x*8.0,vUv.y*5.0+uSeed);vec2 gv=hexGv(uv);float hd=hexDist(gv);\n" +
+  "float edge=smoothstep(0.43,0.46,hd);float ring=1.0-smoothstep(0.012,0.04,abs(hd-0.25));float dot0=1.0-smoothstep(0.03,0.11,length(gv));\n" +
+  "float pulse=0.75+0.25*sin(uT*2.0+uSeed*3.0+uv.y*1.7);\n" +
+  "vec3 fill=vec3(0.30,0.18,0.85)*(0.7+0.3*pulse);vec3 c=fill+vec3(0.80,0.74,1.0)*(edge*0.9+ring*0.55*pulse+dot0*0.5);\n" +
+  "float a=(0.5+0.4*edge+0.25*ring+0.2*dot0)*uA*(1.0-uP);\n" +
+  "if(a<0.004)discard;gl_FragColor=vec4(c,min(a,1.0));}";
 // arena floor: bright smooth violet-blue energy surface, soft irregular veins (reference: KC arena floor is bright and liquid, not a dark grid)
 const isoxFLOOR = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
   "vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}\n" +
@@ -117,7 +127,7 @@ function isoxContingency(o, d, opts) { try { const G = isoxGeos(); opts = opts |
   const grp = new THREE.Group(); grp.position.copy(isoxV3(o)); if (!Number.isFinite(grp.position.y)) grp.position.y = 0; /* stands on the caster's floor (was y 0) */
   grp.rotation.y = Math.atan2(-dir.x, -dir.z) + Math.PI; // plane +Z faces back along the cast direction
   const geo = new THREE.PlaneGeometry(W, H);
-  const wall = new THREE.Mesh(geo, isoxMat("hex", isoxHEX, Math.random() * 10)); wall.position.y = H / 2; grp.add(wall);
+  const wall = new THREE.Mesh(geo, isoxMat("hexc", isoxCONT, Math.random() * 10)); wall.position.y = H / 2; grp.add(wall);
   const base = new THREE.Mesh(G.plane, isoxBasic(0x9a86ff, 0.55, true)); base.rotation.x = -Math.PI / 2; base.scale.set(W, 0.5, 1); base.position.y = 0.05; grp.add(base);
   const rail = new THREE.Mesh(G.box, isoxBasic(0xc4b6ff, 0.8, true)); rail.scale.set(W, 0.07, 0.07); rail.position.y = H; grp.add(rail);
   const fx = isoxFx(ttl, [grp], (dt, age, k) => {

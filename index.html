@@ -17444,6 +17444,16 @@ const isoxLATTICE = "uniform float uT;uniform float uP;uniform float uSeed;unifo
   "vec3 c=mix(fill,edgeC,edge);\n" +
   "float a=(0.42+0.55*edge)*uA*(1.0-uP);\n" +
   "if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
+// Contingency wall look (wiki Contingency_Showcase): a short panel of small honeycomb cells, each a pale-lavender hexagon outline with an inner ring and a glowing centre on translucent violet
+const isoxCONT = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
+  "float hexDist(vec2 p){p=abs(p);return max(dot(p,normalize(vec2(1.0,1.73))),p.x);}\n" +
+  "vec2 hexGv(vec2 uv){vec2 r=vec2(1.0,1.73);vec2 h=r*0.5;vec2 a=mod(uv,r)-h;vec2 b=mod(uv-h,r)-h;return dot(a,a)<dot(b,b)?a:b;}\n" +
+  "void main(){vec2 uv=vec2(vUv.x*8.0,vUv.y*5.0+uSeed);vec2 gv=hexGv(uv);float hd=hexDist(gv);\n" +
+  "float edge=smoothstep(0.43,0.46,hd);float ring=1.0-smoothstep(0.012,0.04,abs(hd-0.25));float dot0=1.0-smoothstep(0.03,0.11,length(gv));\n" +
+  "float pulse=0.75+0.25*sin(uT*2.0+uSeed*3.0+uv.y*1.7);\n" +
+  "vec3 fill=vec3(0.30,0.18,0.85)*(0.7+0.3*pulse);vec3 c=fill+vec3(0.80,0.74,1.0)*(edge*0.9+ring*0.55*pulse+dot0*0.5);\n" +
+  "float a=(0.5+0.4*edge+0.25*ring+0.2*dot0)*uA*(1.0-uP);\n" +
+  "if(a<0.004)discard;gl_FragColor=vec4(c,min(a,1.0));}";
 // arena floor: bright smooth violet-blue energy surface, soft irregular veins (reference: KC arena floor is bright and liquid, not a dark grid)
 const isoxFLOOR = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
   "vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}\n" +
@@ -17504,7 +17514,7 @@ function isoxContingency(o, d, opts) { try { const G = isoxGeos(); opts = opts |
   const grp = new THREE.Group(); grp.position.copy(isoxV3(o)); if (!Number.isFinite(grp.position.y)) grp.position.y = 0; /* stands on the caster's floor (was y 0) */
   grp.rotation.y = Math.atan2(-dir.x, -dir.z) + Math.PI; // plane +Z faces back along the cast direction
   const geo = new THREE.PlaneGeometry(W, H);
-  const wall = new THREE.Mesh(geo, isoxMat("hex", isoxHEX, Math.random() * 10)); wall.position.y = H / 2; grp.add(wall);
+  const wall = new THREE.Mesh(geo, isoxMat("hexc", isoxCONT, Math.random() * 10)); wall.position.y = H / 2; grp.add(wall);
   const base = new THREE.Mesh(G.plane, isoxBasic(0x9a86ff, 0.55, true)); base.rotation.x = -Math.PI / 2; base.scale.set(W, 0.5, 1); base.position.y = 0.05; grp.add(base);
   const rail = new THREE.Mesh(G.box, isoxBasic(0xc4b6ff, 0.8, true)); rail.scale.set(W, 0.07, 0.07); rail.position.y = H; grp.add(rail);
   const fx = isoxFx(ttl, [grp], (dt, age, k) => {
@@ -32106,7 +32116,7 @@ const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1.25,
 // the next round (Ruse 40, Cove 30, Haunt 50, ZERO/point 50, GravNet 50, Interceptor 45, Arc Rose 45).
 // Iso offline (wiki Contingency: 27.5 m (ALT FIRE 13.75 m at half speed), 5.4 s in all; Undercut: 22.5 m/s for 1.55 s = 34.9 m through terrain, 3 m radius, vulnerable + suppressed 4 s).
 // The shared A18C rows (30 m at 6 m/s, r 5 m) stay for the online display, which follows the server's numbers.
-const A18ISO = { speed: 27.5 / 5.4, life: 5.4, under: { v: 22.5, range: 34.9, r: 3 } };
+const A18ISO = { w: 5, speed: 27.5 / 5.4, life: 5.4, under: { v: 22.5, range: 34.9, r: 3 } };
 // Waylay offline (wiki Saturate: 6 m radius, 0.6 s windup after landing, 3 s hinder; Refract: 1 s windup, 8 s window, travel 0.35-2 s by distance (2.5-50 m), 0.2 s self-blind on arrival).
 const A18WAY = { satur: { r: 6, t: 1.0 }, refract: { wind: 1, window: 8, tMin: 0.35, tMax: 2, blind: 0.2 } };
 const A18RC = { Clove: 40, Harbor: 30, Fade: 50, "KAY/O": 50, Deadlock: 50, Veto: 45, Vyse: 45 };
@@ -32128,7 +32138,7 @@ function a18Zone(p, life, r, rate, name, col) { const m = jM(zoneGeo, fireMat(co
 function a18VisBlock(a, rx, rz) { const F = J.a18fx; if (!F || !F.length) return false;
   for (const e of F) { let ax, az, bx, bz, n = 1, ox = 0, oz = 0;
     if (e.kind === "wallg" && e.fl && e.t > 0) { const d = e.fl.d, o = e.fl.o; ax = o.x - d.x * 1.5; az = o.z - d.z * 1.5; bx = o.x + d.x * 45; bz = o.z + d.z * 45; n = 2; ox = -d.z * 1.75; oz = d.x * 1.75; }
-    else if (e.kind === "conting" && e.p && e.d && e.t > 0) { const hw = A18C.conting.w / 2; ax = e.p.x + e.d.z * hw; az = e.p.z - e.d.x * hw; bx = e.p.x - e.d.z * hw; bz = e.p.z + e.d.x * hw; }
+    else if (e.kind === "conting" && e.p && e.d && e.t > 0) { const hw = (e.w || A18C.conting.w) / 2; ax = e.p.x + e.d.z * hw; az = e.p.z - e.d.x * hw; bx = e.p.x - e.d.z * hw; bz = e.p.z + e.d.x * hw; }
     else continue;
     for (let i = 0; i < n; i++) { const sg = n === 2 ? (i ? 1 : -1) : 0, x1 = ax + ox * sg, z1 = az + oz * sg, sx = bx - ax, sz = bz - az, qx = x1 - a.x, qz = z1 - a.z, den = rx * sz - rz * sx; if (Math.abs(den) < 1e-6) continue; const t = (qx * sz - qz * sx) / den, u = (qx * rz - qz * rx) / den; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return true; } }
   return false; }
@@ -32405,7 +32415,7 @@ function a18Key(code) {
       else { A.suspOn = true; A.suspPop = false; let jx = null; try { jx = hushxSuspension(pEye(), jAim(), { speed: C.susp.speed, travelT: C.susp.life, getDir: () => jAim() }); } catch (e) {} a18Fx({ kind: "susp", p: pEye(), d: jAim(), t: C.susp.life, jx }); }
       return true; }
     case "Iso": { spend();
-      if (k === "c") { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.conting.w / 2, 0x6a9af0, 0.4); try { jxBind(m, isoxContingency({ x: P.x, y: P.y || 0, z: P.z }, { x: d.x, y: 0, z: d.z }, { width: C.conting.w, speed: A18ISO.speed * (J.abAlt ? 0.5 : 1), life: A18ISO.life }), 1); } catch (e) {} a18Fx({ kind: "conting", m, p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: A18ISO.life, sp: A18ISO.speed * (J.abAlt ? 0.5 : 1) }); }
+      if (k === "c") { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.conting.w / 2, 0x6a9af0, 0.4); try { jxBind(m, isoxContingency({ x: P.x, y: P.y || 0, z: P.z }, { x: d.x, y: 0, z: d.z }, { width: A18ISO.w, speed: A18ISO.speed * (J.abAlt ? 0.5 : 1), life: A18ISO.life }), 1); } catch (e) {} a18Fx({ kind: "conting", m, p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: A18ISO.life, sp: A18ISO.speed * (J.abAlt ? 0.5 : 1), w: A18ISO.w }); }
       else if (k === "q") { const U = A18ISO.under, o = pEye(), end = o.clone().addScaledVector(d, U.range), fl = U.range / U.v; let ok = false; try { ok = !!isoxUndercut({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: end.x, y: end.y, z: end.z }, { flyT: fl, radius: U.r }); } catch (e) {} a18Orb(end, fl, () => { SFX.ab("cbPop", end); }, ok);
         for (const b of bots) { if (!b.alive) continue; const q = b.g.position, c = new THREE.Vector3(q.x, (q.y || 0) + 1, q.z).sub(o), t = c.dot(d); if (t < 0 || t > U.range) continue; if (c.addScaledVector(d, -t).length() > U.r) continue; a18Orb(new THREE.Vector3(q.x, q.y || 0, q.z), t / U.v, () => { if (b.alive) { b.vuln = C.undercut.vuln; b.supp = C.undercut.supp; } }, true); } } // a wave through terrain: every enemy within 3 m of the line is hit as it passes
       else if (k === "e") { A.dtapW = 1; /* wiki: 1 s Focus windup, then the shield (blocks one hit) */ say("Double Tap", 700); try { const f = jAim(); isoxDoubleTap({ x: P.x + f.x * 2.2, y: P.y || 0, z: P.z + f.z * 2.2 }); } catch (e) {} }
