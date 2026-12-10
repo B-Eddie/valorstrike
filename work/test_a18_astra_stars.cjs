@@ -13,5 +13,6 @@ const {boot}=require('./page_harness.cjs');
  }
  const s0=xe('J.a18.stars');xe('J.a18.starQ=[performance.now()/1000-1];true');await adv(200);
  t(xe('J.a18.stars')===s0+1&&xe('J.a18.starQ.length')===0,'due star returns once');
+ xe('FV.buy=1;true');await adv(100);t(xe('xBpOn()'),'buy phase on');{const n0=xe('J.a18.stars');xe('J.a18.starList.push({x:player.x+3,y:player.y,z:player.z,fx:null});a18TacLocal("s",[player.x+3,player.z]);true');t(xe('J.a18.stars')===n0+1&&xe('J.a18.starList.length')===0&&!(xe('(J.a18.starQ||[]).length')>0),'buy-phase recall is instant');}
  console.log(bad?'FAILED':'astra stars ok');process.exit(bad?1:0);
 })();
