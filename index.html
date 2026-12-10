@@ -32199,6 +32199,14 @@ function a18RefractFx(edge, travel) { const mk = (id, css) => { let el = documen
   const t = mk("xRfTravel", "position:fixed;inset:0;pointer-events:none;z-index:6;display:none;mix-blend-mode:screen;background:radial-gradient(ellipse at 50% 55%,rgba(210,255,120,.65) 0,rgba(120,240,230,.55) 35%,rgba(150,90,255,.7) 75%,rgba(120,60,230,.8) 100%)");
   const d = (el, on) => { const w = on ? "block" : "none"; if (el.style.display !== w) el.style.display = w; };
   d(e, edge); d(t, travel); }
+// Sova first-person bow (wiki Shock_Bolt / Recon_Bolt showcases: the glowing blue bow fills the lower right while a bolt is drawn). No FP bow glb ships, so the bow of his
+// agent model (xAfBowMesh, the third-person prop) rides the camera while Q / E is out and not yet put away.
+const XSVB = { g: null, load: 0 };
+function xSovaBowTick() { const want = J.pick === "Sova" && J.eq && (J.eq.k === "q" || J.eq.k === "e") && J.eq.st !== "rec" && running && player && player.hp > 0;
+  if (!want) { if (XSVB.g && XSVB.g.visible) XSVB.g.visible = false; return; }
+  if (!XSVB.g) { if (XSVB.load) return; XSVB.load = 1; try { xvLoad("agents/sova").then((gl) => { const m = xAfBowMesh(gl); if (!m.children.length) { XSVB.load = 2; return; } const s = 0.62 / (m.userData.size || 0.62); m.scale.setScalar(s); m.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.renderOrder = 20; x.castShadow = false; x.raycast = () => {}; x.material = [].concat(x.material).map((q) => { q = q.clone(); q.depthTest = false; return q; }); if (x.material.length === 1) x.material = x.material[0]; } }); const g = new THREE.Group(); m.rotation.set(0, 1.45, 0); g.add(m); g.rotation.set(0, 0, -0.95); g.position.set(0.16, -0.26, -0.72); g.visible = false; camera.add(g); if (!camera.parent) scene.add(camera); XSVB.g = g; }).catch(() => { XSVB.load = 2; }); } catch (e) { XSVB.load = 2; } return; }
+  if (!XSVB.g.visible) XSVB.g.visible = true; }
+const xSovaBowJ = jTick; jTick = function (dt) { xSovaBowJ(dt); try { xSovaBowTick(); } catch (e) {} };
 // Neon Overdrive weapon HUD (wiki Overdrive: 40 rounds, infinite reserve, replaces the gun): the ammo block reads OVERDRIVE and the rounds left while the ult is active.
 function a18OdHud() { const A = J.a18; if (!A || !(A.od > 0) || J.pick !== "Neon") return; const q = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
   const rel = A.odRel > performance.now() / 1000; q("xWn", "Overdrive"); q("xMag", rel ? "…" : String(A.odAmmo === undefined ? 40 : A.odAmmo)); q("xRs", "∞"); }
