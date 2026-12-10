@@ -40,7 +40,7 @@ assert.ok(maps>=1,'at least one map ships packed geometry');
  c.Request=class extends Request{constructor(u,o){super(typeof u==='string'?new URL(u,'http://localhost/').href:u,o);}};
  c.fetch=async u=>{u=(typeof u==='string'?u:u.url).replace('http://localhost/','');const f=path.join(root,u);return fs.existsSync(f)?new Response(fs.readFileSync(f)):new Response('',{status:404});};
  vm.runInContext(fs.readFileSync(path.join(D,'three.min.js'),'utf8'),c);vm.runInContext(fs.readFileSync(path.join(D,'GLTFLoader.js'),'utf8'),c);vm.runInContext(pick('nmUnpack')+pick('nmBufRelease'),c);
- const strip=j=>{for(const m of j.materials||[])if(m.pbrMetallicRoughness)delete m.pbrMetallicRoughness.baseColorTexture;delete j.images;delete j.textures;delete j.samplers;return j;};/* geometry only: no textures in node */
+ const strip=j=>{for(const m of j.materials||[]){if(m.pbrMetallicRoughness)delete m.pbrMetallicRoughness.baseColorTexture;delete m.emissiveTexture;}delete j.images;delete j.textures;delete j.samplers;return j;};/* geometry only: no textures in node */
  const load=async(file,plugin)=>{const j=strip(JSON.parse(fs.readFileSync(path.join(root,dir,file),'utf8'))),L=new c.THREE.GLTFLoader();if(plugin)L.register(c.nmBufRelease);return new Promise((ok,no)=>L.parse(JSON.stringify(j),'http://localhost/'+dir,ok,no));};
  const t0=Date.now(),a=await load('scene.gltf',false),t1=Date.now(),b=await load('scene-packed.gltf',true),t2=Date.now();
  const ma=[],mb=[];a.scene.traverse(o=>{if(o.isMesh)ma.push(o.geometry);});b.scene.traverse(o=>{if(o.isMesh)mb.push(o.geometry);});assert.equal(mb.length,ma.length,'same mesh count');
