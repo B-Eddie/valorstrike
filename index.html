@@ -18451,7 +18451,7 @@ function cvxMeddleBurst(p, r) { try { const R = r || 4.5, ttl = 4.8, G = cvxGeos
     frags.forEach((f) => { const d = Math.min(age * f.userData.v, R * 0.9); f.position.set(Math.cos(f.userData.a) * d, Math.max(0.05, 0.4 + f.userData.vy * age - 4.9 * age * age), Math.sin(f.userData.a) * d); f.rotation.z = t * 3 + f.userData.ph; f.rotation.y = f.userData.a; f.material.opacity = (1 - die) * Math.max(0, 1 - age / 3.4); }); }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Ruse sphere (visual only; cvxRuseAt keeps the J.smokes record) ----
 function cvxRuse(p, r, life) { try { const R = r || 4.15, ttl = Math.max(1, life || 12.75) + 1, G = cvxGeos();
-  const dome = new THREE.Mesh(G.sph, cvxMat("ruse", cvxRUSE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 1.7, p.z); dome.scale.setScalar(R * 0.2);
+  const dome = new THREE.Mesh(G.sph, cvxMat("ruse", cvxRUSE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 0.05, p.z); /* video: grounded half dome, lower half under the floor */ dome.scale.setScalar(R * 0.2);
   return cvxFx(ttl, [dome], (dt, age) => { const grow = Math.min(1, age / 0.7), g2 = 1 - (1 - grow) * (1 - grow) * (1 - grow), die = Math.max(0, (age - (ttl - 1)) / 1);
     dome.scale.setScalar(Math.max(0.01, R * (0.2 + 0.8 * g2))); dome.rotation.y += dt * 0.05; dome.material.uniforms.uP.value = die; }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 function cvxRuseAt(p, dur, r) { let m = null; try { m = a18Smoke(p, dur, r, 0xb9a8d8, 0xe8e0f4); m.visible = false; } catch (e) { try { xE(e); } catch (e2) {} }
@@ -32201,7 +32201,7 @@ function a18TacSend(k, p) { if (NET.socket && MP.st === "game" && (MP.m5 || NET.
 function a18Ruse(pts, dead, n) { const C = A18C; n = Math.max(1, Math.min(n || 1, Math.floor(pts.length / 2)));
   for (let i = 0; i < n; i++) { const x = Math.max(-200, Math.min(200, pts[i * 2])), z = Math.max(-200, Math.min(200, pts[i * 2 + 1])); let gy = 0; try { gy = groundAt(x, z, 0.3, (player && player.y) || 3); } catch (e) {}
     const q = new THREE.Vector3(x, Number.isFinite(gy) ? gy : ((player && player.y) || 0), z), life = dead ? C.ruse.deadLife : C.ruse.life;
-    a18Orb(q, C.ruse.wind, () => { a18Smoke(q, life, C.ruse.r, dead ? 0x6a5a86 : 0xd8b8e8, dead ? 0x40344f : 0x8a6fd0); try { cvxRuse({ x: q.x, y: q.y, z: q.z }, C.ruse.r, life); } catch (e) {} }); } }
+    a18Orb(q, C.ruse.wind, () => { const sm = a18Smoke(q, life, C.ruse.r, dead ? 0x6a5a86 : 0xd8b8e8, dead ? 0x40344f : 0x8a6fd0); /* wiki: the map cast throws nothing, the dome swells up in place (hide = no flying orb); the plain smoke mesh stays only as the sight block / fallback look */ try { const h = cvxRuse({ x: q.x, y: q.y, z: q.z }, C.ruse.r, life, dead); if (h && sm) sm.visible = false; } catch (e) {} }, true); } }
 function a18TacLocal(k, p) { // offline mirror of the server's m.p casts
   const A = J.a18, C = A18C;
   if (J.pick === "Clove" && k === "e") { const dead = player.hp <= 0, n = Math.max(1, Math.min(dead ? 1 : (J.e || 1), Math.floor(p.length / 2))); a18Ruse(p, dead, n); J.e = Math.max(0, (J.e || 0) - n); if (A18RC.Clove && !(A.rcT > 0)) A.rcT = A18RC.Clove; if (dead) J.e = 0; say("Ruse", 700); return; }
