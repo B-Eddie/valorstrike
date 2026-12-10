@@ -9796,7 +9796,7 @@ function ryKey(code) {
     if (!best) return sgNo(), say("No soul orb nearby", 700);
     if (!(J.emp > 0)) { if (J.q < 1) return sgNo(), say("No Devour / Dismiss charges", 700); J.q--; } // shared signature charges; Empress makes them free
     scene.remove(best.m); try { reyEnd(best.rx); } catch (e) {} { const k = J.so.indexOf(best); if (k >= 0) J.so.splice(k, 1); }
-    if (code === "KeyQ") { xDevour(J.emp > 0 ? 100 : 150); if (!(J.emp > 0)) J.ohT = 10; say("Devour · +50 HP" + (J.emp > 0 ? "" : " (overheal 10 s)"), 800); SFX.heal(); SFX.ab("devour"); }
+    if (code === "KeyQ") { try { if (typeof reyDevour === "function") reyDevour(best.p.clone(), { get position() { return new THREE.Vector3(player.x, (player.y || 0) + 1.15, player.z); } }, J.emp > 0 ? 2.5 : 3); } catch (e) {} /* magenta tether from the orb into Reyna for the heal time (wiki Devour showcase); the module existed but was never called offline */ xDevour(J.emp > 0 ? 100 : 150); if (!(J.emp > 0)) J.ohT = 10; say("Devour · +50 HP" + (J.emp > 0 ? "" : " (overheal 10 s)"), 800); SFX.heal(); SFX.ab("devour"); }
     else { J.dis = 1.5; try { reyVeil("Dis", 1.5); } catch (e) {} $("xEmp").classList.add("dis"); say("Dismiss · intangible 1.5 s", 800); blip(900, 0.25, "sine", 0.15); SFX.ab("dismiss"); }
   }
   if (code === "KeyX") {

@@ -8,7 +8,7 @@ const MAP=process.env.MAP||'ascent';
 const S={
  Jett:[['Updraft','J.q=1;J.cd.q=0','KeyQ',0,[100,300,600]],['Tailwind','J.e=1;J.cd.e=0','KeyE',0,[1200,1500,1800],'tw'],['BladeStorm','J.ult=K().u','KeyX',1,[300,600,900],'bs'],['Cloudburst','J.c=2;J.cd.c=0','KeyC',1,[400,900,1600]]],
  Phoenix:[['Curveball','J.e=1;J.cd.e=0','KeyE',1,[300,700,1200]],['HotHands','J.q=1;J.cd.q=0','KeyQ',1,[600,1500,2500]],['Blaze','J.c=1;J.cd.c=0','KeyC',1,[400,900,2500]]],
- Reyna:[['Leer','J.c=2;J.cd.c=0','KeyC',1,[500,1000,1800]]],
+ Reyna:[['Leer','J.c=2;J.cd.c=0','KeyC',1,[500,1000,1800]],['Devour','player.hp=45;bots[0].g.position.set(player.x-Math.sin(yaw)*4,player.y,player.z-Math.cos(yaw)*4);rySoul(bots[0]);J.q=2;J.cd.q=0','KeyQ',0,[150,500,1000,1800]],['Dismiss','bots[0].g.position.set(player.x-Math.sin(yaw)*4,player.y,player.z-Math.cos(yaw)*4);rySoul(bots[0]);J.e=2;J.cd.e=0','KeyE',0,[150,500,1000,1800]]],
  Raze:[['BlastPack','J.q=2;J.cd.q=0','KeyQ',1,[300,1000,1800],'pack'],['BoomBot','J.c=1;J.cd.c=0','KeyC',1,[500,1500,3000]],['PaintShells','J.e=1;J.cd.e=0','KeyE',1,[500,1500,2600]],['Showstopper','J.ult=K().u','KeyX',1,[800,1300,1900]]],
  Yoru:[['Fakeout','J.c=1;J.cd.c=0','KeyC',1,[500,1500,3000]],['Gatecrash','J.e=1;J.cd.e=0','KeyE',1,[500,1500,2200]],['Drift','J.ult=K().u','KeyX',0,[500,1500,3000]]],
  Neon:[['Overdrive','J.ult=K().u','KeyX',1,[1200,1600,2200]],['FastLane','J.c=1;J.cd.c=0','KeyC',1,[600,1200,2000]],['RelayBolt','J.q=1;J.cd.q=0','KeyQ',0,[250,700,1200,1500,2200]],['FastLaneAir','J.c=1;J.cd.c=0;window.__h0=player.y+3;clearInterval(window.__hv);window.__hv=setInterval(()=>{player.y=window.__h0;player.vy=0},8)','KeyC',1,[500,1000,1800]]],
