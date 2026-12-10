@@ -387,7 +387,7 @@ function a18Key(code) {
       return true; }
     case "KAY/O": { spend();
       if (k === "c") a18Frag(p);
-      else if (k === "q") a18Orb(p, J.abAlt ? C.fdrive.altDelay : C.fdrive.delay, () => { a18Imp("KAYO_Flash_pop", p); a18Blind(p, C.fdrive.blind); });
+      else if (k === "q") a18Orb(p, J.abAlt ? C.fdrive.altDelay : C.fdrive.delay, () => { a18Imp("KAYO_Flash_pop", p); try { const fp = p.clone(); fp.y += 1.3; a18Flare(fp, 7); /* showcase: a white-yellow starburst at the pop */ } catch (e) {} a18Blind(p, C.fdrive.blind); });
       else if (k === "e") a18Orb(p, 0.4, () => { for (const b of a18BotsIn(p, C.zero.r)) b.supp = C.zero.supp; a18Imp("KAYO_ZeroPoint_pop", p); a18KRing(p, C.zero.r, 0xb070ff, 0.5); });
       else { a18Imp("KAYO_NullCmd_pulse", P); A.stim = C.nullcmd.life; A.ncmd = C.nullcmd.life; const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.nullcmd.r, 0x8a2af0, 0.06); a18KRing(P, C.nullcmd.r, 0xb070ff, 0.8); a18Fx({ kind: "ncmd", m, t: C.nullcmd.life, next: C.nullcmd.pulse }); }
       return true; }
