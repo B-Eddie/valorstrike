@@ -4131,11 +4131,25 @@ function gSpread0(w, W, B) {
 // Was (bot-spray): gSpread + .0025 / shot bloom + .004 (1 + .05 d) range term, x difficulty D.ae (1.3 normal), uniform on each
 // world axis, its own .0065 x .6 climb + sine sway - ~3-4x the server's cone (offline 7+ bullet sprays at 15 m hit ~1/3 as often).
 const XBS_R = new THREE.Vector3(), XBS_U = new THREE.Vector3(), XBS_Y = new THREE.Vector3(0, 1, 0);
+// BOT SCOPE (user: "bots don't use scope"): a bot holding an Operator / Marshal / Outlaw that sees an enemy beyond 15 m stops, scopes in
+// (0.2 s), fires scoped (page spread = server spread with ads 2: dead centre standing, wiki Operator "perfect accuracy when standing still")
+// and drops the lens for the bolt cycle, re-scoping 0.1 s after it ends (as the player's auto re-scope). Inside 12 m / out of sight / mid-reload
+// it plays unscoped (hip inaccuracy, existing spread). Returns the move scale for this frame (scoped strafe 0.4x, stopped before the shot).
+const XBSN = { near: 12, far: 15, scopeIn: 0.2, again: 0.1 }, XBSN_W = { Operator: 1, Marshal: 1, Outlaw: 1 };
+function xbSnipeVis(b, on) { try { if (!on && !b.xscG) return; if (!b.xscG) { b.xscG = new THREE.Mesh(xG("Sphere", 0.04, 6, 5), xbSnipeVis.m || (xbSnipeVis.m = new THREE.MeshBasicMaterial({ color: 0xff2a2a }))); b.xscG.position.set(0.12, 1.45, 0.5); b.g.add(b.xscG); } b.xscG.visible = !!on; } catch (e) {} } // red scope glint on the bot
+function xbSnipe(b, dt, sk, d) {
+  const off = () => { if (b.xsc) xbSnipeVis(b, false); b.xsc = false; b.xscW = false; b.xscT = 0; return 1; };
+  if (!XBSN_W[b.w] || !sk || b.bsW || (typeof xbReloading === "function" && xbReloading(b))) return off();
+  const want = d > (b.xscW ? XBSN.near : XBSN.far); if (!want) return off();
+  b.xscW = true;
+  if (!b.xsc) { if (!(b.cd > 0)) b.xscT = (b.xscT || 0) + dt; if (b.xscT >= XBSN.scopeIn) { b.xsc = true; xbSnipeVis(b, true); } }
+  return b.cd > 0.4 ? 0.4 : 0; // strafe slowly through the bolt cycle, planted for the last 0.4 s and the shot
+}
 function bSpread(b, w, W, dir, d, D) {
   const M = window.ValorantFeel, t = performance.now() / 1000, R = b.xsp || (b.xsp = {});
   M.sprayReset(R, w, t);
   if (w === "Blade Storm") { b.sn = 0; b.lt = 0; return; }
-  const P = (window.VALORANT_WEAPON_STATS && window.VALORANT_WEAPON_STATS.weapons[w]) || {}, st = { sf: b.sf != null ? b.sf : b.mv ? 1 : 0, mv: !!b.mv, cr: !!b.cr, wk: !!b.wk, air: !!b.air, ls: 0, rope: b.rope || 0, ads: 0 };
+  const P = (window.VALORANT_WEAPON_STATS && window.VALORANT_WEAPON_STATS.weapons[w]) || {}, st = { sf: b.sf != null ? b.sf : b.mv ? 1 : 0, mv: !!b.mv, cr: !!b.cr, wk: !!b.wk, air: !!b.air, ls: 0, rope: b.rope || 0, ads: b.xscS ? 2 : 0 };
   const cone = M.spread(st, w, P) + M.sprayBloom(R, w, t);
   M.sprayStep(R, w, (M.REC[w] != null ? M.REC[w] : 1) * (b.cr ? 0.85 : 1) * M.recoilMove(st, w), t, Math.random, M.bloomCap(st, w, P));
   const r = XBS_R.crossVectors(dir, XBS_Y); if (r.lengthSq() < 1e-6) r.set(1, 0, 0); r.normalize(); const u = XBS_U.crossVectors(r, dir).normalize(), [x, y] = M.disk();
@@ -5619,6 +5633,7 @@ function tick(dt) {
     } else { vx = (-dz / d) * b.strafe * 0.5; vz = (dx / d) * b.strafe * 0.5; }
     if (!(b.det > 0)) [vx, vz] = xUn(b, dt, vx, vz);
     if ((see || keep) && b.bn > 0 && d > 20) vx = vz = 0; // stop to tap/burst at range
+    { const sk = xbSnipe(b, dt, see || keep, d); if (sk < 1) { vx *= sk; vz *= sk; } } // sniper bots: scope in at range, stop to fire (BOT SCOPE)
     if (!see && !keep) xFace(b, dt, vx, vz); b.cr = (see || keep) && d < 8 && !!b.crR; // crouch-spray up close, 30% of fights
     if (b.tagT > 0) b.tagT -= dt;
     const D = DIFF[S.diff], bwk = botWalk(b, see || keep, kd), speed = botRun(b, bwk) * (b.cr ? (window.ValorantFeel ? window.ValorantFeel.C.crouch : 0.37) : 1) * Math.min(1, D.speed) * bk * xTagK(b), bs = speed * dt; b.mv = !!(vx || vz) && bs > 0; b.wk = bwk ? 1 : 0; // fidelity: player speed table, walk x0.6 near contact
@@ -5629,10 +5644,10 @@ function tick(dt) {
     botStep(b, dt, Math.hypot(p.x - bx0, p.z - bz0), b.cr || b.wk, b.spd); // footsteps every 1.85 m while running (shared motor rule); crouching / walking / slow bots are silent
     b.cd -= dt; b.lt = (b.lt || 0) + dt; b.see = see && !(b.blind > 0) ? (b.see || 0) + dt : keep ? b.see : 0; // blinded: the fight restarts once it can see again; keep: held through a moment out of sight (BOT VARIETY xbKeep)
     // lane-adad: a pull below sets b.xAd.f1 (the opening stop is done) - a one-round tap leaves bn 0 before xFight looks, so the stop held to its 0.9 s cap after it
-    if (see && b.cd <= 0 && b.see * 1000 >= (typeof xbRt === "function" ? xbRt(b, D) : D.rt + (b.pre ? 0 : 150)) && botCanShoot(b) && b.xs && !(b.pk === 3 && b.mv && !b.xbSl) && (botStopped(b) || b.xbSl) && (b.bn > 0 || typeof xbReady !== "function" || xbReady(b, d)) && (typeof xbLosNow !== "function" || xbLosNow(from, eye) || ((b.xSe = false), (b.xTh = 0), (b.bn = 0), false))) { // a fresh, uncached line to the target for every shot: no stale fire into a wall (BOT VARIETY perception) // tight peek: fully stopped first (a sloppy fight, b.xbSl, fires before the counter-strafe has stopped it); a new pull waits for the flick (xbReady)
+    if (see && b.cd <= 0 && b.see * 1000 >= (typeof xbRt === "function" ? xbRt(b, D) : D.rt + (b.pre ? 0 : 150)) && botCanShoot(b) && (!b.xscW || b.xsc) && b.xs && !(b.pk === 3 && b.mv && !b.xbSl) && (botStopped(b) || b.xbSl) && (b.bn > 0 || typeof xbReady !== "function" || xbReady(b, d)) && (typeof xbLosNow !== "function" || xbLosNow(from, eye) || ((b.xSe = false), (b.xTh = 0), (b.bn = 0), false))) { // a fresh, uncached line to the target for every shot: no stale fire into a wall (BOT VARIETY perception) // tight peek: fully stopped first (a sloppy fight, b.xbSl, fires before the counter-strafe has stopped it); a new pull waits for the flick (xbReady)
       const bsw = xBsBot(b), w = bsw ? "Blade Storm" : b.w || "Classic", W = bsw ? XBSB : WEAP[w] || WEAP.Classic, far = d > 20; b.bsW = bsw; // Blade Storm out: knives (XBSB), not the gun
       if (!(b.bn > 0)) { b.bn = typeof xbBurst === "function" ? xbBurst(b, d, W) : far ? D.bu[0] + Math.floor(Math.random() * (D.bu[1] - D.bu[0] + 1)) : 6 + Math.floor(Math.random() * 5); /* tap / burst / spray mix by range (BOT VARIETY xbBurst = server BotBrain.firePattern) */ b.hd = Math.random() < (b.pre && b.see < 0.6 ? Math.min(1, D.hs * 1.5) : D.hs); } // pre-aimed first bullets land nearer the head // tap/burst far, spray close
-      b.bn--; if (b.xAd) b.xAd.f1 = 1; if (!bsw && typeof xbAmFire === "function") xbAmFire(b, w, tg.t); /* one round (BOT AMMO); the last one ends the burst */ b.cd = b.bn > 0 ? 1 / (W.rate || 4) : (b.xbPz != null ? Math.max(1 / (W.rate || 4), b.xbPz) : (far ? 0.45 : 0.3) + Math.random() * 0.4) * D.cd; SFX.at(p, w); if (b.pp) dmFired(b);
+      b.bn--; b.xscS = !!b.xsc; if (b.xsc) { b.xsc = false; b.xscT = XBSN.scopeIn - XBSN.again; xbSnipeVis(b, false); } if (b.xAd) b.xAd.f1 = 1; if (!bsw && typeof xbAmFire === "function") xbAmFire(b, w, tg.t); /* one round (BOT AMMO); the last one ends the burst */ b.cd = b.bn > 0 ? 1 / (W.rate || 4) : (b.xbPz != null ? Math.max(1 / (W.rate || 4), b.xbPz) : (far ? 0.45 : 0.3) + Math.random() * 0.4) * D.cd; SFX.at(p, w); if (b.pp) dmFired(b);
       const pt = XTK.pt, aim = XTK.aim, mv = XTK.mv, hp = typeof xbShot === "function" ? xbShot(b, tg, from, w, W, d, D) : undefined; // human aim model (BOT VARIETY): body spot, flick, recoil pull, hit volumes
       let miss = 0, head = false; if (hp === undefined) { pt.copy(eye); if (!b.hd) pt.y -= 0.45; aim.copy(pt); aim.sub(from); aim.normalize(); xBotAim(b, aim);
       bSpread(b, w, W, aim, d, D); if (typeof xbAimErr === "function") xbAimErr(b, aim, D); // + crosshair error that settles while tracking
