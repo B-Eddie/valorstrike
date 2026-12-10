@@ -59,6 +59,10 @@ function a18RefractFx(edge, travel) { const mk = (id, css) => { let el = documen
   const t = mk("xRfTravel", "position:fixed;inset:0;pointer-events:none;z-index:6;display:none;mix-blend-mode:screen;background:radial-gradient(ellipse at 50% 55%,rgba(210,255,120,.65) 0,rgba(120,240,230,.55) 35%,rgba(150,90,255,.7) 75%,rgba(120,60,230,.8) 100%)");
   const d = (el, on) => { const w = on ? "block" : "none"; if (el.style.display !== w) el.style.display = w; };
   d(e, edge); d(t, travel); }
+// Neon Overdrive weapon HUD (wiki Overdrive: 40 rounds, infinite reserve, replaces the gun): the ammo block reads OVERDRIVE and the rounds left while the ult is active.
+function a18OdHud() { const A = J.a18; if (!A || !(A.od > 0) || J.pick !== "Neon") return; const q = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
+  const rel = A.odRel > performance.now() / 1000; q("xWn", "Overdrive"); q("xMag", rel ? "…" : String(A.odAmmo === undefined ? 40 : A.odAmmo)); q("xRs", "∞"); }
+const a18OdU0 = xHud; xHud = function () { const r = a18OdU0.apply(this, arguments); try { a18OdHud(); } catch (e) {} return r; };
 // Neon Overdrive screen look (wiki Overdrive_Showcase: the whole view is framed by crackling blue-white lightning bars down both edges and a blue rim glow while the ult is active).
 function a18OdEdge(on) { let el = document.getElementById("xOdEdge"); if (!on) { if (el && el.style.display !== "none") el.style.display = "none"; return; }
   if (!el) { el = document.createElement("div"); el.id = "xOdEdge"; el.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;box-shadow:inset 0 0 70px 8px rgba(70,160,255,.75),inset 0 0 14px 2px rgba(235,250,170,.85);background:linear-gradient(90deg,rgba(190,245,255,1) 0,rgba(255,255,170,.8) 0.8%,rgba(90,170,255,.55) 2.2%,transparent 5.5%,transparent 94.5%,rgba(90,170,255,.55) 97.8%,rgba(255,255,170,.8) 99.2%,rgba(190,245,255,1) 100%);mix-blend-mode:screen"; document.body.appendChild(el); }
@@ -490,6 +494,7 @@ const a18Los0 = los; los = function (a, b) { const ia = a18ArenaIn(a[0], a[2]), 
   const d = [q[0] / len, q[1] / len, q[2] / len]; return a18ArenaCast([a[0] - a18ArenaCell(a[0]), a[1], a[2]], d, Math.max(0, len - 0.4)) === Infinity; };
 function a18Duel(t) { const A = J.a18, C = A18C; A.duel = C.kc.duel; A.duelT = t; t.duel = C.kc.duel; t.supp = C.kc.supp; const p = new THREE.Vector3(player.x, player.y, player.z); A.duelHome = p; t.duelHome = t.g.position.clone(); A.duelM = a18ArenaShell(A18_ARENA_X); player.x = A18_ARENA_X - 4; player.y = 0.1; player.z = 0; player.vy = 0; t.g.position.set(A18_ARENA_X + 4, 0.1, 0); say("Kill Contract", 1000); SFX.ab("rewind"); }
 function a18Tick(dt) {
+  try { a18OdHud(); } catch (e) {}
   J.medClock=(J.medClock||0)+dt;for(const u of [player].concat(bots,typeof allies!=="undefined"?allies:[]))if(u)MeddleDecay.tick(u,J.medClock,u===player?u.hp>0:u.alive,u.mx||100);
 
   { const A = J.a18; if (A && A.starQ && A.starQ.length) { const tn = performance.now() / 1000; for (let i = A.starQ.length - 1; i >= 0; i--) if (tn >= A.starQ[i]) { A.starQ.splice(i, 1); A.stars = Math.min((K().mx && K().mx.c) || 5, A.stars + 1); say("Star reformed", 700); } } } // Dissipate: the star returns after 25 s (wiki Nebula)
