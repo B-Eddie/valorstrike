@@ -123,7 +123,7 @@ function cvxMeddleBurst(p, r) { try { const R = r || 4.5, ttl = 4.8, G = cvxGeos
     frags.forEach((f) => { const d = Math.min(age * f.userData.v, R * 0.9); f.position.set(Math.cos(f.userData.a) * d, Math.max(0.05, 0.4 + f.userData.vy * age - 4.9 * age * age), Math.sin(f.userData.a) * d); f.rotation.z = t * 3 + f.userData.ph; f.rotation.y = f.userData.a; f.material.opacity = (1 - die) * Math.max(0, 1 - age / 3.4); }); }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Ruse sphere (visual only; cvxRuseAt keeps the J.smokes record) ----
 function cvxRuse(p, r, life) { try { const R = r || 4.15, ttl = Math.max(1, life || 12.75) + 1, G = cvxGeos();
-  const dome = new THREE.Mesh(G.sph, cvxMat("ruse", cvxRUSE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 1.7, p.z); dome.scale.setScalar(R * 0.2);
+  const dome = new THREE.Mesh(G.sph, cvxMat("ruse", cvxRUSE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 0.05, p.z); dome.scale.setScalar(R * 0.2);
   return cvxFx(ttl, [dome], (dt, age) => { const grow = Math.min(1, age / 0.7), g2 = 1 - (1 - grow) * (1 - grow) * (1 - grow), die = Math.max(0, (age - (ttl - 1)) / 1);
     dome.scale.setScalar(Math.max(0.01, R * (0.2 + 0.8 * g2))); dome.rotation.y += dt * 0.05; dome.material.uniforms.uP.value = die; }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 function cvxRuseAt(p, dur, r) { let m = null; try { m = a18Smoke(p, dur, r, 0xb9a8d8, 0xe8e0f4); m.visible = false; } catch (e) { try { xE(e); } catch (e2) {} }
