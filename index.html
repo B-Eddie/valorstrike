@@ -19318,9 +19318,9 @@ function sgxTexMote() { if (sgxMoteTex) return sgxMoteTex; const c = document.cr
 function sgxTexSheet() { if (sgxSheetTex) return sgxSheetTex; const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
   g.clearRect(0, 0, 256, 256);
   // dense continuous ice: filled frosty base, cell structure, brighter frost veins, opaque center fading at rim
-  const rg = g.createRadialGradient(128, 128, 4, 128, 128, 126); rg.addColorStop(0, "rgba(190,240,255,0.95)"); rg.addColorStop(0.6, "rgba(120,215,240,0.85)"); rg.addColorStop(0.9, "rgba(60,170,205,0.55)"); rg.addColorStop(1, "rgba(40,150,190,0)"); g.fillStyle = rg; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill();
+  const rg = g.createRadialGradient(128, 128, 4, 128, 128, 126); rg.addColorStop(0, "rgba(70,215,195,0.95)"); rg.addColorStop(0.6, "rgba(35,185,172,0.88)"); rg.addColorStop(0.9, "rgba(20,150,150,0.55)"); rg.addColorStop(1, "rgba(20,140,150,0)"); g.fillStyle = rg; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill();
   for (let i = 0; i < 120; i++) { const x = 14 + Math.random() * 228, y = 14 + Math.random() * 228, r = 5 + Math.random() * 13, n = 3 + Math.floor(Math.random() * 3), rot = Math.random() * 6.28;
-    g.fillStyle = "rgba(" + (170 + Math.floor(Math.random() * 70)) + "," + (225 + Math.floor(Math.random() * 30)) + ",255," + (0.10 + Math.random() * 0.22) + ")";
+    g.fillStyle = "rgba(" + (60 + Math.floor(Math.random() * 90)) + "," + (205 + Math.floor(Math.random() * 45)) + "," + (195 + Math.floor(Math.random() * 50)) + "," + (0.18 + Math.random() * 0.3) + ")"; /* wiki / showcase: a teal crystal floor, not frost */
     g.strokeStyle = "rgba(235,250,255," + (0.25 + Math.random() * 0.35) + ")"; g.lineWidth = 1.1;
     g.beginPath(); for (let k = 0; k <= n; k++) { const a = rot + k / n * 6.283, rr = r * (0.75 + Math.random() * 0.5); const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; if (k === 0) g.moveTo(px, py); else g.lineTo(px, py); } g.fill(); g.stroke(); }
   g.strokeStyle = "rgba(240,252,255,0.55)"; g.lineWidth = 1.4;
@@ -19397,10 +19397,10 @@ function sgxSlowOrb(x, y, z) { try { const G = sgxGeos(), grp = new THREE.Group(
 function sgxSlowField(p, r, seconds) { try { const G = sgxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0), p.z); const R = r || 4, TTL = seconds || 7;
   const sheet = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({ map: sgxTexSheet(), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   sheet.rotation.x = -Math.PI / 2; sheet.scale.setScalar(R * 2.15); sheet.position.y = 0.06; grp.add(sheet);
-  const shards = []; const NS = 26;
+  const shards = []; const NS = 44;
   for (let i = 0; i < NS; i++) { const a = Math.random() * 6.28, rr = (0.15 + Math.sqrt(Math.random()) * 0.8) * R;
-    const c = new THREE.Mesh(G.cone, sgxMat("iceS", sgxICE, i * 3.1)); const hh = 0.4 + Math.random() * Math.random() * 1.5;
-    c.position.set(Math.cos(a) * rr, 0, Math.sin(a) * rr); c.userData.h = hh; c.scale.set(0.09 + Math.random() * 0.08, 0.001, 0.09 + Math.random() * 0.08);
+    const c = new THREE.Mesh(G.cone, sgxMat("iceS", sgxICE, i * 3.1)); const hh = 0.3 + Math.random() * Math.random() * 1.1;
+    c.position.set(Math.cos(a) * rr, 0, Math.sin(a) * rr); c.userData.h = hh; c.scale.set(0.24 + Math.random() * 0.16, 0.001, 0.24 + Math.random() * 0.16);
     c.rotation.set((Math.random() - 0.5) * 0.5, Math.random() * 6.28, (Math.random() - 0.5) * 0.5); grp.add(c); shards.push(c); }
   const NSP = 18, spos = new Float32Array(NSP * 3), ssd = [];
   for (let i = 0; i < NSP; i++) { const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * R; ssd.push([Math.cos(a) * rr, Math.sin(a) * rr, Math.random()]); }
