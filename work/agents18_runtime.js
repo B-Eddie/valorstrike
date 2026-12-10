@@ -726,7 +726,7 @@ function a18Flare(p, size) {
     for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + Math.random() * 0.2, l = 70 + Math.random() * 58, w = 0.035 + Math.random() * 0.05; g.fillStyle = "rgba(255,190,80," + (0.45 + Math.random() * 0.4) + ")"; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.cos(a - w) * l, 128 + Math.sin(a - w) * l); g.lineTo(128 + Math.cos(a) * (l + 12), 128 + Math.sin(a) * (l + 12)); g.lineTo(128 + Math.cos(a + w) * l, 128 + Math.sin(a + w) * l); g.closePath(); g.fill(); }
     a18FlareTex = new THREE.CanvasTexture(c); }
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: a18FlareTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 1 })); sp.position.set(p.x, p.y, p.z); sp.scale.setScalar(size || 6); scene.add(sp);
-  const ring = a18Ring({ x: p.x, z: p.z }, 0.6, 0xffa030, 0.9); ring.rotation.set(0, 0, 0); ring.position.set(p.x, p.y, p.z); a18Fx({ kind: "burst", m: ring, t: 0.35 });
+  const ring = a18Ring({ x: p.x, z: p.z }, 0.6, 0x60b0ff, 0.9); ring.rotation.set(0, 0, 0); ring.position.set(p.x, p.y, p.z); a18Fx({ kind: "burst", m: ring, t: 0.35 });
   a18Fx({ kind: "flare", sp, age: 0, life: 0.45, size: size || 6 });
 }
 function a18ArmagBoom(x, gy, z, size) {
