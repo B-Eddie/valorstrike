@@ -32565,7 +32565,8 @@ function a18ArenaCast(o, d, max) { let best = Infinity; // slab tests: floor, 4 
     for (let a = 0; a < 3; a++) { if (Math.abs(d[a]) < 1e-9) { if (o[a] < mn[a] || o[a] > mx[a]) { ok = false; break; } continue; } let ta = (mn[a] - o[a]) / d[a], tb = (mx[a] - o[a]) / d[a]; if (ta > tb) { const q = ta; ta = tb; tb = q; } if (ta > t0) t0 = ta; if (tb < t1) t1 = tb; if (t0 > t1) { ok = false; break; } }
     if (ok && t0 > 1e-6 && t0 < max && t0 < best) best = t0; }
   return best; }
-function a18ArenaShell(ox) { // the visible cell, styled toward the real Kill Contract arena (dark platform, glowing Iso-blue energy walls with a bright grid + top rail, two cover blocks); still an approximation, not Riot's hex-field shader
+function a18ArenaShell(ox) { try { if (typeof isoxDuelArena === "function") { const h = isoxDuelArena(ox); if (h && h.end) return h; } } catch (e) {} /* Iso fx module: wiki Kill_Contract look (violet hex floor, lattice walls, lightning dome) */ return a18ArenaShell0(ox); }
+function a18ArenaShell0(ox) { // the visible cell, styled toward the real Kill Contract arena (dark platform, glowing Iso-blue energy walls with a bright grid + top rail, two cover blocks); still an approximation, not Riot's hex-field shader
   const g = new THREE.Group(); g.userData.jp = 1; /* not a pooled mesh: freed as a group */
   const floor = new THREE.Mesh(new THREE.BoxGeometry(A18_ARENA_HALF * 2, 0.2, A18_ARENA_HALF * 2), new THREE.MeshLambertMaterial({ color: 0x232a36 })); floor.position.set(0, -0.1, 0); g.add(floor);
   const edgeM = new THREE.MeshBasicMaterial({ color: 0x6a8cf0 });
@@ -32580,7 +32581,7 @@ function a18ArenaShell(ox) { // the visible cell, styled toward the real Kill Co
   for (const [cx, cz, w, d, hh] of A18_ARENA_COVER) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), new THREE.MeshLambertMaterial({ color: 0x39445c, emissive: 0x2a4aaa, emissiveIntensity: 0.55 })); b.position.set(cx, hh / 2, cz); g.add(b);
     const be = new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry), lineM()); be.position.copy(b.position); g.add(be); }
   g.position.set(ox, 0, 0); scene.add(g); return g; }
-function a18ArenaFree(g) { if (!g) return; for (const c of [...g.children]) { g.remove(c); if (c.geometry && c.geometry.dispose) c.geometry.dispose(); const t = c.material; if (t && t.dispose) t.dispose(); } scene.remove(g); }
+function a18ArenaFree(g) { if (!g) return; if (typeof g.end === "function") { try { g.end(); } catch (e) {} return; } for (const c of [...g.children]) { g.remove(c); if (c.geometry && c.geometry.dispose) c.geometry.dispose(); const t = c.material; if (t && t.dispose) t.dispose(); } scene.remove(g); }
 const a18Blk0 = blocked; blocked = function (x, z, r, y) { return a18ArenaIn(x, z) ? a18ArenaBlocked(x - a18ArenaCell(x), z, r, y || 0, 1.8) : a18Blk0(x, z, r, y); };
 const a18Gnd0 = groundAt; groundAt = function (x, z, r, y) { return a18ArenaIn(x, z) ? a18ArenaGround(x - a18ArenaCell(x), z, y) : a18Gnd0(x, z, r, y); };
 const a18Los0 = los; los = function (a, b) { const ia = a18ArenaIn(a[0], a[2]), ib = a18ArenaIn(b[0], b[2]); if (ia !== ib) return false; if (!ia) return a18Los0(a, b);
