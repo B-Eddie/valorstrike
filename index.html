@@ -9577,6 +9577,7 @@ function phKey(code) {
     // (vendor/sova-bolt.cjs orb(), as Sage's Slow Orb: a wall drops it to the floor below); the 4 s zone starts at the landing (jFxTick -> phHotLand).
     // Was: the zone appeared at once 5 m ahead at y 0.05 (drawn under a native map's floor, never seen).
     const o = pEye(), d = jAim(), so = SovaBolt.orb([o.x, o.y, o.z], [d.x, d.y, d.z], xBoltRay, (x, z, y) => groundAt(x, z, 0.05, y));
+    if (J.abAlt && so.tr && so.tr.length > 1) { /* wiki Hot Hands ALT FIRE: an underhand lob with a short range (~6 m): the same arc cut where it has travelled 6 m, landing on the floor there */ let i = 1; while (i < so.tr.length && Math.hypot(so.tr[i][0] - o.x, so.tr[i][2] - o.z) < 6) i++; if (i < so.tr.length) { const q = so.tr[i], gy = groundAt(q[0], q[2], 0.05, q[1]); so.tr = so.tr.slice(0, i + 1); so.tr[i] = [q[0], Number.isFinite(gy) ? gy : q[1], q[2], q[3]]; so.t = q[3]; so.end = [q[0], so.tr[i][1], q[2]]; } }
     const m = xCbOrb(o); m.scale.setScalar(1.25); (J.phq || (J.phq = [])).push({ m, tr: so.tr, T: so.t, t: 0, end: so.end }); blip(220, 0.3, "sawtooth", 0.1);
   }
   if (code === "KeyX") {
@@ -17752,7 +17753,7 @@ function neoxV3(p) { return p && p.isVector3 ? p : new THREE.Vector3(p.x || 0, p
 function neoxNearPlayer(p, d) { try { return player && Math.hypot(player.x - p.x, player.z - p.z) < d; } catch (e) { return false; } }
 // ---- Fast Lane: twin blue flame walls. o = cast point, yaw = cast yaw (rad), seconds = wall life ----
 function neoxFastLane(o, yaw, seconds) { try { const G = neoxGeos();
-  const LEN = 45, GAP = 3.5, H = 4.2, ttl = Math.max(0.6, seconds || 6);
+  const LEN = 46.5, GAP = 3.5, H = 4.2, ttl = Math.max(0.6, seconds || 6);
   const dir = new THREE.Vector3(-Math.sin(yaw || 0), 0, -Math.cos(yaw || 0));
   const side = new THREE.Vector3(-dir.z, 0, dir.x);
   const origin = neoxV3(o); const oy = Number.isFinite(origin.y) ? origin.y : 0; /* the caster's floor (was forced to y 0: under a native map) */
@@ -17761,13 +17762,13 @@ function neoxFastLane(o, yaw, seconds) { try { const G = neoxGeos();
   const walls = [];
   for (const s of [-1, 1]) {
     const w = new THREE.Mesh(geo, neoxMat("flame", neoxFLAME, s * 3.1 + 5));
-    w.position.copy(origin).addScaledVector(dir, LEN / 2).addScaledVector(side, s * (GAP / 2 + 0.3));
+    w.position.copy(origin).addScaledVector(dir, LEN / 2 - 1.5).addScaledVector(side, s * (GAP / 2));
     w.position.y = oy + H / 2; w.rotation.y = Math.atan2(-dir.z, dir.x);
     grp.add(w); walls.push(w);
     const glow = new THREE.Mesh(G.plane, neoxBasic(0xffb02a, 0.5, true));
     glow.rotation.x = -Math.PI / 2; glow.rotation.z = Math.atan2(-dir.x, -dir.z);
     glow.scale.set(0.9, LEN, 1);
-    glow.position.copy(origin).addScaledVector(dir, LEN / 2).addScaledVector(side, s * (GAP / 2 + 0.3)); glow.position.y = oy + 0.06;
+    glow.position.copy(origin).addScaledVector(dir, LEN / 2 - 1.5).addScaledVector(side, s * (GAP / 2)); glow.position.y = oy + 0.06;
     grp.add(glow); }
   return neoxFx(ttl, [grp], (dt, age) => {
     const rise = Math.min(1, age / 0.35), die = Math.max(0, (age - (ttl - 0.5)) / 0.5);
