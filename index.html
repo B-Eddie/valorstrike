@@ -9560,7 +9560,7 @@ function phKey(code) {
   const P = player, no = () => blip(120, 0.08, "square", 0.1), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   if (code === "KeyC") {
     if (J.c < 1 || J.cd.c > 0) return no(); J.c--; J.cd.c = 0.6;
-    blazeWall(P.x, P.y || 0, P.z, fx, fz); SFX.wall(); SFX.ab("blaze");
+    if (typeof NET !== "undefined" && NET && NET.socket) blazeWall(P.x, P.y || 0, P.z, fx, fz); else xBlzStart(P, fx, fz, pEye()); SFX.wall(); SFX.ab("blaze"); // offline: the missile runs ahead and bends toward the crosshair while FIRE is held (wiki Blaze)
   }
   if (code === "KeyE") { // Curveball (signature, E in Valorant): 1 free + 1 bought, a charge back every 2 kills
     if (J.e < 1 || J.cd.e > 0) return no(); J.e--; J.tk = 0; J.cd.e = 0.6;
@@ -11232,7 +11232,30 @@ function jBuy(k) {
 }
 // Cloudburst projectiles: steered by the aim while C is held (the key, Valorant's hold), then falling; smoke 2.5 s where they land
 const xCbRay = (o, d, max) => { const h = xBoltRay(o, d, max); return h ? h.distance : Infinity; }, xCbGround = (x, z, y) => groundAt(x, z, 0.05, y);
+// Phoenix Blaze (wiki: "Hold Fire to bend the wall toward your crosshair"; 0.125-0.75 s deploy by length, 1-21 m): the missile hugs the ground at
+// 16 m/s; while FIRE is held it turns toward the aim yaw (3 rad/s) up to XBLZ.maxBend m, otherwise it runs straight to XBLZ.length; it stops 0.3 m
+// short of a wall; the burning wall is then laid as straight pieces along the path (blazeWall each). A quick tap = the old straight wall.
+let xFireDown = false; addEventListener("mousedown", (e) => { if (e.button === 0) xFireDown = true; }, true); addEventListener("mouseup", (e) => { if (e.button === 0) xFireDown = false; }, true); // FIRE held (the equip system only keeps fireHeld for hold abilities)
+XBLZ.maxBend = 21; XBLZ.speed = 16; XBLZ.turn = 3;
+function xBlzStart(P, fx, fz, eye) { J.blzM = { x: P.x + fx, y: P.y || 0, z: P.z + fz, hx: fx, hz: fz, len: 1, pts: [{ x: P.x + fx, z: P.z + fz }], seg: 1, held: !!(xFireDown || keys.KeyC), steered: false, t0: 0 }; }
+function xBlzTick(dt) {
+  const m = J.blzM; if (!m) return; if (player.hp <= 0) { J.blzM = null; return; }
+  const holding = !!(xFireDown || keys.KeyC); if (!holding) m.held = false;
+  let step = XBLZ.speed * dt, done = false, cap = holding ? XBLZ.maxBend : XBLZ.length; if (m.len >= cap) done = true; // released: it runs straight on to the normal length
+  while (step > 0 && !done) { const s = Math.min(step, 0.25); step -= s;
+    if (holding && m.held) { const a = jAim(), ah = Math.atan2(a.x, a.z), ch = Math.atan2(m.hx, m.hz); let dl = ah - ch; dl = Math.atan2(Math.sin(dl), Math.cos(dl)); const lim = XBLZ.turn * s / XBLZ.speed, tr = Math.max(-lim, Math.min(lim, dl)); if (Math.abs(tr) > 0.002) m.steered = true; const nh = ch + tr; m.hx = Math.sin(nh); m.hz = Math.cos(nh); }
+    const nx = m.x + m.hx * s, nz = m.z + m.hz * s; if (m.len + s >= cap || blocked(nx + m.hx * 0.3, nz + m.hz * 0.3, 0.05, m.y)) { done = true; break; }
+    m.x = nx; m.z = nz; m.len += s; if (m.len >= m.seg * 1.5) { m.pts.push({ x: m.x, z: m.z }); m.seg++; } }
+  if (!done) return; J.blzM = null;
+  const raw = m.pts.concat([{ x: m.x, z: m.z }]), all = [raw[0]]; // merge pieces that keep their heading (< ~7 deg off the piece start): fewer walls
+  for (let i = 1, st = 0; i < raw.length; i++) { const ds = Math.atan2(raw[i].x - raw[st].x, raw[i].z - raw[st].z), dp = Math.atan2(raw[i].x - raw[i - 1].x, raw[i].z - raw[i - 1].z); if (i > st + 1 && Math.abs(Math.atan2(Math.sin(dp - ds), Math.cos(dp - ds))) > 0.12) { all.push(raw[i - 1]); st = i - 1; } if (i === raw.length - 1) all.push(raw[i]); }
+  let made = 0;
+  for (let i = 1; i < all.length; i++) { const a = all[i - 1], b = all[i], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); if (l < 0.3) continue; const f = { x: dx / l, z: dz / l };
+    blazeWall(a.x - f.x, m.y, a.z - f.z, f.x, f.z, { len: l + 1 }); made++; } // each piece spans a -> b (blazeWall starts 1 m ahead of its origin)
+  if (!made) blazeWall(player.x, m.y, player.z, m.hx, m.hz); // blocked at once: the short straight wall
+}
 function jCbTick(dt) {
+  try { xBlzTick(dt); } catch (e) { J.blzM = null; xE(e); }
   const A = J.cbs; if (!A.length) return; let k = 0;
   for (let i = 0; i < A.length; i++) { const c = A[i], aim = !c.bot && keys.KeyC && player.hp > 0 && J.pick === "Jett" ? (a => [a.x, a.y, a.z])(jAim()) : null, L = Cloudburst.step(c.st, dt, aim, xCbRay, xCbGround);
     c.m.position.set(c.st.p[0], c.st.p[1], c.st.p[2]); xCbSpin(c.m, c.st.v, dt); if (!L) { A[k++] = c; continue; } try { jfxEnd(c.m.userData.jx); } catch (e) {} jRel(c.m); jCbSmoke(L, c); }
