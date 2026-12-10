@@ -15,8 +15,8 @@ const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1.25,
  satur: { r: 4.5, hinder: 3 }, ls: { dash: 9, time: 0.45 }, refract: { life: 8, travel: 0.6 }, cpaths: { len: 36, w: 13.5, ahead: 3, wind: 1.6, haste: 7, hinder: 6 },
  fakeout: { life: 10, speed: 4.5 }, blindside: { blind: 1.5, delay: 0.6, air: 2, v: 30 }, gcrash: { life: 20, range: 30 }, drift: { life: 10 },
  prowler: { life: 2.5, speed: 9, near: 2.75 }, seize: { r: 6.58, tether: 4.5, decay: 75 }, haunt: { r: 30, reveal: 12 }, nightfall: { dist: 40, w: 20, decay: 75 },
- mosh: { r: 5.5, ro: 6.2, life: 3, dps: 10, boom: 150, boomOut: 75 }, wing: { life: 5, speed: 6.3, concuss: 2.5 }, dizzy: { life: 2.5, blind: 1, r: 15 }, thrash: { r: 5, detain: 6, life: 6, speed: 11.22, lunge: 13, lungeT: 0.8 }, globule: { reclaim: 15 },
- frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6 }, zero: { r: 15, supp: 8 }, nullcmd: { life: 12, pulse: 3, r: 42.5, supp: 4 },
+ mosh: { r: 5.5, ro: 6.2, life: 3, dps: 10, boom: 150, boomOut: 75 }, wing: { life: 5, speed: 6.3, concuss: 2.5 }, dizzy: { life: 2.5, blind: 2, r: 2.5, range: 45, acq: 0.35 }, thrash: { r: 5, detain: 6, life: 6, speed: 11.22, lunge: 13, lungeT: 0.8 }, globule: { reclaim: 15 },
+ frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6, altDelay: 1.0 }, zero: { r: 15, supp: 8 }, nullcmd: { life: 12, pulse: 3, r: 42.5, supp: 4 },
  sdrone: { life: 6, r: 16, reveal: 3, supp: 8, speed: 7 }, sd: { r: 5.25, inner: 1.25, concuss: 2.5, dmg: 35, dmgIn: 20 }, salvo: { r: 4.5, inner: 2.5, pulses: 3, gap: 0.8, dmg: 65, dmgOut: 50, wind: 1.25, fly: 30 }, armag: { len: 32, w: 12, dmg: 60, segs: 16, seg: 2, ticks: 4, tick: 0.25, gap: 0.25, wind: 3.08 },
  mesh: { life: 30, len: 7.5 }, sensor: { life: 30, r: 8, concuss: 2.5 }, gnet: { r: 6.5, life: 8, wind: 0.4, slow: 0.3, rm: 1.5 }, annih: { range: 20, detain: 7 },
  xcut: { range: 25 }, choke: { life: 30, r: 6, decay: 75, slow: 2 }, cept: { act: 9, r: 18, place: 7, recall: 20 }, evo: { life: 12, hps: 40 },
@@ -210,13 +210,13 @@ function a18Tac(k) { // true = key consumed; "no" = resources short; false = not
     if (on && A18TAC.mode === "armag") return true;
     if (k === "e") { if (!(J.e > 0)) return "no";
       A18TAC.mode = "salvo"; A18TAC.pts = [];
-      if (!xTacOpen({ name: "Guided Salvo", color: "#ff8a5a", range: 0, key: "E", valid: (x, z) => ({ x, y: 0, z }),
+      if (!xTacOpen({ name: "Guided Salvo", color: "#ff8a5a", range: 45, from: [player.x, player.z], key: "E", valid: (x, z) => ({ x, y: 0, z }),
         confirm: (x, z) => { A18TAC.pts.push(x, z); if (A18TAC.pts.length < 4) { say("Click a second target · press E to launch one", 900); return false; } const pts = A18TAC.pts.slice(); A18TAC.mode = null; A18TAC.pts = null; a18TacSend("e", pts); return true; },
         cancel: () => { A18TAC.mode = null; A18TAC.pts = null; } })) { A18TAC.mode = null; return false; }
       return true; }
     if (k === "x") { if (J.ult < K().u) return "no";
       A18TAC.mode = "armag";
-      if (!xTacOpen({ name: "Armageddon", color: "#ff5a2a", range: 0, key: "X", valid: (x, z) => ({ x, y: 0, z }),
+      if (!xTacOpen({ name: "Armageddon", color: "#ff5a2a", range: 52.5, from: [player.x, player.z], key: "X", valid: (x, z) => ({ x, y: 0, z }),
         confirm: (x, z) => { A18TAC.mode = null; a18TacSend("x", [x, z]); return true; },
         cancel: () => { A18TAC.mode = null; } })) { A18TAC.mode = null; return false; }
       return true; }
@@ -332,18 +332,18 @@ function a18Key(code) {
       if (k === "c") { let mph = null; { const zm = a18Zone(p, C.mosh.life, C.mosh.r, C.mosh.dps, "Mosh Pit", 0x4ad01a); try { mph = gkxMoshPool({ x: p.x, y: p.y || 0, z: p.z }, C.mosh.r, C.mosh.life); jxBind(zm, mph, 1); } catch (er) {} } a18Fx({ kind: "boom", p, t: C.mosh.life, r: C.mosh.r, ro: C.mosh.ro, dmg: C.mosh.boom, dmgOut: C.mosh.boomOut, name: "Mosh Pit" }); a18Glob("c", mph); }
       else if (k === "q" && a18WingPlant(P)) { a18Glob("q", a18WingPlant.jx); }
       else if (k === "q") { const t = a18Seen(P, 30)[0]; let jx = null; const sp = FV && FV.sp; if (!t && mode === "five" && sp && sp.st === "plant" && !FV.atk && !sp.wd) { /* wiki Wingman: defuses the planted Spike (the normal 7 s) */ const tg = { alive: true, g: { position: new THREE.Vector3(sp.x, P.y || 0, sp.z) } }; try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(sp.x - P.x, sp.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, tg, t: 12, sp: C.wing.speed, arrive: () => { if (FV.sp === sp && sp.st === "plant") { sp.wd = true; say("Wingman defusing", 900); } } }); say("Wingman · running to the Spike", 900); a18Glob("q", jx); } else if (t) { try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(t.g.position.x - P.x, t.g.position.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, jxEnd: (fe) => { try { gkxWingmanBoom({ x: fe.p.x, y: fe.jy || 0, z: fe.p.z }); } catch (er) {} }, tg: t, t: C.wing.life, sp: C.wing.speed, conc: C.wing.concuss }); } a18Glob("q", jx); }
-      else if (k === "e") { let jo = null; try { jo = gkxDizzy(p.x, (p.y || 0) + 1.2, p.z, Math.atan2(p.x - P.x, p.z - P.z)); } catch (er) {} a18Orb(p, 0.5, () => { try { if (jo) jo.end(); } catch (er) {} for (const b of a18BotsIn(p, C.dizzy.r)) b.blind = Math.max(b.blind || 0, C.dizzy.blind); SFX.ab("cbPop", p); }, !!jo); a18Glob("e", jo); }
+      else if (k === "e") { let jo = null; try { jo = gkxDizzy(p.x, (p.y || 0) + 1.2, p.z, Math.atan2(p.x - P.x, p.z - P.z)); } catch (er) {} a18Orb(p, 0.5, () => { try { if (jo) jo.end(); } catch (er) {} /* wiki Dizzy: seeks the nearest enemy it sees within 45 m, 0.35 s later a 2.5 m plasma blast, blind 2 s (1 s full + 1 s fade) */ const tg = a18Seen(p, C.dizzy.range).sort((a, b) => Math.hypot(a.g.position.x - p.x, a.g.position.z - p.z) - Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z))[0], g0 = XRCN.g; if (tg) setTimeout(() => { if (g0 !== XRCN.g || !tg.alive) return; const q = tg.g.position; for (const b of a18BotsIn(new THREE.Vector3(q.x, q.y, q.z), C.dizzy.r)) b.blind = Math.max(b.blind || 0, C.dizzy.blind); SFX.ab("cbPop", q); }, C.dizzy.acq * 1000); SFX.ab("cbPop", p); }, !!jo); a18Glob("e", jo); }
       else a18DrStart("thrash"); /* wiki Thrash: "FIRE to take control. FIRE again to lunge and explode, detaining all players. FIRE while lunging to explode early"; was a pop at the crosshair after 0.7 s */
       return true; }
     case "KAY/O": { spend();
       if (k === "c") a18Frag(p);
-      else if (k === "q") a18Orb(p, C.fdrive.delay, () => { a18Imp("KAYO_Flash_pop", p); a18Blind(p, C.fdrive.blind); });
+      else if (k === "q") a18Orb(p, J.abAlt ? C.fdrive.altDelay : C.fdrive.delay, () => { a18Imp("KAYO_Flash_pop", p); a18Blind(p, C.fdrive.blind); });
       else if (k === "e") a18Orb(p, 0.4, () => { for (const b of a18BotsIn(p, C.zero.r)) b.supp = C.zero.supp; a18Imp("KAYO_ZeroPoint_pop", p); });
       else { a18Imp("KAYO_NullCmd_pulse", P); A.stim = C.nullcmd.life; A.ncmd = C.nullcmd.life; const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.nullcmd.r, 0x8a2af0, 0.4); a18Fx({ kind: "ncmd", m, t: C.nullcmd.life, next: C.nullcmd.pulse }); }
       return true; }
     case "Tejo": { spend();
       if (k === "c") a18DrStart("sdrone"); /* wiki Stealth Drone: "FIRE to take control. FIRE again to reveal and suppress nearby enemies in range and line of sight" (a18DrStart / a18DrFire); was a pop at the 14 m crosshair point */
-      else if (k === "q") a18Orb(p, 0.4, () => { for (const b of a18BotsIn(p, C.sd.r)) { const dd = Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z); jHit(b, dd <= C.sd.inner ? C.sd.dmg : Math.max(C.sd.dmgIn, C.sd.dmg - (C.sd.dmg - C.sd.dmgIn) * (dd - C.sd.inner) / (C.sd.r - C.sd.inner)), "Special Delivery"); xConcuss(b, C.sd.concuss); } a18Imp("Tejo_SpecialDelivery_pop", p); });
+      else if (k === "q") a18Orb(p, 0.9, () => { for (const b of a18BotsIn(p, C.sd.r)) { const dd = Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z); jHit(b, dd <= C.sd.inner ? C.sd.dmg : Math.max(C.sd.dmgIn, C.sd.dmg - (C.sd.dmg - C.sd.dmgIn) * (dd - C.sd.inner) / (C.sd.r - C.sd.inner)), "Special Delivery"); xConcuss(b, C.sd.concuss); } a18Imp("Tejo_SpecialDelivery_pop", p); });
       else if (k === "e") a18Salvo(p);
       else a18Fx({ kind: "armag", p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: C.armag.wind });
       return true; }
