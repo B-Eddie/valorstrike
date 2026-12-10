@@ -11178,7 +11178,7 @@ function jKey(code) {
   if (J.pick === "Breach" || J.pick === "Chamber") return bcKey(code), true;
   if (J.pick === "Cypher") return cyKey(code), true;
   const P = player, no = () => blip(120, 0.08, "square", 0.1);
-  if (code === "KeyQ") { if (J.q < 1 || J.cd.q > 0) return no(), true; J.q--; J.cd.q = 0.6; try { jfxUpdraft({ x: P.x, y: P.y || 0, z: P.z }); } catch (e) {} P.vy = Math.sqrt(2 * 18 * 6); P.y = Math.max(P.y, 0.01); SFX.ab("updraft"); }
+  if (code === "KeyQ") { if (J.q < 1 || J.cd.q > 0) return no(), true; J.q--; J.cd.q = 0.6; try { jfxUpdraft({ x: P.x, y: P.y || 0, z: P.z }); } catch (e) {} P.vy = Math.sqrt(2 * 18 * 6); P.y = Math.max(P.y, 0.01); SFX.ab("updraft"); try { xJettWind(0.7); } catch (e) {} }
   if (code === "KeyC") { // Cloudburst (C in Valorant): INSTANT throw; holding C steers it with the crosshair, it smokes where it lands (jCbTick, vendor/cloudburst.cjs)
     if (J.c < 1 || J.cd.c > 0) return no(), true; J.c--; J.cd.c = 0.6;
     const o = pEye(), d = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
@@ -11188,7 +11188,7 @@ function jKey(code) {
   if (code === "KeyE") { // Tailwind (wiki v7.04, = server PARITY.tailwind): the first E spends the charge, 1 s windup, then a 7.5 s window in which E dashes; unused, it is lost (jTick)
     if (!J.tw) { if (J.e < 1) return no(), true; J.e = 0; J.tk = 0; J.cd.e = 0.4; J.tw = { arm: XTW.windup, t: XTW.windup + XTW.window }; say("Tailwind · empowered in " + XTW.windup + " s", 700); blip(520, 0.1, "sine", 0.08); return true; }
     if (J.tw.arm > 0) return no(), true; J.tw = null;
-    J.dash = jDash(); // wiki Tailwind: 11 m over 0.45 s, moved by moveP through the shared motor (window.ValorantFeel.dashStep; server the same)
+    J.dash = jDash(); try { xJettWind(0.5); } catch (e) {} // wiki Tailwind: 11 m over 0.45 s, moved by moveP through the shared motor (window.ValorantFeel.dashStep; server the same)
     J.cd.e = 0.4; SFX.ab("dash");
   }
   if (code === "KeyX") {
@@ -16440,6 +16440,9 @@ function jfxCbCloud(p, r, seconds) { try { p = jfxP(p); const R = r || 3.35, ttl
 
 // ---- Updraft ----
 // reference: instant flat radial white wispy wind ring at the feet + short vertical white streak column, gone <1s.
+// Jett Updraft / Tailwind screen look (wiki Updraft_Showcase / Tailwind_Showcase): white wind streaks rush past the edges of the view (clear centre) and fade in about half a second.
+function xJettWind(sec) { let el = document.getElementById("xJWind"); if (!el) { el = document.createElement("div"); el.id = "xJWind"; const m = "radial-gradient(ellipse at 50% 50%,transparent 32%,#000 88%)"; el.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.5) 0deg .5deg,transparent .5deg 6deg),radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(235,248,255,.45) 100%);-webkit-mask-image:" + m + ";mask-image:" + m; document.body.appendChild(el); }
+  el.style.transition = "none"; el.style.opacity = "0.95"; void el.offsetWidth; el.style.transition = "opacity " + (sec || 0.6) + "s ease-out"; el.style.opacity = "0"; }
 function jfxUpdraft(p) { try { p = jfxP(p); const G = jfxGeos(), gy = jfxGround(p.x, p.z, p.y);
   const ring = new THREE.Mesh(G.ring, jfxBasic(0xeaf6ff, 0.85, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, gy + 0.07, p.z); ring.scale.setScalar(0.3);
   const parts = []; for (let i = 0; i < 8; i++) { const w = jfxSprite(0xf4fbff, 0.85); const a = (i / 8) * 6.3 + Math.random() * 0.5; w.position.set(p.x + Math.cos(a) * 0.35, gy + 0.2, p.z + Math.sin(a) * 0.35); w.scale.set(0.4, 1.5, 1); scene.add(w);
