@@ -32392,7 +32392,7 @@ function a18Key(code) {
       if (k === "c") { const z = a18Zone(p, C.snake.life, C.snake.r, C.snake.rate, "Snake Bite", 0x4ad01a); z.visible = false; let gy = p.y || 0; try { const g = groundAt(p.x, p.z, 0.3, (p.y || 0) + 1); if (Number.isFinite(g)) gy = g; } catch (err) {} a18AcidPool(p.x, gy, p.z, C.snake.r, C.snake.life); }
       else if (k === "q") { A.cloud = p; if (xBpOn()) { A.cloudOn = false; A.cloudM = 0; say("Poison Cloud placed · on at round start", 800); } /* buy phase: placement only */ else { A.cloudOn = true; A.cloudM = a18Smoke(p, 3600, C.pcloud.r, 0x3a6a2a, 0x7ac24a); } }
       else if (k === "e") { A.screen = 1; const sp = new THREE.Vector3(P.x - Math.sin(yaw) * C.tscreen.len / 2, 0, P.z - Math.cos(yaw) * C.tscreen.len / 2); A.screenP = sp; A.screenO = { x: P.x, y: xFy(P.x, P.z, (P.y || 0) + 0.5), z: P.z, yw: yaw }; if (xBpOn()) { A.toxOn = false; A.screenM = 0; say("Toxic Screen placed · on at round start", 800); } /* buy phase: placement only */ else { A.toxOn = true; A.screenM = a18ToxWall(A.screenO, yaw, C.tscreen.len); } }
-      else { A.pit = 1; A.pitM = a18Smoke(new THREE.Vector3(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5), P.z), 3600, C.pit.r, 0x2a5a1a, 0x6ab23a); }
+      else { A.pit = 1; A.pitAge = 0; A.pitP = { x: P.x, z: P.z }; /* wiki: 1 s channel + 5 s expansion, centred where it was cast */ A.pitM = a18Smoke(new THREE.Vector3(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5), P.z), 3600, C.pit.r * 0.2, 0x2a5a1a, 0x6ab23a); }
       return true; }
     case "Hush": { spend();
       if (k === "c") { try { hushxFlow({ x: P.x, y: P.y || 0, z: P.z }, { delay: C.flow.delay }); } catch (e) {} A.flowT = C.flow.delay; /* wiki Flow: 0.75 s windup (hovering if airborne), then a 17 m dash at 22.5 m/s toward the anchor */ SFX.ab("updraft"); }
@@ -32590,7 +32590,9 @@ function a18Tick(dt) {
   if (J.pick === "Viper" && !A.cloudOn && !A.toxOn && A.fuel < C.fuel.max) A.fuel = Math.min(C.fuel.max, A.fuel + C.fuel.regen * dt);
   if ((A.cloudOn || A.toxOn) && A.fuel > 0) A.fuel = Math.max(0, A.fuel - C.fuel.drain * dt);
   if (A.fuel <= 0 && (A.cloudOn || A.toxOn)) { A.cloudOn = A.toxOn = 0; if (A.cloudM) { a18SmokeEnd(A.cloudM); A.cloudM = 0; } if (A.screenM) { a18ToxEnd(A.screenM); A.screenM = 0; } say("Out of fuel", 700); }
-  if (A.pit) { for (const b of a18BotsIn(new THREE.Vector3(P.x, 0, P.z), C.pit.r, 6)) { a18DecayB(b, C.pit.decay * dt); b.blind = Math.max(b.blind || 0, 0.5); } }  /* no self-heal: Viper's Pit has none in VALORANT (wiki) */
+  if (A.pit) { A.pitAge = (A.pitAge || 0) + dt; const pg = Math.max(0, Math.min(1, (A.pitAge - 1) / 5)), pr = C.pit.r * (0.2 + 0.8 * pg), pc = A.pitP || P; /* Viper's Pit: 1 s channel, then 5 s of spreading from the caster; the cloud stays where it was cast */
+    if (A.pitM && pg < 1 || A.pitM && A.pitM.scale.x * 4 < C.pit.r - 0.01) { A.pitM.scale.setScalar(pr / 4); const rec = J.smokes.find((q) => q.m === A.pitM); if (rec) rec.r = pr; }
+    if (A.pitAge > 1) for (const b of a18BotsIn(new THREE.Vector3(pc.x, 0, pc.z), pr, 6)) { a18DecayB(b, C.pit.decay * dt); b.blind = Math.max(b.blind || 0, 0.5); } }  /* no self-heal: Viper's Pit has none in VALORANT (wiki) */
   if (J.a18gl) for (const k in J.a18gl) { J.a18gl[k] -= dt; if (J.a18gl[k] <= 0) { J[k] = Math.min(1, J[k] + 1); delete J.a18gl[k]; } }
   if (A.duel > 0) { A.duel -= dt; const t = A.duelT; if (A.duel <= 0 || !t || !t.alive) { P.x = A.duelHome.x; P.y = A.duelHome.y; P.z = A.duelHome.z; P.vy = 0; if (t && t.alive) { t.g.position.copy(t.duelHome); t.duel = 0; } if (A.duelM) { a18ArenaFree(A.duelM); A.duelM = 0; } A.duel = 0; } }
   const F = J.a18fx; if (!F) return; let w = 0;
