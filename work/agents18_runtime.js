@@ -18,9 +18,9 @@ const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1.25,
  mosh: { r: 5.5, ro: 6.2, life: 3, dps: 10, boom: 150, boomOut: 75 }, wing: { life: 5, speed: 6.3, concuss: 2.5 }, dizzy: { life: 2.5, blind: 2, r: 2.5, range: 45, acq: 0.35 }, thrash: { r: 5, detain: 6, life: 6, speed: 11.22, lunge: 13, lungeT: 0.8 }, globule: { reclaim: 15 },
  frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6, altDelay: 1.0 }, zero: { r: 15, supp: 8 }, nullcmd: { life: 12, pulse: 3, r: 42.5, supp: 4 },
  sdrone: { life: 6, r: 16, reveal: 3, supp: 8, speed: 7 }, sd: { r: 5.25, inner: 1.25, concuss: 2.5, dmg: 35, dmgIn: 20 }, salvo: { r: 4.5, inner: 2.5, pulses: 3, gap: 0.8, dmg: 65, dmgOut: 50, wind: 1.25, fly: 30 }, armag: { len: 32, w: 12, dmg: 60, segs: 16, seg: 2, ticks: 4, tick: 0.25, gap: 0.25, wind: 3.08 },
- mesh: { life: 30, len: 7.5 }, sensor: { life: 30, r: 8, concuss: 2.5 }, gnet: { r: 6.5, life: 8, wind: 0.4, slow: 0.3, rm: 1.5 }, annih: { range: 20, detain: 7 },
- xcut: { range: 25 }, choke: { life: 30, r: 6, decay: 75, slow: 2 }, cept: { act: 9, r: 18, place: 7, recall: 20 }, evo: { life: 12, hps: 40 },
- vine: { life: 6, wind: 0.2, r: 6.25, per: 1.25, dmg: 10, slow: 0.85 }, shear: { life: 30, r: 2.5, wall: 8 }, rose: { life: 30, blind: 2, r: 20 }, garden: { r: 20, jam: 8 } };
+ mesh: { life: 30, len: 7.5 }, sensor: { life: 30, r: 8, concuss: 2.5 }, gnet: { r: 6.5, life: 8, wind: 0.4, slow: 0.3, rm: 1.5 }, annih: { range: 40, detain: 7 },
+ xcut: { range: 25 }, choke: { life: 30, r: 6.58, decay: 75, slow: 2 }, cept: { act: 9, r: 18, place: 7, recall: 20 }, evo: { life: 12, hps: 40 },
+ vine: { life: 6, wind: 0.2, r: 6.25, per: 1.25, dmg: 10, slow: 0.85 }, shear: { life: 30, r: 3.5, wall: 6 }, rose: { life: 30, blind: 2, r: 20 }, garden: { r: 28, jam: 8, wind: 4.4 } };
 // Signature recharge (wiki): seconds per charge of the 18 newer agents' E. Their signatures come back on a timer, not only with
 // the next round (Ruse 40, Cove 30, Haunt 50, ZERO/point 50, GravNet 50, Interceptor 45, Arc Rose 45).
 const A18RC = { Clove: 40, Harbor: 30, Fade: 50, "KAY/O": 50, Deadlock: 50, Veto: 45, Vyse: 45 };
@@ -362,7 +362,7 @@ function a18Key(code) {
       if (k === "c") { const m = a18Ring(p, 0.45, 0x8a2af0, 0.35); a18Fx({ kind: "vine", st: "idle", m, p, t: 1e9 }); say("Razorvine placed · F to activate", 1000); } /* wiki Razorvine: lands and stealths (a faint marker for Vyse only); INTERACT creates the zone (xdUse below): 6 s incl. a 0.2 s windup, 6.25 m, 10 damage per 1.25 m an enemy moves inside, 15 % slow. Was: a 15/s damage zone live at once for 30 s */
       else if (k === "q") a18Fx({ kind: "shear", p, jyw: Math.atan2(-d.x, -d.z), t: C.shear.life, arm: 1 });
       else if (k === "e") { A.rose = p; const rm = a18Ring(p, 1, 0xd04a8a, 0.6); try { A.roseH = jxBind(rm, vyxArcRose({ x: p.x, y: p.y || 0, z: p.z }, C.rose.life), 1); } catch (er) {} }
-      else { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.garden.r, 0xd04a8a, 0.5); try { jxBind(m, vyxSteelGarden({ x: P.x, y: P.y || 0, z: P.z }, C.garden.r, 4), 1); } catch (er) {} a18Fx({ kind: "garden", m, p: new THREE.Vector3(P.x, 0, P.z), t: 1.2 }); }
+      else { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.garden.r, 0xd04a8a, 0.5); try { jxBind(m, vyxSteelGarden({ x: P.x, y: P.y || 0, z: P.z }, C.garden.r, 4), 1); } catch (er) {} a18Fx({ kind: "garden", m, p: new THREE.Vector3(P.x, 0, P.z), t: C.garden.wind }); }
       return true; }
   }
   return true;
@@ -455,6 +455,7 @@ function a18Tick(dt) {
 
   if (!J.a18) return; const A = J.a18, C = A18C, P = player, T = dt;
   A.haste = Math.max(0, A.haste - dt); A.stim = Math.max(0, A.stim - dt); A.jam = Math.max(0, A.jam - dt); A.supp = Math.max(0, A.supp - dt);
+  for (const b of bots) if (b && b.jamB > 0) b.jamB -= dt; /* Steel Garden: weapon jam runs down */
   for (const b of bots) if (b && b.vine > 0) b.vine -= dt; /* Razorvine slow window, refreshed while inside an active zone */
   for (const b of bots) if (b && b.gnet) { if (!b.alive) { b.gnet = null; continue; } b.cr = true; const g = b.gnet; g.rm = a18GnetFree(b) ? g.rm + dt : 0; if (g.rm >= C.gnet.rm - 1e-9) { b.gnet = null; say(b.name + " removed the GravNet", 700); } } /* GravNet: crouched (pose), slowed (botK), the removal channel runs while the bot has no enemy in sight (the Spycam dart rule) and restarts when it sees one */
   if (A.lsN > 0 && !J.dash) { A.lsN--; if (P.hp > 0 && running && J.pick === "Waylay") { const dk = jDashKeys(); J.dash = window.ValorantFeel.dash(dk.f, dk.s, yaw, C.ls.dash, C.ls.time); SFX.ab("dash"); } } /* Lightspeed FIRE: the second dash */
