@@ -17723,19 +17723,19 @@ const neoxFLAME = "uniform float uT;uniform float uP;uniform float uSeed;uniform
   "float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}\n" +
   "float fbm(vec2 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=0.5;}return s;}\n" +
   "void main(){float x=vUv.x,y=vUv.y;\n" +
-  "float top=0.58+0.36*fbm(vec2(x*7.0+uSeed*3.0,uT*0.7));\n" +
-  "float body=1.0-smoothstep(top-0.16,top+0.02,y);\n" +
+  "float top=0.93+0.06*fbm(vec2(x*7.0+uSeed*3.0,uT*0.7));\n" +
+  "float body=1.0-smoothstep(top-0.05,top+0.02,y);\n" +
   "float vein=fbm(vec2(x*9.0+uSeed*5.0,y*3.5-uT*1.9));\n" +
   "float veinM=smoothstep(0.46,0.60,vein);\n" +
   "float lick=fbm(vec2(x*12.0+uSeed,y*2.0-uT*2.6));\n" +
   "float lickM=smoothstep(0.45,0.62,lick);\n" +
   "float base=1.0-smoothstep(0.0,0.26+0.16*lick,y);\n" +
-  "vec3 c=mix(vec3(0.02,0.16,0.70),vec3(0.55,0.95,1.0),veinM);\n" +
+  "vec3 c=mix(vec3(0.02,0.46,0.93),vec3(0.38,0.88,1.0),veinM*0.55);c=mix(c,vec3(0.05,0.20,0.78),smoothstep(0.78,1.0,y));\n" +
   "c=mix(c,mix(vec3(1.0,0.68,0.06),vec3(0.72,1.0,0.20),lickM),base*(0.72+0.28*lickM));\n" +
   "c+=vec3(0.5,0.9,1.0)*pow(1.0-y,2.0)*0.18;\n" +
   "float wisp=smoothstep(top-0.30,top,y)*fbm(vec2(x*16.0,y*6.0-uT*3.0));\n" +
   "c+=vec3(0.4,0.8,1.0)*wisp*0.5;\n" +
-  "float a=min(1.0,body*1.25)*(0.96+0.04*veinM)*uA*(1.0-uP);\n" /* vision blocker (wiki): near-opaque body, only the ragged top edge fades */ +
+  "float a=min(1.0,body*1.6)*uA*(1.0-uP);\n" /* vision blocker (wiki): near-opaque body, only the ragged top edge fades */ +
   "if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
 // jagged electric arc, cyan core (Relay burst, gear crackle, beam)
 const neoxARC = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\n" +
@@ -17766,29 +17766,36 @@ function neoxFx(ttl, objs, tick, done, geos) { const fx = { age: 0, ttl, objs, t
 function neoxV3(p) { return p && p.isVector3 ? p : new THREE.Vector3(p.x || 0, p.y || 0, p.z || 0); }
 function neoxNearPlayer(p, d) { try { return player && Math.hypot(player.x - p.x, player.z - p.z) < d; } catch (e) { return false; } }
 // ---- Fast Lane: twin blue flame walls. o = cast point, yaw = cast yaw (rad), seconds = wall life ----
+// Fast Lane footprint (wiki: the missile flies forward and stops on terrain, which sets the wall length; two walls 3.5 m apart, 45 m ahead + 1.5 m behind).
+// The base of every metre of wall rides on the floor surface under it (stepping up / down with the terrain), measured from the floor under the caster, so a cast
+// while airborne puts the walls on the ground rather than in the air. Offline-only terrain lookups (groundAt / blocked) are skipped when absent.
+function neoxFLPlan(o, dir) { const out = { len: 45, back: 1.5, ref: (o && Number.isFinite(o.y)) ? o.y : 0, ys: [[], []], n: 0 };
+  try { if (typeof groundAt !== "function" || typeof blocked !== "function") return out;
+    const gy = (x, z, y) => groundAt(x, z, 0.15, y + 0.5);
+    out.ref = groundAt(o.x, o.z, 0.15, o.y || 0); if (!Number.isFinite(out.ref)) out.ref = o.y || 0; /* floor under the caster, also when jumping */
+    let cur = out.ref; for (let s = 0.5; s <= 45; s += 0.5) { const x = o.x + dir.x * s, z = o.z + dir.z * s; cur = Math.max(cur - 1.5, gy(x, z, cur)); if (blocked(x, z, 0.2, cur + 0.5)) { out.len = Math.max(0, s - 0.5); break; } }
+    const total = out.len + out.back, N = Math.max(1, Math.ceil(total / 1.0)); out.n = N; const sx = -dir.z, sz = dir.x;
+    [-1, 1].forEach((sg, k) => { let c = out.ref; for (let i = 0; i <= N; i++) { const s = -out.back + total * i / N, x = o.x + dir.x * s + sx * sg * 1.75, z = o.z + dir.z * s + sz * sg * 1.75; c = gy(x, z, c); out.ys[k].push(c); } });
+  } catch (e) { out.n = 0; } return out; }
 function neoxFastLane(o, yaw, seconds) { try { const G = neoxGeos();
-  const LEN = 46.5, GAP = 3.5, H = 4.2, ttl = Math.max(0.6, seconds || 6);
+  const GAP = 3.5, H = 4.2, ttl = Math.max(0.6, seconds || 6);
   const dir = new THREE.Vector3(-Math.sin(yaw || 0), 0, -Math.cos(yaw || 0));
   const side = new THREE.Vector3(-dir.z, 0, dir.x);
-  const origin = neoxV3(o); const oy = Number.isFinite(origin.y) ? origin.y : 0; /* the caster's floor (was forced to y 0: under a native map) */
-  const grp = new THREE.Group();
-  const geo = new THREE.PlaneGeometry(LEN, H);
-  const walls = [];
-  for (const s of [-1, 1]) {
-    const w = new THREE.Mesh(geo, neoxMat("flame", neoxFLAME, s * 3.1 + 5));
-    w.position.copy(origin).addScaledVector(dir, LEN / 2 - 1.5).addScaledVector(side, s * (GAP / 2));
-    w.position.y = oy + H / 2; w.rotation.y = Math.atan2(-dir.z, dir.x);
-    grp.add(w); walls.push(w);
-    const glow = new THREE.Mesh(G.plane, neoxBasic(0xffb02a, 0.5, true));
-    glow.rotation.x = -Math.PI / 2; glow.rotation.z = Math.atan2(-dir.x, -dir.z);
-    glow.scale.set(0.9, LEN, 1);
-    glow.position.copy(origin).addScaledVector(dir, LEN / 2 - 1.5).addScaledVector(side, s * (GAP / 2)); glow.position.y = oy + 0.06;
-    grp.add(glow); }
+  const origin = neoxV3(o); const oy = Number.isFinite(origin.y) ? origin.y : 0;
+  const plan = neoxFLPlan(origin, dir), LEN = plan.len + plan.back, base = plan.n ? plan.ref : oy;
+  const grp = new THREE.Group(); grp.position.set(origin.x, base, origin.z);
+  const geos = [], walls = [];
+  [-1, 1].forEach((s, k) => {
+    const N = plan.n || 1, pos = [], uvs = [], idx = [];
+    for (let i = 0; i <= N; i++) { const t = -plan.back + LEN * i / N, yb = plan.n ? plan.ys[k][i] - base : 0;
+      for (const yy of [yb, yb + H]) pos.push(dir.x * t + side.x * s * (GAP / 2), yy, dir.z * t + side.z * s * (GAP / 2));
+      uvs.push(i / N, 0, i / N, 1); if (i < N) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map((v, j) => j % 3 === 1 ? 1 : 0), 3)); geo.setIndex(idx); geos.push(geo);
+    const w = new THREE.Mesh(geo, neoxMat("flame", neoxFLAME, s * 3.1 + 5)); w.frustumCulled = false; grp.add(w); walls.push(w); });
   return neoxFx(ttl, [grp], (dt, age) => {
     const rise = Math.min(1, age / 0.35), die = Math.max(0, (age - (ttl - 0.5)) / 0.5);
     walls.forEach((w) => { w.scale.y = Math.max(0.03, rise); w.material.uniforms.uP.value = die; w.material.uniforms.uT = neoxU; });
-    grp.children.forEach((m) => { if (m.geometry === G.plane) m.material.opacity = 0.4 * rise * (1 - die); });
-  }, undefined, [geo]); } catch (e) { try { window.neoxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
+  }, undefined, geos); } catch (e) { try { window.neoxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Relay Bolt: bolt flight (one bounce) + a concussive zone on the floor under each impact ----
 // Reference frames (Relay Bolt throw / bounce / blast, 4 frames/s): a cyan bolt with a yellow-cyan streak; a dark scorch where it
 // hits a wall; on the floor under EACH impact a thin white/yellow dashed ring marks the 5 m zone through the windup, then a bright
@@ -32146,7 +32153,7 @@ function a18Zone(p, life, r, rate, name, col) { const m = jM(zoneGeo, fireMat(co
 // the sight segment a -> a + (rx, rz) against each wall line (J.a18fx kinds wallg with fl, conting). Ignores height (all of them are taller than a player).
 function a18VisBlock(a, rx, rz) { const F = J.a18fx; if (!F || !F.length) return false;
   for (const e of F) { let ax, az, bx, bz, n = 1, ox = 0, oz = 0;
-    if (e.kind === "wallg" && e.fl && e.t > 0) { const d = e.fl.d, o = e.fl.o; ax = o.x - d.x * 1.5; az = o.z - d.z * 1.5; bx = o.x + d.x * 45; bz = o.z + d.z * 45; n = 2; ox = -d.z * 1.75; oz = d.x * 1.75; }
+    if (e.kind === "wallg" && e.fl && e.t > 0) { const d = e.fl.d, o = e.fl.o; ax = o.x - d.x * 1.5; az = o.z - d.z * 1.5; bx = o.x + d.x * (e.fl.len == null ? 45 : e.fl.len); bz = o.z + d.z * (e.fl.len == null ? 45 : e.fl.len); n = 2; ox = -d.z * 1.75; oz = d.x * 1.75; }
     else if (e.kind === "conting" && e.p && e.d && e.t > 0) { const hw = (e.w || A18C.conting.w) / 2; ax = e.p.x + e.d.z * hw; az = e.p.z - e.d.x * hw; bx = e.p.x - e.d.z * hw; bz = e.p.z + e.d.x * hw; }
     else continue;
     for (let i = 0; i < n; i++) { const sg = n === 2 ? (i ? 1 : -1) : 0, x1 = ax + ox * sg, z1 = az + oz * sg, sx = bx - ax, sz = bz - az, qx = x1 - a.x, qz = z1 - a.z, den = rx * sz - rz * sx; if (Math.abs(den) < 1e-6) continue; const t = (qx * sz - qz * sx) / den, u = (qx * rz - qz * rx) / den; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return true; } }
@@ -32442,7 +32449,7 @@ function a18Key(code) {
       else { const t = a18StripBots(new THREE.Vector3(P.x, 0, P.z), new THREE.Vector3(d.x, 0, d.z).normalize(), C.kc.range, C.kc.w)[0]; if (!t) return no(); try { isoxKCCast({ x: t.g.position.x, y: t.g.position.y || 0, z: t.g.position.z }); } catch (e) {} a18Duel(t); }
       return true; }
     case "Neon": { if (k !== "e") spend(); /* High Gear spends no charge at all: fuel-gated and REACTIVATE cancels (wiki) */
-      if (k === "c") { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.fastlane.dist / 2, 0x3a8af0, 0.4); try { jxBind(m, neoxFastLane({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-d.x, -d.z), C.fastlane.life), 1); } catch (e) {} a18Fx({ kind: "wallg", m, t: C.fastlane.life, fl: { o: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize() } }); }
+      if (k === "c") { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.fastlane.dist / 2, 0x3a8af0, 0.4); try { jxBind(m, neoxFastLane({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-d.x, -d.z), C.fastlane.life), 1); } catch (e) {} a18Fx({ kind: "wallg", m, t: C.fastlane.life, fl: { o: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), len: (() => { try { return neoxFLPlan({ x: P.x, y: P.y || 0, z: P.z }, new THREE.Vector3(d.x, 0, d.z).normalize()).len; } catch (e) { return 45; } })() } }); }
       else if (k === "q") { /* Relay Bolt (wiki): thrown instantly, bounces once; the shared flight (SovaBolt.relay = server agents18.js); a 5 m zone on the floor under each impact goes off 1.0 s later and concusses EVERY agent in it 2.5 s - the caster and teammates too, through terrain */
         const o = pEye(), dd = jAim(), wind = C.relay.wind != null ? C.relay.wind : 1; let R = null; try { R = SovaBolt.relay([o.x, o.y - 0.15, o.z], [dd.x, dd.y, dd.z], xBoltRay, (x, z, y) => groundAt(x, z, 0.05, y)); } catch (e) { xE(e); }
         if (!R || !R.hits.length) { SFX.ab("cbPop", p); return true; } const last = R.hits[R.hits.length - 1].g;
