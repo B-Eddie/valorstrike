@@ -20428,7 +20428,7 @@ function xvaKit(gl, L, slug) {
   xvaClips(L, slug, gl.scene).forEach((c) => { c.uuid=THREE.MathUtils.generateUUID(); C[c.name] = c; Lo[c.name] = new THREE.AnimationClip(c.name + '_L', c.duration, c.tracks.filter((t) => !up.test(t.name))); U[c.name] = new THREE.AnimationClip(c.name + '_U', c.duration, c.tracks.filter((t) => up.test(t.name))); });
   ['Pistol_Shoot','Hit_Chest','Hit_Head'].forEach((n) => { A[n] = THREE.AnimationUtils.makeClipAdditive(U[n].clone()); });
   const S = L.h.agents[slug], probes = xvaMerge(gl.scene, S.contactProbes || []);
-  return { gl, C, L: Lo, U, A, contactProbes: probes, contactLift: S.contactLift ? { times: S.contactLift.times, values: S.contactLift.values } : undefined };
+  return { gl, slug, C, L: Lo, U, A, contactProbes: probes, contactLift: S.contactLift ? { times: S.contactLift.times, values: S.contactLift.values } : undefined };
 }
 function xvaParse(buf) { return new Promise((res, rej) => new THREE.GLTFLoader().parse(buf, XVA.dir, res, rej)); }
 function xvAgentLoad(ag) {
@@ -20515,7 +20515,7 @@ function xvShareSkeletons(sc) {
 const XVP = new Map(); // kit -> rim -> prepared rig (one each)
 function xvRig(kit, rim, prep) {
   const sc = THREE.SkeletonUtils.clone(kit.gl.scene), wr = new THREE.Group(); wr.name = 'valorant-agent'; wr.add(sc); xvShareSkeletons(sc);
-  sc.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(sc), scale = 1.92 / (bx.max.y - bx.min.y); wr.scale.setScalar(scale); wr.position.y = -bx.min.y * scale;
+  sc.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(sc), scale = 1.92 / (bx.max.y - bx.min.y) * (kit.slug === 'yoru' ? 1.07 : 1) /* Yoru's glb is proportioned short: his head sat 0.112 m under the server head hitbox; x1.07 puts it on it (third-person rig only) */; wr.scale.setScalar(scale); wr.position.y = -bx.min.y * scale;
   const mats = new Map(), list = [], order = []; sc.traverse((o) => { if (!o.isMesh) return; if (/^CS_Pine_Sym_/.test(o.name)) { o.visible = false; o.castShadow = false; return; } /* Veto's glb carries a second full-body mesh (the Evolution symbiote form) that overlapped the base body: z-fighting black/cyan shell */ o.castShadow = true; o.frustumCulled = false; list.push(o); o.raycast = XNR; o.geometry.userData.shared = true;
     const mat = (s) => { if (!mats.has(s)) { const m = new THREE.MeshLambertMaterial({ name:s.name, color:s.color, map:s.map, side:THREE.DoubleSide, transparent:s.transparent, alphaTest:s.alphaTest }); m.userData.agent = 1; xRimM(m, rim, null); mats.set(s,m); order.push(m); } return mats.get(s); }; o.material = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material);
   });
