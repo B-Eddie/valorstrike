@@ -500,6 +500,12 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 #xBuy .xb-card>button[data-n]:hover,#xBuy .xb-card>button[data-n]:focus-visible{background:rgba(44,56,70,.98);box-shadow:inset 0 0 0 1px rgba(236,232,225,.5);outline:0}
 #xBuy .xb-card>button.on{border-left-color:var(--xb-t);background:rgba(16,48,52,.94);box-shadow:inset 0 0 0 1px rgba(25,211,197,.5)}
 #xBuy .xb-card>button.xb-no{opacity:.38;cursor:not-allowed}
+/* 2F buy menu look, measured from ref/2f/walk.mkv t=52 s (1280x720 real shop): category headers are centred teal bars (rgba(94,234,212,.2) fill, 2 px #5eead4-ish top edge, caps 11 px), product tiles are flat translucent grey (rgba(255,255,255,.07), no side bar), an owned / equipped tile is a solid teal tile (rgba(60,160,145,.55) with a 1 px mint outline), backdrop a dark teal-tinted blur. Layout is kept (it is fit-tested); only colour and header treatment change. */
+#xBuy .x-bc h4{justify-content:center;background:rgba(94,234,212,.2);border-bottom:0;border-top:2px solid rgba(94,234,212,.75);color:#e6f5f0;padding:0}
+#xBuy .x-bc.on h4{border-top-color:var(--red)}
+#xBuy .xb-card>button[data-n]{background:rgba(255,255,255,.07);border-left:0;box-shadow:none}
+#xBuy .xb-card>button[data-n]:hover,#xBuy .xb-card>button[data-n]:focus-visible{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(94,234,212,.6)}
+#xBuy .xb-card>button.on{background:rgba(60,160,145,.55);box-shadow:inset 0 0 0 1px #5ae6c8;border-left:0}
 #xBuy .xb-card>button.xb-sell{border-left-color:var(--red)}
 #xBuy .xb-top{display:contents}
 #xBuy .xb-top b{grid-area:nm;min-width:0;font-weight:inherit;white-space:nowrap}/* weapon names are one word and always fit the column (test_buy_menu_fit measures OPERATOR at the narrowest size); no ellipsis */
