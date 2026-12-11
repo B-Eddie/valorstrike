@@ -29,7 +29,7 @@
     var r = XCR.rec; r.ev.push({ t: now() - r.at, type: type, d: str(detail, 400), stage: r.stage, f: fatal ? 1 : 0 }); if (r.ev.length > MAX) r.ev.splice(0, r.ev.length - MAX);
     if (fatal && r.inMatch) r.fatal = { type: type, d: str(detail, 200), stage: r.stage }; save();
   };
-  XCR.stage = function (s) { var r = XCR.rec; if (r.stage === s) return; r.stage = String(s).slice(0, 60); r.stageAt = now(); save(); };
+  XCR.stage = function (s) { var r = XCR.rec; if (r.stage === s) return; r.stage = String(s).slice(0, 60); r.stageAt = now(); save(); try { if (G.nmGcNudge) G.nmGcNudge(String(s)); } catch (e) {} };
   XCR.begin = function (what) { var r = XCR.rec; r.inMatch = true; r.clean = false; r.fatal = null; r.match = String(what || '').slice(0, 60); r.matchAt = now(); XCR.stage('match-load'); };
   XCR.end = function () { var r = XCR.rec; if (!r.inMatch) return; r.inMatch = false; r.clean = !r.fatal; XCR.stage('menu'); };
   XCR.ws = function (code, reason) { var abn = code !== 1000 && code !== 1001; XCR.log('ws-close', code + (reason ? ' ' + reason : ''), abn && code !== 4000); };
