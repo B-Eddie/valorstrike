@@ -3716,7 +3716,9 @@ const BSURF = { g: new Map(), h: new Map(), on: false };
 function bfxKey(x, y, z, s) { return ((Math.floor(x * s) + 4096) * 8192 + (Math.floor(z * s) + 4096)) * 512 + ((Math.floor(y * s) + 128) & 511); }
 function bfxSurfScan(root) { // once per map, before the mesh merge: only the non-default surfaces are sampled
   try {
-    const t0 = performance.now(); BSURF.g.clear(); BSURF.h.clear(); BSURF.on = false; if (!root) return; root.updateMatrixWorld(true);
+    const t0 = performance.now(); BSURF.g.clear(); BSURF.h.clear(); BSURF.on = false; if (!root) return;
+    if (typeof nmMemSave === "function" && nmMemSave()) return; /* phones: this Map holds millions of surface samples (one 150 MB table plus 30 MB regrowth copies on Icebox; the iPhone's memory graph jumped 240 -> 920 MB here and iOS closed the page) - bullet hits fall back to the material-name surface */
+    root.updateMatrixWorld(true);
     const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); let n = 0;
     root.traverse((o) => {
       if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
