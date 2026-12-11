@@ -3539,7 +3539,7 @@ function bfxInit() {
   // head bright / tail transparent, first-person starts ~0.6 m ahead of the muzzle. Numbers below are estimates from that clip + wiki (a 1 px line was invisible at 1x CSS px).
   // streak length 4 m, width 0.022 m (0.03 for rifles is not distinguished), speed >= 200 m/s, total life <= 0.1 s, additive, core #fff2c8 -> tail 0
   BFX.tg = new THREE.PlaneGeometry(1, 1); BFX.tg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
-  { const c = document.createElement("canvas"); c.width = 64; c.height = 16; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, "rgba(255,242,200,0)"); gr.addColorStop(0.7, "rgba(255,242,200,0.55)"); gr.addColorStop(1, "rgba(255,255,255,1)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 16); x.globalCompositeOperation = "destination-in"; const gy = x.createLinearGradient(0, 0, 0, 16); gy.addColorStop(0, "rgba(0,0,0,0)"); gy.addColorStop(0.5, "rgba(0,0,0,1)"); gy.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gy; x.fillRect(0, 0, 64, 16); BFX.tm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }); }
+  { const c = document.createElement("canvas"); c.width = 64; c.height = 16; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, "rgba(255,242,200,0)"); gr.addColorStop(0.55, "rgba(255,236,170,0.45)"); gr.addColorStop(0.9, "rgba(255,244,205,0.95)"); gr.addColorStop(1, "rgba(255,255,255,1)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 16); x.globalCompositeOperation = "destination-in"; const gy = x.createLinearGradient(0, 0, 0, 16); gy.addColorStop(0, "rgba(0,0,0,0)"); gy.addColorStop(0.5, "rgba(0,0,0,1)"); gy.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gy; x.fillRect(0, 0, 64, 16); BFX.tm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }); }
   for (let i = 0; i < (BFX.low ? 4 : 8); i++) { const l = new THREE.Mesh(BFX.tg, BFX.tm); l.matrixAutoUpdate = false; l.visible = false; l.frustumCulled = false; l.raycast = () => {}; l.renderOrder = 9; scene.add(l); BFX.t.push({ l, t: 0, o: new THREE.Vector3(), d: new THREE.Vector3(), len: 0, a: 0, sp: 200, st: 0 }); }
 }
 // ---- BFX2 (polish 2B, G04 + G06): per-surface impact particles, atlas decals that fade, agent hit sparks, footstep / landing dust ----
@@ -3804,7 +3804,7 @@ function bFx(from, dir, hit, far) { // from: muzzle (or null = player muzzle); h
 function bfxTr(q, dt) { // advance a tracer streak: head = start + speed * age (clamped to the hit), tail 4 m behind, quad faces the camera around the shot axis
   q.a += dt; const h = Math.min(q.len, q.st + q.sp * q.a), tl = Math.max(0, h - 4), L = h - tl; if (L < 0.05) { q.l.visible = false; return; }
   const m = (bfxTr.m || (bfxTr.m = { c: new THREE.Vector3(), y: new THREE.Vector3() })), d = q.d, c = m.c.copy(q.o).addScaledVector(d, (h + tl) / 2), y = m.y.copy(camera.position).sub(c); // y: to camera, then perpendicular to the shot axis
-  y.crossVectors(d, y); const yl = y.length(); if (yl < 1e-4) { q.l.visible = false; return; } y.multiplyScalar(0.011 / yl); // half-width 0.011 m -> 0.022 m wide
+  const cd = y.length(); y.crossVectors(d, y); const yl = y.length(); if (yl < 1e-4) { q.l.visible = false; return; } y.multiplyScalar(Math.max(0.012, 0.0036 * cd) / yl); // half-width 0.011 m (0.022 m wide) near, grown with distance so it stays >= ~2 px wide on screen (0.0036 m per m: ~3 px wide at any range)
   q.l.matrix.set(d.x * L, y.x * 2, 0, c.x, d.y * L, y.y * 2, 0, c.y, d.z * L, y.z * 2, 0, c.z, 0, 0, 0, 1); q.l.matrixWorldNeedsUpdate = true; q.l.visible = true;
 }
 function bfxTick(dt) {
@@ -4534,45 +4534,50 @@ const mLight = new THREE.PointLight(0xffb060, 0, 7); scene.add(mLight); var XAGL
 const XMZ = (() => {
   const mk = (pet, glow) => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.translate(64, 64); x.globalCompositeOperation = "lighter";
     if (glow) { const g = x.createRadialGradient(0, 0, 0, 0, 0, glow); g.addColorStop(0, "rgba(255,247,214,0.9)"); g.addColorStop(0.4, "rgba(255,190,90,0.45)"); g.addColorStop(1, "rgba(255,160,50,0)"); x.fillStyle = g; x.fillRect(-64, -64, 128, 128); }
-    pet.forEach((p) => { x.save(); x.rotate(p[0]); const g = x.createRadialGradient(0, 0, 0, 0, 0, p[1]); g.addColorStop(0, "rgba(255,247,214,1)"); g.addColorStop(0.3, "rgba(255,214,130,0.95)"); g.addColorStop(0.7, "rgba(255,179,71,0.5)"); g.addColorStop(1, "rgba(255,150,40,0)"); x.fillStyle = g; x.beginPath(); x.moveTo(-p[1], 0); x.lineTo(0, -p[2]); x.lineTo(p[1], 0); x.lineTo(0, p[2]); x.closePath(); x.fill(); x.restore(); });
+    pet.forEach((p) => { x.save(); x.rotate(p[0]); const g = x.createRadialGradient(0, 0, 0, 0, 0, p[1]); g.addColorStop(0, "rgba(255,238,184,1)"); g.addColorStop(0.3, "rgba(255,182,80,0.95)"); g.addColorStop(0.65, "rgba(255,138,48,0.6)"); g.addColorStop(1, "rgba(255,90,40,0)"); x.fillStyle = g; x.beginPath(); if (p[3]) { x.moveTo(-p[1] * 0.15, 0); x.quadraticCurveTo(0, -p[2], p[1], 0); x.quadraticCurveTo(0, p[2], -p[1] * 0.15, 0); } else { x.moveTo(-p[1], 0); x.lineTo(0, -p[2]); x.lineTo(p[1], 0); x.lineTo(0, p[2]); } x.closePath(); x.fill(); x.restore(); });
     const t = new THREE.CanvasTexture(c); return t; };
   const H = Math.PI / 2, D = Math.PI / 4;
   return {
-    pistol: { t: mk([[0, 60, 9], [H, 22, 6], [D, 26, 5], [-D, 26, 5]], 18), s: 0.42, n: 3 },
-    smg: { t: mk([[0, 62, 12], [H, 26, 8], [D, 34, 6], [-D, 34, 6]], 20), s: 0.48, n: 3 },
-    rifle: { t: mk([[0, 63, 13], [H, 30, 9], [D, 38, 7], [-D, 38, 7]], 24), s: 0.7, n: 4 },
-    shotgun: { t: mk([[0, 56, 22], [H, 44, 18], [D, 48, 14], [-D, 48, 14]], 40), s: 0.72, n: 3 },
-    sniper: { t: mk([[0, 64, 9], [H, 40, 8], [D, 36, 6], [-D, 36, 6]], 34), s: 0.85, n: 4 },
+    // ref (all-weapons clip, hip, 60 fps, frame-stepped Sheriff/Spectre/Bulldog/Guardian/Operator/Bucky): orange flame burst (#ffa030 body, white-yellow core, red-pink #ff5a50 on the last frame) pointing along the barrel,
+    // + a thin bright cross spike perpendicular to it (pistol/rifle/SMG), shotgun = wide fan of 3 flame lobes, sniper = long flame + spike; 4 frames on every class in the clip (shot frame, then fade + red shift)
+    pistol: { t: mk([[0, 62, 16, 1], [H, 60, 2.2], [D, 22, 5], [-D, 22, 5]], 16), s: 0.36, n: 4 },
+    smg: { t: mk([[0, 62, 17, 1], [H, 62, 2.6], [0.45, 38, 8, 1], [-0.45, 38, 8, 1]], 18), s: 0.42, n: 4 },
+    rifle: { t: mk([[0, 63, 18, 1], [H, 63, 3], [0.5, 40, 9, 1], [-0.5, 40, 9, 1]], 22), s: 0.5, n: 4 },
+    shotgun: { t: mk([[0, 62, 24, 1], [0.55, 54, 16, 1], [-0.55, 54, 16, 1], [H, 34, 4]], 34), s: 0.58, n: 4 },
+    sniper: { t: mk([[0, 64, 20, 1], [H, 62, 3], [0.3, 50, 10, 1], [-0.3, 50, 10, 1]], 30), s: 0.62, n: 4 },
     cls: { Classic: "pistol", Shorty: "shotgun", Frenzy: "pistol", Ghost: "pistol", Bandit: "pistol", Sheriff: "pistol", Stinger: "smg", Spectre: "smg", Bucky: "shotgun", Judge: "shotgun", Bulldog: "rifle", Guardian: "rifle", Phantom: "rifle", Vandal: "rifle", Marshal: "sniper", Outlaw: "sniper", Operator: "sniper", Ares: "rifle", Odin: "rifle" },
-    c: null, f: [0.7, 1, 0.8, 0.55], o: [1, 1, 0.75, 0.4], life: 0.05
+    c: null, f: [1, 0.95, 0.8, 0.6], o: [1, 0.9, 0.7, 0.4], col: [[1, 0.86, 0.6], [1, 0.72, 0.46], [1, 0.56, 0.4], [1, 0.42, 0.38]], life: 0.05
   };
 })();
 // G03 shell ejection (phase 2A): instanced brass pool. MEASURED (all-weapons clip, 60 fps, Vandal ADS + Spectre/Stinger sheet frames): casing leaves the right side of the gun on the shot frame,
 // flies right + up (about 25-30 px/frame sideways at 1280 px, i.e. ~1.2 m/s right, 1.5 m/s up), tumbles end over end (~20 rad/s), falls out of frame in ~0.4 s; brass #c8a14a / lit tip #e8c66a,
 // about 0.02-0.03 m long. Pool 16, gravity 9.8, floor bounce 0.35 with friction, rests flat, 3 s life then shrinks away in the last 0.5 s. Rifles/SMGs/pistols every shot; shotguns (pump) and snipers (bolt) do not eject on the shot.
-const XSHL = { n: 16, i: 0, m: null, p: [], ok: false, d: new THREE.Object3D(), z: new THREE.Matrix4().makeScale(0, 0, 0), a: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3() };
-function shellFx() {
+const XSHL = { cb: new THREE.Color(0xd6ae52), cr: new THREE.Color(0xb03a2e), dl: 0, dk: 0, n: 16, i: 0, m: null, p: [], ok: false, d: new THREE.Object3D(), z: new THREE.Matrix4().makeScale(0, 0, 0), a: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3() };
+function shellFx(kind) { // kind: undefined = per-shot brass; "hull" = shotgun pump (red hull, 1.8x), "bolt" = sniper bolt cycle (rifle round brass, 1.6x)
   try {
-    if (!XSHL.m) { XSHL.m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.009, 0.009), new THREE.MeshBasicMaterial({ color: 0xd6ae52, fog: false }), XSHL.n); XSHL.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); XSHL.m.frustumCulled = false; XSHL.m.raycast = () => {}; for (let i = 0; i < XSHL.n; i++) { XSHL.m.setMatrixAt(i, XSHL.z); XSHL.p.push({ t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, rest: false }); } }
+    if (!XSHL.m) { XSHL.m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.03, 8).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x1a1004 }), XSHL.n); XSHL.m.setColorAt(0, XSHL.cb); /* brass #d6ae52 per instance; shotgun hull red #b03a2e */ XSHL.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); XSHL.m.frustumCulled = false; XSHL.m.raycast = () => {}; for (let i = 0; i < XSHL.n; i++) { XSHL.m.setMatrixAt(i, XSHL.z); XSHL.p.push({ t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, rest: false }); } }
     if (!XSHL.m.parent) scene.add(XSHL.m);
     const q = XSHL.p[XSHL.i++ % XSHL.n], e = camera.matrixWorld.elements, A = XSHL.a, R = XSHL.r;
-    A.set(0.034, 0.03, gBarrel.position.z * 0.35 - 0.02); gun.localToWorld(A); // ejection port: right of the receiver, a little behind the muzzle
+    const pc = XMZ.c === XMZ.pistol ? 1 : 0; A.set(pc ? 0.02 : 0.034, pc ? 0.05 : 0.03, gBarrel.position.z * (pc ? 0.15 : 0.35) - 0.02); gun.localToWorld(A); // ejection port: right of the receiver, a little behind the muzzle
     R.set(e[0], e[1], e[2]); XSHL.u.set(e[4], e[5], e[6]); const k = Math.random();
-    q.x = A.x; q.y = A.y; q.z = A.z; q.t = 3; q.rest = false; const sp = 1 + k * 0.4, F = (Math.random() - 0.5) * 0.3;
+    q.x = A.x; q.y = A.y; q.z = A.z; q.t = 3; q.rest = false; q.k = kind === "hull" ? 1.8 : kind === "bolt" ? 1.6 : 1; XSHL.m.setColorAt(XSHL.p.indexOf(q), kind === "hull" ? XSHL.cr : XSHL.cb); XSHL.m.instanceColor.needsUpdate = true; const sp = 1 + k * 0.4, F = (Math.random() - 0.5) * 0.3;
     q.vx = R.x * 1.2 * sp + XSHL.u.x * 1.5 * sp + e[8] * (0.3 + F); q.vy = R.y * 1.2 * sp + XSHL.u.y * 1.5 * sp + e[9] * (0.3 + F); q.vz = R.z * 1.2 * sp + XSHL.u.z * 1.5 * sp + e[10] * (0.3 + F);
     q.rx = Math.random() * 6; q.ry = Math.random() * 6; q.rz = Math.random() * 6; q.wx = (Math.random() - 0.5) * 40; q.wy = (Math.random() - 0.5) * 40; q.wz = 20 + Math.random() * 10;
   } catch (er) {}
 }
 function shellTick(dt) {
+  if (XSHL.dl > 0 && (XSHL.dl -= dt) <= 0) shellFx(XSHL.dk); // pump / bolt cycle: the case leaves when the action works, not on the shot
   if (!XSHL.m || dt <= 0) return; let any = false; const d = XSHL.d, fl = (typeof player !== "undefined" ? player.y : 0) + 0.01; dt = Math.min(dt, 0.05);
   for (let i = 0; i < XSHL.n; i++) { const q = XSHL.p[i]; if (q.t <= 0) continue; q.t -= dt; any = true;
     if (q.t <= 0) { XSHL.m.setMatrixAt(i, XSHL.z); continue; }
     if (!q.rest) { q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.rx += q.wx * dt; q.ry += q.wy * dt; q.rz += q.wz * dt;
       if (q.y < fl) { q.y = fl; if (q.vy < -0.5) { q.vy *= -0.35; q.vx *= 0.6; q.vz *= 0.6; q.wx *= 0.5; q.wy *= 0.5; q.wz *= 0.5; } else { q.rest = true; q.rx = 0; q.rz = 0; } } }
-    d.position.set(q.x, q.y, q.z); d.rotation.set(q.rx, q.ry, q.rz); d.scale.setScalar(q.t < 0.5 ? q.t * 2 : 1); d.updateMatrix(); XSHL.m.setMatrixAt(i, d.matrix); }
+    d.position.set(q.x, q.y, q.z); d.rotation.set(q.rx, q.ry, q.rz); d.scale.setScalar((q.k || 1) * (q.t < 0.5 ? q.t * 2 : 1)); d.updateMatrix(); XSHL.m.setMatrixAt(i, d.matrix); }
   if (any) XSHL.m.instanceMatrix.needsUpdate = true;
 }
-function vmFire() { let c = XMZ.rifle; try { c = XMZ[XMZ.cls[mode === "duel" ? "Operator" : wName()]] || XMZ.rifle; } catch (e) {} XMZ.c = c; XMZ.life = c.n / 60; VM.fl = XMZ.life; if (c !== XMZ.shotgun && c !== XMZ.sniper) shellFx(); VM.ins = 0; muzzle.position.set(0, 0.02, gBarrel.position.z - 0.175 * gBarrel.scale.z - 0.06); muzzle.material.map = c.t; muzzle.material.rotation = (Math.random() - 0.5) * 0.24; muzzle.userData.s = c.s * (0.92 + Math.random() * 0.16); }
+XMZ.v = new THREE.Vector3(); XMZ.rot = function () { // flame lobe points along the barrel on screen: from the muzzle toward the screen centre (stays 0 when the muzzle is already near the centre, ADS)
+  try { muzzle.parent.updateWorldMatrix(true, false); muzzle.updateWorldMatrix(true, false); const v = XMZ.v; muzzle.getWorldPosition(v); v.project(camera); const l = Math.hypot(v.x, v.y); muzzle.material.rotation = (l > 0.06 ? Math.atan2(-v.y, -v.x) : 0) + (Math.random() - 0.5) * 0.14; } catch (e) { muzzle.material.rotation = 0; } };
+function vmFire() { let c = XMZ.rifle; try { c = XMZ[XMZ.cls[mode === "duel" ? "Operator" : wName()]] || XMZ.rifle; } catch (e) {} XMZ.c = c; XMZ.life = c.n / 60; VM.fl = XMZ.life; if (c !== XMZ.shotgun && c !== XMZ.sniper) shellFx(); else { XSHL.dk = c === XMZ.shotgun ? "hull" : "bolt"; XSHL.dl = c === XMZ.shotgun ? 0.42 : 0.55; } /* pump ~0.42 s after a Bucky/Judge shot, Operator/Marshal bolt ~0.55 s (estimate: action cycle midpoint) */ VM.ins = 0; muzzle.position.set(0, 0.02, gBarrel.position.z - 0.175 * gBarrel.scale.z - 0.06); muzzle.material.map = c.t; XMZ.rot(); muzzle.userData.s = c.s * (0.92 + Math.random() * 0.16); }
 // equip times by buy category (s); knife keeps the quick 0.25 s raise
 const XEQ = { Sidearms: 0.75, SMGs: 0.75, Shotguns: 1, Rifles: 1, Snipers: 1.25, "Machine guns": 1.25 };
 function xEq(n) { const c = typeof BUY !== "undefined" && BUY.find((x) => x[1].some((i) => i[0] === n)); return (c && XEQ[c[0]]) || 0.25; }
@@ -4629,7 +4634,7 @@ function vmTick(dt) {
   gun.rotation.set(kick * 0.12 - dip * 0.5 + sw * 0.6 + ie * 0.15 + tl * 0.3, (VMP.ry + vo.ry) * (1 - xAD.k) - VM.lx * 0.06 + ie * 1.25 - tl * 0.2, VM.lx * 0.04 + dip * 0.35 + bx * 2 + ie * 0.4 - tl * 0.6);
   try { xRld(rp, dt); } catch (e) {}
   knife.position.x = 0.23 + bx - VM.sx * 0.025; knife.position.y = -0.2 + by - sw * 0.3;
-  shellTick(dt); VM.fl -= dt; const f = VM.fl > 0 && gun.visible; muzzle.visible = f; mLight.intensity = f && VM.fl > XMZ.life * 0.4 ? 2.5 : 0; if (f) { const fi = Math.min(3, Math.floor((1 - VM.fl / XMZ.life) * (XMZ.c ? XMZ.c.n : 3) + 0.001)); muzzle.scale.setScalar((muzzle.userData.s || 0.3) * XMZ.f[fi]); muzzle.material.opacity = XMZ.o[fi]; muzzle.updateWorldMatrix(true, false); muzzle.getWorldPosition(mLight.position); } if (XAGL) XAGL.intensity = AG.visible ? 0.6 : 0;
+  shellTick(dt); VM.fl -= dt; const f = VM.fl > 0 && gun.visible; muzzle.visible = f; mLight.intensity = f && VM.fl > XMZ.life * 0.4 ? 2.5 : 0; if (f) { const fi = Math.min(3, Math.floor((1 - VM.fl / XMZ.life) * (XMZ.c ? XMZ.c.n : 3) + 0.001)); muzzle.scale.setScalar((muzzle.userData.s || 0.3) * XMZ.f[fi]); muzzle.material.opacity = XMZ.o[fi]; muzzle.material.color.setRGB(XMZ.col[fi][0], XMZ.col[fi][1], XMZ.col[fi][2]); muzzle.updateWorldMatrix(true, false); muzzle.getWorldPosition(mLight.position); } if (XAGL) XAGL.intensity = AG.visible ? 0.6 : 0;
 }
 // hit feedback: marker, damage numbers, kill banner, multi-kill
 const xo = document.createElement("div"); xo.className = "x-fx";
