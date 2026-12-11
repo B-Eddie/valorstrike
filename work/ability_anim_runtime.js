@@ -175,4 +175,97 @@ function xAbaFpSus(dt) {
 if (typeof xAfTick === "function") { const a0 = xAfTick; xAfTick = function (dt) { let s = null; try { s = xAbaFpSus(dt); } catch (e) { XABA.err = String(e); } if (!s || J.eq || XCA.on) return a0.apply(this, arguments); const q0 = J.eq; J.eq = s; try { return a0.apply(this, arguments); } finally { J.eq = q0; } }; }
 (window.XHK = window.XHK || []).push(() => { try { xAbaUltPoll(); } catch (e) {} });
 window.xAbilityAnim = { XABA, XABA_TY, XABA_ST, XABC, key: xAbaKey, env: xAbaEnv, type: xAbaType, tp: xAbaTp, pose: xAbaPose, end: xAbaEnd, text: xAbcText, ao: xAbcAo };
+// ---- PHOENIX RUN IT BACK FIRST PERSON (lane vs-abilanim, Jeff 2026-12-11 11:42 "pheonix ult animation doesnt exist") ----
+// Before: X played the generic quick flick (Hawk cast, one hand) and nothing else showed the 10 s ult on the player's own screen.
+// Reference (visual only, nothing shipped from it; qa/abilanim/ref/phx_sheet.jpg = valorant.fandom.com/wiki/Run_It_Back "Cast",
+// "Marker", "Revive" stills, 1920x1080), measured: cast = BOTH hands come up as fists in front of the face (left fist ~37% of
+// the width from the left at mid height, right fist ~68% across and ~15% higher), forearms wrapped in orange flame licks
+// (licks ~1/3 forearm long, yellow-white at the root to orange at the tips); wiki stats: 10 s incl. a 1 s activation
+// animation, revive = 1 s dissipate + 1.4 s respawn. Our take (procedural, own shapes): the ability arms take the shared
+// two-handed Hawk cast pose as a base, each arm is solved by a two-bone IK to the fist points below, the fingers curl to
+// fists, flame tongues (the Run It Back marker's own flame shader) ride the forearms; while the ult runs a warm screen-edge
+// glow (one static DOM gradient, no GL pass) and a 10 s bar sit on the HUD. Offline from J.rib, online from the own 'rib'
+// state row (xRibNet).
+var XRIB = { T: 1.0, t: -1, base: "FP_Guide_S0_E_Hawk_Cast", bu: 0.3, rib0: 0, l0: 10, net: 0, netT: 0, err: null, last: null, el: null,
+  // camera-space fist targets (m; x right, y up, -z forward) and knuckle directions; u = fraction of the 1 s activation
+  K: [[0, { L: [-0.2, -0.42, -0.42], R: [0.22, -0.42, -0.42], c: 0 }], [0.24, { L: [-0.11, -0.085, -0.46], R: [0.15, -0.035, -0.47], c: 1 }],
+    [0.7, { L: [-0.105, -0.075, -0.45], R: [0.145, -0.025, -0.46], c: 1 }], [1, { L: [-0.2, -0.42, -0.42], R: [0.22, -0.42, -0.42], c: 0.2 }]],
+  kn: { L: [0.42, 0.62, -0.66], R: [-0.18, 0.8, -0.57] } };
+// pure (tests): pose at fraction u -> { L, R, c (fist curl 0..1), w (blend weight) }
+function xRibKey(u) { const K = XRIB.K; u = Math.max(0, Math.min(1, u)); let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++;
+  const [t0, a] = K[i], [t1, b] = K[i + 1], f0 = (u - t0) / Math.max(1e-6, t1 - t0), f = f0 * f0 * (3 - 2 * f0), lv = (x, y) => x.map((v, j) => v + (y[j] - v) * f);
+  return { L: lv(a.L, b.L), R: lv(a.R, b.R), c: a.c + (b.c - a.c) * f, w: Math.min(1, u / 0.08) * Math.min(1, (1 - u) / 0.12) }; }
+function xRibV() { return XRIB.v || (XRIB.v = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3())); }
+function xRibQ() { return XRIB.q || (XRIB.q = [0, 1, 2].map(() => new THREE.Quaternion())); }
+// turn bone o so that world direction a maps onto world direction b (a premultiplied world rotation, written back in local space)
+function xRibTurn(o, a, b) { if (!o || !o.parent) return; const [q, wq, pq] = xRibQ(); q.setFromUnitVectors(a, b); o.getWorldQuaternion(wq).premultiply(q); o.parent.getWorldQuaternion(pq).invert(); o.quaternion.copy(pq.multiply(wq)); o.updateMatrixWorld(true); }
+// two-bone IK (shoulder -> elbow -> hand) to world target t, elbow bent toward world pole direction p
+function xRibIK(R, side, t, p) { const up = xAfBone(R, side + "_Shoulder"), lo = xAfBone(R, side + "_Elbow"), h = xAfBone(R, side + "_Hand"); if (!up || !lo || !h) return;
+  const [a, b, c, d, e, el] = xRibV(); up.getWorldPosition(a); lo.getWorldPosition(b); h.getWorldPosition(c);
+  const L1 = a.distanceTo(b), L2 = b.distanceTo(c); d.subVectors(t, a); let D = d.length(); if (D < 1e-5) return; d.divideScalar(D); D = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min((L1 + L2) * 0.995, D));
+  e.copy(p).addScaledVector(d, -p.dot(d)); if (e.lengthSq() < 1e-8) e.set(0, -1, 0); e.normalize();
+  const cA = Math.max(-1, Math.min(1, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D))), sA = Math.sqrt(1 - cA * cA); el.copy(a).addScaledVector(d, L1 * cA).addScaledVector(e, L1 * sA);
+  xRibTurn(up, b.clone().sub(a).normalize(), el.clone().sub(a).normalize()); lo.getWorldPosition(b); h.getWorldPosition(c);
+  xRibTurn(lo, c.clone().sub(b).normalize(), d.clone().multiplyScalar(D).add(a).sub(b).normalize()); }
+// fist curl: each finger joint turns about the bone-local axis that brings its tip toward the palm (found once per rig on the
+// base pose by trying the six axis signs), by an angle per joint
+var XRIB_FING = [["Index", [1.25, 1.45, 0.9]], ["Middle", [1.3, 1.5, 0.9]], ["Ring", [1.3, 1.5, 0.9]], ["Pinky", [1.3, 1.45, 0.85]], ["Thumb", [0.35, 0.55, 0.5]]];
+function xRibCurlAx(R) { if (R.ribAx) return R.ribAx; const out = []; R.sc.updateMatrixWorld(true);
+  const AX = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v)), q = new THREE.Quaternion(), tip = new THREE.Vector3(), pal = new THREE.Vector3();
+  for (const side of ["L", "R"]) { const h = xAfBone(R, side + "_Hand"), m1 = xAfBone(R, side + "_Middle1"), i1 = xAfBone(R, side + "_Index1"); if (!h || !m1) continue;
+    for (const [f, ang] of XRIB_FING) for (let j = 1; j <= 3; j++) { const b = xAfBone(R, side + "_" + f + j), end = xAfBone(R, side + "_" + f + "3"); if (!b || !end) continue;
+      const goal = () => (f === "Thumb" && i1 ? i1.getWorldPosition(pal) : h.getWorldPosition(pal).lerp(m1.getWorldPosition(tip), 0.55)), q0 = b.quaternion.clone(); let best = null, bd = 1e9;
+      for (const ax of AX) { b.quaternion.copy(q0).multiply(q.setFromAxisAngle(ax, 0.5)); b.updateMatrixWorld(true); const g = goal().clone(); end.updateMatrixWorld(true); const dd = end.getWorldPosition(tip).distanceTo(g); if (dd < bd) { bd = dd; best = ax; } }
+      b.quaternion.copy(q0); b.updateMatrixWorld(true); out.push([b, best, ang[j - 1]]); } }
+  return (R.ribAx = out); }
+function xRibCurl(R, c) { if (!(c > 0)) return; const q = xRibQ()[0]; for (const [b, ax, a] of xRibCurlAx(R)) b.quaternion.multiply(q.setFromAxisAngle(ax, a * c)); R.sc.updateMatrixWorld(true); }
+// the flame tongues on the forearms (camera-space planes, upright, facing the camera; the marker's flame shader)
+function xRibFlames(R) { if (R.ribFl) return R.ribFl; const g = new THREE.Group(); g.name = "xrib-flames"; const fl = [];
+  const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
+  for (let i = 0; i < 8; i++) { const m = typeof phxMat === "function" && typeof phxMARK !== "undefined" ? phxMat("rbm", phxMARK, 11 + i * 1.7) : new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true });
+    m.blending = THREE.AdditiveBlending; m.depthWrite = false; m.fog = false; const o = new THREE.Mesh(geo, m); o.renderOrder = 12; o.frustumCulled = false; o.raycast = () => {}; g.add(o); fl.push(o); }
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+  glow.renderOrder = 12; glow.raycast = () => {}; g.add(glow);
+  g.visible = false; return (R.ribFl = { g, fl, glow }); }
+function xRibFlamePlace(R, w, t) { const F = xRibFlames(R); if (F.g.parent !== camera) camera.add(F.g); F.g.visible = w > 0.02;
+  const [a, b] = xRibV(), cinv = XRIB.ci || (XRIB.ci = new THREE.Matrix4()); camera.updateMatrixWorld(true); cinv.copy(camera.matrixWorld).invert(); let i = 0;
+  for (const side of ["L", "R"]) { const lo = xAfBone(R, side + "_Elbow"), h = xAfBone(R, side + "_Hand"), m = xAfBone(R, side + "_Middle1"); if (!lo || !h) continue; lo.getWorldPosition(a).applyMatrix4(cinv); h.getWorldPosition(b).applyMatrix4(cinv); const mk = m ? m.getWorldPosition(new THREE.Vector3()).applyMatrix4(cinv) : b.clone();
+    for (let k = 0; k < 4; k++) { const o = F.fl[i++]; const f = [0.35, 0.62, 0.9, 1.15][k], p = k < 3 ? a.clone().lerp(b, f) : b.clone().lerp(mk, 0.6); const s = (k < 3 ? 0.045 + 0.012 * k : 0.07) * (0.85 + 0.15 * Math.sin(t * 13 + i * 2.3));
+      o.position.set(p.x + (k % 2 ? 0.012 : -0.012), p.y - 0.02, p.z + 0.035); o.scale.set(s * 0.8, s * 2.3, 1); o.rotation.set(0, 0, (side === "L" ? -0.25 : 0.25) * (k < 3 ? 1 : 0.4));
+      if (o.material.uniforms && o.material.uniforms.uA) o.material.uniforms.uA.value = w; else o.material.opacity = w; } }
+  const h2 = xAfBone(R, "R_Hand"); if (h2) { h2.getWorldPosition(a).applyMatrix4(cinv); F.glow.position.copy(a); F.glow.scale.setScalar(0.09 + 0.02 * Math.sin(t * 9)); F.glow.material.opacity = 0.18 * w; } }
+// HUD: screen-edge fire glow + the 10 s bar (DOM, static gradient; opacity only)
+function xRibHud(left) { try { let E = XRIB.el; if (!E) { if (typeof document === "undefined" || !document.body) return; E = XRIB.el = { v: document.createElement("div"), b: document.createElement("div"), f: document.createElement("i"), s: 0 };
+      XRIB.bg = "radial-gradient(ellipse 72% 68% at 50% 50%,rgba(255,120,30,0) 62%,rgba(255,110,25,.16) 82%,rgba(255,170,60,.38) 100%)"; E.v.id = "xRibVig"; E.v.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .25s"; E.v.style.background = XRIB.bg;
+      E.b.id = "xRibBar"; E.b.style.cssText = "position:fixed;left:50%;top:21%;width:150px;height:4px;margin-left:-75px;background:rgba(40,16,6,.55);pointer-events:none;z-index:7;opacity:0;transition:opacity .2s;border-radius:2px;overflow:hidden";
+      E.f.style.cssText = "display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffb347,#ff6a1a);transform-origin:0 50%"; E.b.appendChild(E.f); document.body.appendChild(E.v); document.body.appendChild(E.b); }
+    const on = left > 0; if ((E.s > 0) !== on) { E.v.style.opacity = on ? "1" : "0"; E.b.style.opacity = on ? "1" : "0"; } E.s = left; if (on) E.f.style.transform = "scaleX(" + Math.max(0, Math.min(1, left / 10)).toFixed(3) + ")"; } catch (e) { XRIB.err = String(e); } }
+function xRibNet(tl) { XRIB.net = Math.max(0, +tl || 0); XRIB.netT = typeof performance !== "undefined" ? performance.now() : 0; }
+// time left on the own Run It Back (offline J.rib, online the own state row; a row not refreshed for 0.6 s is over)
+function xRibLeft() { if (typeof J !== "undefined" && J.rib > 0) return J.rib; if (XRIB.net > 0) { const age = ((typeof performance !== "undefined" ? performance.now() : 0) - XRIB.netT) / 1000; if (age < 0.6) return Math.max(0, XRIB.net - age); XRIB.net = 0; } return 0; }
+function xRibTick(dt) { const left = (typeof running !== "undefined" && running && player && player.hp > 0 && J.pick === "Phoenix") ? xRibLeft() : 0;
+  if (left > XRIB.rib0 + 1 && left > 8.5) { XRIB.t = 0; XRIB.l0 = left; } // a new cast (the time left jumped up to ~10 s): the 1 s activation starts
+  XRIB.rib0 = left; xRibHud(left); if (XRIB.t >= 0) { XRIB.t = Math.max(XRIB.t, XRIB.l0 - left); if (XRIB.t >= XRIB.T || !(left > 0)) XRIB.t = -1; } } // game time: the ult's own countdown
+// the first-person cast, after the ability viewmodel pass: true when it drew this frame
+function xRibFp(dt) { if (!(XRIB.t >= 0)) return false;
+  const R = xAfReady("Phoenix"); if (!R) { if (running) xAfLoad("Phoenix"); return false; }
+  xAfHideGun(); xAfShow(R); if (!xAfPose(R, XRIB.base, XRIB.bu)) return false;
+  const u = XRIB.t / XRIB.T, P = xRibKey(u), [, , , , , el] = xRibV(), t = new THREE.Vector3(), pole = new THREE.Vector3(); R.sc.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+  const shake = 0.004 * Math.sin(XRIB.t * 41) * (u > 0.24 && u < 0.7 ? 1 : 0); xRibCurlAx(R);
+  // targets are authored for the unscaled rig (xAfFov scales the rig root about its origin to the viewmodel FOV): map them through
+  // the same scale so the fists land where the arms can reach at any FOV
+  const rt = R.root, M0 = XRIB.m0 || (XRIB.m0 = new THREE.Matrix4()), one = XRIB.one || (XRIB.one = new THREE.Vector3(1, 1, 1)); M0.compose(rt.position, rt.quaternion, one).invert(); rt.updateMatrixWorld(true);
+  for (const side of ["L", "R"]) { const s = P[side]; t.set(s[0], s[1] + shake, s[2]).applyMatrix4(M0); rt.localToWorld(t); pole.set(side === "L" ? -0.6 : 0.6, -1, 0.2).transformDirection(camera.matrixWorld); xRibIK(R, side, t, pole);
+    const h = xAfBone(R, side + "_Hand"), m1 = xAfBone(R, side + "_Middle1"); if (h && m1) { const a = h.getWorldPosition(new THREE.Vector3()), k = m1.getWorldPosition(new THREE.Vector3()).sub(a).normalize(), kk = new THREE.Vector3(...XRIB.kn[side]).normalize().transformDirection(camera.matrixWorld); xRibTurn(h, k, k.clone().lerp(kk, Math.min(1, P.c * 1.2)).normalize()); } }
+  xRibCurl(R, P.c); xAfPalmFix(R); xRibFlamePlace(R, P.c * P.w, XRIB.t);
+  try { for (const k in R.props) if (R.props[k] && R.props[k].g) R.props[k].g.visible = false; } catch (e) {}
+  XAF.last = { ag: "Phoenix", k: "x", set: "rib", ph: "rib", clip: XRIB.base, played: XRIB.base, u, item: false, rig: true }; XAF.on = true; XAF.mode = "rib"; return true; }
+if (typeof xAfTick === "function") { const r0 = xAfTick; xAfTick = function (dt) { try { xRibTick(dt); } catch (e) { XRIB.err = String(e); } // the cast owns the arms for its 1 s (another ability equipped takes them back)
+  if (XRIB.t >= 0 && !J.eq) { let ok = false; try { ok = xRibFp(dt); } catch (e) { if (!XRIB.err) XRIB.err = String(e); XRIB.t = -1; } if (ok) return; }
+  try { const R0 = XAF.rig && XAF.rig.Phoenix; if (R0 && R0.ribFl) R0.ribFl.g.visible = false; } catch (e) {} return r0.apply(this, arguments); }; }
+// the return seen from inside: the fire burst is around the camera, so the screen edge flares white-gold and fades (0.6 s)
+function xRibFlash() { try { xRibHud(xRibLeft()); const E = XRIB.el; if (!E) return; E.v.style.transition = "none"; E.v.style.background = "radial-gradient(ellipse 70% 65% at 50% 50%,rgba(255,200,90,.18) 30%,rgba(255,150,40,.55) 75%,rgba(255,230,160,.85) 100%)"; E.v.style.opacity = "1";
+  setTimeout(() => { try { E.v.style.transition = "opacity .6s"; E.v.style.opacity = "0"; setTimeout(() => { E.v.style.background = XRIB.bg; E.s = 0; }, 650); } catch (e) {} }, 120); } catch (e) { XRIB.err = String(e); } }
+if (typeof phxRibReturn === "function") { const rr0 = phxRibReturn; phxRibReturn = function (p) { const h = rr0.apply(this, arguments); try { if (p && player && Math.hypot(player.x - p.x, player.z - p.z) < 1.5 && J.pick === "Phoenix") xRibFlash(); } catch (e) {} return h; }; }
+window.xRibFP = { XRIB, key: xRibKey, tick: xRibTick, fp: xRibFp, net: xRibNet, left: xRibLeft };
 // ---- END ABILITY ANIM ----
