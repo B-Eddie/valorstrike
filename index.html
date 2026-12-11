@@ -3916,7 +3916,7 @@ function bfxTr(q, dt) { // advance a tracer streak: head = start + speed * age (
 }
 // G4 knife swing smear (AUDIT-knife-guns-fx; R3 Prime knife preview, 30 fps, cmp/ref_primeknife_swing_trail.jpg): a thin crescent along the blade path,
 // 4 frames (~133 ms) per primary slash, 3-4 on the heavy; core #d0f0f0..#c0f0f0, edges #80c0f0..#8080d0, 25-45 % of the screen width. The standard knife's smear
-// is faint and white (no clean clip: strength unverified, alpha 0.3). One pooled 12-segment ribbon (13 x 3 verts) parented to the camera, fed with the native
+// is faint and white (no clean clip: strength unverified, alpha 0.3). One pooled 12-segment ribbon (13 x 3 verts) in the viewmodel's space, fed with the native
 // knife model's tip and mid-blade (tip = its farthest vertex from the grip, once per model) while the tip moves fast: it emits for <= 0.09 s, each column lives
 // 0.09 s and the strip fades over 0.045 s after the emission => ~0.13 s on screen. Its material is a clone of the tracer material (same MeshBasic + map +
 // additive + double-side program: no new shader link on the first swing), map = a 64x16 core / edge strip. 1 draw while visible, 0 otherwise.
@@ -3951,9 +3951,9 @@ function xKsmTick(dt) {
   if (!o || !(dt > 0)) { if (XKSM.ph) { XKSM.ph = 0; M.visible = false; } XKSM.ks = kSwing; return; }
   if (kSwing > XKSM.ks + 0.05) { XKSM.ph = 1; XKSM.n = 0; XKSM.em = 0; XKSM.pv = 0; XKSM.w0 = now; const fx = xskFx("Knife"); XKSM.sa = fx && fx.sa ? fx.sa : 0.3; M.material.color.setHex(fx && fx.sk ? fx.sk : 0xffd8cc); } // standard: faint near-white
   XKSM.ks = kSwing; if (!XKSM.ph) return;
-  if (M.parent !== camera) camera.add(M);
-  if (XKSM.ph <= 2) { // tip + mid-blade in camera space (last frame's rendered matrices: no extra matrix updates)
-    const tl = xKsmTip(o), ci = XKSM.ci.copy(camera.matrixWorld).invert(), A = XKSM.a.copy(tl).applyMatrix4(o.matrixWorld).applyMatrix4(ci), B = XKSM.b.copy(tl).multiplyScalar(0.45).applyMatrix4(o.matrixWorld).applyMatrix4(ci);
+  const sc = F.root.parent || camera; if (M.parent !== sc) sc.add(M); // next to the viewmodel: the native FP rig is drawn in its own scene (view space), not under `camera`
+  if (XKSM.ph <= 2) { // tip + mid-blade in viewmodel space (last frame's rendered matrices: no extra matrix updates)
+    const tl = xKsmTip(o), ci = XKSM.ci.copy(sc.matrixWorld).invert(), A = XKSM.a.copy(tl).applyMatrix4(o.matrixWorld).applyMatrix4(ci), B = XKSM.b.copy(tl).multiplyScalar(0.45).applyMatrix4(o.matrixWorld).applyMatrix4(ci);
     const sp = XKSM.pv ? XKSM.pa.distanceTo(A) / dt : 0;
     if (XKSM.ph === 1) { if (sp > 1.5) { XKSM.ph = 2; xKsmPush(now - dt, XKSM.pa, XKSM.pb); } else if (now - XKSM.w0 > 0.6) { XKSM.ph = 0; M.visible = false; return; } }
     if (XKSM.ph === 2) { xKsmPush(now, A, B); XKSM.em += dt; if (XKSM.em >= XKSM.EM || sp < 0.6) { XKSM.ph = 3; XKSM.te = now; } }
