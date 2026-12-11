@@ -38,6 +38,7 @@
     if (fatal && r.inMatch) r.fatal = { type: type, d: str(detail, 200), stage: r.stage }; save();
   };
   XCR.stage = function (s) { var r = XCR.rec; if (r.stage === s) return; r.stage = String(s).slice(0, 60); r.stageAt = now(); save(); };
+  XCR.setRes = function (v) { try { XCR.rec.res = v; save(); } catch (e) {} }; // rough resident-memory counters for the report (warm step: staged MB, texture / geometry counts)
   XCR.begin = function (what) { var r = XCR.rec; r.inMatch = true; r.clean = false; r.fatal = null; r.match = String(what || '').slice(0, 60); r.matchAt = now(); XCR.stage('match-load'); };
   XCR.end = function () { var r = XCR.rec; if (!r.inMatch) return; r.inMatch = false; r.clean = !r.fatal; XCR.stage('menu'); };
   XCR.ws = function (code, reason) { var abn = code !== 1000 && code !== 1001; XCR.log('ws-close', code + (reason ? ' ' + reason : ''), abn && code !== 4000); };
@@ -13326,8 +13327,10 @@ function xPrecompile() { // once per loaded map: build every shader program up f
 window.xWarmShaders = function () {
   if (!running) return;
   try { const now = performance.now() / 1000; for (let i = 0; i < bots.length; i++) xVisB(bots[i], 0, now, false); for (let i = 0; i < allies.length; i++) xVisB(allies[i], 0, now, true); if (typeof xDbOK !== "undefined" && xDbOK && duelBot) xVisB(duelBot, 0, now, false); } catch (e) {}
-  xPC = false; try { xPrecompile(); } catch (e) {}
-  try { renderer.render(scene, camera); } catch (e) {}
+  const cs = (s) => { try { if (window.xCrash) xCrash.stage(s); } catch (e) {} };
+  cs("warm:precompile"); xPC = false; try { xPrecompile(); } catch (e) {}
+  cs("warm:draw"); try { renderer.render(scene, camera); } catch (e) {}
+  cs("warm:post");
   try { if (typeof xfwFlush === "function") xfwFlush(); } catch (e) {} // FX WARM: the warm casts / reveal overlays end after the warm frame
   xWarmFade(); xPrimeProgs();
   try { xNavWarm(); } catch (e) {}
@@ -13432,7 +13435,7 @@ function xWarmStaged(alive) {
   const items = []; for (const t of T) items.push([0, t, xwsTexBytes(t)]); for (const g of G) items.push([1, g, xwsGeoBytes(g)]);
   R.tex = T.length; R.geo = G.length; const steps = xwsSteps(items, XWST.mb);
   // 3. one step per frame
-  let rt = null, pm = null, ps = null, pc = null, i = 0; const gl = renderer.getContext && renderer.getContext();
+  let rt = null, pm = null, ps = null, pc = null, i = 0, cum = 0; const gl = renderer.getContext && renderer.getContext();
   const draw = (list) => { if (!list.length) return;
     if (!rt) { rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }); pm = new THREE.MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false }); ps = new THREE.Scene(); pc = new THREE.OrthographicCamera(); }
     const keep = []; for (const g of list) { const m = new THREE.Mesh(g, pm); m.frustumCulled = false; ps.add(m); const n = g.index ? g.index.count : g.attributes.position.count; keep.push([g, g.drawRange.start, g.drawRange.count]); g.drawRange.start = 0; g.drawRange.count = Math.min(3, n); }
@@ -13441,8 +13444,9 @@ function xWarmStaged(alive) {
     const fin = () => { try { if (rt) rt.dispose(); if (pm) pm.dispose(); } catch (e) {} R.ms = Math.round(performance.now() - t0); done(R); };
     const step = () => { if ((alive && !alive()) || !running || i >= steps.length) return fin(); if (performance.now() - t0 > XWST.cap * 1000) { R.capped = true; return fin(); }
       const s = steps[i++], geo = []; let b = 0;
+      try { if (window.xCrash) xCrash.stage("warm:staged " + i + "/" + steps.length + " " + Math.round(cum / 1048576) + "MB"); } catch (e) {}
       xNoRng(() => { for (const it of s) { b += it[2]; if (it[0] === 0) { try { renderer.initTexture(it[1]); } catch (e) {} } else geo.push(it[1]); } draw(geo); });
-      try { if (gl && gl.flush) gl.flush(); } catch (e) {} R.steps.push(s.length); R.mb.push(+(b / 1048576).toFixed(1)); xwsYield(step); };
+      try { if (gl && gl.flush) gl.flush(); } catch (e) {} R.steps.push(s.length); R.mb.push(+(b / 1048576).toFixed(1)); cum += b; try { if (window.xCrash) xCrash.setRes({ stMB: Math.round(cum / 1048576), of: steps.length, i: i, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries }); } catch (e) {} xwsYield(step); };
     xwsYield(step); });
 }
 window.xWarmStaged = xWarmStaged;
@@ -21195,7 +21199,8 @@ function xvFPWarm(ag,w){const id=xvFPKey(ag,w);if(XVFP.warm===id)return;XVFP.war
 // rig assets in xvLoad's cache, and each weapon model is queued for one viewmodel-pass warm draw (vfWarm / vfWarmFlush: its
 // geometry, textures and programs, shared with every rig cloned from it). A buy / swap then only clones the rig (a few
 // ms). No rig is built here (the rig caches keep their sizes and evictions); nothing is made outside the loaders.
-function xvFPList(){const L=[];if(mode==='five'&&typeof BUY!=='undefined'){for(const c of BUY)for(const it of c[1])if(it.length===2&&WEAP[it[0]])L.push(it[0]);}else L.push(fpaWeap(),'Classic');L.push('Knife');return [...new Set(L)];}
+function xvPhone(){try{return (typeof xLowDev!=='undefined'&&xLowDev)||(typeof nmIOSWebKit==='function'&&nmIOSWebKit());}catch(e){return false;}} // phones / iOS: the loading gate holds back what it can load on demand (iOS kills the page past ~1.5 GB)
+function xvFPList(){const L=[];if(mode==='five'&&typeof BUY!=='undefined'&&!xvPhone()){for(const c of BUY)for(const it of c[1])if(it.length===2&&WEAP[it[0]])L.push(it[0]);}else L.push(fpaWeap(),'Classic');if(xvPhone()){L.push(fpaWeap(),'Classic');}L.push('Knife');return [...new Set(L)];}
 function xvFPPreload(onProgress){const ag=(J&&J.pick)||'Jett',L=xvFPList(),total=L.length;let i=0,done=0;
   const one=()=>{if(i>=L.length)return Promise.resolve();const w=L[i++];let P;try{P=xvFPData(ag,w);}catch(e){P=Promise.reject(e);} // a weapon with no skins-table entry would throw in xskAsset (Bandit / Warden did until lane-skins); skipped, never stalls the gate
     return P.then(D=>{if(typeof vfWarm==='function'&&D.weapon&&D.weapon.scene)vfWarm(null,{root:D.weapon.scene});},()=>{}).then(()=>{done++;if(onProgress)try{onProgress({done,total});}catch(e){}return one();});};
@@ -21209,8 +21214,8 @@ function xvFPPreload(onProgress){const ag=(J&&J.pick)||'Jett',L=xvFPList(),total
 // (xWarmShaders -> vfWarmFlush) draws them once in the viewmodel pass behind the overlay.
 function xvFPRigs(){const ag=(J&&J.pick)||'Jett',w=fpaWeap();XVFP.warm=xvFPKey(ag,w);
   const af=(typeof xAfLoad==='function'&&running&&player&&typeof jOn==='function'&&jOn())?Promise.resolve(xAfLoad(ag)).then(R=>R&&R.warmP).catch(()=>null):null; // the ability rig (arms, props, ult gun) too: its first cast then uploads nothing
-  const xr=(typeof xrwKick==='function'&&typeof XRW_GUNS!=='undefined')?Object.keys(XRW_GUNS).map(g=>{try{xrwKick(g);}catch(e){}return XRWB.load[g];}):[]; // hitch 2f: the third-person reload rigs too (their parse + compile landed on the first frames after the gate, 1.2-1.9 s)
-  const dw=(typeof xDevWarm==='function'&&running&&typeof jOn==='function'&&jOn())?(()=>{try{return xDevWarm();}catch(e){return null;}})():null; // hitch P1: the roster's world devices (bots' first casts)
+  const ph=xvPhone();const xr=(!ph&&typeof xrwKick==='function'&&typeof XRW_GUNS!=='undefined')?Object.keys(XRW_GUNS).map(g=>{try{xrwKick(g);}catch(e){}return XRWB.load[g];}):[]; // hitch 2f: the third-person reload rigs too (their parse + compile landed on the first frames after the gate, 1.2-1.9 s)
+  const dw=(!ph&&typeof xDevWarm==='function'&&running&&typeof jOn==='function'&&jOn())?(()=>{try{return xDevWarm();}catch(e){return null;}})():null; // hitch P1: the roster's world devices (bots' first casts)
   return Promise.all([af,dw].concat(xr,[w,'Knife','Classic'].map(x=>{const key=xvFPKey(ag,x);if(XV.failures[key])return null;return xvFPGet(ag,x).catch(e=>{XV.failures[key]=String(e);});})));}
 // Knife light swings run Valorant's looping three-swing combo (wiki Melee: "the primary slash has a three swing combo that
 // loops"): the authored clips chain (Attack 1 ends with the hand out right, Attack 2 slashes back across to the left,
