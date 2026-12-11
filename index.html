@@ -3813,7 +3813,7 @@ function bfx2Tick(dt) {
     if (a <= 0) { q.tb = 0; q.o = null; if (BFX.dmx) BFX.dmx[i] = null; BFX.dm.setMatrixAt(i, BFX.z); zm = true; at.array[i * 3 + 2] = 0; } else at.array[i * 3 + 2] = a; }
   if (ch) at.needsUpdate = true; if (zm) BFX.dm.instanceMatrix.needsUpdate = true;
 }
-{ const bi = bfxInit; bfxInit = function () { bi(); try { bfx2Init(); if (BFX.pm) BFX.pm.visible = false; } catch (e) {} }; const bt = bfxTick; bfxTick = function (dt) { bt(dt); try { bfx2Tick(dt); } catch (e) {} }; }
+{ const bi = bfxInit; bfxInit = function () { bi(); try { bfx2Init(); if (BFX.pm) BFX.pm.visible = false; } catch (e) {} }; const bt = bfxTick; bfxTick = function (dt) { bt(dt); try { bfx2Tick(dt); } catch (e) {} try { xKsmTick(dt); } catch (e) {} }; }
 const bfxV = new THREE.Vector3(), bfxN = new THREE.Vector3();
 // world surface hit for the player's shot: keeps a real mesh hit with a face, else tests the floor (y = 0) and the collision boxes and
 // synthesizes { point, face: { normal }, object, distance } so every wall/floor hit gets a decal + spark
@@ -3913,6 +3913,58 @@ function bfxTr(q, dt) { // advance a tracer streak: head = start + speed * age (
   const m = (bfxTr.m || (bfxTr.m = { c: new THREE.Vector3(), y: new THREE.Vector3() })), d = q.d, c = m.c.copy(q.o).addScaledVector(d, (h + tl) / 2), y = m.y.copy(camera.position).sub(c); // y: to camera, then perpendicular to the shot axis
   const cd = y.length(); y.crossVectors(d, y); const yl = y.length(); if (yl < 1e-4) { q.l.visible = false; return; } y.multiplyScalar(Math.max(0.012, 0.0036 * cd) / yl); // half-width 0.011 m (0.022 m wide) near, grown with distance so it stays >= ~2 px wide on screen (0.0036 m per m: ~3 px wide at any range)
   q.l.matrix.set(d.x * L, y.x * 2, 0, c.x, d.y * L, y.y * 2, 0, c.y, d.z * L, y.z * 2, 0, c.z, 0, 0, 0, 1); q.l.matrixWorldNeedsUpdate = true; q.l.visible = true;
+}
+// G4 knife swing smear (AUDIT-knife-guns-fx; R3 Prime knife preview, 30 fps, cmp/ref_primeknife_swing_trail.jpg): a thin crescent along the blade path,
+// 4 frames (~133 ms) per primary slash, 3-4 on the heavy; core #d0f0f0..#c0f0f0, edges #80c0f0..#8080d0, 25-45 % of the screen width. The standard knife's smear
+// is faint and white (no clean clip: strength unverified, alpha 0.3). One pooled 12-segment ribbon (13 x 3 verts) parented to the camera, fed with the native
+// knife model's tip and mid-blade (tip = its farthest vertex from the grip, once per model) while the tip moves fast: it emits for <= 0.09 s, each column lives
+// 0.09 s and the strip fades over 0.045 s after the emission => ~0.13 s on screen. Its material is a clone of the tracer material (same MeshBasic + map +
+// additive + double-side program: no new shader link on the first swing), map = a 64x16 core / edge strip. 1 draw while visible, 0 otherwise.
+const XKSM = { m: null, h: [], n: 0, ph: 0, em: 0, t: 0, te: 0, w0: 0, ks: 0, sa: 0.3, pv: 0, tip: new WeakMap(), a: new THREE.Vector3(), b: new THREE.Vector3(), pa: new THREE.Vector3(), pb: new THREE.Vector3(), v: new THREE.Vector3(), ci: new THREE.Matrix4(), mi: new THREE.Matrix4(), TL: 0.09, EM: 0.09, FD: 0.045, N: 13 };
+function xKsmInit() {
+  if (!BFX.ok) bfxInit(); if (!BFX.tm) return false;
+  const c = document.createElement("canvas"); c.width = 64; c.height = 16; const x = c.getContext("2d");
+  for (let y = 0; y < 16; y++) { const t = Math.abs(y - 7.5) / 8, a = (1 - t * t) * (0.55 + 0.45 * (1 - t)); x.fillStyle = "rgba(" + Math.round(208 - 80 * t) + "," + Math.round(240 - 48 * t) + ",240," + a.toFixed(3) + ")"; x.fillRect(0, y, 64, 1); } // core #d0f0f0 -> edges #80c0f0
+  x.globalCompositeOperation = "destination-in"; const gx = x.createLinearGradient(0, 0, 64, 0); gx.addColorStop(0, "rgba(0,0,0,0)"); gx.addColorStop(0.45, "rgba(0,0,0,0.5)"); gx.addColorStop(1, "rgba(0,0,0,1)"); x.fillStyle = gx; x.fillRect(0, 0, 64, 16); // tail -> head
+  const m = BFX.tm.clone(); m.map = new THREE.CanvasTexture(c);
+  const N = XKSM.N, pos = new Float32Array(N * 9), uv = new Float32Array(N * 6), ix = [];
+  for (let j = 0; j < N; j++) for (let r = 0; r < 3; r++) { const k = j * 3 + r; uv[k * 2] = j / (N - 1); uv[k * 2 + 1] = r / 2; }
+  for (let j = 0; j < N - 1; j++) for (let r = 0; r < 2; r++) { const a = j * 3 + r, b = a + 3; ix.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(), pa = new THREE.BufferAttribute(pos, 3); pa.setUsage(THREE.DynamicDrawUsage); g.setAttribute("position", pa); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(ix);
+  const M = new THREE.Mesh(g, m); M.frustumCulled = false; M.raycast = () => {}; M.renderOrder = 11; M.visible = false; M.name = "knife-smear";
+  for (let i = 0; i < 16; i++) XKSM.h.push({ t: 0, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0 });
+  XKSM.m = M; return true;
+}
+function xKsmTip(o) { // the model's blade tip in its own space: its farthest vertex from the grip (the model origin sits on the hand's weapon bone); once per model
+  let t = XKSM.tip.get(o); if (t) return t; t = new THREE.Vector3(); let best = -1; const inv = XKSM.mi.copy(o.matrixWorld).invert(), v = XKSM.v;
+  o.traverse((m) => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return; const P = m.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 1200));
+    for (let i = 0; i < P.count; i += st) { if (m.isSkinnedMesh) m.getVertexPosition(i, v); else v.fromBufferAttribute(P, i); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); const d = v.lengthSq(); if (d > best) { best = d; t.copy(v); } } });
+  XKSM.tip.set(o, t); return t;
+}
+function xKsmPush(t, A, B) { const q = XKSM.h[XKSM.n++ % XKSM.h.length]; q.t = t; q.ax = A.x; q.ay = A.y; q.az = A.z; q.bx = B.x; q.by = B.y; q.bz = B.z; }
+function xKsmTick(dt) {
+  if (!XKSM.m) { if (!(kSwing > 0 && rw === "knife") || !xKsmInit()) return; }
+  const M = XKSM.m, F = typeof XV !== "undefined" && XV.fp && XV.fp.w === "Knife" && XV.fp.root.visible ? XV.fp : null, o = F && rw === "knife" ? F.ws : null;
+  XKSM.t += dt; const now = XKSM.t;
+  if (!o || !(dt > 0)) { if (XKSM.ph) { XKSM.ph = 0; M.visible = false; } XKSM.ks = kSwing; return; }
+  if (kSwing > XKSM.ks + 0.05) { XKSM.ph = 1; XKSM.n = 0; XKSM.em = 0; XKSM.pv = 0; XKSM.w0 = now; const fx = xskFx("Knife"); XKSM.sa = fx && fx.sa ? fx.sa : 0.3; M.material.color.setHex(fx && fx.sk ? fx.sk : 0xffd8cc); } // standard: faint near-white
+  XKSM.ks = kSwing; if (!XKSM.ph) return;
+  if (M.parent !== camera) camera.add(M);
+  if (XKSM.ph <= 2) { // tip + mid-blade in camera space (last frame's rendered matrices: no extra matrix updates)
+    const tl = xKsmTip(o), ci = XKSM.ci.copy(camera.matrixWorld).invert(), A = XKSM.a.copy(tl).applyMatrix4(o.matrixWorld).applyMatrix4(ci), B = XKSM.b.copy(tl).multiplyScalar(0.45).applyMatrix4(o.matrixWorld).applyMatrix4(ci);
+    const sp = XKSM.pv ? XKSM.pa.distanceTo(A) / dt : 0;
+    if (XKSM.ph === 1) { if (sp > 1.5) { XKSM.ph = 2; xKsmPush(now - dt, XKSM.pa, XKSM.pb); } else if (now - XKSM.w0 > 0.6) { XKSM.ph = 0; M.visible = false; return; } }
+    if (XKSM.ph === 2) { xKsmPush(now, A, B); XKSM.em += dt; if (XKSM.em >= XKSM.EM || sp < 0.6) { XKSM.ph = 3; XKSM.te = now; } }
+    XKSM.pa.copy(A); XKSM.pb.copy(B); XKSM.pv = 1; if (XKSM.ph === 1) return;
+  }
+  const H = XKSM.h, L = H.length, n = XKSM.n, al = XKSM.sa * (XKSM.ph === 3 ? Math.max(0, 1 - (now - XKSM.te) / XKSM.FD) : 1), s0 = Math.max(0, n - L);
+  const tH = H[(n - 1) % L].t, tT = Math.max(H[s0 % L].t, now - XKSM.TL);
+  if (n < 2 || al <= 0 || tH - tT < 0.004) { if (XKSM.ph === 3) XKSM.ph = 0; M.visible = false; return; }
+  const p = M.geometry.attributes.position.array, N = XKSM.N; let q = s0;
+  for (let j = 0; j < N; j++) { const tj = tT + (tH - tT) * j / (N - 1); while (q < n - 2 && H[(q + 1) % L].t < tj) q++; const P0 = H[q % L], P1 = H[(q + 1) % L], u = Math.max(0, Math.min(1, (tj - P0.t) / ((P1.t - P0.t) || 1)));
+    const ax = P0.ax + (P1.ax - P0.ax) * u, ay = P0.ay + (P1.ay - P0.ay) * u, az = P0.az + (P1.az - P0.az) * u, bx = P0.bx + (P1.bx - P0.bx) * u, by = P0.by + (P1.by - P0.by) * u, bz = P0.bz + (P1.bz - P0.bz) * u, k = j * 9;
+    p[k] = bx; p[k + 1] = by; p[k + 2] = bz; p[k + 3] = bx + (ax - bx) * 0.6; p[k + 4] = by + (ay - by) * 0.6; p[k + 5] = bz + (az - bz) * 0.6; p[k + 6] = ax; p[k + 7] = ay; p[k + 8] = az; }
+  M.geometry.attributes.position.needsUpdate = true; M.material.opacity = al; M.visible = true;
 }
 function bfxTick(dt) {
   if (!BFX.ok) return;
