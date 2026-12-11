@@ -786,6 +786,10 @@ function a18Flare(p, size) {
     a18FlareTex = new THREE.CanvasTexture(c); }
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: a18FlareTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 1 })); sp.position.set(p.x, p.y, p.z); sp.scale.setScalar(size || 6); scene.add(sp);
   const ring = a18Ring({ x: p.x, z: p.z }, 0.6, 0x60b0ff, 0.9); ring.rotation.set(0, 0, 0); ring.position.set(p.x, p.y, p.z); a18Fx({ kind: "burst", m: ring, t: 0.35 });
+  /* 2G flash-pop starburst (all agents-18 / Breach / enPop flash pops go through a18Flare): 16 pooled sparks fly out in a sphere 6-11 m/s (drag 3), 0.35-0.55 s, 0.22 -> 0.05 m,
+     white-yellow (1, .95, .7) additive; 4 soft glow puffs 1.2 -> 2.6 m, 0.4 s. By eye from the Curveball / FLASH/drive showcase frames: white core with short radial streaks. */
+  try { const q = (size || 6) / 6; for (let i = 0; i < 16; i++) { const th = Math.random() * 6.283, cp = Math.random() * 2 - 1, sn = Math.sqrt(1 - cp * cp), sp2 = (6 + Math.random() * 5) * q; P2G.emit(true, p.x, p.y, p.z, Math.cos(th) * sn * sp2, cp * sp2, Math.sin(th) * sn * sp2, 0.35 + Math.random() * 0.2, 0.22, 0.05, 1, 0.95, 0.7, 0.95, 0, 3); }
+    for (let i = 0; i < 4; i++) P2G.emit(true, p.x + (Math.random() - 0.5) * 0.4, p.y + (Math.random() - 0.5) * 0.4, p.z + (Math.random() - 0.5) * 0.4, 0, 0, 0, 0.4, 1.2 * q, 2.6 * q, 1, 0.92, 0.65, 0.5, 0, 0); } catch (e) {}
   a18Fx({ kind: "flare", sp, age: 0, life: 0.45, size: size || 6 });
 }
 function a18ArmagBoom(x, gy, z, size) {
