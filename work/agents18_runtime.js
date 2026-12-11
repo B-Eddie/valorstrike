@@ -651,7 +651,7 @@ const P2G = (() => {
   // gas = a persistent emitter: kind cloud | pit | acid | tox; m = the mesh whose removal ends it (null: timed by life)
   function gas(m, x, y, z, rad, kind, life) { G.push({ m, x, y, z, rad, kind, age: 0, life: life || 1e9, acc: 0, acc2: 0 }); }
   function endGas(e) { const k = e.kind; if (k === "cloud") burst(e.x, e.y + 0.8, e.z, e.rad * 0.8, 20, 2.4, 1.1, 1.6, 3.4, 0.45, 0.95, 0.55, 0.34); else if (k === "pit") burst(e.x, e.y + 0.8, e.z, e.rad * 0.8, 24, 2.6, 1.2, 1.8, 3.8, 0.3, 0.85, 0.35, 0.3); else if (k === "fire") burst(e.x, e.y + 0.8, e.z, e.rad * 0.6, 8, 0.6, 1.8, 0.9, 2.6, 0.2, 0.18, 0.17, 0.22); else if (k === "acid") burst(e.x, e.y + 0.3, e.z, e.rad * 0.8, 14, 1.6, 0.9, 0.9, 2.0, 0.45, 0.88, 0.22, 0.26); else if (k === "tox") burst(e.x, e.y + 1.8, e.z, 1.0, 6, 1.4, 1.0, 1.2, 2.6, 0.31, 0.88, 0.48, 0.3); }
-  function tick(dt) { if (!(dt > 0)) return; if (dt > 0.05) dt = 0.05; const cx = camera.position.x, cz = camera.position.z; try { dashTick(dt); } catch (e) {}
+  function tick(dt) { if (!(dt > 0)) return; if (dt > 0.05) dt = 0.05; const cx = camera.position.x, cz = camera.position.z; try { dashTick(dt); healTick(dt); } catch (e) {}
     for (let gi = G.length - 1; gi >= 0; gi--) { const e = G[gi]; e.age += dt; const gone = (e.m && !e.m.parent) || e.age > e.life;
       if (gone) { G.splice(gi, 1); if (Math.abs(e.x - cx) + Math.abs(e.z - cz) < 60) endGas(e); continue; }
       if (Math.abs(e.x - cx) + Math.abs(e.z - cz) > 60) continue; const k = e.kind;
@@ -676,6 +676,10 @@ const P2G = (() => {
   const DT = { Jett: [0.81, 0.91, 1], Neon: [0.25, 0.82, 1], Waylay: [0.79, 0.63, 1], Yoru: [0.4, 0.6, 1], Omen: [0.55, 0.45, 0.9], Raze: [1, 0.7, 0.3] }, WH = [0.9, 0.92, 0.95]; let lx = 0, lz = 0, ld = false, dacc = 0;
   function dashTick(dt) { const on = !!(J.dash && player && player.hp > 0); if (!on) { ld = false; return; } const vx = ld ? (player.x - lx) / dt : 0, vz = ld ? (player.z - lz) / dt : 0; lx = player.x; lz = player.z; ld = true; const sp = Math.hypot(vx, vz); if (sp < 3) return;
     const c = DT[J.pick] || WH; dacc += dt * 70; while (dacc >= 1) { dacc--; const t = Math.random(), h = 0.2 + Math.random() * 1.5; const ax = vx / sp, az = vz / sp, la = (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.2), ah = 1.2 + Math.random() * 3; /* around + ahead of the camera so the streaks pass the screen edges in first person (and trail behind for onlookers) */ emit(true, player.x + ax * ah - az * la, (player.y || 0) + h, player.z + az * ah + ax * la, -vx * 0.7, 0, -vz * 0.7, 0.3, 0.18, 0.04, c[0], c[1], c[2], 0.6, 0, 0); } }
+  /* heal motes (J.hl: Sage Healing Orb 100 HP / 5 s, Reyna Devour 50 HP / 3 s): 18 soft motes/s rising 0.8-1.6 m/s around the healed player (0.5-1.1 m out, so they pass the screen edges in first person),
+     0.9-1.3 s, 0.14 -> 0.04 m, additive, tinted per agent (Sage #7dffe0, Reyna #d070ff, others #9dff9d). By eye from the Healing Orb / Devour showcase frames. */
+  const HT = { Sage: [0.49, 1, 0.88], Reyna: [0.82, 0.44, 1] }; let hacc = 0;
+  function healTick(dt) { const h = J.hl; if (!h || h.tg !== player || !(player.hp > 0) || player.hp >= (h.cap || 100)) return; const c = HT[J.pick] || [0.62, 1, 0.62]; hacc += dt * 18; while (hacc >= 1) { hacc--; const a = Math.random() * 6.283, d = 0.5 + Math.random() * 0.6; emit(true, player.x + Math.cos(a) * d, (player.y || 0) + 0.1 + Math.random() * 1.2, player.z + Math.sin(a) * d, 0, 0.8 + Math.random() * 0.8, 0, 0.9 + Math.random() * 0.4, 0.14, 0.04, c[0], c[1], c[2], 0.85, 0, 0.2); } }
   function clear() { G.length = 0; for (const key in S) { const p = S[key]; p.age.fill(9); p.sz.fill(0); p.live = 0; p.pts.visible = false; p.g.attributes.aSz.needsUpdate = true; } }
   return { emit, burst, gas, tick, clear };
 })();
