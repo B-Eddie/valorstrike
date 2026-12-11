@@ -4528,7 +4528,7 @@ const VM = { bob: 0, bobA: 0, sx: 0, sy: 0, sw: 0, ins: 0, fl: 0, streak: 0, las
 const flTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,235,1)"); g.addColorStop(0.3, "rgba(255,200,90,.9)"); g.addColorStop(1, "rgba(255,120,30,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const muzzle = new THREE.Sprite(new THREE.SpriteMaterial({ map: flTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
 muzzle.scale.setScalar(0.2); muzzle.visible = false; muzzle.renderOrder = 10; gun.add(muzzle);
-const mLight = new THREE.PointLight(0xffb060, 0, 7); scene.add(mLight); var XAGL = null; // pooled lights: always in the scene, only moved / intensity-set (no light-count change → no shader recompiles)
+const mLight = new THREE.PointLight(0xff8a30, 0, 7); scene.add(mLight); var XAGL = null; // pooled lights: always in the scene, only moved / intensity-set (no light-count change → no shader recompiles)
 // G01 muzzle flash per weapon class (phase 2A). MEASURED from the VALORANT all-weapons clip (Vandal ADS, 60 fps, 1280x720, frame-stepped): the flash is a flat 4-point star, long horizontal
 // diamond (left/right of the barrel, seen from behind) + short vertical + faint diagonal petals, core near-white (#fff7d6) fading to orange (#ffb347; the skin in the clip tinted it pink);
 // it appears on the shot frame at full size, thins over 3 following frames (4 frames = 66 ms at Vandal's 9.75/s, gone before the next shot at 6.2 frames), small brass casing leaves right
@@ -4536,20 +4536,20 @@ const mLight = new THREE.PointLight(0xffb060, 0, 7); scene.add(mLight); var XAGL
 // shotgun big round bloom, sniper long horizontal bloom. Pop curve per frame: scale .7 -> 1 -> .8 -> .55, opacity 1 -> 1 -> .75 -> .4. One additive sprite, no new lights (mLight only the first 2 frames).
 const XMZ = (() => {
   const mk = (pet, glow) => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.translate(64, 64); x.globalCompositeOperation = "lighter";
-    if (glow) { const g = x.createRadialGradient(0, 0, 0, 0, 0, glow); g.addColorStop(0, "rgba(255,247,214,0.9)"); g.addColorStop(0.4, "rgba(255,190,90,0.45)"); g.addColorStop(1, "rgba(255,160,50,0)"); x.fillStyle = g; x.fillRect(-64, -64, 128, 128); }
-    pet.forEach((p) => { x.save(); x.rotate(p[0]); const g = x.createRadialGradient(0, 0, 0, 0, 0, p[1]); g.addColorStop(0, "rgba(255,238,184,1)"); g.addColorStop(0.3, "rgba(255,182,80,0.95)"); g.addColorStop(0.65, "rgba(255,138,48,0.6)"); g.addColorStop(1, "rgba(255,90,40,0)"); x.fillStyle = g; x.beginPath(); if (p[3]) { x.moveTo(-p[1] * 0.15, 0); x.quadraticCurveTo(0, -p[2], p[1], 0); x.quadraticCurveTo(0, p[2], -p[1] * 0.15, 0); } else { x.moveTo(-p[1], 0); x.lineTo(0, -p[2]); x.lineTo(p[1], 0); x.lineTo(0, p[2]); } x.closePath(); x.fill(); x.restore(); });
+    if (glow) { const g = x.createRadialGradient(0, 0, 0, 0, 0, glow); g.addColorStop(0, "rgba(255,226,150,0.8)"); g.addColorStop(0.4, "rgba(255,150,50,0.4)"); g.addColorStop(1, "rgba(255,120,40,0)"); x.fillStyle = g; x.fillRect(-64, -64, 128, 128); }
+    pet.forEach((p) => { x.save(); x.rotate(p[0]); const g = x.createRadialGradient(0, 0, 0, 0, 0, p[1]); g.addColorStop(0, "rgba(255,244,200,1)"); g.addColorStop(0.16, "rgba(255,196,96,1)"); g.addColorStop(0.42, "rgba(255,144,38,0.9)"); g.addColorStop(0.8, "rgba(255,92,28,0.45)"); g.addColorStop(1, "rgba(255,70,30,0)"); /* ref #ffa030 body, small white-yellow core */ x.fillStyle = g; x.beginPath(); if (p[3]) { x.moveTo(-p[1] * 0.15, 0); x.quadraticCurveTo(0, -p[2], p[1], 0); x.quadraticCurveTo(0, p[2], -p[1] * 0.15, 0); } else { x.moveTo(-p[1], 0); x.lineTo(0, -p[2]); x.lineTo(p[1], 0); x.lineTo(0, p[2]); } x.closePath(); x.fill(); x.restore(); });
     const t = new THREE.CanvasTexture(c); return t; };
   const H = Math.PI / 2, D = Math.PI / 4;
   return {
     // ref (all-weapons clip, hip, 60 fps, frame-stepped Sheriff/Spectre/Bulldog/Guardian/Operator/Bucky): orange flame burst (#ffa030 body, white-yellow core, red-pink #ff5a50 on the last frame) pointing along the barrel,
     // + a thin bright cross spike perpendicular to it (pistol/rifle/SMG), shotgun = wide fan of 3 flame lobes, sniper = long flame + spike; 4 frames on every class in the clip (shot frame, then fade + red shift)
-    pistol: { t: mk([[0, 62, 16, 1], [H, 60, 2.2], [D, 22, 5], [-D, 22, 5]], 16), s: 0.36, n: 4 },
-    smg: { t: mk([[0, 62, 17, 1], [H, 62, 2.6], [0.45, 38, 8, 1], [-0.45, 38, 8, 1]], 18), s: 0.42, n: 4 },
-    rifle: { t: mk([[0, 63, 18, 1], [H, 63, 3], [0.5, 40, 9, 1], [-0.5, 40, 9, 1]], 22), s: 0.5, n: 4 },
-    shotgun: { t: mk([[0, 62, 24, 1], [0.55, 54, 16, 1], [-0.55, 54, 16, 1], [H, 34, 4]], 34), s: 0.58, n: 4 },
-    sniper: { t: mk([[0, 64, 20, 1], [H, 62, 3], [0.3, 50, 10, 1], [-0.3, 50, 10, 1]], 30), s: 0.62, n: 4 },
+    pistol: { t: mk([[0, 62, 16, 1], [H, 60, 2.2], [D, 22, 5], [-D, 22, 5]], 16), s: 0.52, n: 4 },
+    smg: { t: mk([[0, 62, 17, 1], [H, 62, 2.6], [0.45, 38, 8, 1], [-0.45, 38, 8, 1]], 18), s: 0.6, n: 4 },
+    rifle: { t: mk([[0, 63, 18, 1], [H, 63, 3], [0.5, 40, 9, 1], [-0.5, 40, 9, 1]], 22), s: 0.72, n: 4 },
+    shotgun: { t: mk([[0, 62, 24, 1], [0.55, 54, 16, 1], [-0.55, 54, 16, 1], [H, 34, 4]], 34), s: 0.85, n: 4 },
+    sniper: { t: mk([[0, 64, 20, 1], [H, 62, 3], [0.3, 50, 10, 1], [-0.3, 50, 10, 1]], 30), s: 0.9, n: 4 },
     cls: { Classic: "pistol", Shorty: "shotgun", Frenzy: "pistol", Ghost: "pistol", Bandit: "pistol", Sheriff: "pistol", Stinger: "smg", Spectre: "smg", Bucky: "shotgun", Judge: "shotgun", Bulldog: "rifle", Guardian: "rifle", Phantom: "rifle", Vandal: "rifle", Marshal: "sniper", Outlaw: "sniper", Operator: "sniper", Ares: "rifle", Odin: "rifle" },
-    c: null, f: [1, 0.95, 0.8, 0.6], o: [1, 0.9, 0.7, 0.4], col: [[1, 0.86, 0.6], [1, 0.72, 0.46], [1, 0.56, 0.4], [1, 0.42, 0.38]], life: 0.05
+    c: null, f: [1, 0.95, 0.8, 0.6], o: [1, 0.9, 0.7, 0.4], col: [[1, 0.78, 0.5], [1, 0.66, 0.4], [1, 0.52, 0.38], [1, 0.4, 0.36]], life: 0.05
   };
 })();
 // G03 shell ejection (phase 2A): instanced brass pool. MEASURED (all-weapons clip, 60 fps, Vandal ADS + Spectre/Stinger sheet frames): casing leaves the right side of the gun on the shot frame,
@@ -4637,7 +4637,7 @@ function vmTick(dt) {
   gun.rotation.set(kick * 0.12 - dip * 0.5 + sw * 0.6 + ie * 0.15 + tl * 0.3, (VMP.ry + vo.ry) * (1 - xAD.k) - VM.lx * 0.06 + ie * 1.25 - tl * 0.2, VM.lx * 0.04 + dip * 0.35 + bx * 2 + ie * 0.4 - tl * 0.6);
   try { xRld(rp, dt); } catch (e) {}
   knife.position.x = 0.23 + bx - VM.sx * 0.025; knife.position.y = -0.2 + by - sw * 0.3;
-  shellTick(dt); VM.fl -= dt; const f = VM.fl > 0 && gun.visible; muzzle.visible = f; mLight.intensity = f && VM.fl > XMZ.life * 0.4 ? 2.5 : 0; if (f) { const fi = Math.min(3, Math.floor((1 - VM.fl / XMZ.life) * (XMZ.c ? XMZ.c.n : 3) + 0.001)); muzzle.scale.setScalar((muzzle.userData.s || 0.3) * XMZ.f[fi]); muzzle.material.opacity = XMZ.o[fi]; muzzle.material.color.setRGB(XMZ.col[fi][0], XMZ.col[fi][1], XMZ.col[fi][2]); muzzle.updateWorldMatrix(true, false); muzzle.getWorldPosition(mLight.position); } if (XAGL) XAGL.intensity = AG.visible ? 0.6 : 0;
+  shellTick(dt); VM.fl -= dt; const f = VM.fl > 0 && gun.visible; muzzle.visible = f; mLight.intensity = f && VM.fl > XMZ.life * 0.4 ? 3.5 : 0; if (f) { const fi = Math.min(3, Math.floor((1 - VM.fl / XMZ.life) * (XMZ.c ? XMZ.c.n : 3) + 0.001)); muzzle.scale.setScalar((muzzle.userData.s || 0.3) * XMZ.f[fi]); muzzle.material.opacity = XMZ.o[fi]; muzzle.material.color.setRGB(XMZ.col[fi][0], XMZ.col[fi][1], XMZ.col[fi][2]); muzzle.updateWorldMatrix(true, false); muzzle.getWorldPosition(mLight.position); } if (XAGL) XAGL.intensity = AG.visible ? 0.6 : 0;
 }
 // hit feedback: marker, damage numbers, kill banner, multi-kill
 const xo = document.createElement("div"); xo.className = "x-fx";
