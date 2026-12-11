@@ -3669,7 +3669,7 @@ function bfxInit() {
   BFX.ok = true; const nD = BFX.low ? 24 : 64, nP = BFX.low ? 6 : 12;
   BFX.z = new THREE.Matrix4().makeScale(0, 0, 0); BFX.h = new THREE.Object3D(); BFX.q = new THREE.Quaternion(); BFX.c = new THREE.Color();
   const dM = new THREE.MeshBasicMaterial({ map: bfx2DecalAtlas(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), dG = new THREE.PlaneGeometry(0.1, 0.1);
-  { const aD = new Float32Array(nD * 3); for (let i = 0; i < nD; i++) aD[i * 3 + 2] = 1; const at = new THREE.InstancedBufferAttribute(aD, 3); at.setUsage(THREE.DynamicDrawUsage); dG.setAttribute("aDc", at); dM.onBeforeCompile = (s) => { s.vertexShader = "attribute vec3 aDc;varying float vDa;\n" + s.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\nvDa=aDc.z;\n#ifdef USE_MAP\nvMapUv=(vMapUv+vec2(aDc.x,1.-aDc.y))*vec2(.25,.5);\n#endif"); s.fragmentShader = "varying float vDa;\n" + s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a*=vDa;"); }; dM.customProgramCacheKey = () => "bfx2-decal"; } // polish 2B: 4x2 atlas (concrete | metal | wood | slash / glass | dirt | fracture | stab), per-decal cell + fade alpha
+  { const aD = new Float32Array(nD * 3); for (let i = 0; i < nD; i++) aD[i * 3 + 2] = 1; const at = new THREE.InstancedBufferAttribute(aD, 3); at.setUsage(THREE.DynamicDrawUsage); dG.setAttribute("aDc", at); dM.onBeforeCompile = (s) => { s.vertexShader = "attribute vec3 aDc;varying float vDa;\n" + s.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\nvDa=aDc.z;\n#ifdef USE_MAP\nvMapUv=(vMapUv+vec2(aDc.x,1.-aDc.y))*vec2(.3333333,.5);\n#endif"); s.fragmentShader = "varying float vDa;\n" + s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a*=vDa;"); }; dM.customProgramCacheKey = () => "bfx2-decal"; } // polish 2B: 3x2 atlas (concrete | metal | wood | glass | dirt), per-decal cell + fade alpha
   const im = (g, m, n) => { const k = new THREE.InstancedMesh(g, m, n); k.instanceMatrix.setUsage(THREE.DynamicDrawUsage); k.frustumCulled = false; k.raycast = () => {}; for (let i = 0; i < n; i++) k.setMatrixAt(i, BFX.z); scene.add(k); return k; };
   BFX.dm = im(dG, dM, nD); for (let i = 0; i < nD; i++) BFX.d.push({ o: null }); // one draw call, ring buffer of instance matrices
   const sT = bfxTex([[0, "rgba(255,236,190,1)"], [0.35, "rgba(220,190,150,0.6)"], [1, "rgba(160,140,120,0)"]], 32);
@@ -3682,8 +3682,7 @@ function bfxInit() {
   // head bright / tail transparent, first-person starts ~0.6 m ahead of the muzzle. Numbers below are estimates from that clip + wiki (a 1 px line was invisible at 1x CSS px).
   // streak length 4 m, width 0.022 m (0.03 for rifles is not distinguished), speed >= 200 m/s, total life <= 0.1 s, additive, core #fff2c8 -> tail 0
   BFX.tg = new THREE.PlaneGeometry(1, 1); BFX.tg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
-  { const c = document.createElement("canvas"); c.width = 64; c.height = 16; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, "rgba(255,242,200,0)"); gr.addColorStop(0.55, "rgba(255,236,170,0.45)"); gr.addColorStop(0.9, "rgba(255,244,205,0.95)"); gr.addColorStop(1, "rgba(255,255,255,1)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 16); x.globalCompositeOperation = "destination-in"; const gy = x.createLinearGradient(0, 0, 0, 16); gy.addColorStop(0, "rgba(0,0,0,0)"); gy.addColorStop(0.5, "rgba(0,0,0,1)"); gy.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gy; x.fillRect(0, 0, 64, 16); BFX.tm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide });
-    { const k = document.createElement("canvas"); k.width = 64; k.height = 16; const y = k.getContext("2d"); y.drawImage(c, 0, 0); const d = y.getImageData(0, 0, 64, 16), p = d.data; for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = Math.max(p[i], p[i + 1], p[i + 2]); y.putImageData(d, 0, 0); BFX.tw = BFX.tm.clone(); BFX.tw.map = new THREE.CanvasTexture(k); } } // G3: white copy for skin-tinted player tracers (one extra material, same program)
+  { const c = document.createElement("canvas"); c.width = 64; c.height = 16; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, "rgba(255,242,200,0)"); gr.addColorStop(0.55, "rgba(255,236,170,0.45)"); gr.addColorStop(0.9, "rgba(255,244,205,0.95)"); gr.addColorStop(1, "rgba(255,255,255,1)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 16); x.globalCompositeOperation = "destination-in"; const gy = x.createLinearGradient(0, 0, 0, 16); gy.addColorStop(0, "rgba(0,0,0,0)"); gy.addColorStop(0.5, "rgba(0,0,0,1)"); gy.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gy; x.fillRect(0, 0, 64, 16); BFX.tm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }); }
   for (let i = 0; i < (BFX.low ? 4 : 8); i++) { const l = new THREE.Mesh(BFX.tg, BFX.tm); l.matrixAutoUpdate = false; l.visible = false; l.frustumCulled = false; l.raycast = () => {}; l.renderOrder = 9; scene.add(l); BFX.t.push({ l, t: 0, o: new THREE.Vector3(), d: new THREE.Vector3(), len: 0, a: 0, sp: 200, st: 0 }); }
 }
 // ---- BFX2 (polish 2B, G04 + G06): per-surface impact particles, atlas decals that fade, agent hit sparks, footstep / landing dust ----
@@ -3776,39 +3775,19 @@ function bfx2Atlas(kind) { // 3-cell atlas 192x64: soft: [wispy puff | chip | gl
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// decal atlas 4x2 cells of 128 px: concrete hole (penetrated) | metal | wood | knife slash (G1) / glass | dirt | crack star (G2, not penetrated) | knife stab (G1)
+// decal atlas 3x2 cells of 128 px: concrete | metal | wood | glass | dirt | (spare)
 function bfx2DecalAtlas() {
-  const S = 128, c = document.createElement("canvas"); c.width = S * 4; c.height = S * 2; const x = c.getContext("2d"); let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const S = 128, c = document.createElement("canvas"); c.width = S * 3; c.height = S * 2; const x = c.getContext("2d"); let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const blob = (r, j, n) => { x.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, q = r * (1 - j + rn() * j * 2); i ? x.lineTo(Math.cos(a) * q, Math.sin(a) * q) : x.moveTo(Math.cos(a) * q, Math.sin(a) * q); } x.closePath(); };
   const halo = (a, r) => { const g = x.createRadialGradient(0, 0, 8, 0, 0, r); g.addColorStop(0, "rgba(60,55,50," + a + ")"); g.addColorStop(1, "rgba(60,55,50,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 6.2832); x.fill(); };
   const cracks = (n, col, w, l0, l1) => { x.strokeStyle = col; x.lineWidth = w; for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + rn() * 0.5, l = l0 + rn() * (l1 - l0); x.beginPath(); x.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); x.lineTo(Math.cos(a + 0.12) * l * 0.55, Math.sin(a + 0.12) * l * 0.55); x.lineTo(Math.cos(a - 0.05) * l, Math.sin(a - 0.05) * l); x.stroke(); } };
   const cell = (cx, cy, f, k) => { x.save(); x.translate(cx * S + S / 2, cy * S + S / 2); x.scale(k || 1.6, k || 1.6); f(); x.restore(); }; // content x1.6: the whole plane is 0.1 m, a VALORANT hole + chip halo is ~5-7 cm
-  // VALORANT crack marks (refs: Shroud on Breeze brick = penetrated; Haven range plaster = not penetrated): thin dark-brown hairlines at low alpha and a near-black core,
-  // drawn in a near-black colour with alpha so the normal blend can only darken the wall (no pale rim, no glow, no white).
-  const jag = (P, col, w) => { x.strokeStyle = col; x.lineWidth = w; x.lineJoin = "miter"; x.beginPath(); P.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.stroke(); };
-  const ring = (r, j, n, a0, a1, col, w) => { const P = [], full = a1 - a0 > 6.2, ph = rn() * 6.28; for (let i = 0; i < (full ? n : n + 1); i++) { const a = a0 + (a1 - a0) * i / n + (rn() - 0.5) * 1.5 / n, q = r * (1 + (rn() - 0.5) * j + (full ? j * (0.7 * Math.sin(2 * a + ph) + 0.5 * Math.sin(3 * a + ph * 2.3)) : 0)); P.push([Math.cos(a) * q, Math.sin(a) * q]); } if (full) P.push(P[0]); jag(P, col, w); }; // wobbly polygonal crack ring (a full ring is lumpy: low-frequency radius wobble)
-  const ray2 = (a, r0, r1, col, w) => { const P = []; for (let k = 0; k <= 3; k++) { const q = r0 + (r1 - r0) * k / 3, b = a + (k ? (rn() - 0.5) * 0.3 : 0); P.push([Math.cos(b) * q, Math.sin(b) * q]); } jag(P, col, w); }; // short jagged radial crack
-  cell(0, 0, () => { const C = "rgba(40,21,13,", g = x.createRadialGradient(0, 0, 8, 0, 0, 20); g.addColorStop(0, C + "0.3)"); g.addColorStop(1, C + "0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 20, 0, 6.2832); x.fill(); // faint soot round the core
-    ring(47, 0.16, 24, 0, 6.2832, C + "0.8)", 2); { const a0 = rn() * 6.28; ring(31, 0.2, 6, a0, a0 + 2.4, C + "0.42)", 1.4); } // 1 full + 1 partial wobbly crack ring (~3-4x the hole radius)
-    for (let i = 0; i < 3; i++) ray2(i / 3 * 6.2832 + rn() * 1.2, 13, 22 + rn() * 14, C + "0.4)", 1.3); for (let i = 0; i < 4; i++) ray2(rn() * 6.28, 46, 52 + rn() * 9, C + "0.55)", 1.4); // short radial cracks + spurs past the ring
-    x.filter = "blur(1.6px)"; blob(15, 0.25, 8); x.fillStyle = C + "0.8)"; x.fill(); x.filter = "none"; blob(12, 0.22, 5); x.fillStyle = "rgba(9,6,5,0.97)"; x.fill(); }, 1.0); // concrete hole: small dark irregular square-ish core, crack rings, no light rim
-  cell(1, 0, () => { const C = "rgba(18,18,20,", g = x.createRadialGradient(0, 0, 8, 0, 0, 34); g.addColorStop(0, C + "0.42)"); g.addColorStop(1, C + "0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 34, 0, 6.2832); x.fill(); // dark dent, no bright rim
-    ring(19, 0.12, 14, 0, 6.2832, C + "0.55)", 1.6); for (let i = 0; i < 4; i++) ray2(rn() * 6.28, 18, 26 + rn() * 10, C + "0.35)", 1.1); blob(11, 0.12, 12); x.fillStyle = "rgba(6,6,7,0.97)"; x.fill(); }, 1.0); // metal: dark round hole in a darker dent (was a pale rim, read as a white blob)
+  cell(0, 0, () => { halo(0.38, 38); cracks(7, "rgba(20,17,15,0.55)", 1, 14, 36); x.filter = "blur(1.2px)"; blob(24, 0.3, 22); x.fillStyle = "rgba(200,194,184,0.42)"; x.fill(); x.filter = "none"; blob(17, 0.22, 14); x.fillStyle = "rgba(38,33,29,0.85)"; x.fill(); blob(9, 0.25, 11); x.fillStyle = "#040303"; x.fill(); }); // concrete: crater + pale chipped rim
+  cell(1, 0, () => { halo(0.18, 30); x.beginPath(); x.arc(0, 0, 15, 0, 6.2832); x.fillStyle = "rgba(190,196,204,0.55)"; x.fill(); x.beginPath(); x.arc(0, 0, 11, 0, 6.2832); x.fillStyle = "rgba(24,26,30,0.92)"; x.fill(); cracks(4, "rgba(220,226,235,0.4)", 0.8, 12, 24); blob(7, 0.2, 9); x.fillStyle = "#030303"; x.fill(); }); // metal: round dent, bright rim
   cell(2, 0, () => { halo(0.25, 36); cracks(9, "rgba(205,160,100,0.7)", 1.2, 12, 36); x.filter = "blur(1px)"; blob(22, 0.35, 16); x.fillStyle = "rgba(196,150,92,0.55)"; x.fill(); x.filter = "none"; blob(14, 0.3, 12); x.fillStyle = "rgba(42,26,14,0.9)"; x.fill(); blob(8, 0.3, 9); x.fillStyle = "#050302"; x.fill(); }); // wood: splintered tan rim
   cell(0, 1, () => { // glass cell at x1.0
     x.strokeStyle = "rgba(235,248,252,0.75)"; x.lineWidth = 1.2; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.2832 + rn() * 0.3, l = 40 + rn() * 22; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * l * 0.5, Math.sin(a) * l * 0.5); x.lineTo(Math.cos(a + 0.1) * l, Math.sin(a + 0.1) * l); x.stroke(); } for (const r of [16, 30, 46]) { x.beginPath(); const a0 = rn() * 6; x.arc(0, 0, r, a0, a0 + 3 + rn() * 2.5); x.stroke(); } blob(5, 0.3, 8); x.fillStyle = "rgba(20,30,34,0.85)"; x.fill(); }, 1.0); // glass: spider-web crack
   cell(1, 1, () => { halo(0.45, 38); blob(20, 0.35, 16); x.fillStyle = "rgba(34,24,16,0.7)"; x.fill(); blob(10, 0.3, 11); x.fillStyle = "rgba(12,8,5,0.95)"; x.fill(); }); // dirt: dark scuffed dent
-  // G2 (AUDIT-knife-guns-fx, R7): the round did NOT go through = no hole, a dark spider-web crack star (Haven range ref): thin radial lines + partial rings, same size as the hole decal
-  cell(2, 1, () => { const C = "rgba(32,18,11,";
-    for (let i = 0; i < 26; i++) ray2(i / 26 * 6.2832 + rn() * 0.4, 2 + rn() * 6, 16 + rn() * 26, C + (0.38 + rn() * 0.22).toFixed(2) + ")", 0.9 + rn() * 0.4);
-    for (const r of [10, 18, 27, 36]) for (let k = 0; k < 2; k++) { const a0 = rn() * 6.28; ring(r * (0.9 + rn() * 0.2), 0.25, 4, a0, a0 + 0.7 + rn() * 1.3, C + (0.55 - r / 130).toFixed(2) + ")", 1.1); }
-    for (let i = 0; i < 24; i++) { const a = rn() * 6.28, b = rn() * 6.28, q = 3 + rn() * 9; jag([[Math.cos(a) * q, Math.sin(a) * q], [Math.cos(b) * q * 1.3, Math.sin(b) * q * 1.3]], C + "0.6)", 1); } // dense tangle at the centre (still no hole)
-  }, 1.0);
-  // G1 knife slash (R5 patch 4.01 wall slash): three parallel gouges across the cell, dark cut + pale lower lip; the decal is scaled to ~0.25 x 0.06 m and laid along the swing
-  cell(3, 0, () => { const g = x.createLinearGradient(0, -22, 0, 22); g.addColorStop(0, "rgba(60,55,50,0)"); g.addColorStop(0.5, "rgba(60,55,50,0.22)"); g.addColorStop(1, "rgba(60,55,50,0)"); x.fillStyle = g; x.fillRect(-60, -22, 120, 44);
-    [[-9, 2.2, 0.8], [0, 3.4, 1], [9, 2.4, 0.86]].forEach(([y, th, l]) => { const L = 58 * l, bw = (yy, col, t) => { x.beginPath(); x.moveTo(-L, yy); x.quadraticCurveTo(0, yy - 2 - t, L, yy + 1.5); x.quadraticCurveTo(0, yy + t * 0.6, -L, yy); x.closePath(); x.fillStyle = col; x.fill(); }; bw(y + 1.6, "rgba(214,208,198,0.55)", th * 0.9); bw(y, "rgba(28,24,21,0.88)", th); }); }, 1.0);
-  // G1 knife stab (alt fire): one deeper wedge with a chipped pale rim
-  cell(3, 1, () => { halo(0.32, 30); x.save(); x.scale(1, 0.38); x.filter = "blur(0.8px)"; blob(26, 0.2, 18); x.fillStyle = "rgba(205,199,189,0.5)"; x.fill(); x.filter = "none"; blob(20, 0.18, 16); x.fillStyle = "rgba(30,26,22,0.9)"; x.fill(); blob(11, 0.2, 12); x.fillStyle = "#050404"; x.fill(); x.restore(); cracks(5, "rgba(20,17,15,0.45)", 0.9, 14, 30); }, 1.0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (renderer && renderer.capabilities) t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
 }
 function bfx2Init() {
@@ -3852,9 +3831,9 @@ function bfx2Hit(cls, px, py, pz, nx, ny, nz, dx, dy, dz) {
   else { puff(6, 0xb9b2a5, 0.3, 0.38, 0.06, 0.2, 0.5, 0.15); chips(BFX.low ? 1 : 3, 0x8d867b, 0xb9b2a5, 0.018, 0.3, 0.8, 1.6, 7); }
 }
 // agent hit (VALORANT: no blood): white-hot starburst card 2 frames + white -> warm sparks + a small white puff; (px,py,pz) the body hit, (dx..) the bullet direction
-function bfx2Flesh(px, py, pz, dx, dy, dz, fg) { // fg: the hit body's group (G6: its card rides the body)
+function bfx2Flesh(px, py, pz, dx, dy, dz) {
   if (!BFX2.ok) bfx2Init(); if (!BFX2.ok) return; const S = BFX2.s, A = BFX2.a, T = () => bfx2R(-1, 1);
-  bfx2P(A, px, py, pz, 0, 0, 0, 0.066, 0.15, 0.1, 1, 1, 1, 1, 0, 0, 0, 0, 0); if (fg && fg.matrixWorld) bfx2Fol(A, fg, px, py, pz); // G6: the starburst card follows the body; sparks + puff stay where the shot landed
+  bfx2P(A, px, py, pz, 0, 0, 0, 0.066, 0.15, 0.1, 1, 1, 1, 1, 0, 0, 0, 0, 0);
   for (let q = 0; q < (BFX.low ? 3 : 6); q++) { const c = bfx2Col(Math.random() < 0.6 ? 0xffffff : 0xffd9a0, 0.05), v = bfx2R(2, 3.5), cx = -dx * 0.6 + T() * 0.8, cy = -dy * 0.6 + T() * 0.8, cz = -dz * 0.6 + T() * 0.8, il = 1 / (Math.hypot(cx, cy, cz) || 1); bfx2P(A, px, py, pz, cx * il * v, cy * il * v, cz * il * v, bfx2R(0.15, 0.22), 0.012, 0.004, c[0], c[1], c[2], 1, 4, 0.5, 1, 0.08, 0); }
   bfx2P(S, px, py, pz, -dx * 0.2, 0.15, -dz * 0.2, 0.2, 0.08, 0.2, 1, 1, 1, 0.3, 0, 2, 0, 0, T());
 }
@@ -3866,19 +3845,6 @@ function bfx2Dust(x, y, z, landing, y0) {
     const lt = bfx2Lit(x, y + 0.05, z, 0, 1, 0), hex = cl === BS.DIRT ? 0x7d6446 : cl === BS.WOOD ? 0x9a7a52 : cl === BS.WATER ? 0xeaf6ff : cl === BS.MET ? 0xaeb4ba : 0xb9b2a5, n = landing ? (BFX.low ? 3 : 6) : 2, S = BFX2.s;
     for (let q = 0; q < n; q++) { const a = Math.random() * 6.28, sp = landing ? 0.9 : 0.35, c = bfx2Col(hex); c[0] *= lt; c[1] *= lt; c[2] *= lt; bfx2P(S, x + Math.cos(a) * 0.12, y + 0.04, z + Math.sin(a) * 0.12, Math.cos(a) * sp, 0.12 + Math.random() * 0.15, Math.sin(a) * sp, landing ? 0.5 : 0.3, landing ? 0.14 : 0.09, landing ? 0.5 : 0.24, c[0], c[1], c[2], landing ? 0.45 : 0.4, 0, 3, 0, 0, bfx2R(-1, 1)); }
   } catch (e) {}
-}
-// G6 (AUDIT-knife-guns-fx, R6 patch 1.07: the confirmed-hit VFX "moves with the hit location on the body", a separate small spark stays where it landed):
-// the starburst card keeps its hit point in the body group's local space and re-derives its origin from g.matrixWorld every frame while it lives
-// (8 pooled slots, one matrix multiply per live card, 0 draws). A slot drops when its particle died or the pool reused it.
-function bfx2Fol(P, g, px, py, pz) {
-  const L = BFX2.fo || (BFX2.fo = Array.from({ length: 8 }, () => ({ P: null, g: null, i: 0, q: 0, x: 0, y: 0, z: 0 }))), e = L[(BFX2.fi = ((BFX2.fi | 0) + 1) % 8)], v = BFX2.fv || (BFX2.fv = new THREE.Vector3()), m = BFX2.fm || (BFX2.fm = new THREE.Matrix4());
-  g.updateWorldMatrix(true, false); v.set(px, py, pz).applyMatrix4(m.copy(g.matrixWorld).invert());
-  e.P = P; e.g = g; e.i = (P.i - 1) % P.n; e.q = P.i; e.x = v.x; e.y = v.y; e.z = v.z;
-}
-function bfx2FolTick() {
-  const L = BFX2.fo; if (!L) return; const v = BFX2.fv;
-  for (let k = 0; k < L.length; k++) { const e = L[k]; if (!e.g) continue; const P = e.P, o = e.i * 20; if (P.i - e.q >= P.n || !(P.f[o + 7] > 0)) { e.g = null; e.P = null; continue; }
-    e.g.updateWorldMatrix(false, false); v.set(e.x, e.y, e.z).applyMatrix4(e.g.matrixWorld); P.f[o] = v.x; P.f[o + 1] = v.y; P.f[o + 2] = v.z; }
 }
 function bfx2Pool(P, dt, cam, streakMode) {
   if (!P.live) return; const f = P.f, arr = P.k.instanceMatrix.array, ca = P.aC.array, R = cam[0], U = cam[1], B = cam[2]; let live = 0;
@@ -3900,7 +3866,7 @@ function bfx2Pool(P, dt, cam, streakMode) {
 }
 function bfx2Tick(dt) {
   if (!BFX2.ok) return; const S = BFX2.s, A = BFX2.a; if (S.k.parent !== scene) scene.add(S.k); if (A.k.parent !== scene) scene.add(A.k); // a map switch may have dropped them
-  if (S.live || A.live) { const q = camera.quaternion, c = BFX2.cam; c[0].set(1, 0, 0).applyQuaternion(q); c[1].set(0, 1, 0).applyQuaternion(q); c[2].set(0, 0, 1).applyQuaternion(q); bfx2FolTick(); bfx2Pool(S, dt, c); bfx2Pool(A, dt, c); }
+  if (S.live || A.live) { const q = camera.quaternion, c = BFX2.cam; c[0].set(1, 0, 0).applyQuaternion(q); c[1].set(0, 1, 0).applyQuaternion(q); c[2].set(0, 0, 1).applyQuaternion(q); bfx2Pool(S, dt, c); bfx2Pool(A, dt, c); }
   BFX2.ba = (BFX2.ba || 0) + dt; if (BFX2.ba >= 0.1) { // bots / allies landing dust: a fall faster than 3.5 m/s that ends (sampled at 10 Hz; teleports > 25 m/s ignored)
     const d = BFX2.ba; BFX2.ba = 0;
     try { for (const L of [typeof bots !== "undefined" ? bots : [], typeof allies !== "undefined" ? allies : []]) for (const u of L) { if (!u || !u.alive || !u.g) continue; const y = u.g.position.y, vy = u._by === undefined ? 0 : (y - u._by) / d; if (u._bv < -3.5 && u._bv > -25 && vy > -1.2) bfx2Dust(u.g.position.x, y, u.g.position.z, true); u._bv = vy; u._by = y; } } catch (e) {}
@@ -3911,7 +3877,7 @@ function bfx2Tick(dt) {
     if (a <= 0) { q.tb = 0; q.o = null; if (BFX.dmx) BFX.dmx[i] = null; BFX.dm.setMatrixAt(i, BFX.z); zm = true; at.array[i * 3 + 2] = 0; } else at.array[i * 3 + 2] = a; }
   if (ch) at.needsUpdate = true; if (zm) BFX.dm.instanceMatrix.needsUpdate = true;
 }
-{ const bi = bfxInit; bfxInit = function () { bi(); try { bfx2Init(); if (BFX.pm) BFX.pm.visible = false; } catch (e) {} }; const bt = bfxTick; bfxTick = function (dt) { bt(dt); try { bfx2Tick(dt); } catch (e) {} try { xKsmTick(dt); } catch (e) {} }; }
+{ const bi = bfxInit; bfxInit = function () { bi(); try { bfx2Init(); if (BFX.pm) BFX.pm.visible = false; } catch (e) {} }; const bt = bfxTick; bfxTick = function (dt) { bt(dt); try { bfx2Tick(dt); } catch (e) {} }; }
 const bfxV = new THREE.Vector3(), bfxN = new THREE.Vector3();
 // world surface hit for the player's shot: keeps a real mesh hit with a face, else tests the floor (y = 0) and the collision boxes and
 // synthesizes { point, face: { normal }, object, distance } so every wall/floor hit gets a decal + spark
@@ -3948,63 +3914,34 @@ function xSurfHit(hit, dir, far, from) {
     let ob = XSH.o.get(par); if (!ob) { ob = { userData: {}, visible: true, parent: par }; XSH.o.set(par, ob); } H.object = ob; return H;
   } catch (e) { return hit; }
 }
-function bFx(from, dir, hit, far, mk) { // from: muzzle (or null = player muzzle); hit: raycast hit or undefined; mk: decal kind (bfxMark), 1 = G2 crack star (not penetrated)
+function bFx(from, dir, hit, far) { // from: muzzle (or null = player muzzle); hit: raycast hit or undefined
   try {
     if (!BFX.ok) bfxInit();
     if (typeof scene !== "undefined") { [BFX.dm, BFX.pm].forEach((k) => { if (k && !k.parent) scene.add(k); }); BFX.t.forEach((q) => { if (!q.l.parent) scene.add(q.l); }); } // a map switch/dispose may have removed them
     if (!from) { from = BFX.fv; if (typeof muzzle !== "undefined" && gun.visible) muzzle.getWorldPosition(from); else from.copy(camera.position).y -= 0.12; } // hit-path perf: scratch muzzle / end points, no per-shot vectors
     const end = BFX.ev.copy(hit ? hit.point : from); if (!hit) end.addScaledVector(dir, far || 60);
     const tr = BFX.t[BFX.ti++ % BFX.t.length]; tr.o.copy(from); tr.d.copy(end).sub(from); tr.len = tr.d.length(); if (tr.len > 1e-3) tr.d.divideScalar(tr.len); else tr.d.copy(dir);
-    { const tn = from === BFX.fv ? XMZ.tn : null; tr.l.material = tn && BFX.tw ? BFX.tw : BFX.tm; if (tn && BFX.tw) BFX.tw.color.setHex(tn.t); } // G3: the player's tracer takes the skin's tint
     tr.st = from === BFX.fv ? Math.min(0.6, tr.len * 0.5) : 0; tr.sp = Math.max(200, (tr.len + 4) / 0.1); tr.a = 0; tr.t = (tr.len + 4 - tr.st) / tr.sp + 0.005; tr.l.visible = false; bfxTr(tr, 0);
     if (hit && !hit.face && !(hit.object && hit.object.userData && (hit.object.userData.bot || hit.object.userData.aim))) hit = xSurfHit(hit, dir, far || 200, from);
-    if (hit && hit.face && hit.object.userData && hit.object.userData.bot && hit.point && dir) { bfx2Flesh(hit.point.x, hit.point.y, hit.point.z, dir.x, dir.y, dir.z, hit.object.userData.bot.g); return; } // agents: white spark puff (no blood)
-    bfxMark(hit, dir, mk | 0); // decal + per-surface particles
-  } catch (e) {}
-}
-// One world hit's decal + per-surface particles (was inline in bFx). mk: 0 = the surface's own hole; 1 = G2 crack star (no hole): the round did not go through
-// (AUDIT-knife-guns-fx G2, R7 pcgamer: "a bullet hole means it penetrated; a lighter closed fracture decal means it did not") on concrete / metal / wood
-// (glass and dirt keep their own marks); 2 = G1 knife slash, long axis along BFX.ks (the swing's direction, laid flat on the wall), 3 = G1 knife stab.
-// Returns the surface class, -1 when there is nothing to mark (agents, range targets, no face).
-function bfxMark(hit, dir, mk) {
-  if (!hit || !hit.face || (hit.object.userData && (hit.object.userData.bot || hit.object.userData.aim))) return -1;
-  if (hit.w) bfxN.set(hit.n[0], hit.n[1], hit.n[2]); else bfxN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
-  if (!hit.w && bfxN.dot(dir) > 0) bfxN.negate();
-  const bsx = hit.w ? hit.p[0] : hit.point.x, bsy = hit.w ? hit.p[1] : hit.point.y, bsz = hit.w ? hit.p[2] : hit.point.z, bcl = bfxHitSurf(hit, bsx, bsy, bsz, bfxN.x, bfxN.y, bfxN.z); // surface class (BFX2)
-  if (!(hit.object.userData && hit.object.userData.sw) && bcl !== BS.WATER) {
-    const i = BFX.di++ % BFX.d.length; BFX.d[i].o = hit.object;
-    // decal matrix in plain math: plane faces the surface normal, random spin (knife: along the swing), nudged 2 mm off the surface
-    const nx = hit.w ? hit.n[0] : bfxN.x, ny = hit.w ? hit.n[1] : bfxN.y, nz = hit.w ? hit.n[2] : bfxN.z;
-    const px = (hit.w ? hit.p[0] : hit.point.x) + nx * 0.002, py = (hit.w ? hit.p[1] : hit.point.y) + ny * 0.002, pz = (hit.w ? hit.p[2] : hit.point.z) + nz * 0.002;
-    const ux = Math.abs(ny) < 0.99 ? 0 : 1, uy = Math.abs(ny) < 0.99 ? 1 : 0;
-    let ax = uy * nz, ay = -ux * nz, az = ux * ny - uy * nx; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
-    const S = mk >= 2 ? BFX.ks : null; if (S) { const k = S.x * nx + S.y * ny + S.z * nz, sx = S.x - k * nx, sy = S.y - k * ny, sz = S.z - k * nz, sl = Math.hypot(sx, sy, sz); if (sl > 0.2) { ax = sx / sl; ay = sy / sl; az = sz / sl; } } // slash long axis = the swing direction on the wall
-    const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax, r = S ? (Math.random() - 0.5) * 0.12 : Math.random() * 6.28, c = Math.cos(r), s = Math.sin(r);
-    const e = [ax * c + bx * s, ay * c + by * s, az * c + bz * s, 0, bx * c - ax * s, by * c - ay * s, bz * c - az * s, 0, nx, ny, nz, 0, px, py, pz, 1];
-    { const fr = mk === 1 && bcl !== BS.GLASS && bcl !== BS.DIRT; let sc = mk === 2 ? 2.75 : mk === 3 ? 1.2 : fr ? 1.8 : bcl === BS.GLASS ? 1.6 : bcl === BS.MET ? 1.1 : bcl === BS.DIRT ? 0.9 : bcl === BS.WOOD ? 0.8 : 1.8; // concrete hole / crack star 0.18 m (Vandal): crack ring ~13 cm, core ~3 cm (Shroud Breeze ref: a Sheriff ring spans ~3.5 brick courses)
-      if (mk < 2) { sc *= BFX.wk || 1; if (typeof camera !== "undefined" && camera.position) { const fl = Math.hypot(px - camera.position.x, py - camera.position.y, pz - camera.position.z) * 0.16; if (sc < fl) sc = Math.min(fl, sc * 2.5); } } // weapon class (shoot sets BFX.wk) + screen-size floor (>= 16 mrad, at most 2.5x): readable at range
-      const cx = mk >= 2 ? 3 : fr ? 2 : bcl === BS.MET || bcl === BS.DIRT ? 1 : bcl === BS.WOOD ? 2 : 0, cy = mk === 3 || (mk !== 2 && (fr || bcl === BS.GLASS || bcl === BS.DIRT)) ? 1 : 0, at = BFX.dm.geometry.attributes.aDc;
-      e[0] *= sc; e[1] *= sc; e[2] *= sc; e[4] *= sc; e[5] *= sc; e[6] *= sc; at.array[i * 3] = cx; at.array[i * 3 + 1] = cy; at.array[i * 3 + 2] = 1; at.needsUpdate = true; BFX.d[i].tb = performance.now() / 1000; } // decal cell + 20 s life (fades over the last 2 s: bfx2Tick)
-    (BFX.dmx || (BFX.dmx = []))[i] = e;
-    BFX.h.matrix.fromArray(e); BFX.dm.setMatrixAt(i, BFX.h.matrix); BFX.dm.instanceMatrix.needsUpdate = true;
-  }
-  if (dir) bfx2Hit(bcl, bsx, bsy, bsz, bfxN.x, bfxN.y, bfxN.z, dir.x, dir.y, dir.z); // per-surface impact particles (was one beige puff)
-  return bcl;
-}
-// G1 + G5 (AUDIT-knife-guns-fx): a knife swing that connects gives instant client-side feedback (R5 wiki Melee, patch 4.01: "Knifing walls now has instant
-// feedback when slicing up walls"): a wall gets a slash mark (alt fire: one stab mark) + that surface's puff / chips (bfx2Hit, ~9 pooled particles) + a short
-// impact sound; an agent gets the standard body hit spark (R6), its card riding the body (G6). 0 new draws: the decal and particle pools.
-// Slash direction: light swings alternate +-22 deg off the camera's horizontal (the 3-swing combo goes right, back left, right), heavy = near vertical.
-const XKH = { n: 0, s: new THREE.Vector3() };
-function xKnHit(h, dir, far, hv) {
-  try {
-    if (!BFX.ok) bfxInit(); if (!dir) return;
-    const u = h && h.object && h.object.userData;
-    if (u && u.bot) { if (h.point) bfx2Flesh(h.point.x, h.point.y, h.point.z, dir.x, dir.y, dir.z, u.bot.g); return; }
-    const sh = xSurfHit(h, dir, far); if (!sh || !sh.face || !(sh.distance <= KNIFE_RANGE + 0.05)) return;
-    const e = camera.matrixWorld.elements, a = hv ? 1.45 + (Math.random() - 0.5) * 0.2 : ((XKH.n++ & 1) ? 0.38 : -0.38) + (Math.random() - 0.5) * 0.25, ca = Math.cos(a), sa = Math.sin(a);
-    BFX.ks = XKH.s.set(e[0] * ca + e[4] * sa, e[1] * ca + e[5] * sa, e[2] * ca + e[6] * sa); const cl = bfxMark(sh, dir, hv ? 3 : 2); BFX.ks = null; if (cl < 0) return;
-    if (typeof gaPlay === "function") gaPlay("impact/" + (cl === BS.MET ? "impactMetal_light" : cl === BS.WOOD ? "impactWood_light" : cl === BS.GLASS ? "impactGlass_light" : "impactGeneric_light") + "_00" + ((Math.random() * 5) | 0), "foley", { gain: 0.45 });
+    if (hit && hit.face && hit.object.userData && hit.object.userData.bot && hit.point && dir) { bfx2Flesh(hit.point.x, hit.point.y, hit.point.z, dir.x, dir.y, dir.z); return; } // agents: white spark puff (no blood)
+    if (!hit || !hit.face || (hit.object.userData && (hit.object.userData.bot || hit.object.userData.aim))) return;
+    if (hit.w) bfxN.set(hit.n[0], hit.n[1], hit.n[2]); else bfxN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+    if (!hit.w && bfxN.dot(dir) > 0) bfxN.negate();
+    const bsx = hit.w ? hit.p[0] : hit.point.x, bsy = hit.w ? hit.p[1] : hit.point.y, bsz = hit.w ? hit.p[2] : hit.point.z, bcl = bfxHitSurf(hit, bsx, bsy, bsz, bfxN.x, bfxN.y, bfxN.z); // surface class (BFX2)
+    if (!(hit.object.userData && hit.object.userData.sw) && bcl !== BS.WATER) {
+      const i = BFX.di++ % BFX.d.length; BFX.d[i].o = hit.object;
+      // decal matrix in plain math: plane faces the surface normal, random spin, unit scale, nudged 2 mm off the surface
+      const nx = hit.w ? hit.n[0] : bfxN.x, ny = hit.w ? hit.n[1] : bfxN.y, nz = hit.w ? hit.n[2] : bfxN.z;
+      const px = (hit.w ? hit.p[0] : hit.point.x) + nx * 0.002, py = (hit.w ? hit.p[1] : hit.point.y) + ny * 0.002, pz = (hit.w ? hit.p[2] : hit.point.z) + nz * 0.002;
+      const ux = Math.abs(ny) < 0.99 ? 0 : 1, uy = Math.abs(ny) < 0.99 ? 1 : 0;
+      let ax = uy * nz, ay = -ux * nz, az = ux * ny - uy * nx; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+      const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax, r = Math.random() * 6.28, c = Math.cos(r), s = Math.sin(r);
+      const e = [ax * c + bx * s, ay * c + by * s, az * c + bz * s, 0, bx * c - ax * s, by * c - ay * s, bz * c - az * s, 0, nx, ny, nz, 0, px, py, pz, 1];
+      { const sc = bcl === BS.GLASS ? 1.6 : bcl === BS.MET ? 0.7 : bcl === BS.DIRT ? 0.9 : 0.8, ca = bcl === BS.MET ? 1 : bcl === BS.WOOD ? 2 : bcl === BS.GLASS || bcl === BS.DIRT ? bcl - 3 : 0, at = BFX.dm.geometry.attributes.aDc; e[0] *= sc; e[1] *= sc; e[2] *= sc; e[4] *= sc; e[5] *= sc; e[6] *= sc; at.array[i * 3] = bcl === BS.DIRT || bcl === BS.GLASS ? (bcl === BS.GLASS ? 0 : 1) : ca; at.array[i * 3 + 1] = bcl === BS.GLASS || bcl === BS.DIRT ? 1 : 0; at.array[i * 3 + 2] = 1; at.needsUpdate = true; BFX.d[i].tb = performance.now() / 1000; } // decal cell + 20 s life (fades over the last 2 s: bfx2Tick)
+      (BFX.dmx || (BFX.dmx = []))[i] = e;
+      BFX.h.matrix.fromArray(e); BFX.dm.setMatrixAt(i, BFX.h.matrix); BFX.dm.instanceMatrix.needsUpdate = true;
+    }
+    if (dir) bfx2Hit(bcl, bsx, bsy, bsz, bfxN.x, bfxN.y, bfxN.z, dir.x, dir.y, dir.z); // per-surface impact particles (was one beige puff)
   } catch (e) {}
 }
 function bfxTr(q, dt) { // advance a tracer streak: head = start + speed * age (clamped to the hit), tail 4 m behind, quad faces the camera around the shot axis
@@ -4012,60 +3949,6 @@ function bfxTr(q, dt) { // advance a tracer streak: head = start + speed * age (
   const m = (bfxTr.m || (bfxTr.m = { c: new THREE.Vector3(), y: new THREE.Vector3() })), d = q.d, c = m.c.copy(q.o).addScaledVector(d, (h + tl) / 2), y = m.y.copy(camera.position).sub(c); // y: to camera, then perpendicular to the shot axis
   const cd = y.length(); y.crossVectors(d, y); const yl = y.length(); if (yl < 1e-4) { q.l.visible = false; return; } y.multiplyScalar(Math.max(0.012, 0.0036 * cd) / yl); // half-width 0.011 m (0.022 m wide) near, grown with distance so it stays >= ~2 px wide on screen (0.0036 m per m: ~3 px wide at any range)
   q.l.matrix.set(d.x * L, y.x * 2, 0, c.x, d.y * L, y.y * 2, 0, c.y, d.z * L, y.z * 2, 0, c.z, 0, 0, 0, 1); q.l.matrixWorldNeedsUpdate = true; q.l.visible = true;
-}
-// G4 knife swing smear (AUDIT-knife-guns-fx; R3 Prime knife preview, 30 fps, cmp/ref_primeknife_swing_trail.jpg): a thin crescent along the blade path,
-// 4 frames (~133 ms) per primary slash, 3-4 on the heavy; core #d0f0f0..#c0f0f0, edges #80c0f0..#8080d0, 25-45 % of the screen width. The standard knife's smear
-// is faint and white (no clean clip: strength unverified, alpha 0.3). One pooled 12-segment ribbon (13 x 3 verts) in the viewmodel's space, fed with the native
-// knife model's tip and mid-blade (tip = its farthest vertex from the grip, once per model) while the tip moves fast: it emits for <= 0.09 s, each column lives
-// 0.09 s and the strip fades over 0.045 s after the emission => ~0.13 s on screen. Its material is a clone of the tracer material (same MeshBasic + map +
-// additive + double-side program: no new shader link on the first swing), map = a 64x16 core / edge strip. 1 draw while visible, 0 otherwise.
-const XKSM = { m: null, h: [], n: 0, ph: 0, em: 0, t: 0, te: 0, w0: 0, ks: 0, sa: 0.3, pv: 0, tip: new WeakMap(), a: new THREE.Vector3(), b: new THREE.Vector3(), pa: new THREE.Vector3(), pb: new THREE.Vector3(), v: new THREE.Vector3(), ci: new THREE.Matrix4(), mi: new THREE.Matrix4(), TL: 0.09, EM: 0.09, FD: 0.045, N: 13 };
-function xKsmInit() {
-  if (!BFX.ok) bfxInit(); if (!BFX.tm) return false;
-  const c = document.createElement("canvas"); c.width = 64; c.height = 16; const x = c.getContext("2d");
-  for (let y = 0; y < 16; y++) { const t = Math.abs(y - 7.5) / 8, a = (1 - t * t) * (0.55 + 0.45 * (1 - t)); x.fillStyle = "rgba(" + Math.round(208 - 80 * t) + "," + Math.round(240 - 48 * t) + ",240," + a.toFixed(3) + ")"; x.fillRect(0, y, 64, 1); } // core #d0f0f0 -> edges #80c0f0
-  x.globalCompositeOperation = "destination-in"; const gx = x.createLinearGradient(0, 0, 64, 0); gx.addColorStop(0, "rgba(0,0,0,0)"); gx.addColorStop(0.45, "rgba(0,0,0,0.5)"); gx.addColorStop(1, "rgba(0,0,0,1)"); x.fillStyle = gx; x.fillRect(0, 0, 64, 16); // tail -> head
-  const m = BFX.tm.clone(); m.map = new THREE.CanvasTexture(c);
-  const N = XKSM.N, pos = new Float32Array(N * 9), uv = new Float32Array(N * 6), ix = [];
-  for (let j = 0; j < N; j++) for (let r = 0; r < 3; r++) { const k = j * 3 + r; uv[k * 2] = j / (N - 1); uv[k * 2 + 1] = r / 2; }
-  for (let j = 0; j < N - 1; j++) for (let r = 0; r < 2; r++) { const a = j * 3 + r, b = a + 3; ix.push(a, b, a + 1, a + 1, b, b + 1); }
-  const g = new THREE.BufferGeometry(), pa = new THREE.BufferAttribute(pos, 3); pa.setUsage(THREE.DynamicDrawUsage); g.setAttribute("position", pa); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(ix);
-  const M = new THREE.Mesh(g, m); M.frustumCulled = false; M.raycast = () => {}; M.renderOrder = 11; M.visible = false; M.name = "knife-smear";
-  for (let i = 0; i < 16; i++) XKSM.h.push({ t: 0, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0 });
-  XKSM.m = M; return true;
-}
-function xKsmTip(o) { // the model's blade tip in its own space: its farthest bind-pose vertex from the grip (the model origin sits on the hand's weapon bone); once per model.
-  // Local matrices only (mesh -> o): a skinned mesh's world-space skinning (shared skeleton, attached bind) put the tip ~50 m off in the first cut.
-  let t = XKSM.tip.get(o); if (t) return t; t = new THREE.Vector3(); let best = -1; const rel = XKSM.mi, v = XKSM.v;
-  o.traverse((m) => { if (!m.isMesh || !m.visible || !m.geometry || !m.geometry.attributes.position) return; rel.identity(); for (let q = m; q && q !== o; q = q.parent) rel.premultiply(q.matrix);
-    const P = m.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 1200));
-    for (let i = 0; i < P.count; i += st) { v.fromBufferAttribute(P, i).applyMatrix4(rel); const d = v.lengthSq(); if (d > best && d < 1) { best = d; t.copy(v); } } });
-  XKSM.tip.set(o, t); return t;
-}
-function xKsmPush(t, A, B) { const q = XKSM.h[XKSM.n++ % XKSM.h.length]; q.t = t; q.ax = A.x; q.ay = A.y; q.az = A.z; q.bx = B.x; q.by = B.y; q.bz = B.z; }
-function xKsmTick(dt) {
-  if (!XKSM.m) { if (!(kSwing > 0 && rw === "knife") || !xKsmInit()) return; }
-  const M = XKSM.m, F = typeof XV !== "undefined" && XV.fp && XV.fp.w === "Knife" && XV.fp.root.visible ? XV.fp : null, o = F && rw === "knife" ? F.ws : null;
-  XKSM.t += dt; const now = XKSM.t;
-  if (!o || !(dt > 0)) { if (XKSM.ph) { XKSM.ph = 0; M.visible = false; } XKSM.ks = kSwing; return; }
-  if (kSwing > XKSM.ks + 0.05) { XKSM.ph = 1; XKSM.n = 0; XKSM.em = 0; XKSM.pv = 0; XKSM.w0 = now; const fx = xskFx("Knife"); XKSM.sa = fx && fx.sa ? fx.sa : 0.3; M.material.color.setHex(fx && fx.sk ? fx.sk : 0xffd8cc); } // standard: faint near-white
-  XKSM.ks = kSwing; if (!XKSM.ph) return;
-  const sc = F.root.parent || camera; if (M.parent !== sc) sc.add(M); // next to the viewmodel: the native FP rig is drawn in its own scene (view space), not under `camera`
-  if (XKSM.ph <= 2) { // tip + mid-blade in viewmodel space (last frame's rendered matrices: no extra matrix updates)
-    const tl = xKsmTip(o), ci = XKSM.ci.copy(sc.matrixWorld).invert(), A = XKSM.a.copy(tl).applyMatrix4(o.matrixWorld).applyMatrix4(ci), B = XKSM.b.copy(tl).multiplyScalar(0.45).applyMatrix4(o.matrixWorld).applyMatrix4(ci);
-    const sp = XKSM.pv ? XKSM.pa.distanceTo(A) / dt : 0;
-    if (XKSM.ph === 1) { if (sp > 1.5) { XKSM.ph = 2; xKsmPush(now - dt, XKSM.pa, XKSM.pb); } else if (now - XKSM.w0 > 0.6) { XKSM.ph = 0; M.visible = false; return; } }
-    if (XKSM.ph === 2) { xKsmPush(now, A, B); XKSM.em += dt; if (XKSM.em >= XKSM.EM || sp < 0.6) { XKSM.ph = 3; XKSM.te = now; } }
-    XKSM.pa.copy(A); XKSM.pb.copy(B); XKSM.pv = 1; if (XKSM.ph === 1) return;
-  }
-  const H = XKSM.h, L = H.length, n = XKSM.n, al = XKSM.sa * (XKSM.ph === 3 ? Math.max(0, 1 - (now - XKSM.te) / XKSM.FD) : 1), s0 = Math.max(0, n - L);
-  const tH = H[(n - 1) % L].t, tT = Math.max(H[s0 % L].t, now - XKSM.TL);
-  if (n < 2 || al <= 0 || tH - tT < 0.004) { if (XKSM.ph === 3) XKSM.ph = 0; M.visible = false; return; }
-  const p = M.geometry.attributes.position.array, N = XKSM.N; let q = s0;
-  for (let j = 0; j < N; j++) { const tj = tT + (tH - tT) * j / (N - 1); while (q < n - 2 && H[(q + 1) % L].t < tj) q++; const P0 = H[q % L], P1 = H[(q + 1) % L], u = Math.max(0, Math.min(1, (tj - P0.t) / ((P1.t - P0.t) || 1)));
-    const ax = P0.ax + (P1.ax - P0.ax) * u, ay = P0.ay + (P1.ay - P0.ay) * u, az = P0.az + (P1.az - P0.az) * u, bx = P0.bx + (P1.bx - P0.bx) * u, by = P0.by + (P1.by - P0.by) * u, bz = P0.bz + (P1.bz - P0.bz) * u, k = j * 9;
-    p[k] = bx; p[k + 1] = by; p[k + 2] = bz; p[k + 3] = bx + (ax - bx) * 0.6; p[k + 4] = by + (ay - by) * 0.6; p[k + 5] = bz + (az - bz) * 0.6; p[k + 6] = ax; p[k + 7] = ay; p[k + 8] = az; }
-  M.geometry.attributes.position.needsUpdate = true; M.material.opacity = al; M.visible = true;
 }
 function bfxTick(dt) {
   if (!BFX.ok) return;
@@ -4684,10 +4567,8 @@ function shoot(hv) {
   }
   const rf0 = ray.far, sf = ray.far = xSbShotD(ray.ray.origin, ray.ray.direction, rf0); // buy phase: the spawn walls stop the shot
   XWH.length = 0; ray.intersectObjects(xShotTgts(targets), true, XWH); ray.far = rf0; let hit = XWH[0], wk = 1;
-  const h0 = hit; XPEN.p = false;
+  if (!kn) bFx(null, ray.ray.direction, xSurfHit(hit, ray.ray.direction, sf), sf);
   if (!kn && hit) { const wb = xWall(hit, ray.ray.direction, w); if (wb) { hit = wb; wk = xPen(w).k; } } // wallbang: first hitbox past a thin wall
-  if (!kn) { const pt = xPen(w); BFX.wk = pt === XPN.H ? 1.2 : pt === XPN.M ? 1 : 0.85; bFx(null, ray.ray.direction, xSurfHit(h0, ray.ray.direction, sf), sf, XPEN.p ? 0 : 1); BFX.wk = 1; } // G2: the entry decal is picked after xWall: dark hole = went through, crack star = did not; size by wall-penetration class (heavy 1.2 / medium 1 / light 0.85)
-  else xKnHit(h0, ray.ray.direction, sf, hv); // G1 / G5: knife slash mark + surface puff + sound on a wall, body spark on an agent
   if (hit && hit.object.userData.sw) sgDmg(body, hit.object.userData.sw, hit.object.userData.si);
   if (hit && hit.object.userData.ld) { const o = hit.object.userData.ld, n = kn ? body : wDmg(W, "body", hit.distance); o.hp -= n; vmHit(hit.point, n, false, o.hp <= 0); }
   if (hit && hit.object.userData.bot) {
@@ -4709,7 +4590,6 @@ function xLdh() { for (let i = XLDH.length - 1; i >= 0; i--) { const m = XLDH[i]
 // recycled hit objects instead of a hit + face + two Vector3 per wall triangle crossed (GC in long sprays). Contract: empty the array before each fill and
 // never keep a hit past the next fill of the same array (both are read within one shot: bFx / xSurfHit copy the point, decals keep only .object).
 function xRayPool(a) { Object.defineProperty(a, 'xPool', { value: { h: [], m: new WeakMap(), st: [], g: 0, k: 0 } }); return a; }
-const XPEN = { p: false }; // G2: set by xWall when the player's round penetrated the wall it hit
 const XPN = { H: { t: 0.6, k: 0.75 }, M: { t: 0.35, k: 0.5 }, L: { t: 0.15, k: 0.5 } }, XWR = new THREE.Raycaster(), XWV = new THREE.Vector3(), XWD = new THREE.Vector3(), XWA = [], XWH = [];
 function xPen(n) { return /^(Odin|Ares|Sheriff|Operator|Guardian|Outlaw)$/.test(n) ? XPN.H : /^(Vandal|Phantom|Bulldog|Ghost|Marshal|Bandit|Warden)$/.test(n) ? XPN.M : XPN.L; } // official tiers, as the server (weapons.json wallPenetration)
 function xWkDmg(W, part, dist, k) { return Math.round(wDmg(W, part, dist) * k); } // one bullet, k = wallbang multiplier (the feel layer floors raw x k, as the server)
@@ -4719,7 +4599,7 @@ function xThin(o, pt, dir, t) { // exit hit if the wall along dir is thinner tha
 xRayPool(XWA); xRayPool(XWH); // repath: pooled hit lists (see xRayPool)
 function xWall(hit, dir, w) {
   const u = hit.object.userData || {}; if (u.bot || u.sw || u.ld || u.aim || solids.indexOf(hit.object) < 0) return null; // static map mesh only
-  const ex = xThin(hit.object, hit.point, dir, xPen(w).t); if (!ex) return null; XPEN.p = true; // G2: this round went through (entry decal = dark hole)
+  const ex = xThin(hit.object, hit.point, dir, xPen(w).t); if (!ex) return null;
   bFx(ex.point, XWD, ex); // exit hole + spark
   const lim = hit.distance + (xPen(w).t - ex.distance) + 0.01;
   for (let i = 1; i < XWH.length; i++) { const h = XWH[i]; if (h.distance <= lim) continue; bFx(ex.point, dir, h, 200); return h.object.userData && h.object.userData.bot ? h : null; }
@@ -4840,23 +4720,7 @@ function shellTick(dt) {
 }
 XMZ.v = new THREE.Vector3(); XMZ.rot = function () { // flame lobe points along the barrel on screen: from the muzzle toward the screen centre (stays 0 when the muzzle is already near the centre, ADS)
   try { muzzle.parent.updateWorldMatrix(true, false); muzzle.updateWorldMatrix(true, false); const v = XMZ.v; muzzle.getWorldPosition(v); v.project(camera); const l = Math.hypot(v.x, v.y); muzzle.material.rotation = (l > 0.06 ? Math.atan2(-v.y, -v.x) : 0) + (Math.random() - 0.5) * 0.14; } catch (e) { muzzle.material.rotation = 0; } };
-// G3 per-skin muzzle / tracer / knife-smear tint (AUDIT-knife-guns-fx). MEASURED on the Riot preview mp4s (PIL pixel stats on single frames):
-//   prime: R2 Prime Vandal Level 3 (30 fps): cyan-white flash #e0f0f0 / #d0f0f0 on shot frames 7/10/13, 2 frames (~66 ms) each; R3 Prime knife smear core #d0f0f0, edges #80c0f0
-//   rgx-11z-pro:Operator: R4 = RGX 11z Pro Operator (valorant-api streamedVideo 0daab993, 20 fps, cmp/ref_operator_flash_impact.jpg frames 0-1): flash core #f8bf96,
-//     body #e2765c, red tracer / impact #de5146. The skin catalog has no RGX collection yet: this row is dormant until one is added.
-// Base chroma only (chromas recolour VFX in VALORANT; not measured); every other skin = the default orange flash and #fff2c8 tracer.
-// f: flash colour per frame (replaces XMZ.col), t: tracer colour (BFX.tw), l: muzzle light colour, sk / sa: knife smear colour multiplier / alpha (XKSM)
-const XSKFX = { prime: { f: [[0.88, 0.94, 0.94], [0.82, 0.94, 0.94], [0.7, 0.86, 0.94], [0.55, 0.72, 0.9]], t: 0xd0f0f0, l: 0xbfe8ff, sk: 0xffffff, sa: 0.8 },
-  "rgx-11z-pro:Operator": { f: [[0.97, 0.75, 0.59], [0.89, 0.46, 0.36], [0.87, 0.32, 0.27], [0.7, 0.25, 0.22]], t: 0xde5146, l: 0xff6040 } };
-function xskFx(w) { try { if (typeof xskGet !== "function" || typeof xskParse !== "function") return null; const id = xskGet(w); if (!id || id === "standard") return null; const p = xskParse(id); if (!p || p.i) return null; return XSKFX[p.cid + ":" + w] || XSKFX[p.cid] || null; } catch (e) { return null; } }
-function xmzGrey(c) { // a near-white copy of a class flash texture (the baked orange cannot be multiplied to cyan); once per class, on the first tinted shot
-  if (c.g) return c.g;
-  try { const im = c.t.image, k = document.createElement("canvas"); k.width = im.width; k.height = im.height; const x = k.getContext("2d"); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, k.width, k.height), p = d.data;
-    for (let i = 0; i < p.length; i += 4) { const l = 0.6 * Math.max(p[i], p[i + 1], p[i + 2]) + 0.4 * (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]); p[i] = p[i + 1] = p[i + 2] = l; }
-    x.putImageData(d, 0, 0); c.g = new THREE.CanvasTexture(k); try { renderer.initTexture(c.g); } catch (e) {} } catch (e) { c.g = c.t; }
-  return c.g;
-}
-function vmFire() { let c = XMZ.rifle; try { c = XMZ[XMZ.cls[mode === "duel" ? "Operator" : wName()]] || XMZ.rifle; } catch (e) {} XMZ.c = c; XMZ.life = c.n / 60; VM.fl = XMZ.life; if (c !== XMZ.shotgun && c !== XMZ.sniper) shellFx(); else { XSHL.dk = c === XMZ.shotgun ? "hull" : "bolt"; XSHL.dl = c === XMZ.shotgun ? 0.42 : 0.55; } /* pump ~0.42 s after a Bucky/Judge shot, Operator/Marshal bolt ~0.55 s (estimate: action cycle midpoint) */ VM.ins = 0; muzzle.position.set(0, 0.02, gBarrel.position.z - 0.175 * gBarrel.scale.z - 0.06); XMZ.tn = xskFx(mode === "duel" ? "Operator" : wName()); muzzle.material.map = XMZ.tn ? xmzGrey(c) : c.t; mLight.color.setHex(XMZ.tn ? XMZ.tn.l : 0xff8a30); XMZ.rot(); muzzle.userData.s = c.s * (0.92 + Math.random() * 0.16); }
+function vmFire() { let c = XMZ.rifle; try { c = XMZ[XMZ.cls[mode === "duel" ? "Operator" : wName()]] || XMZ.rifle; } catch (e) {} XMZ.c = c; XMZ.life = c.n / 60; VM.fl = XMZ.life; if (c !== XMZ.shotgun && c !== XMZ.sniper) shellFx(); else { XSHL.dk = c === XMZ.shotgun ? "hull" : "bolt"; XSHL.dl = c === XMZ.shotgun ? 0.42 : 0.55; } /* pump ~0.42 s after a Bucky/Judge shot, Operator/Marshal bolt ~0.55 s (estimate: action cycle midpoint) */ VM.ins = 0; muzzle.position.set(0, 0.02, gBarrel.position.z - 0.175 * gBarrel.scale.z - 0.06); muzzle.material.map = c.t; XMZ.rot(); muzzle.userData.s = c.s * (0.92 + Math.random() * 0.16); }
 // equip times by buy category (s); knife keeps the quick 0.25 s raise
 const XEQ = { Sidearms: 0.75, SMGs: 0.75, Shotguns: 1, Rifles: 1, Snipers: 1.25, "Machine guns": 1.25 };
 function xEq(n) { const c = typeof BUY !== "undefined" && BUY.find((x) => x[1].some((i) => i[0] === n)); return (c && XEQ[c[0]]) || 0.25; }
@@ -4913,7 +4777,7 @@ function vmTick(dt) {
   gun.rotation.set(kick * 0.12 - dip * 0.5 + sw * 0.6 + ie * 0.15 + tl * 0.3, (VMP.ry + vo.ry) * (1 - xAD.k) - VM.lx * 0.06 + ie * 1.25 - tl * 0.2, VM.lx * 0.04 + dip * 0.35 + bx * 2 + ie * 0.4 - tl * 0.6);
   try { xRld(rp, dt); } catch (e) {}
   knife.position.x = 0.23 + bx - VM.sx * 0.025; knife.position.y = -0.2 + by - sw * 0.3;
-  shellTick(dt); VM.fl -= dt; const f = VM.fl > 0 && gun.visible; muzzle.visible = f; mLight.intensity = f && VM.fl > XMZ.life * 0.4 ? 3.5 : 0; if (f) { const fi = Math.min(3, Math.floor((1 - VM.fl / XMZ.life) * (XMZ.c ? XMZ.c.n : 3) + 0.001)); muzzle.scale.setScalar((muzzle.userData.s || 0.3) * XMZ.f[fi]); muzzle.material.opacity = XMZ.o[fi]; { const cc = XMZ.tn ? XMZ.tn.f : XMZ.col; muzzle.material.color.setRGB(cc[fi][0], cc[fi][1], cc[fi][2]); } muzzle.updateWorldMatrix(true, false); muzzle.getWorldPosition(mLight.position); } if (XAGL) XAGL.intensity = AG.visible ? 0.6 : 0;
+  shellTick(dt); VM.fl -= dt; const f = VM.fl > 0 && gun.visible; muzzle.visible = f; mLight.intensity = f && VM.fl > XMZ.life * 0.4 ? 3.5 : 0; if (f) { const fi = Math.min(3, Math.floor((1 - VM.fl / XMZ.life) * (XMZ.c ? XMZ.c.n : 3) + 0.001)); muzzle.scale.setScalar((muzzle.userData.s || 0.3) * XMZ.f[fi]); muzzle.material.opacity = XMZ.o[fi]; muzzle.material.color.setRGB(XMZ.col[fi][0], XMZ.col[fi][1], XMZ.col[fi][2]); muzzle.updateWorldMatrix(true, false); muzzle.getWorldPosition(mLight.position); } if (XAGL) XAGL.intensity = AG.visible ? 0.6 : 0;
 }
 // hit feedback: marker, damage numbers, kill banner, multi-kill
 const xo = document.createElement("div"); xo.className = "x-fx";
@@ -12937,7 +12801,6 @@ function aimFire(hv) {
   ray.far = 200; AM.sh++;
   const h = ray.intersectObjects(MAPS.aim.solids.concat(AM.tg.flatMap((t) => (t.dead ? [] : t.hit))))[0], t = h && h.object.userData.aim;
   if (!kn) bFx(null, ray.ray.direction, xSurfHit(h, ray.ray.direction, 200), 200); // tracer + decal/spark on range walls and floor
-  else xKnHit(h && h.distance <= KNIFE_RANGE ? h : undefined, ray.ray.direction, KNIFE_RANGE, hv); // G1: knife wall slash in the Range too
   if (t) {
     const hs = !!h.object.userData.head;
     if (t.type === "head" && !hs) { say("Headshots only", 600); blip(160, 0.08, "square", 0.08); }
