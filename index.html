@@ -3373,7 +3373,7 @@ function xSilTick() {
     if (!M || !M.m || !M.m.parent || !P.wr || P.wr.parent !== M.m) { xSilOn(P, false); L.splice(i, 1); continue; }
     let want = XSIL.on && !M.dead && M.m.visible !== false;
     if (want) { try { if (typeof player !== "undefined" && player && (M === player.xm || (player.hp <= 0 && typeof XDP !== "undefined" && XDP && XDP.pc && XDP.pc.xm === M))) want = false; } catch (er) {} }
-    if (want) { for (let p = M.m; p; p = p.parent) if (!p.visible) { want = false; break; } }
+    if (want) { let p = M.m, top = p; for (; p; p = p.parent) { if (!p.visible) { want = false; break; } top = p; } if (top !== scene) want = false; } // main scene only (the agent-select preview has its own)
     if (want && now >= e.t) { e.t = now + 180 + (i % 4) * 15; if (!eye) eye = camera.getWorldPosition(XSIL_V[0]); const q = M.m.getWorldPosition(XSIL_V[1]);
       if (eye.distanceTo(q) > 120) e.hid = false; else { const b = XSIL_V[2]; let h = false; for (const y of [1.7, 1.15, 0.3]) { b.set(q.x, q.y + y, q.z); if (!los(eye, b)) { h = true; break; } } e.hid = h; } }
     xSilOn(P, want && e.hid); }
