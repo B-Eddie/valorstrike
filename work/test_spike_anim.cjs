@@ -35,13 +35,13 @@ ok(/typeof xsaTpAct === "function" && xsaTpAct\(b\)/.test(html),'xUbAnim kneels 
  {const {SpikeSimulation}=await import(pathToFileURL(path.join(root,'server/src/spike.js')).href),{Simulation}=await import(pathToFileURL(path.join(root,'server/src/simulation.js')).href),{fogRow}=await import(pathToFileURL(path.join(root,'server/src/fog.js')).href);
   const W={map:{attacker:[-10,0,0],defender:[10,0,0],sites:{A:[10,0,0]}},nav:{nodes:[[-10,0,0],[10,0,0]],adj:[[1],[0]]},playable:[0,1],allowed:new Set([0,1]),near:(x)=>x<0?0:1,ground:()=>0,blocked:()=>false,ray:()=>null};
   const s=new SpikeSimulation(W,'five','ascent',()=>.5),a=s.add('A','Jett'),b=s.add('B','Sage');s.start(false);s.units=[a,b];b.team=1-a.team;
-  const row=(u)=>s.rows().find(r=>r[0]===u.id);ok(row(a).length===27,'spike rows are 27 long ([26] Spike action), got '+row(a).length);
+  const row=(u)=>s.rows().find(r=>r[0]===u.id),RL=row(a).length;ok(RL>=27,'spike rows carry [26] Spike action (length '+RL+'; 28 since a later server field, 2026-12)');
   s.spike.st='carry';s.spike.carrier=a.id;s.spike.pt=0;ok(row(a)[26]===0,'carrier not holding: 0');
   s.spike.pt=1.2;ok(row(a)[26]===1,'carrier planting: [26] = 1');ok(row(b)[26]===0,'others: 0');
   s.spike.st='plant';s.spike.carrier=null;s.spike.defuser=b.id;ok(row(b)[26]===2,'defuser: [26] = 2');ok(row(a)[26]===0,'not the defuser: 0');
   b.alive=false;ok(row(b)[26]===0,'a dead unit does nothing with the Spike');b.alive=true;
-  const f=fogRow(row(b));ok(f[26]===0&&f.length===27,'fogRow hides the Spike action');
-  const d=new Simulation(W,'dm','ascent',()=>.5);d.add('X','Jett');d.start(false);ok(d.rows()[0].length===27&&d.rows()[0][26]===0,'other modes: [26] = 0, same row length');}
+  const f=fogRow(row(b));ok(f[26]===0&&f.length===RL,'fogRow hides the Spike action');
+  const d=new Simulation(W,'dm','ascent',()=>.5);d.add('X','Jett');d.start(false);ok(d.rows()[0].length===RL&&d.rows()[0][26]===0,'other modes: [26] = 0, same row length');}
  // ---- 2. third person ---------------------------------------------------------------------------------------------
  const {sim,T}=require('./tp_anim_sim.cjs');
  const SpikeMesh=()=>new T.Mesh(new T.CylinderGeometry(.25,.3,.8,12),new T.MeshLambertMaterial({color:0xff4655}));
@@ -106,12 +106,17 @@ ok(/typeof xsaTpAct === "function" && xsaTpAct\(b\)/.test(html),'xUbAnim kneels 
   await tick(1.4,()=>{c.FV.sp.pt+=1/60;});
   const R=c.XSPK.rig.Jett;ok(R&&R.sc,'FP: the agent\'s own FP arms loaded');ok(R.root.visible&&R.root.parent===camera,'FP planting: arms drawn on the camera');
   ok(c.gun.visible===false&&c.knife.visible===false&&c.XV.fp.root.visible===false,'FP planting: gun, knife and native weapon rig holstered');
-  ok(c.vfCamDip(0)<=-.5,'FP planting: view lowered to kneeling ('+c.vfCamDip(0).toFixed(2)+' m)');
+  ok(c.vfCamDip(0)>-.1,'FP planting: view stays at eye height as in the VALORANT refs ('+c.vfCamDip(0).toFixed(2)+' m)');
   ok(R.prop.visible&&R.prop.parent===camera,'FP planting: the Spike device in front');
-  const sp=R.prop.getWorldPosition(new T.Vector3()),top=sp.clone();top.y+=c.XSPK.FP_H/2;
+  {const ax=new T.Vector3(0,1,0).applyQuaternion(R.prop.quaternion);ok(Math.abs(ax.x)>.75,'FP planting: the Spike is held horizontally across the view (axis '+ax.toArray().map(v=>v.toFixed(2))+')');}
+  const ends=()=>{const a=new T.Vector3(0,1,0).applyQuaternion(R.prop.getWorldQuaternion(new T.Quaternion())),p=R.prop.getWorldPosition(new T.Vector3()),h=c.XSPK.FP_H*.42;return [p.clone().addScaledVector(a,-h),p.clone().addScaledVector(a,h)];};
   const samples=[];for(let k=0;k<4;k++){await tick(.13,()=>{c.FV.sp.pt+=1/60;});samples.push([palm(R,'L'),palm(R,'R'),R.sc.getObjectByName('R_Elbow').getWorldPosition(new T.Vector3())]);}
-  for(const [l,r] of samples){ok(l.distanceTo(top)<.11&&r.distanceTo(top)<.11,'FP planting: both palms on the Spike top (L '+l.distanceTo(top).toFixed(3)+', R '+r.distanceTo(top).toFixed(3)+' m)');ok(inView(camera,l)&&inView(camera,r),'FP planting: hands in view');}
-  {let mv=0;for(let k=1;k<samples.length;k++)mv=Math.max(mv,samples[k][1].distanceTo(samples[0][1]));ok(mv>.008,'FP planting: the typing hand moves over time ('+mv.toFixed(3)+' m)');}
+  {const [e0,e1]=ends();for(const [l,r] of samples){const dl=Math.min(l.distanceTo(e0),l.distanceTo(e1)),dr=Math.min(r.distanceTo(e0),r.distanceTo(e1));ok(dl<.13&&dr<.13&&l.distanceTo(r)>.3,'FP planting: a hand at each end of the Spike (L '+dl.toFixed(3)+', R '+dr.toFixed(3)+' m)');ok(inView(camera,l)||inView(camera,r),'FP planting: hands in view');}}
+  {let mv=0;for(let k=1;k<samples.length;k++)mv=Math.max(mv,samples[k][1].distanceTo(samples[0][1]));ok(mv>.003,'FP planting: the hands bob over time ('+mv.toFixed(3)+' m)');}
+  ok(c.XSPK.last.plan.glow<.2,'FP planting: the Spike lights are still dark before 2 s ('+c.XSPK.last.plan.glow.toFixed(2)+')');
+  await tick(.55,()=>{c.FV.sp.pt+=1/60;});ok(c.XSPK.last.plan.glow>.9,'FP planting: lights ignite at 2.0 s ('+c.XSPK.last.plan.glow.toFixed(2)+', t '+c.XSPK.fp.t.toFixed(2)+')');
+  {const y0=camera.worldToLocal(R.prop.getWorldPosition(new T.Vector3())).y;await tick(.8,()=>{c.FV.sp.pt+=1/60;});const y1=camera.worldToLocal(R.prop.getWorldPosition(new T.Vector3())).y;ok(y1<y0-.3,'FP planting: thrust down out of view 2.6-3.3 s ('+y0.toFixed(2)+' -> '+y1.toFixed(2)+')');}
+  await tick(.5,()=>{c.FV.sp.pt+=1/60;});ok(!R.prop.visible&&!inView(camera,palm(R,'L'))&&!inView(camera,palm(R,'R')),'FP planting: Spike and hands gone by 3.8 s');
   // early: spike carried up in both hands, higher than when set down
   // completion: the round's Spike state flips to planted
   c.FV.sp.st='plant';c.FV.sp.x=player.x;c.FV.sp.z=player.z;c.FV.sp.pt=0;c.fsM.position.set(0,.4,0);calls.length=0;
@@ -124,12 +129,14 @@ ok(/typeof xsaTpAct === "function" && xsaTpAct\(b\)/.test(html),'xUbAnim kneels 
   c.FV.atk=false;c.FV.sp={st:'plant',x:.5,z:-1.0,y:0,du:null};c.fsM.position.set(.5,.4,-1.0);keys.Digit4=0;await tick(.1);
   camera.rotation.set(-.5,0,0,'YXZ');c.FV.sp.du=player;keys.Digit4=1;await tick(1);
   ok(c.XSPK.fp.on&&c.XSPK.fp.kind==='defuse'&&R.root.visible,'FP defusing: arms drawn');ok(c.gun.visible===false&&c.XV.fp.root.visible===false,'FP defusing: gun holstered');
-  ok(!R.prop.visible,'FP defusing: no extra Spike in the hands (the planted one is in the world)');ok(c.vfCamDip(0)<=-.5,'FP defusing: view lowered');
-  const P=c.XSPK.last.plan;ok(P.L[0]>-.05&&P.R[0]>0.05,'FP defusing: hands shifted toward the Spike on screen (right)');
-  {const q0=R.sc.getObjectByName('R_Hand').getWorldQuaternion(new T.Quaternion()).clone(),l0=palm(R,'L');await tick(.15);const q1=R.sc.getObjectByName('R_Hand').getWorldQuaternion(new T.Quaternion()),l1=palm(R,'L');
-   ok(q0.angleTo(q1)>.03||l0.distanceTo(l1)>.004,'FP defusing: hands work the Spike (twist / tap) over time');ok(inView(camera,palm(R,'L'))&&inView(camera,palm(R,'R')),'FP defusing: hands in view');
-   const cl=camera.worldToLocal(palm(R,'R'));ok(cl.y<-.15&&cl.z<-.25,'FP defusing: hands low in front ('+cl.toArray().map(v=>v.toFixed(2))+')');}
-  c.FV.sp.du=null;keys.Digit4=0;calls.length=0;await tick(.5);ok(!c.XSPK.fp.on&&!R.root.visible&&c.gun.visible&&calls.includes('equip'),'FP defuse cancelled: arms away, gun back with its equip');
+  ok(!R.prop.visible,'FP defusing: no extra Spike in the hands (the planted one is in the world)');ok(c.vfCamDip(0)<-.05&&c.vfCamDip(0)>-.2,'FP defusing: view dips slightly ('+c.vfCamDip(0).toFixed(2)+')');
+  ok(R.dev.visible&&R.dev.parent===camera,'FP defusing: the defuser device is drawn');{const d=R.dev.getWorldPosition(new T.Vector3());ok(palm(R,'L').distanceTo(d)<.09,'FP defusing: the left hand holds the defuser ('+palm(R,'L').distanceTo(d).toFixed(3)+' m)');
+   const sx=camera.worldToLocal(new T.Vector3(.5,.4,-1.0)),dl=camera.worldToLocal(d.clone());ok(dl.x/-dl.z<sx.x/-sx.z,'FP defusing: defuser left of the Spike on screen');}
+  {ok(R.beam.visible,'FP defusing: a light beam from the defuser');const far=new T.Vector3(0,0,-1).applyMatrix4(R.beam.matrixWorld);ok(far.distanceTo(new T.Vector3(.5,.35,-1.0))<.05,'FP defusing: the beam ends at the Spike middle ('+far.toArray().map(v=>v.toFixed(2))+')');}
+  ok(!inView(camera,palm(R,'R')),'FP defusing: the other hand stays out of view');
+  {const l0=palm(R,'L');await tick(.25);const l1=palm(R,'L');ok(l0.distanceTo(l1)>.002,'FP defusing: the hand drifts over time ('+l0.distanceTo(l1).toFixed(4)+' m)');ok(inView(camera,palm(R,'L'))&&inView(camera,R.dev.getWorldPosition(new T.Vector3())),'FP defusing: hand and defuser in view');
+   const cl=camera.worldToLocal(palm(R,'L'));ok(cl.y<-.05&&cl.z<-.25&&cl.x<0,'FP defusing: hand low-left in front ('+cl.toArray().map(v=>v.toFixed(2))+')');}
+  c.FV.sp.du=null;keys.Digit4=0;calls.length=0;await tick(.5);ok(!c.XSPK.fp.on&&!R.root.visible&&!R.dev.visible&&!R.beam.visible&&c.gun.visible&&calls.includes('equip'),'FP defuse cancelled: arms + defuser away, gun back with its equip');
   // online client: the hold in site starts the plant before any server pt
   c.MP={cl:true,st:'game',m5:true};c.FV.atk=true;c.FV.sp={st:'carry',c:player,pt:0};keys.Digit4=1;await tick(.4);ok(c.XSPK.fp.on&&c.XSPK.fp.kind==='plant','online client: holding 4 in site plants (hands up at once)');
   keys.Digit4=0;await tick(.5);ok(!c.XSPK.fp.on&&c.gun.visible,'online client let go: gun back');
@@ -137,7 +144,7 @@ ok(/typeof xsaTpAct === "function" && xsaTpAct\(b\)/.test(html),'xUbAnim kneels 
   const mate={name:'Sage',agent:'Sage',alive:true,hp:100,xsa:2,nid:4,g:{position:new T.Vector3(0,0,0),rotation:{y:0}}};player.hp=0;c.xspvTarget=()=>mate;c.XSPV.F.root.visible=true;
   await tick(.05);for(let i=0;i<100&&!c.XSPK.rig.Sage?.sc;i++)await new Promise(r=>setTimeout(r,20));await tick(.6);
   const RS=c.XSPK.rig.Sage;ok(RS&&RS.root.visible&&c.XSPK.fp.spec,'spectate: the teammate\'s own FP arms (Sage) defusing');ok(c.XSPV.F.root.visible===false,'spectate: their weapon rig hidden');
-  ok(c.xObsEye(mate).y<1.15,'spectate: the followed eye is lowered ('+c.xObsEye(mate).y.toFixed(2)+')');
+  ok(c.xObsEye(mate).y<1.55&&c.xObsEye(mate).y>1.4,'spectate: the followed eye dips slightly ('+c.xObsEye(mate).y.toFixed(2)+')');
   mate.xsa=0;await tick(.5);ok(!RS.root.visible&&c.xObsEye(mate).y===1.6,'spectate: handed back after the defuse');
   // 4. online parsing
   const u5={nid:5,alive:true},u6={nid:6,alive:true};c.bots.push(u5);c.allies.push(u6);c.MP.me=1;
