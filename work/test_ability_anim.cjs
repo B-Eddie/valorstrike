@@ -126,6 +126,7 @@ const AGX=['Brimstone','Gekko','Yoru'];
      xe('J.ftp=false;J.ult=0;J.fts={t:XPAR2.shadows,x:player.x,z:player.z,y:0,m:okMark(player.x,player.z,0x6a4cff)};true');await adv(1500);const ch=xe('XABA.fp.on&&XABA.fp.ph');ok(ch==='hold',`Omen x FP: held through the shadow channel (${ch})`);}
     else await adv(900);
     if(agent==='Jett'&&k==='x'){await click(0);await adv(600);}
+    if(agent==='Gekko'&&k==='x'){xe('window.__rec=0;true');ok(xe('!!J.dr'),'Gekko x: Thrash takes the camera, so no first-person arms (deliberate)');continue;}
     xe('window.__rec=0;true');const F=fpOf(xe('window.__fr'));ok(F.n>=8&&F.mv>.1,`${tag} FP: ability arms drive a moving clip (${F.n} frames, clip span ${F.mv.toFixed(2)}, ${F.clips.join('|')})`);
     // TP triggers (the page harness has no native rigs: an ally / bot stands in as a native rig for the trigger)
     const tp=xe(`(()=>{const out={};const u=allies.find(a=>a&&a.alive&&a.xm),b=bots.find(a=>a&&a.alive&&a.xm);if(!u||!b)return null;for(const x of [u,b]){x.xm.ub=1;x.xm.xab=null;}
