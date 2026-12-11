@@ -460,7 +460,8 @@ function xvFPWarm(ag,w){const id=xvFPKey(ag,w);if(XVFP.warm===id)return;XVFP.war
 // rig assets in xvLoad's cache, and each weapon model is queued for one viewmodel-pass warm draw (vfWarm / vfWarmFlush: its
 // geometry, textures and programs, shared with every rig cloned from it). A buy / swap then only clones the rig (a few
 // ms). No rig is built here (the rig caches keep their sizes and evictions); nothing is made outside the loaders.
-function xvFPList(){const L=[];if(mode==='five'&&typeof BUY!=='undefined'){for(const c of BUY)for(const it of c[1])if(it.length===2&&WEAP[it[0]])L.push(it[0]);}else L.push(fpaWeap(),'Classic');L.push('Knife');return [...new Set(L)];}
+function xvPhone(){try{return (typeof xLowDev!=='undefined'&&xLowDev)||(typeof nmIOSWebKit==='function'&&nmIOSWebKit());}catch(e){return false;}} // phones / iOS: the loading gate holds back what it can load on demand (iOS kills the page past ~1.5 GB)
+function xvFPList(){const L=[];if(mode==='five'&&typeof BUY!=='undefined'&&!xvPhone()){for(const c of BUY)for(const it of c[1])if(it.length===2&&WEAP[it[0]])L.push(it[0]);}else L.push(fpaWeap(),'Classic');if(xvPhone()){L.push(fpaWeap(),'Classic');}L.push('Knife');return [...new Set(L)];}
 function xvFPPreload(onProgress){const ag=(J&&J.pick)||'Jett',L=xvFPList(),total=L.length;let i=0,done=0;
   const one=()=>{if(i>=L.length)return Promise.resolve();const w=L[i++];let P;try{P=xvFPData(ag,w);}catch(e){P=Promise.reject(e);} // a weapon with no skins-table entry would throw in xskAsset (Bandit / Warden did until lane-skins); skipped, never stalls the gate
     return P.then(D=>{if(typeof vfWarm==='function'&&D.weapon&&D.weapon.scene)vfWarm(null,{root:D.weapon.scene});},()=>{}).then(()=>{done++;if(onProgress)try{onProgress({done,total});}catch(e){}return one();});};
@@ -474,8 +475,8 @@ function xvFPPreload(onProgress){const ag=(J&&J.pick)||'Jett',L=xvFPList(),total
 // (xWarmShaders -> vfWarmFlush) draws them once in the viewmodel pass behind the overlay.
 function xvFPRigs(){const ag=(J&&J.pick)||'Jett',w=fpaWeap();XVFP.warm=xvFPKey(ag,w);
   const af=(typeof xAfLoad==='function'&&running&&player&&typeof jOn==='function'&&jOn())?Promise.resolve(xAfLoad(ag)).then(R=>R&&R.warmP).catch(()=>null):null; // the ability rig (arms, props, ult gun) too: its first cast then uploads nothing
-  const xr=(typeof xrwKick==='function'&&typeof XRW_GUNS!=='undefined')?Object.keys(XRW_GUNS).map(g=>{try{xrwKick(g);}catch(e){}return XRWB.load[g];}):[]; // hitch 2f: the third-person reload rigs too (their parse + compile landed on the first frames after the gate, 1.2-1.9 s)
-  const dw=(typeof xDevWarm==='function'&&running&&typeof jOn==='function'&&jOn())?(()=>{try{return xDevWarm();}catch(e){return null;}})():null; // hitch P1: the roster's world devices (bots' first casts)
+  const ph=xvPhone();const xr=(!ph&&typeof xrwKick==='function'&&typeof XRW_GUNS!=='undefined')?Object.keys(XRW_GUNS).map(g=>{try{xrwKick(g);}catch(e){}return XRWB.load[g];}):[]; // hitch 2f: the third-person reload rigs too (their parse + compile landed on the first frames after the gate, 1.2-1.9 s)
+  const dw=(!ph&&typeof xDevWarm==='function'&&running&&typeof jOn==='function'&&jOn())?(()=>{try{return xDevWarm();}catch(e){return null;}})():null; // hitch P1: the roster's world devices (bots' first casts)
   return Promise.all([af,dw].concat(xr,[w,'Knife','Classic'].map(x=>{const key=xvFPKey(ag,x);if(XV.failures[key])return null;return xvFPGet(ag,x).catch(e=>{XV.failures[key]=String(e);});})));}
 // Knife light swings run Valorant's looping three-swing combo (wiki Melee: "the primary slash has a three swing combo that
 // loops"): the authored clips chain (Attack 1 ends with the hand out right, Attack 2 slashes back across to the left,
