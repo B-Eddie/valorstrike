@@ -3753,9 +3753,9 @@ function bfx2Hit(cls, px, py, pz, nx, ny, nz, dx, dy, dz) {
   else { puff(6, 0xb9b2a5, 0.3, 0.38, 0.06, 0.2, 0.5, 0.15); chips(BFX.low ? 1 : 3, 0x8d867b, 0xb9b2a5, 0.018, 0.3, 0.8, 1.6, 7); }
 }
 // agent hit (VALORANT: no blood): white-hot starburst card 2 frames + white -> warm sparks + a small white puff; (px,py,pz) the body hit, (dx..) the bullet direction
-function bfx2Flesh(px, py, pz, dx, dy, dz) {
+function bfx2Flesh(px, py, pz, dx, dy, dz, fg) { // fg: the hit body's group (G6: its card rides the body)
   if (!BFX2.ok) bfx2Init(); if (!BFX2.ok) return; const S = BFX2.s, A = BFX2.a, T = () => bfx2R(-1, 1);
-  bfx2P(A, px, py, pz, 0, 0, 0, 0.066, 0.15, 0.1, 1, 1, 1, 1, 0, 0, 0, 0, 0);
+  bfx2P(A, px, py, pz, 0, 0, 0, 0.066, 0.15, 0.1, 1, 1, 1, 1, 0, 0, 0, 0, 0); if (fg && fg.matrixWorld) bfx2Fol(A, fg, px, py, pz); // G6: the starburst card follows the body; sparks + puff stay where the shot landed
   for (let q = 0; q < (BFX.low ? 3 : 6); q++) { const c = bfx2Col(Math.random() < 0.6 ? 0xffffff : 0xffd9a0, 0.05), v = bfx2R(2, 3.5), cx = -dx * 0.6 + T() * 0.8, cy = -dy * 0.6 + T() * 0.8, cz = -dz * 0.6 + T() * 0.8, il = 1 / (Math.hypot(cx, cy, cz) || 1); bfx2P(A, px, py, pz, cx * il * v, cy * il * v, cz * il * v, bfx2R(0.15, 0.22), 0.012, 0.004, c[0], c[1], c[2], 1, 4, 0.5, 1, 0.08, 0); }
   bfx2P(S, px, py, pz, -dx * 0.2, 0.15, -dz * 0.2, 0.2, 0.08, 0.2, 1, 1, 1, 0.3, 0, 2, 0, 0, T());
 }
@@ -3767,6 +3767,19 @@ function bfx2Dust(x, y, z, landing, y0) {
     const lt = bfx2Lit(x, y + 0.05, z, 0, 1, 0), hex = cl === BS.DIRT ? 0x7d6446 : cl === BS.WOOD ? 0x9a7a52 : cl === BS.WATER ? 0xeaf6ff : cl === BS.MET ? 0xaeb4ba : 0xb9b2a5, n = landing ? (BFX.low ? 3 : 6) : 2, S = BFX2.s;
     for (let q = 0; q < n; q++) { const a = Math.random() * 6.28, sp = landing ? 0.9 : 0.35, c = bfx2Col(hex); c[0] *= lt; c[1] *= lt; c[2] *= lt; bfx2P(S, x + Math.cos(a) * 0.12, y + 0.04, z + Math.sin(a) * 0.12, Math.cos(a) * sp, 0.12 + Math.random() * 0.15, Math.sin(a) * sp, landing ? 0.5 : 0.3, landing ? 0.14 : 0.09, landing ? 0.5 : 0.24, c[0], c[1], c[2], landing ? 0.45 : 0.4, 0, 3, 0, 0, bfx2R(-1, 1)); }
   } catch (e) {}
+}
+// G6 (AUDIT-knife-guns-fx, R6 patch 1.07: the confirmed-hit VFX "moves with the hit location on the body", a separate small spark stays where it landed):
+// the starburst card keeps its hit point in the body group's local space and re-derives its origin from g.matrixWorld every frame while it lives
+// (8 pooled slots, one matrix multiply per live card, 0 draws). A slot drops when its particle died or the pool reused it.
+function bfx2Fol(P, g, px, py, pz) {
+  const L = BFX2.fo || (BFX2.fo = Array.from({ length: 8 }, () => ({ P: null, g: null, i: 0, q: 0, x: 0, y: 0, z: 0 }))), e = L[(BFX2.fi = ((BFX2.fi | 0) + 1) % 8)], v = BFX2.fv || (BFX2.fv = new THREE.Vector3()), m = BFX2.fm || (BFX2.fm = new THREE.Matrix4());
+  g.updateWorldMatrix(true, false); v.set(px, py, pz).applyMatrix4(m.copy(g.matrixWorld).invert());
+  e.P = P; e.g = g; e.i = (P.i - 1) % P.n; e.q = P.i; e.x = v.x; e.y = v.y; e.z = v.z;
+}
+function bfx2FolTick() {
+  const L = BFX2.fo; if (!L) return; const v = BFX2.fv;
+  for (let k = 0; k < L.length; k++) { const e = L[k]; if (!e.g) continue; const P = e.P, o = e.i * 20; if (P.i - e.q >= P.n || !(P.f[o + 7] > 0)) { e.g = null; e.P = null; continue; }
+    e.g.updateWorldMatrix(false, false); v.set(e.x, e.y, e.z).applyMatrix4(e.g.matrixWorld); P.f[o] = v.x; P.f[o + 1] = v.y; P.f[o + 2] = v.z; }
 }
 function bfx2Pool(P, dt, cam, streakMode) {
   if (!P.live) return; const f = P.f, arr = P.k.instanceMatrix.array, ca = P.aC.array, R = cam[0], U = cam[1], B = cam[2]; let live = 0;
@@ -3788,7 +3801,7 @@ function bfx2Pool(P, dt, cam, streakMode) {
 }
 function bfx2Tick(dt) {
   if (!BFX2.ok) return; const S = BFX2.s, A = BFX2.a; if (S.k.parent !== scene) scene.add(S.k); if (A.k.parent !== scene) scene.add(A.k); // a map switch may have dropped them
-  if (S.live || A.live) { const q = camera.quaternion, c = BFX2.cam; c[0].set(1, 0, 0).applyQuaternion(q); c[1].set(0, 1, 0).applyQuaternion(q); c[2].set(0, 0, 1).applyQuaternion(q); bfx2Pool(S, dt, c); bfx2Pool(A, dt, c); }
+  if (S.live || A.live) { const q = camera.quaternion, c = BFX2.cam; c[0].set(1, 0, 0).applyQuaternion(q); c[1].set(0, 1, 0).applyQuaternion(q); c[2].set(0, 0, 1).applyQuaternion(q); bfx2FolTick(); bfx2Pool(S, dt, c); bfx2Pool(A, dt, c); }
   BFX2.ba = (BFX2.ba || 0) + dt; if (BFX2.ba >= 0.1) { // bots / allies landing dust: a fall faster than 3.5 m/s that ends (sampled at 10 Hz; teleports > 25 m/s ignored)
     const d = BFX2.ba; BFX2.ba = 0;
     try { for (const L of [typeof bots !== "undefined" ? bots : [], typeof allies !== "undefined" ? allies : []]) for (const u of L) { if (!u || !u.alive || !u.g) continue; const y = u.g.position.y, vy = u._by === undefined ? 0 : (y - u._by) / d; if (u._bv < -3.5 && u._bv > -25 && vy > -1.2) bfx2Dust(u.g.position.x, y, u.g.position.z, true); u._bv = vy; u._by = y; } } catch (e) {}
@@ -3845,7 +3858,7 @@ function bFx(from, dir, hit, far, mk) { // from: muzzle (or null = player muzzle
     const tr = BFX.t[BFX.ti++ % BFX.t.length]; tr.o.copy(from); tr.d.copy(end).sub(from); tr.len = tr.d.length(); if (tr.len > 1e-3) tr.d.divideScalar(tr.len); else tr.d.copy(dir);
     tr.st = from === BFX.fv ? Math.min(0.6, tr.len * 0.5) : 0; tr.sp = Math.max(200, (tr.len + 4) / 0.1); tr.a = 0; tr.t = (tr.len + 4 - tr.st) / tr.sp + 0.005; tr.l.visible = false; bfxTr(tr, 0);
     if (hit && !hit.face && !(hit.object && hit.object.userData && (hit.object.userData.bot || hit.object.userData.aim))) hit = xSurfHit(hit, dir, far || 200, from);
-    if (hit && hit.face && hit.object.userData && hit.object.userData.bot && hit.point && dir) { bfx2Flesh(hit.point.x, hit.point.y, hit.point.z, dir.x, dir.y, dir.z); return; } // agents: white spark puff (no blood)
+    if (hit && hit.face && hit.object.userData && hit.object.userData.bot && hit.point && dir) { bfx2Flesh(hit.point.x, hit.point.y, hit.point.z, dir.x, dir.y, dir.z, hit.object.userData.bot.g); return; } // agents: white spark puff (no blood)
     bfxMark(hit, dir, mk | 0); // decal + per-surface particles
   } catch (e) {}
 }
