@@ -4039,9 +4039,9 @@ function moveP(dt, run, hold) {
   if (gr && kk.Space && !cr) P.vy = 6.6; // snappy: ~0.6 s airtime, ~1 m apex
   P.vy -= 22 * dt; P.y += P.vy * dt; if (P.y <= gY) { P.lvy = P.vy; P.y = gY; P.vy = 0; } }
   const wasAir = P.air; P.air = P.y > gY + 0.001;
-  if (wasAir && !P.air) { P.vx *= 0.7; P.vz *= 0.7; SFX.land(); P.st = 0.3; P.lp = 0.15; XLD.a = Math.min(0.1, Math.max(0, -(P.lvy || 0) - 2) * 0.012); XLD.t = 0; } // G14 landing dip (below); small landing slowdown + thud + 0.15 s accuracy penalty
+  if (wasAir && !P.air) { P.vx *= 0.7; P.vz *= 0.7; SFX.land(); if (-(P.lvy || 0) > 3) bfx2Dust(P.x, P.y, P.z, true); P.st = 0.3; P.lp = 0.15; XLD.a = Math.min(0.1, Math.max(0, -(P.lvy || 0) - 2) * 0.012); XLD.t = 0; } // G14 landing dip (below); small landing slowdown + thud + 0.15 s accuracy penalty
   { const ct = cr ? 0.45 : 0, cs = 0.45 / 0.1 * dt; P.ch = Math.abs(ct - P.ch) <= cs ? ct : P.ch + Math.sign(ct - P.ch) * cs; } // crouch eye drop 0.45 m in 0.1 s (eye 1.6 -> 1.15 m), linear (no float)
-  if (P.mv && gr && !cr && !wk) { P.st -= dt; if (P.st <= 0) { P.st = 0.36; SFX.selfStep(xStepMetal(P.y)); } } else P.st = 0.12; // walk / crouch silent
+  if (P.mv && gr && !cr && !wk) { P.st -= dt; if (P.st <= 0) { P.st = 0.36; SFX.selfStep(xStepMetal(P.y)); bfx2Dust(P.x, P.y, P.z, false); } } else P.st = 0.12; // walk / crouch silent
 }
 const pEye = () => new THREE.Vector3(player.x, 1.6 - player.ch + player.y, player.z);
 const pEyeTo = (out) => out.set(player.x, 1.6 - player.ch + player.y, player.z); // no-alloc pEye for per-frame callers
@@ -9471,7 +9471,7 @@ function botStopped(u) { // match the player's weapon accuracy threshold (Operat
 }
 function botStep(u, dt, moved, quiet, speed) { // offline bot / ally / buy-phase footsteps = the player's and the server's rule (shared motor runs / footfall): one step per 1.85 m moved while faster than 0.65x its weapon's run speed (speed: its motor speed, else moved / dt) without walking / crouching; first running step silent; at most one per frame
   const M = window.ValorantFeel; if (!M || !M.footfall || !u || !u.g) return false; const run = M.runs(Number.isFinite(speed) ? speed : dt > 0 ? moved / dt : 0, botRun(u, false), !!quiet);
-  if (!M.footfall(u, moved, dt, run)) return false; try { SFX.step(u.g.position); } catch (e) {} return true; }
+  if (!M.footfall(u, moved, dt, run)) return false; try { SFX.step(u.g.position); bfx2Dust(u.g.position.x, u.g.position.y, u.g.position.z, false); } catch (e) {} return true; }
 function botRun(u, walk) { const w = u && u.w ? u.w : u && u === duelBot ? "Operator" : "Classic"; return 6.75 * vRunK(w) * (walk ? 0.6 : 1); }
 function botWalk(u, see, d) { // shift-walk while holding an angle (scoped) or creeping up on an enemy it cannot see yet; never for the Spike carrier or a wide swing
   if (!u || see) return false; if (u.scp) return true;
