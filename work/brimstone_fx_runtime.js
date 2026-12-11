@@ -92,6 +92,7 @@ function brxStimBeacon(p, r, life) { try { const R = r || 4, ttl = Math.max(1, l
   const top = new THREE.Mesh(G.cylS, brxBasic(0xff8a2a, 0.95, true)); top.scale.set(0.16, 0.04, 0.16); top.position.y = 0.13; grp.add(top);
   const ring = new THREE.Mesh(G.circle, brxMat("holo", brxHOLO, Math.random() * 9)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; ring.scale.setScalar(R); grp.add(ring);
   const edge = new THREE.Mesh(G.ring, brxBasic(0xffb04a, 0.45, true)); edge.rotation.x = -Math.PI / 2; edge.position.y = 0.08; edge.scale.setScalar(R); grp.add(edge);
+  const xz = xvzZone(grp, R, { col: 0xffa23a, h: 1.5, op: 0.5, ttl: ttl, wisps: 26 });
   const emblem = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({ map: brxChevTex(), color: 0xffc06a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false })); emblem.scale.setScalar(0.9); emblem.position.y = 1.15; grp.add(emblem);
   const arrows = []; for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(G.plane, emblem.material.clone()); a.scale.set(0.4, 0.55, 1); a.userData.a = i * Math.PI / 2; arrows.push(a); grp.add(a); }
   const pulse = new THREE.Mesh(G.ring, brxBasic(0x3fd0c0, 0.85, true)); pulse.rotation.x = -Math.PI / 2; pulse.position.y = 0.09; grp.add(pulse);

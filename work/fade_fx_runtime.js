@@ -124,6 +124,7 @@ function fdxSeizePool(p, r, seconds) { try { const G = fdxGeos(), grp = new THRE
     t.position.set(Math.cos(a) * rr, 0.42, Math.sin(a) * rr); t.rotation.z = Math.PI / 2; t.rotation.y = -a + Math.PI / 2 + (Math.random() - 0.5);
     grp.add(t); tendrils.push(t); }
   const rim = new THREE.Mesh(G.ring, fdxBasic(0x4aa8ff, 0.85, true)); rim.rotation.x = -Math.PI / 2; rim.scale.setScalar(R); rim.position.y = 0.06; grp.add(rim); /* wiki Seize_Showcase: a bright blue ring marks the pool radius */
+  const xz = xvzZone(grp, R, { col: 0x3a7cff, h: 1.1, op: 0.6, ttl: TTL, wisps: 20 });
   const h = fdxFx(TTL, [grp], (dt, age) => { const gin = Math.min(1, age / 0.35), gout = Math.min(1, Math.max(0, (TTL - age) / 0.5)), gg = Math.min(gin, gout); rim.material.opacity = 0.85 * gg;
     stain.material.uniforms.uSeed.value += dt * 0.5; stain.material.uniforms.uA.value = gg;
     tendrils.forEach((t, i) => { t.material.uniforms.uA.value = gg * (0.55 + 0.4 * Math.sin(fdxU.value * 3 + i * 1.7)); t.rotation.z = Math.PI / 2 + Math.sin(fdxU.value * 2.2 + i) * 0.2; });

@@ -17979,6 +17979,7 @@ function chxSlowField(p, r, secs) { try { const G = chxGeos(), P = chxV3(p), R =
   const field = new THREE.Mesh(G.circle, chxMat("field", chxFIELD, 0)); field.rotation.x = -Math.PI / 2; field.position.y = 0.06; field.scale.setScalar(0.01); field.renderOrder = 2; grp.add(field);
   const rim = new THREE.Mesh(G.ringThin, chxBasic(0xffc24a, 0.65, true)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.07; rim.scale.setScalar(0.01); grp.add(rim);
   const flash = new THREE.Mesh(G.sph, chxBasic(0xffd68a, 0, true)); flash.scale.setScalar(R * 0.4); flash.position.y = 0.4; grp.add(flash);
+  const xz = xvzZone(grp, R, { col: 0xffc24a, h: 1.6, op: 0.55, ttl: T, wisps: 24 });
   return chxFx(T, [grp], (dt, age, k, fx) => { const grow = Math.min(1, age / 0.25), die = Math.max(0, (age - (T - 0.5)) / 0.5), env = grow * (1 - die);
     field.scale.setScalar(Math.max(0.01, R * grow)); field.material.uniforms.uOp.value = env * fx.fade; field.rotation.z = age * 0.12;
     rim.scale.setScalar(Math.max(0.01, R * grow)); rim.material.opacity = 0.65 * env * fx.fade * (0.7 + 0.3 * Math.sin(chxU.value * 5));
@@ -18960,6 +18961,7 @@ function brxStimBeacon(p, r, life) { try { const R = r || 4, ttl = Math.max(1, l
   const top = new THREE.Mesh(G.cylS, brxBasic(0xff8a2a, 0.95, true)); top.scale.set(0.16, 0.04, 0.16); top.position.y = 0.13; grp.add(top);
   const ring = new THREE.Mesh(G.circle, brxMat("holo", brxHOLO, Math.random() * 9)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; ring.scale.setScalar(R); grp.add(ring);
   const edge = new THREE.Mesh(G.ring, brxBasic(0xffb04a, 0.45, true)); edge.rotation.x = -Math.PI / 2; edge.position.y = 0.08; edge.scale.setScalar(R); grp.add(edge);
+  const xz = xvzZone(grp, R, { col: 0xffa23a, h: 1.5, op: 0.5, ttl: ttl, wisps: 26 });
   const emblem = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({ map: brxChevTex(), color: 0xffc06a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false })); emblem.scale.setScalar(0.9); emblem.position.y = 1.15; grp.add(emblem);
   const arrows = []; for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(G.plane, emblem.material.clone()); a.scale.set(0.4, 0.55, 1); a.userData.a = i * Math.PI / 2; arrows.push(a); grp.add(a); }
   const pulse = new THREE.Mesh(G.ring, brxBasic(0x3fd0c0, 0.85, true)); pulse.rotation.x = -Math.PI / 2; pulse.position.y = 0.09; grp.add(pulse);
@@ -19257,6 +19259,7 @@ function hbxSurge(p, r, life) { try { const R = r || 4.5, ttl = Math.max(2, life
   const pool = new THREE.Mesh(G.circle, hbxMat("pool", hbxPOOL, Math.random() * 9)); pool.rotation.x = -Math.PI / 2; pool.scale.setScalar(R * 0.2); grp.add(pool);
   const shock = new THREE.Mesh(G.torus, hbxBasic(0xffc860, 0.95, true)); shock.rotation.x = Math.PI / 2; shock.position.y = 0.15; grp.add(shock);
   const mist = []; for (let i = 0; i < 6; i++) { const s = hbxSprite(hbxPuffTex(), 0x9adfe8, 0.4, 0.5 + (i % 3) * 0.25); s.userData = { a: i * 1.047, off: i * 0.17 }; mist.push(s); grp.add(s); }
+  const xz = xvzZone(grp, R, { col: 0x4cc8ff, h: 1.6, op: 0.55, ttl: ttl, wisps: 26 });
   return hbxFx(ttl, [grp], (dt, age) => { const t = hbxU.value, gk = Math.min(1, age / 0.4), die = Math.max(0, (age - (ttl - 0.8)) / 0.8);
     pool.scale.setScalar(R * (0.2 + 0.8 * gk)); pool.rotation.z = -t * 0.7; pool.material.uniforms.uP.value = die;
     const sk = Math.min(1, age / 0.6); shock.scale.setScalar(0.4 + sk * R * 1.25); shock.material.opacity = 0.95 * (1 - sk);
@@ -19682,6 +19685,7 @@ function fdxSeizePool(p, r, seconds) { try { const G = fdxGeos(), grp = new THRE
     t.position.set(Math.cos(a) * rr, 0.42, Math.sin(a) * rr); t.rotation.z = Math.PI / 2; t.rotation.y = -a + Math.PI / 2 + (Math.random() - 0.5);
     grp.add(t); tendrils.push(t); }
   const rim = new THREE.Mesh(G.ring, fdxBasic(0x4aa8ff, 0.85, true)); rim.rotation.x = -Math.PI / 2; rim.scale.setScalar(R); rim.position.y = 0.06; grp.add(rim); /* wiki Seize_Showcase: a bright blue ring marks the pool radius */
+  const xz = xvzZone(grp, R, { col: 0x3a7cff, h: 1.1, op: 0.6, ttl: TTL, wisps: 20 });
   const h = fdxFx(TTL, [grp], (dt, age) => { const gin = Math.min(1, age / 0.35), gout = Math.min(1, Math.max(0, (TTL - age) / 0.5)), gg = Math.min(gin, gout); rim.material.opacity = 0.85 * gg;
     stain.material.uniforms.uSeed.value += dt * 0.5; stain.material.uniforms.uA.value = gg;
     tendrils.forEach((t, i) => { t.material.uniforms.uA.value = gg * (0.55 + 0.4 * Math.sin(fdxU.value * 3 + i * 1.7)); t.rotation.z = Math.PI / 2 + Math.sin(fdxU.value * 2.2 + i) * 0.2; });
@@ -19816,6 +19820,7 @@ function gkxMoshPool(p, r, seconds) { try { const G = gkxGeos(), grp = new THREE
   const lumps = []; for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * R * 0.75;
     const l = new THREE.Mesh(G.sph, gkxBlobMat(3 + i, [0.12, 0.42, 0.05], [0.42, 0.85, 0.14])); l.position.set(Math.cos(a) * rr, -0.1, Math.sin(a) * rr);
     l.userData.s = 0.12 + Math.random() * 0.14; l.userData.ph = Math.random() * 6.28; grp.add(l); lumps.push(l); }
+  const xz = xvzZone(grp, R, { col: 0x6bff2a, h: 1.1, op: 0.55, ttl: TTL, wisps: 22 });
   const h = gkxFx(TTL, [grp], (dt, age) => { const gin = Math.min(1, age / 0.4), gout = Math.min(1, Math.max(0, (TTL - age) / 0.45)), gg = gin * gout;
     goo.material.uniforms.uA.value = gg; goo.scale.setScalar(R * 2.4 * (0.6 + 0.4 * gin));
     lumps.forEach((l) => { const b = 0.5 + 0.5 * Math.sin(gkxU.value * 2.4 + l.userData.ph); l.scale.setScalar(l.userData.s * (0.3 + 0.7 * b) * gg); l.position.y = -0.04 + b * 0.26; }); });
@@ -20477,7 +20482,8 @@ function dlxGravNet(p, r, seconds) { try { const G = dlxGeos(), R = r || 6, ttl 
   const field = new THREE.Mesh(new THREE.CircleGeometry(R, 40), dlxMat("net", dlxNET, 0)); field.userData.dlxOwnGeo = true;
   field.rotation.x = -Math.PI / 2; field.position.set(p.x, (p.y || 0) + 0.06, p.z); field.scale.setScalar(0.05);
   const rim = new THREE.Mesh(G.ring, dlxBasic(0x66baff, 0.5, true)); rim.rotation.x = -Math.PI / 2; rim.position.set(p.x, (p.y || 0) + 0.07, p.z); rim.scale.setScalar(0.05);
-  return dlxFx(ttl, [dome, field, rim], (dt, age, k) => { const dk = Math.min(1, age / 0.45);
+  const xzg = new THREE.Group(); xzg.position.set(p.x, p.y || 0, p.z); xvzZone(xzg, R, { col: 0x4cb0ff, h: 1.5, op: 0.5, ttl: ttl, wisps: 24 });
+  return dlxFx(ttl, [dome, field, rim, xzg], (dt, age, k) => { const dk = Math.min(1, age / 0.45);
     dome.scale.setScalar(0.4 + dk * R * 0.8); dome.material.uniforms.uP.value = age < 0.45 ? 0 : Math.min(1, (age - 0.45) / 0.3); dome.visible = age < 0.8;
     const g = Math.min(1, Math.max(0, (age - 0.12) / 0.35)), out = 1 - Math.pow(1 - g, 3);
     const die = Math.max(0, (age - (ttl - 0.6)) / 0.6);
@@ -20561,6 +20567,7 @@ function mkxMPulse(p, r, seconds, opts) { try { const G = mkxGeos(), R = r || 6,
   const grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0), p.z);
   const gridMat = mkxMat("grid", mkxGRID, 0); gridMat.uniforms.uCol = { value: gridC };
   const grid = new THREE.Mesh(new THREE.CircleGeometry(R, 40), gridMat); grid.userData.mkxOwnGeo = true; grid.rotation.x = -Math.PI / 2; grid.position.y = 0.05; grid.scale.setScalar(0.05); grp.add(grid);
+  const xz = xvzZone(grp, R, { col: heal ? 0x4ae88a : 0x9a6aff, h: 1.5, op: 0.5, ttl: ttl, wisps: 24 });
   const body = new THREE.Mesh(G.sph, mkxBasic(0x22262e, 0.95, false)); body.scale.set(0.16, 0.12, 0.16); body.position.y = 0.10; grp.add(body);
   const horn = new THREE.Mesh(G.cone, mkxBasic(0x22262e, 0.95, false)); horn.scale.set(0.14, 0.16, 0.14); horn.rotation.x = Math.PI; horn.position.y = 0.24; grp.add(horn);
   const core = new THREE.Mesh(G.sph, mkxBasic(waveC, 0.9, true)); core.scale.setScalar(0.06); core.position.y = 0.17; grp.add(core);
