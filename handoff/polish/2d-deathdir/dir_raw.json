@@ -1,0 +1,44 @@
+[
+ {
+  "nm": "front",
+  "rot": 0,
+  "ragdoll": true,
+  "clip": null,
+  "xdc": {
+   "hs": false,
+   "ex": false,
+   "f": 1
+  },
+  "pelvisAway_m": 0.433389796399845,
+  "headAway_m": 0.7467341417387887,
+  "headY": 7.231817823336964
+ },
+ {
+  "nm": "back",
+  "rot": 3.141592653589793,
+  "ragdoll": true,
+  "clip": null,
+  "xdc": {
+   "hs": false,
+   "ex": false,
+   "f": 1
+  },
+  "pelvisAway_m": 0.433389796399845,
+  "headAway_m": 0.7467341417387887,
+  "headY": 7.231817823336964
+ },
+ {
+  "nm": "side",
+  "rot": 1.5707963267948966,
+  "ragdoll": true,
+  "clip": null,
+  "xdc": {
+   "hs": false,
+   "ex": false,
+   "f": 1
+  },
+  "pelvisAway_m": -2.3746749277067076,
+  "headAway_m": -2.5478153205471807,
+  "headY": 7.231817823336964
+ }
+]
