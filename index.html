@@ -670,9 +670,11 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 @keyframes xDn{from{opacity:1;transform:translate(-50%,-50%)}to{opacity:0;transform:translate(-50%,calc(-50% - 44px))}}
 /* 2F kill banner stack (G17). Reference: ~/valorstrike-wip/polish/ref/sheet_game1.jpg tile 4 (real VALORANT, 1280x720 crop): own-kill banners are rows 620x58 px centred, bottom row ends 92 px above the screen bottom, rows stacked with no gap (newest at the bottom); left yellow (#f0e23c) chevron strip 18 px, attacker block teal (#5be0c4 right, darker #4aa89c left) with 100 px portrait + 26 px name + ability icon, victim block red (#f2505e) with name + portrait on the right, slanted join ~14 px. Entry scale 1.2 -> 1 over 120 ms + yellow line wipe (GAPS.md estimate, not re-measured: no HUD footage with a clean 60 fps own-kill was found), rows hold 2.4 s then fade 0.3 s. Transform/opacity only; 5 pooled rows built once. */
 .x-fl{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(closest-side,rgba(255,255,255,.55),rgba(255,255,255,0) 90%);border:2px solid #fff;box-sizing:border-box}
-.x-ur{position:absolute;left:50%;top:170px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:3px;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.x-ur{position:absolute;left:50%;top:108px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:3px;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .x-ur.on{display:flex}.x-ur b{font-size:17px;font-weight:600;color:#fff;letter-spacing:.04em;text-transform:none}.x-ur small{font-size:11px;letter-spacing:.2em;color:#9fe0d4}
-.x-ur::before{content:"";width:12px;height:12px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg) translate(-3px,-3px);opacity:.85}
+.x-ur::before{content:"";order:-1;width:40px;height:40px;margin-bottom:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='M20 3l7 9 10 2-8 7 3 11-12-6-12 6 3-11-8-7 10-2z'/%3E%3Ccircle cx='20' cy='20' r='4' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.9}
+/* measured from ref/2f/gzvpAFBlPHs.webm 30.6-34 s (6 fps): glyph 40 px at y~110, ability name y~175 fades in over ~0.3 s, the "PRESS <key> ULT READY" line (11 px, spaced, grey-white) follows ~0.5 s later; card holds >= 2.5 s */
+.x-ur.on small{animation:xAnS .3s .5s ease-out both}.x-ur.on b{animation:xAnS .3s ease-out both}
 #xKbn{display:none!important}
 .x-ks{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(620px,94vw);display:flex;flex-direction:column;pointer-events:none;z-index:6}
 .x-kr{position:relative;display:none;height:58px;color:#fff;font-weight:600;letter-spacing:.02em;will-change:transform,opacity;transition:opacity .3s}
@@ -2276,6 +2278,12 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
     @media (min-height:561px) and (max-width:1366px){body:has(#xObs.on) .x-cbt{right:248px}}
     @media (min-height:561px) and (max-width:820px){body:has(#xObs.on) .x-cbt{right:168px;width:min(300px,calc(100vw - 336px))}}
     /* 2F round/highlight banner motion: VALORANT banners open with a line wipe from the centre (EST 0.38 s) with the title settling 1.1 -> 1, the sub line follows 0.15 s later. clip-path/transform/opacity only, once per banner. */
+    /* ACE panel measured from ref/2f/gzvpAFBlPHs.webm 34.5-35.1 s (30 fps) + 36.5 s still: 380x95 px glass panel (pale olive ~rgba(196,196,140,.5), white corner ticks) centred at y 97-193 of 720, "ACE" white condensed ~56 px; a grey 380x22 "Me" strip below at y 203. Entry: two thin white lines (0-66 ms) open into the full panel (66-100 ms) with yellow-bright fill + pale-yellow glitchy text flashing for ~0.35 s, then fill relaxes and the text turns white at ~0.5 s; holds >= 3.4 s. */
+    .x-ann.ace{top:13.5%}
+    .x-ann.ace::before,.x-ann.ace::after,.x-ann.ace .x-ant::before,.x-ann.ace .x-ant::after{display:none!important}
+    .x-ann.ace .x-ant{display:flex;align-items:center;justify-content:center;width:min(380px,60vw);height:95px;margin:0 auto;padding:0;box-sizing:border-box;font-size:58px;letter-spacing:.02em;color:#f4f4ea;text-shadow:none;border-top:1px solid rgba(255,255,255,.85);border-bottom:1px solid rgba(255,255,255,.85);background:rgba(196,196,140,.5);animation:xAce .55s linear both}
+    .x-ann.ace .x-ans{display:block;width:min(380px,60vw);margin:10px auto 0;padding:3px 0;box-sizing:border-box;background:rgba(104,110,108,.55);color:#e9ede8;font-size:12px;letter-spacing:.06em;border:0}
+    @keyframes xAce{0%{clip-path:inset(47% 0 47% 0);background:rgba(196,196,140,.2);color:#e8e6a0}12%{clip-path:inset(47% 0 47% 0)}20%{clip-path:inset(0);background:rgba(214,214,110,.75);color:#e8e6a0}60%{background:rgba(214,214,120,.7);color:#e8e6a0}85%{background:rgba(196,196,140,.5);color:#f4f4ea}100%{clip-path:inset(0);background:rgba(196,196,140,.5);color:#f4f4ea}}
     .x-ann.on .x-ant{animation:xAnW .38s cubic-bezier(.2,.7,.2,1) both}
     .x-ann.on .x-ans{animation:xAnS .3s .15s ease-out both}
     @keyframes xAnW{0%{clip-path:inset(0 50% 0 50%);transform:scale(1.1)}100%{clip-path:inset(0);transform:none}}
@@ -2764,7 +2772,7 @@ function xRes(win, text, over, mWin, title) {
   const xA = why === "SPIKE DETONATED" ? (a, b, c) => { setTimeout(() => annc(a, b, c), 1500); } : annc; // Phase 2C: after a detonation the banner waits for the white-out (ref clip: boom 47.2 s, banner ~48.7 s)
   if (over) xA(mWin ? "VICTORY" : "DEFEAT", 2600, { c: mWin ? "win" : "loss", big: 1, sub: why, s: mWin ? "vic" : "def", tag: tg });
   else xA(win ? "ROUND WIN" : "ROUND LOSS", 2000, { c: win ? "win" : "loss", cls: "rnd", sub: (rn ? "ROUND " + rn + " · " : "") + why, s: win ? "win" : "loss", tag: tg });
-  if (g.tag) xA(g.tag, 1600, X_TAGB[g.tag](g.who, win)); // fidelity: highlight gets its own centred banner, queued after the round-end one (never overlapping)
+  if (g.tag) xA(g.tag, g.tag === "ACE" ? 3200 : 1600, X_TAGB[g.tag](g.who, win)); // fidelity: highlight gets its own centred banner, queued after the round-end one (never overlapping)
 }
 const X_TAGB = { // round highlight banners: ACE (one player kills all 5) · TEAM ACE · CLUTCH (last alive beat 2+) · FLAWLESS (no deaths) · THRIFTY (won on a much smaller spend)
   ACE: (w) => ({ c: "ace", big: 1, sub: (w ? w + " · " : "") + "5 KILLS", s: "ace" }), "TEAM ACE": (w, win) => ({ c: "ace", sub: "EVERY PLAYER SCORED", s: win ? "win" : "loss" }),
@@ -4675,7 +4683,7 @@ function vmTick(dt) {
 }
 // hit feedback: marker, damage numbers, kill banner, multi-kill
 const xo = document.createElement("div"); xo.className = "x-fx";
-xo.innerHTML = '<div class="x-hm" id="xHm"><i></i><i></i><i></i><i></i></div><div class="x-kb" id="xKbn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-label="Headshot"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="#fff"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><div><small>ELIMINATED</small><b id="xKn"></b></div><span class="x-kc" id="xKc"></span></div><div class="x-ur" id="xUr"><b></b><small>ULT READY</small></div><div class="x-ks" id="xKbs"><div class="x-kmk" id="xKmk"></div></div>';
+xo.innerHTML = '<div class="x-hm" id="xHm"><i></i><i></i><i></i><i></i></div><div class="x-kb" id="xKbn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-label="Headshot"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="#fff"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><div><small>ELIMINATED</small><b id="xKn"></b></div><span class="x-kc" id="xKc"></span></div><div class="x-ur" id="xUr"><b></b><small>PRESS X · ULT READY</small></div><div class="x-ks" id="xKbs"><div class="x-kmk" id="xKmk"></div></div>';
 $("game").appendChild(xo);
 const XDN = []; // pooled damage-number spans (up to 40)
 // perf: hit feedback must not force a synchronous style/layout pass (offsetWidth / getBoundingClientRect) on every bullet.
