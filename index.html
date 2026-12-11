@@ -4873,7 +4873,7 @@ function vmKill(name, hs) {
   if (!kb) return; if (typeof xKL !== "undefined" && xKL.on) return; if (typeof player !== "undefined" && player && player.hp <= 0) return;
   kb.classList.toggle("hs", !!hs); kb.classList.add("on"); clearTimeout(VM.kt); VM.kt = setTimeout(() => kb.classList.remove("on"), 2200); try { xKsPush(kn ? kn.textContent : name, hs, n); } catch (e) {}
 }
-{ const k0 = kill; kill = function (b, hs, by, w) { const was = b.alive; k0(b, hs, by, w); if (was && !b.alive) xDeathFlash(b); if (was && !b.alive && (!by || by === "You")) { vmKill(b.name, hs); xKiAdd(hs); } }; }
+{ const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b, hs, by, w) { const was = b.alive; k0(b, hs, by, w); if (was && !b.alive) xDeathFlash(b); if (was && !b.alive && (!by || by === "You")) { vmKill(b.name, hs); xKiAdd(hs); } }; }
 // agent voice lines as text under the kill feed: 2.5 s each, at most one per 1.5 s
 let xVoT = -1e9, xVoH = 0, xVoK = {};
 function xVoAg(n) { try { if (!n || n === "You") return (typeof J !== "undefined" && J && J.pick) || "You"; const u = kfAll().find((x) => x && x.name === n); return (u && xAg(u)) || n; } catch (e) { return n || "Agent"; } }
@@ -4883,7 +4883,7 @@ function xVo(who, txt) { try { if (typeof XSBM !== "undefined" && XSBM.has(who))
   clearTimeout(xVoH); xVoH = setTimeout(() => (el.style.display = "none"), 2500); } catch (e) {} }
 { const f0 = feed; feed = function (t) { f0(t); const m = typeof t === "string" && t.match(/^(.+?) planted the Spike on (.+)$/); if (m) xVo(m[1], "Spike down " + m[2] + "!"); }; }
 { const a0 = allyDie; allyDie = function (a, by, w) { const was = a && a.alive; a0(a, by, w); if (was) { let at = ""; try { at = typeof xLoc === "function" && a.g ? xLoc(a.g.position.x, a.g.position.z) : ""; } catch (e) {} xVo(xVoMate(), a.name + " down" + (at ? " at " + at : "") + "."); } }; }
-{ const k1 = kill; kill = function (b, hs, by, w) { const was = b && b.alive; k1(b, hs, by, w); if (!was || b.alive) return; try {
+{ const k1 = typeof kill === "function" ? kill : null; if (k1) kill = function (b, hs, by, w) { const was = b && b.alive; k1(b, hs, by, w); if (!was || b.alive) return; try {
   const kn = by || "You", blue = kfBlue(kn); if (blue) { xVoK[kn] = (xVoK[kn] || 0) + 1; if (xVoK[kn] === 5) { xVoT = -1e9; return xVo(kn === "You" ? xVoMate() : kn, "That's an ace!"); } }
   if (mode === "five" && bots.filter((x) => x && x.alive).length === 1) xVo(xVoMate(), "One left!"); } catch (e) {} }; }
 { const r1 = fRound; fRound = function () { xVoK = {}; const r = r1.apply(this, arguments); xVo(xVoMate(), "Let's go, team."); return r; }; }
@@ -9591,7 +9591,7 @@ function xSnSpots(hx, hz) {
     if (Math.hypot(sp[0] - p.x, sp[1] - p.z) < 0.6) { u.scp = 1; u.wk = 1; u.g.rotation.y = sp[2]; }
     return x2(out, sp[0], sp[1]);
   }; }
-try { const h0 = hurt; hurt = function (t, n, by) { const r = h0.apply(this, arguments); try { if (by && t && t.hp <= 0 && mode === "five") { const k = bots.find((b) => b.name === by) || allies.find((a) => a.name === by); if (k && xSnp(k)) k.rpK = (k.rpK || 0) + 1; } } catch (e) {} return r; }; } catch (e) {} // reposition after a kill
+try { const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { const r = h0.apply(this, arguments); try { if (by && t && t.hp <= 0 && mode === "five") { const k = bots.find((b) => b.name === by) || allies.find((a) => a.name === by); if (k && xSnp(k)) k.rpK = (k.rpK || 0) + 1; } } catch (e) {} return r; }; } catch (e) {} // reposition after a kill
 function fSpawn() {
   bots.forEach((b) => scene.remove(b.g)); bots = []; allies.forEach((a) => scene.remove(a.g)); allies = [];
   const sz = xSpawn(FV.map).atk, mz = FV.atk ? sz : -sz, xs = [-8, -4, 4, 8];
@@ -10397,8 +10397,8 @@ function sgTick(dt) {
   if (J.emp > 0 && !(P.hp > 0)) { J.emp = 0; $("xEmp").classList.remove("on"); } // Empress (current Valorant): lasts until death (round reset clears it in sgClear)
   okTick(dt);
 }
-{ const h0 = hurt; hurt = function (t, n, by) { if (t === player && n > 0 && J.pick === "Omen" && J.fts && J.fts.shade && jOn() && ftsCancel("Shade hit · teleport stopped")) return; return h0.apply(this, arguments); }; } // From the Shadows: a hit on the Shade cancels it, no damage (wiki)
-{ const h0 = hurt; hurt = function (t, n, by) { if (t === player && J.dis > 0 && J.pick === "Reyna" && jOn()) return; return h0(t, t && t.vul > 0 && bots.includes(t) ? n * 2 : n, by); }; } // Killjoy Alarmbot: Vulnerable takes double · Reyna Dismiss: intangible, no damage // Killjoy Alarmbot: Vulnerable takes double
+{ const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { if (t === player && n > 0 && J.pick === "Omen" && J.fts && J.fts.shade && jOn() && ftsCancel("Shade hit · teleport stopped")) return; return h0.apply(this, arguments); }; } // From the Shadows: a hit on the Shade cancels it, no damage (wiki)
+{ const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { if (t === player && J.dis > 0 && J.pick === "Reyna" && jOn()) return; return h0(t, t && t.vul > 0 && bots.includes(t) ? n * 2 : n, by); }; } // Killjoy Alarmbot: Vulnerable takes double · Reyna Dismiss: intangible, no damage // Killjoy Alarmbot: Vulnerable takes double
 function sgClear() {
   sgWallEnd(); (J.slz || []).concat(J.so || [], J.leer || [], J.sgo || []).forEach((s) => scene.remove(s.m)); J.sgo = []; // sgo: Slow Orbs still in the air
   if (J.rz) { scene.remove(J.rz.m); J.rz = null; }
@@ -11424,7 +11424,7 @@ function drTick(dt) {
   if (d.tb) { if (Number.isFinite(ny) && Math.abs(ny - d.y) < 2.5) d.y = ny; } else if (!blocked(d.x, d.z, 0.25, ny - 0.7)) d.y = ny; // Trailblazer follows the floor (steps, ramps)
 }
 function drFloor(x, z, y) { const g = groundAt(x, z, 0.25, y); return Number.isFinite(g) ? g : 0; } // the floor under the drone (native maps: nmHeight)
-{ const h0 = hurt; hurt = function (t, n) { const r = h0.apply(this, arguments); if (t === player && n > 0) { if (J.dr && !J.dr.tb) drEnd(); if (BC.cv) BC.cv = false; } return r; }; } // wiki: damage to Sova's body ends the Owl Drone flight; to Cypher's body, his Spycam view
+{ const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n) { const r = h0.apply(this, arguments); if (t === player && n > 0) { if (J.dr && !J.dr.tb) drEnd(); if (BC.cv) BC.cv = false; } return r; }; } // wiki: damage to Sova's body ends the Owl Drone flight; to Cypher's body, his Spycam view
 // Sova Owl Drone dart (wiki.playvalorant.com/en-us/Owl_Drone): 2 pings of 0.6 s, the 1st 1.6 s after impact, the 2nd 1.2 s after
 // the 1st ends.
 // Owl Drone flight (valorant.fandom.com/wiki/Owl_Drone, qa-32): 7 s, a dart every 5 s (dart cooldown, as many darts as the flight
@@ -11499,7 +11499,7 @@ function xBBuy(n, s) { // after guns + shields: E (signature) 1 free, then each 
 function xBKill(by) { if (!by || typeof by !== "string" || !jOn()) return; let u = null; for (const x of bots) if (x.name === by) u = x; if (!u) for (const x of allies) if (x.name === by) u = x;
   if (u && u.ab && u.ab.tw) u.ab.tw.k = (u.ab.tw.k || 0) + 1; // a kill while Tailwind is armed: the entry is done, dash out (xBJett)
   if (!u || !XBK_KR[xBAg(u)]) return; const c = xBCh(u); if (c.e >= 1) return; if (++c.tk >= 2) { c.e = 1; c.tk = 0; } }
-{ const k0 = kill; kill = function (b, hs, by) { const was = b && b.alive, r = k0.apply(this, arguments); if (was && b && !b.alive && !XTKILL) try { xBKill(by); } catch (e) {} return r; };
+{ const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b, hs, by) { const was = b && b.alive, r = k0.apply(this, arguments); if (was && b && !b.alive && !XTKILL) try { xBKill(by); } catch (e) {} return r; };
   const a0 = allyDie; allyDie = function (a, by) { const was = a && a.alive, r = a0.apply(this, arguments); if (was && a && !a.alive && !XTKILL) try { xBKill(by); } catch (e) {} return r; }; }
 function xBPl() { return mode === "five" ? !!(FV.sp && FV.sp.st === "plant") : mode === "retake"; }
 function xBAtk(al) { return mode === "five" ? FV.atk === al : !!al; } // retake: enemy bots hold the planted site (utility like defenders), allies retake it
@@ -12060,7 +12060,7 @@ function xdTick() {
 function xdBS(u) { try { return u && u.name && FV.bs ? FV.bs[u.name] : null; } catch (e) { return null; } } // the bot's stored buy: what wallbang lookup and bot fire read
 function xdBW(u) { const s = xdBS(u), n = (s && s.w) || (u && u.w); return typeof n === "string" && WEAP[n] ? n : "Classic"; }
 function xdSetBW(u, w) { const s = xdBS(u); if (s) s.w = w; u.w = w; }
-{ const k0 = kill; kill = function (b, hs, by, w) { if (b && b.alive && b.g) xdDrop(xdBW(b), b.g.position.x, b.g.position.z, null, b.g.position.y); return k0.apply(this, arguments); }; // drop first: a later kill hook throwing can never lose the gun
+{ const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b, hs, by, w) { if (b && b.alive && b.g) xdDrop(xdBW(b), b.g.position.x, b.g.position.z, null, b.g.position.y); return k0.apply(this, arguments); }; // drop first: a later kill hook throwing can never lose the gun
   const a0 = allyDie; allyDie = function (a, by, w) { const al = a && a.alive, dw = al ? xdBW(a) : null; a0.apply(this, arguments); if (al && a && !a.alive && a.g) xdDrop(dw, a.g.position.x, a.g.position.z, null, a.g.position.y); };
   const p0 = pDie; pDie = function (by, w) { const al = player && !player._xd; p0.apply(this, arguments); if (al && player && player.hp <= 0) { player._xd = 1; xdDrop(FV.pri || FV.sec, player.x, player.z, rw !== "knife" ? { ammo, rsv } : null, player.y); } };
   const r0 = fRound; fRound = function () { xdClear(); return r0.apply(this, arguments); };
@@ -14254,12 +14254,12 @@ html.xt-nocm .x-cmb{display:none!important}
   window.xBotUC = XU.c; window.xBotUB = XU.b; /* Blade Storm TP (ability_fp_runtime xBtpK) reads the active bot ults */ // shared bot ult charge (bot Chamber's Tour De Force reads it, cost 8)
   function gain(n, k) { const u = unit(n); if (!u) return; const a = xAg(u), m = (KITS[a] && KITS[a].u) || 7; XU.c[n] = Math.min(m, (XU.c[n] || 0) + (k || 1)); }
   const kd = () => (mode === "five" && FV.sr && !FV.dm ? 2 : 1); // Spike Rush: kills and deaths give 2 ult points each (wiki Spike_Rush) // agents without a bot ult still charge (scoreboard pips); think1 only fires PTS agents
-  const k0 = kill; kill = function (b, hs, by, w) { const was = b && b.alive; const r = k0.apply(this, arguments); if (was && b && !b.alive) { try { const tk = XTKILL || by === "Spike" || by === "Fall"; if (mode === "five" && !tk) gain(b.name, kd()); if (!XTKILL) gain(by, kd()); delete XU.b[b.name]; ribEnd(b); } catch (e) {} } return r; };
+  const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b, hs, by, w) { const was = b && b.alive; const r = k0.apply(this, arguments); if (was && b && !b.alive) { try { const tk = XTKILL || by === "Spike" || by === "Fall"; if (mode === "five" && !tk) gain(b.name, kd()); if (!XTKILL) gain(by, kd()); delete XU.b[b.name]; ribEnd(b); } catch (e) {} } return r; };
   const a0 = allyDie; allyDie = function (a, by, w) { const was = a && a.alive; const r = a0.apply(this, arguments); if (was) { try { const tk = XTKILL || by === "Spike" || by === "Fall"; if (mode === "five" && !tk) gain(a.name, kd()); if (!XTKILL) gain(by, kd()); delete XU.b[a.name]; ribEnd(a); } catch (e) {} } return r; };
   const p0 = pDie; pDie = function (by, w) { try { if (!XTKILL && !(jOn() && J.rib > 0 && J.ribP)) gain(by, kd()); } catch (e) {} return p0.apply(this, arguments); }; // killing the player inside Run It Back is no kill: no ult point for the bot
   const f0 = feed; feed = function (t) { try { const m = typeof t === "string" && /^(.+?) planted the Spike/.exec(t); if (m) gain(m[1]); } catch (e) {} return f0.apply(this, arguments); };
   const e0 = end; end = function (w, text) { try { const m = /^(.+?) defused the spike/i.exec(text || ""); if (m) gain(m[1]); } catch (e) {} return e0.apply(this, arguments); };
-  const h0 = hurt; hurt = function (t, n, by) { const m = by && XU.b[by]; return h0.call(this, t, m ? n * m : n, by); };
+  const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { const m = by && XU.b[by]; return h0.call(this, t, m ? n * m : n, by); };
   const s0 = spawnBots; spawnBots = function () { for (const k in XU.b) delete XU.b[k]; return s0.apply(this, arguments); };
   const st0 = start; start = function () { for (const k in XU.c) delete XU.c[k]; for (const k in XU.b) delete XU.b[k]; return st0.apply(this, arguments); };
   // nearest enemy of u: sets TP + returns its unit (player object for the player); vis = needs line of sight
@@ -14364,7 +14364,7 @@ html.xt-nocm .x-cmb{display:none!important}
   const DEAD = [], LDP = [], SHP = [], shGeo = new THREE.CylinderGeometry(0.45, 0.55, 1.9, 10);
   let pDt = 0;
   const xDeadPrune = () => { for (let i = DEAD.length - 1; i >= 0; i--) { const d = DEAD[i]; if (d.pl ? player !== d.u || player.hp > 0 : d.u.alive) DEAD.splice(i, 1); } }; // DM / TDM respawns: drop corpses whose unit is back (the list grew all match)
-  const k1 = kill; kill = function (b) { const was = b && b.alive, r = k1.apply(this, arguments); if (was && b && !b.alive) xDeadPrune(), DEAD.push({ u: b, x: b.g.position.x, z: b.g.position.z, en: true }); return r; };
+  const k1 = typeof kill === "function" ? kill : null; if (k1) kill = function (b) { const was = b && b.alive, r = k1.apply(this, arguments); if (was && b && !b.alive) xDeadPrune(), DEAD.push({ u: b, x: b.g.position.x, z: b.g.position.z, en: true }); return r; };
   const a1 = allyDie; allyDie = function (a) { const was = a && a.alive, r = a1.apply(this, arguments); if (was && a && !a.alive) xDeadPrune(), DEAD.push({ u: a, x: a.g.position.x, z: a.g.position.z, en: false }); return r; };
   const p1 = pDie; pDie = function () { const was = player && player.hp > 0, x = player.x, z = player.z, r = p1.apply(this, arguments); if (was && player.hp <= 0) DEAD.push({ u: player, pl: true, x, z, en: false }); return r; };
   const RIBP = []; // pooled Run It Back markers (same ring + colour as the player's)
@@ -14376,7 +14376,7 @@ html.xt-nocm .x-cmb{display:none!important}
   function ribEnd(u) { const o = u && u.xrib; if (!o) return; o.r.on = false; o.r.m.visible = true; scene.remove(o.r.m); try { if (o.fx) o.fx.end(); if (o.form) o.form.end(); } catch (e) {} u.xrib = null; }
   function ribBack(u, died) { const o = u && u.xrib; if (!o) return; /* reborn at the marker (death: a fire burst where the body was lost first) */ try { if (died && typeof phxRibDeath === "function") phxRibDeath(new THREE.Vector3(u.g.position.x, u.g.position.y || 0, u.g.position.z)); } catch (e) {}
     u.hp = 100; u.g.position.x = o.x; u.g.position.z = o.z; ribEnd(u); try { if (typeof phxRibReturn === "function") phxRibReturn(new THREE.Vector3(o.x, o.y, o.z)); } catch (e) {} }
-  const hr0 = hurt; hurt = function (t, n, by) { const r = hr0.apply(this, arguments); try { const o = t && t !== player && t.xrib; if (o && t.hp <= 0.001 && t.alive) { t.blind = 0; ribBack(t, true); feed((t.name || "Phoenix") + " ▸ Run It Back"); try { SFX.tp(); } catch (e) {} } } catch (e) {} return r; };
+  const hr0 = typeof hurt === "function" ? hurt : null; if (hr0) hurt = function (t, n, by) { const r = hr0.apply(this, arguments); try { const o = t && t !== player && t.xrib; if (o && t.hp <= 0.001 && t.alive) { t.blind = 0; ribBack(t, true); feed((t.name || "Phoenix") + " ▸ Run It Back"); try { SFX.tp(); } catch (e) {} } } catch (e) {} return r; };
   function clr() { for (const b of bots) ribEnd(b); if (typeof allies !== "undefined") for (const x of allies) ribEnd(x); for (const k in XU.b) delete XU.b[k]; DEAD.length = 0; pDt = 0; for (const o of LDP) free(o); for (const s of SHP) if (s.on) { s.on = false; scene.remove(s.m); }
     for (const b of bots) { b.xrs = null; b.xom = null; b.xdt = 0; } if (typeof allies !== "undefined") for (const x of allies) { x.xrs = null; x.xom = null; x.xdt = 0; } }
   const s1 = spawnBots; spawnBots = function () { try { clr(); } catch (e) {} return s1.apply(this, arguments); };
@@ -14682,8 +14682,8 @@ function dmFired(u) { if (u && u.pp) u.pp = 0; }
 { const s0 = shoot; shoot = function (hv) { const f = fcd, k = kSwing, a = ammo, r = s0.apply(this, arguments); if (mode === "five" && FV.dm && DM.pp && (fcd !== f || kSwing !== k || ammo !== a)) DM.pp = 0; return r; }; }
 function dmProtHud() { const on = running && mode === "five" && FV.dm && !!player && player.hp > 0 && DM.pp > performance.now(); let e = DM.prEl; if (!e) { if (!on) return; e = DM.prEl = document.createElement("div"); e.className = "x-dmprot"; e.setAttribute("role", "status"); e.textContent = "SPAWN PROTECTED"; e.style.cssText = "position:fixed;left:50%;top:62%;transform:translateX(-50%);padding:4px 12px;font:700 12px/1.4 Arial,sans-serif;letter-spacing:.12em;color:#9ffff0;background:rgba(15,25,35,.55);border:1px solid rgba(159,255,240,.45);pointer-events:none;z-index:40"; document.body.appendChild(e); } if (on !== !e.hidden) e.hidden = !on; }
 (window.XHK || (window.XHK = [])).push(dmProtHud);
-{ const h0 = hurt; hurt = function (t, n, by) { if (mode === "five" && FV.dm && t) { const now = performance.now(); if ((t === player ? DM.pp : t.pp) > now) return; if (t === player) { DM.ph = now; if (DM.menu) dmMenu(false); } } return h0(t, n, by); }; }
-{ const k0 = kill; kill = function (b, hs, by, w) { const was = !!(b && b.alive); k0(b, hs, by, w); if (mode === "five" && FV.dm && was && !b.alive) { b.drt = 1.5; if (!XTKILL) dmScore(by || "You", b.name); } }; }
+{ const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { if (mode === "five" && FV.dm && t) { const now = performance.now(); if ((t === player ? DM.pp : t.pp) > now) return; if (t === player) { DM.ph = now; if (DM.menu) dmMenu(false); } } return h0(t, n, by); }; }
+{ const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b, hs, by, w) { const was = !!(b && b.alive); k0(b, hs, by, w); if (mode === "five" && FV.dm && was && !b.alive) { b.drt = 1.5; if (!XTKILL) dmScore(by || "You", b.name); } }; }
 { const p0 = pDie; pDie = function (by, w) { p0(by, w); if (mode === "five" && FV.dm && player && player.hp <= 0 && !(DM.prt > 0)) { DM.prt = 1.5; DM.pp = 0; if (DM.menu) dmMenu(false); if (!XTKILL) dmScore(by, "You"); say("You died · respawning", 1400); } }; }
 { const ad0 = allyDie; allyDie = function (a, by, w) { const was = !!(a && a.alive); ad0(a, by, w); if (mode === "five" && FV.dm && FV.tdm && was && !a.alive) { a.drt = 1.5; if (!XTKILL) dmScore(by || "Enemy", a.name); } }; }
 { const e0 = end; end = function (win, text) { if (mode === "five" && FV.dm) return; return e0(win, text); }; }
@@ -15270,14 +15270,14 @@ function mpCliMsg(m) {
   if (m.t === "full") return mpLost("The room is full.");
 }
 // client: no local AI / scoring; own damage to others becomes a hit claim; damage to you comes only from the host
-{ const h0 = hurt; hurt = function (t, n, by) {
+{ const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) {
   if (MP.cl && MP.st === "game" && mode === "five" && (FV.dm || MP.m5)) {
     if (!t || t === player) return;
     if (t.nt && t.nid != null && by === undefined && t.alive && n > 0 && !MP.nc) { const hs = xHS; xHS = false; mpSend(MP.hc, { t: "hit", i: t.nid, n: Math.round(n), hs: hs ? 1 : 0, w: rw === "knife" ? "Knife" : wName() }); }
     return;
   }
   return h0.apply(this, arguments); }; }
-{ const k0 = kill; kill = function (b) { if (MP.cl && MP.st === "game" && mode === "five" && (FV.dm || MP.m5)) return; return k0.apply(this, arguments); }; }
+{ const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b) { if (MP.cl && MP.st === "game" && mode === "five" && (FV.dm || MP.m5)) return; return k0.apply(this, arguments); }; }
 { const t0 = fiveTick; fiveTick = function (dt) {
   if (MP.cl && MP.st === "game" && mode === "five" && MP.m5) return mpCliTick5(dt);
   if (MP.cl && MP.st === "game" && mode === "five" && FV.dm) { // client tick: own movement + gun only; the host owns everything else
@@ -25303,11 +25303,11 @@ if (typeof SFX !== "undefined" && typeof SFX.at === "function") { const at0 = SF
   try { const f = typeof renderer !== "undefined" && renderer.info ? renderer.info.render.frame : 0; if (p.xbsF !== f) { p.xbsF = f; SFX.ab("bsThrow", p); XBTP.snd = (XBTP.snd || 0) + 1; } } catch (e) {}
 }; }
 if (typeof xUbShot === "function") { const s0 = xUbShot; xUbShot = function () { const r = s0.apply(this, arguments); try { xBtpShots(); } catch (e) {} return r; }; }
-if (typeof kill === "function") { const k0 = kill; kill = function (b, hs, by) { const was = b && b.alive, r = k0.apply(this, arguments); try { if (was && b && !b.alive) xBtpRefill(by); } catch (e) {} return r; }; }
+if (typeof kill === "function") { const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b, hs, by) { const was = b && b.alive, r = k0.apply(this, arguments); try { if (was && b && !b.alive) xBtpRefill(by); } catch (e) {} return r; }; }
 if (typeof allyDie === "function") { const d0 = allyDie; allyDie = function (a, by) { const was = a && a.alive, r = d0.apply(this, arguments); try { if (was && a && !a.alive) xBtpRefill(by); } catch (e) {} return r; }; }
 if (typeof pDie === "function") { const p0 = pDie; pDie = function (by) { const was = player && player.hp > 0, r = p0.apply(this, arguments); try { if (was && player.hp <= 0) xBtpRefill(by); } catch (e) {} return r; }; }
 if (typeof mpCliSnap === "function") { const c0 = mpCliSnap; mpCliSnap = function (m) { try { if (xBtpOn() && m && Array.isArray(m.u)) { const all = bots.concat(allies); for (const e of m.u) { if (!Array.isArray(e) || e[0] === MP.me) continue; const u = all.find((x) => x.nid === e[0]); if (u) u.bsK = e[22] === 1 ? 0 : Math.max(0, Math.min(5, e[24] | 0)); } } } catch (e) {} return c0.apply(this, arguments); }; }
-if (typeof xDie === "function") { const x0 = xDie; xDie = function (b) { try { if (b && b.xm && !b.xd) xBtpEnd(b, b.xm); } catch (e) {} return x0.apply(this, arguments); }; } // the gun drops (not the daggers)
+if (typeof xDie === "function") { const x0 = typeof xDie === "function" ? xDie : null; if (x0) xDie = function (b) { try { if (b && b.xm && !b.xd) xBtpEnd(b, b.xm); } catch (e) {} return x0.apply(this, arguments); }; } // the gun drops (not the daggers)
 (window.XHK = window.XHK || []).push(() => { try { const n = performance.now(), d = XBTP.t0 ? Math.min(0.1, (n - XBTP.t0) / 1000) : 0; XBTP.t0 = n; if (XBTP.live.length) xBtpTick(d); } catch (e) {} });
 window.xBladeTP = { XBTP, XBTP_SLOT, ring: xBtpRing, k: xBtpK };
 // hk-42 (user: TP Blade Storm "arms hang low"): the native Sword_Idle upper body holds the hands down at the hips, so a third-person
@@ -32698,11 +32698,11 @@ if (typeof xgTarget === "function") { const g0 = xgTarget; xgTarget = function (
 // ---- 2D HIT / DEATH / POSTURE VARIATION ----
 /* ASSET NOT DOWNLOADED (copyrighted, Riot Games): third-person hit-reaction clips per direction (front / back / left / right), a headshot head-snap, death-by-cause clips (headshot / explosion / fall), a distinct defuse posture, knife swings and per-weapon-class equip clips -> VALORANT's own TP animation set (no public download; fan extract as used by work/build_rocklan_movement.cjs) ; serves gap G20 ; fallback: Hit_Chest / Hit_Head / Death01 / Death02 / Fixing_Kneeling / Sword_Idle clips + the procedural layers below */
 const XHR = { att: 0.05, dec: 0.38, lean: 0.5, roll: 0.38, hs: 0.7, df: 0.24, ex: /blast|grenade|bomb|boom|rocket|explo|orbital|nade|frag|showstopper|molly|incendiary|shock|paint|salvo|armageddon|special delivery/i };
-{ const h0 = hurt; hurt = function (t, n, by) { // remember where the last hit came from (and whether it was the player's headshot) for the flinch + death pick
+{ const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { // remember where the last hit came from (and whether it was the player's headshot) for the flinch + death pick
     try { if (t && t !== player && t.g && t.alive !== false) { const P = xdpPos(by), g = t.g.position; if (P) { const dx = P.x - g.x, dz = P.z - g.z, l = Math.hypot(dx, dz); if (l > 0.05) { const d = t.xhd || (t.xhd = { x: 0, z: 0 }); d.x = dx / l; d.z = dz / l; t.xhdOn = 1; } } t.xhHs = (by === undefined || by === "You") && !!xHS; } } catch (e) {}
     return h0.apply(this, arguments); }; }
-{ const k0 = kill; kill = function (b, hs, by, w) { try { if (b && b.alive && b.g) { b.xhEx = XHR.ex.test(String(w || "")); if (hs) b.xhHs = true; } } catch (e) {} return k0.apply(this, arguments); }; }
-{ const d0 = xDie; xDie = function (b) { try { if (b && b.xm && !b.xd && b.g) { const ry = b.g.rotation.y, d = b.xhd; b.xm.ragEx = !!b.xhEx; b.xm.xdc = { hs: !!b.xhHs, ex: !!b.xhEx, f: b.xhdOn && d ? d.x * Math.sin(ry) + d.z * Math.cos(ry) : 1 }; b.xhdOn = 0; b.xhHs = false; b.xhEx = false; } } catch (e) {} return d0.apply(this, arguments); }; }
+{ const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b, hs, by, w) { try { if (b && b.alive && b.g) { b.xhEx = XHR.ex.test(String(w || "")); if (hs) b.xhHs = true; } } catch (e) {} return k0.apply(this, arguments); }; }
+{ const d0 = typeof xDie === "function" ? xDie : null; if (d0) xDie = function (b) { try { if (b && b.xm && !b.xd && b.g) { const ry = b.g.rotation.y, d = b.xhd; b.xm.ragEx = !!b.xhEx; b.xm.xdc = { hs: !!b.xhHs, ex: !!b.xhEx, f: b.xhdOn && d ? d.x * Math.sin(ry) + d.z * Math.cos(ry) : 1 }; b.xhdOn = 0; b.xhHs = false; b.xhEx = false; } } catch (e) {} return d0.apply(this, arguments); }; }
 // equip time by weapon class (VALORANT: pistols and the knife are quick, rifles / SMGs / shotguns medium, the heavy snipers slow)
 function xhrEquipT(w) { w = String(w || ""); return /Knife/.test(w) ? 0.18 : /Classic|Shorty|Frenzy|Ghost|Sheriff/.test(w) ? 0.18 : /Operator|Marshal/.test(w) ? 0.5 : /Odin|Ares|Judge|Bucky/.test(w) ? 0.4 : 0.3; }
 // knife slash: spine twist + right shoulder sweep (right-to-left), 0.34 s, over the Sword_Idle pose; no real third-person swing clip exists in the repo
@@ -34605,9 +34605,9 @@ function xDcCam(dt) {
   try { gun.visible = false; knife.visible = false; if (typeof XV !== "undefined" && XV.fp && XV.fp.root) XV.fp.root.visible = false; } catch (e) {}
   return true;
 }
-{ const k0 = kill; kill = function (b, hs, by, w) { try { if (b && b.alive && b.g) { b.xdpK = xdpPos(by); b.xdpHs = !!hs; } } catch (e) {} return k0.apply(this, arguments); }; }
+{ const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b, hs, by, w) { try { if (b && b.alive && b.g) { b.xdpK = xdpPos(by); b.xdpHs = !!hs; } } catch (e) {} return k0.apply(this, arguments); }; }
 { const a0 = allyDie; allyDie = function (a, by, w) { try { if (a && a.alive && a.g) a.xdpK = xdpPos(by); } catch (e) {} return a0.apply(this, arguments); }; }
-{ const d0 = xDie; xDie = function (b) {
+{ const d0 = typeof xDie === "function" ? xDie : null; if (d0) xDie = function (b) {
   if (!b || !b.xm || b.xd) return d0.apply(this, arguments);
   const gn = b.xm.gun; let hand = null, hq = null;
   try { if (gn && gn.parent && gn.visible !== false) { gn.updateWorldMatrix(true, false); hand = new THREE.Vector3(); hq = new THREE.Quaternion(); gn.matrixWorld.decompose(hand, hq, new THREE.Vector3()); } } catch (e) { hand = hq = null; }
