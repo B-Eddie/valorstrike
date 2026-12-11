@@ -628,6 +628,8 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 #game #xWh{position:fixed;inset:0;background:radial-gradient(circle,#fff 0,#fff 45%,#f2f6ff 100%);opacity:0;pointer-events:none;z-index:6}
 #game #xDr{position:fixed;inset:0;background:rgba(69,208,255,.16);box-shadow:inset 0 0 160px rgba(69,208,255,.6);opacity:0;pointer-events:none;z-index:5;transition:opacity .2s}
 #game #xDr.on{opacity:1}
+#game #xDr.ow{background:rgba(69,208,255,.04);box-shadow:inset 0 0 120px rgba(69,208,255,.28)} /* Owl Drone view (wiki Owl_Drone_Showcase): near-clear view with a thin white reticle, FIRE BOLT label, cyan charge arc */
+#game #xDr.ow::after{content:"";position:absolute;left:50%;top:50%;width:520px;height:440px;margin:-220px 0 0 -260px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='440' fill='none' stroke-linecap='round'><path d='M95 120 Q55 220 95 320' stroke='white' stroke-width='3' opacity='.85'/><path d='M425 120 Q465 220 425 320' stroke='white' stroke-width='3' opacity='.35'/><path d='M425 200 Q448 220 425 262' stroke='%235fd8ff' stroke-width='4'/><path d='M190 395 Q260 415 330 395' stroke='white' stroke-width='3' opacity='.85'/><circle cx='260' cy='220' r='3' fill='white' opacity='.9'/><path d='M0 220H70M450 220H520M260 40V70' stroke='white' stroke-width='1' opacity='.4'/><text x='260' y='34' text-anchor='middle' font-family='Arial' font-size='11' letter-spacing='1.5' fill='white' stroke='none' opacity='.9'>FIRE BOLT</text></svg>") center/contain no-repeat}
 #game #xDr.tb{background:rgba(127,216,74,.14);box-shadow:inset 0 0 160px rgba(127,216,74,.6)}
 #game #xDr.tj{background:rgba(214,184,112,.22);box-shadow:inset 0 0 170px rgba(244,206,110,.55)} /* Tejo Stealth Drone: tan wash (wiki Stealth_Drone_Showcase) */
 #game #xNs{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s linear .35s;background:radial-gradient(circle at 50% 50%,rgba(8,4,16,0) 8%,rgba(8,4,16,.16) 16%,rgba(8,4,16,.57) 24%,rgba(8,4,16,.78) 30%,rgba(4,2,10,.97) 60%)} /* bug 5 (Leer lag): was a full-screen backdrop-filter blur(7px) + mask-image over the WebGL canvas, re-blurred every frame while nearsighted (headless: frame interval 17 -> 83 ms); the blur sat under 78-97 % black, so the mask is folded into the gradient stops (same alpha curve) and the blur dropped */
@@ -10491,7 +10493,7 @@ function rsPack(only) { // Blast Pack detonation (all packs, or only the one tha
   });
   RS.pk = only ? RS.pk.filter((o) => o !== only) : []; J.cd.q = 0.3;
 }
-function rgEnd(msg) { if (!RS.rg) return; scene.remove(RS.rg.m); RS.rg = null; if (msg) say(msg, 800); }
+function rgEnd(msg) { if (!RS.rg) return; scene.remove(RS.rg.m); try { if (RS.rg.fx) skxEnd(RS.rg.fx); } catch (e) {} RS.rg = null; if (msg) say(msg, 800); }
 // Skye Guiding Light (wiki.playvalorant.com/en-us/Guiding_Light): the hawk flies 18 m/s for 2 s and flashes on E or at the end
 // of its flight; max blind 1 s on an instant pop, growing to 2.25 s at 0.75 s of flight. Same values as the server (GUIDING).
 const XGL = { turn: 4, speed: 18, life: 2, min: 1, max: 2.25, ramp: 0.75, act: 0.3 }; // act: wiki 0.3 s activation windup between the pop (E / end of flight) and the flash
@@ -10552,7 +10554,7 @@ function rsKey(code) {
     if (RS.rg) return rgEnd("Regrowth stopped");
     if (J.c < 1 || J.cd.c > 0) return no(); J.c--; J.cd.c = 0.6;
     const m = jM(zoneGeo, fireMat(0x7fd84a, 0.12)); m.rotation.x = -Math.PI / 2; m.scale.setScalar(18 / 2.5); m.position.set(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5) + 0.05, P.z); scene.add(m);
-    RS.rg = { pool: 100, m }; say("Regrowth · healing teammates in 18 m · C to stop", 1100); SFX.heal();
+    RS.rg = { pool: 100, m }; try { RS.rg.fx = skxRegrowth(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5), P.z, 18); /* wiki Regrowth_Showcase: yellow blossoms, leaves and green motes drift around her while it heals */ } catch (e) {} say("Regrowth · healing teammates in 18 m · C to stop", 1100); SFX.heal();
   }
   if (code === "KeyQ") {
     if (J.q < 1 || J.cd.q > 0) return no(); J.q--; J.cd.q = 0.6; const ok = !blocked(P.x + fx * 0.8, P.z + fz * 0.8, 0.25, 0);
@@ -10608,7 +10610,7 @@ function rsTick(dt) {
   if (RS.ss && (RS.sst -= dt) <= 0) { RS.ss = 0; say("Showstopper holstered", 700); }
   if (RS.rg) {
     if (P.hp <= 0) rgEnd(); else {
-      RS.rg.m.position.set(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5) + 0.05, P.z);
+      RS.rg.m.position.set(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5) + 0.05, P.z); if (RS.rg.fx && RS.rg.fx.move) RS.rg.fx.move(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5), P.z);
       allies.filter((a) => a.alive && a.hp < 100 && Math.hypot(a.g.position.x - P.x, a.g.position.z - P.z) < 18).forEach((a) => { const h = Math.min(20 * dt, 100 - a.hp, RS.rg.pool); a.hp += h; RS.rg.pool -= h; });
       if (RS.rg.pool <= 0.01) rgEnd("Regrowth spent");
     }
@@ -10916,7 +10918,7 @@ function bcTick(dt) {
   });
   BC.sf = BC.sf.filter((f) => { f.t -= dt; if (f.tm && player.hp > 0 && Math.hypot(player.x - f.p.x, player.z - f.p.z) < f.r) BC.pst = Math.max(BC.pst || 0, performance.now() + 200); /* Trademark field: the player too */ f.m.material.opacity = 0.35 * Math.min(1, f.t); if (f.t > 0) return true; jRel(f.m); return false; });
   bots.concat(allies.filter(Boolean)).forEach((b) => { if (b.chs > 0) b.chs -= dt; if (b.sks > 0) b.sks -= dt; if (b.ku > 0) { b.ku -= dt; b.kg = b.kg != null ? b.kg : b.g.position.y; b.g.position.y = b.ku > 0 ? b.kg + Math.sin((1 - b.ku / 0.7) * Math.PI) * 1.5 : b.kg; if (b.ku <= 0) b.kg = null; } else if (b.g && b.xk == null && b.xj == null && !b.xup) { const q = b.g.position, C5 = typeof nmActive === "function" && nmActive(); q.y = C5 ? nmUnitFloor(C5, q.x, q.z, q.y) : groundAt(q.x, q.z, 0.3, q.y + 0.01); } }); // bots stand on box tops / ledges like the player (same floor lookup; native maps: the motor's footprint support, nmUnitFloor - no snapping through a floor crack)
-  const tb = !!(J.dr && J.dr.tb); TB.visible = tb && !J._skT; $("xDr").classList.toggle("tb", tb); $("xDr").classList.toggle("tj", !!(J.dr && J.dr.a18 === "sdrone"));
+  const tb = !!(J.dr && J.dr.tb); TB.visible = tb && !J._skT; $("xDr").classList.toggle("tb", tb); $("xDr").classList.toggle("ow", !!(J.dr && !J.dr.tb && !J.dr.a18)); $("xDr").classList.toggle("tj", !!(J.dr && J.dr.a18 === "sdrone"));
   if (tb) { TB.position.set(J.dr.x, J.dr.y - 0.6, J.dr.z); TB.rotation.y = yaw; const s = performance.now() / 70; TB.userData.legs.forEach((l, i) => l.rotation.x = Math.sin(s + (i % 3 ? Math.PI : 0)) * 0.6); }
   bcVm();
 }
@@ -20070,9 +20072,9 @@ function skxRegrowth(x, y, z, radius) { try { const G = skxGeos(), grp = new THR
   const N = 70, pos = new Float32Array(N * 3), seed = [];
   for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * Math.min(R, 5.5); seed.push([Math.cos(a) * r, Math.sin(a) * r, Math.random(), 0.5 + Math.random()]); }
   const pg = new THREE.BufferGeometry(); pg.userData.own = 1; pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const cols = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const amber = i % 4 === 0; cols[i * 3] = amber ? 1 : 0.45; cols[i * 3 + 1] = amber ? 0.82 : 1; cols[i * 3 + 2] = amber ? 0.3 : 0.6; }
+  const cols = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const amber = i % 3 === 0; cols[i * 3] = amber ? 1 : 0.45; cols[i * 3 + 1] = amber ? 0.9 : 1; cols[i * 3 + 2] = amber ? 0.15 : 0.6; }
   pg.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), size: 0.55, transparent: true, vertexColors: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), size: 0.2, transparent: true, vertexColors: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
   grp.add(pts);
   const ring = new THREE.Mesh(G.ring, skxBasic(0x63ff9a, 0.22, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.scale.setScalar(Math.min(R, 5.5)); grp.add(ring);
   const glow = skxGlow(0x63ff9a, 0.3, 4.5); glow.position.y = 1.1; grp.add(glow);

@@ -151,9 +151,9 @@ function skxRegrowth(x, y, z, radius) { try { const G = skxGeos(), grp = new THR
   const N = 70, pos = new Float32Array(N * 3), seed = [];
   for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * Math.min(R, 5.5); seed.push([Math.cos(a) * r, Math.sin(a) * r, Math.random(), 0.5 + Math.random()]); }
   const pg = new THREE.BufferGeometry(); pg.userData.own = 1; pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const cols = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const amber = i % 4 === 0; cols[i * 3] = amber ? 1 : 0.45; cols[i * 3 + 1] = amber ? 0.82 : 1; cols[i * 3 + 2] = amber ? 0.3 : 0.6; }
+  const cols = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const amber = i % 3 === 0; cols[i * 3] = amber ? 1 : 0.45; cols[i * 3 + 1] = amber ? 0.9 : 1; cols[i * 3 + 2] = amber ? 0.15 : 0.6; }
   pg.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), size: 0.55, transparent: true, vertexColors: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), size: 0.2, transparent: true, vertexColors: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
   grp.add(pts);
   const ring = new THREE.Mesh(G.ring, skxBasic(0x63ff9a, 0.22, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.scale.setScalar(Math.min(R, 5.5)); grp.add(ring);
   const glow = skxGlow(0x63ff9a, 0.3, 4.5); glow.position.y = 1.1; grp.add(glow);
