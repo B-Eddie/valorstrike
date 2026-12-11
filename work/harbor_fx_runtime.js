@@ -96,6 +96,7 @@ function hbxSurge(p, r, life) { try { const R = r || 4.5, ttl = Math.max(2, life
   const pool = new THREE.Mesh(G.circle, hbxMat("pool", hbxPOOL, Math.random() * 9)); pool.rotation.x = -Math.PI / 2; pool.scale.setScalar(R * 0.2); grp.add(pool);
   const shock = new THREE.Mesh(G.torus, hbxBasic(0xffc860, 0.95, true)); shock.rotation.x = Math.PI / 2; shock.position.y = 0.15; grp.add(shock);
   const mist = []; for (let i = 0; i < 6; i++) { const s = hbxSprite(hbxPuffTex(), 0x9adfe8, 0.4, 0.5 + (i % 3) * 0.25); s.userData = { a: i * 1.047, off: i * 0.17 }; mist.push(s); grp.add(s); }
+  const xz = xvzZone(grp, R, { col: 0x4cc8ff, h: 1.6, op: 0.55, ttl: ttl, wisps: 26 });
   return hbxFx(ttl, [grp], (dt, age) => { const t = hbxU.value, gk = Math.min(1, age / 0.4), die = Math.max(0, (age - (ttl - 0.8)) / 0.8);
     pool.scale.setScalar(R * (0.2 + 0.8 * gk)); pool.rotation.z = -t * 0.7; pool.material.uniforms.uP.value = die;
     const sk = Math.min(1, age / 0.6); shock.scale.setScalar(0.4 + sk * R * 1.25); shock.material.opacity = 0.95 * (1 - sk);

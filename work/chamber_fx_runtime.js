@@ -108,6 +108,7 @@ function chxSlowField(p, r, secs) { try { const G = chxGeos(), P = chxV3(p), R =
   const field = new THREE.Mesh(G.circle, chxMat("field", chxFIELD, 0)); field.rotation.x = -Math.PI / 2; field.position.y = 0.06; field.scale.setScalar(0.01); field.renderOrder = 2; grp.add(field);
   const rim = new THREE.Mesh(G.ringThin, chxBasic(0xffc24a, 0.65, true)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.07; rim.scale.setScalar(0.01); grp.add(rim);
   const flash = new THREE.Mesh(G.sph, chxBasic(0xffd68a, 0, true)); flash.scale.setScalar(R * 0.4); flash.position.y = 0.4; grp.add(flash);
+  const xz = xvzZone(grp, R, { col: 0xffc24a, h: 1.6, op: 0.55, ttl: T, wisps: 24 });
   return chxFx(T, [grp], (dt, age, k, fx) => { const grow = Math.min(1, age / 0.25), die = Math.max(0, (age - (T - 0.5)) / 0.5), env = grow * (1 - die);
     field.scale.setScalar(Math.max(0.01, R * grow)); field.material.uniforms.uOp.value = env * fx.fade; field.rotation.z = age * 0.12;
     rim.scale.setScalar(Math.max(0.01, R * grow)); rim.material.opacity = 0.65 * env * fx.fade * (0.7 + 0.3 * Math.sin(chxU.value * 5));

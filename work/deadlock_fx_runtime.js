@@ -120,7 +120,8 @@ function dlxGravNet(p, r, seconds) { try { const G = dlxGeos(), R = r || 6, ttl 
   const field = new THREE.Mesh(new THREE.CircleGeometry(R, 40), dlxMat("net", dlxNET, 0)); field.userData.dlxOwnGeo = true;
   field.rotation.x = -Math.PI / 2; field.position.set(p.x, (p.y || 0) + 0.06, p.z); field.scale.setScalar(0.05);
   const rim = new THREE.Mesh(G.ring, dlxBasic(0x66baff, 0.5, true)); rim.rotation.x = -Math.PI / 2; rim.position.set(p.x, (p.y || 0) + 0.07, p.z); rim.scale.setScalar(0.05);
-  return dlxFx(ttl, [dome, field, rim], (dt, age, k) => { const dk = Math.min(1, age / 0.45);
+  const xzg = new THREE.Group(); xzg.position.set(p.x, p.y || 0, p.z); xvzZone(xzg, R, { col: 0x4cb0ff, h: 1.5, op: 0.5, ttl: ttl, wisps: 24 });
+  return dlxFx(ttl, [dome, field, rim, xzg], (dt, age, k) => { const dk = Math.min(1, age / 0.45);
     dome.scale.setScalar(0.4 + dk * R * 0.8); dome.material.uniforms.uP.value = age < 0.45 ? 0 : Math.min(1, (age - 0.45) / 0.3); dome.visible = age < 0.8;
     const g = Math.min(1, Math.max(0, (age - 0.12) / 0.35)), out = 1 - Math.pow(1 - g, 3);
     const die = Math.max(0, (age - (ttl - 0.6)) / 0.6);

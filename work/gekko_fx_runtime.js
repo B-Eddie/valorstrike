@@ -85,6 +85,7 @@ function gkxMoshPool(p, r, seconds) { try { const G = gkxGeos(), grp = new THREE
   const lumps = []; for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * R * 0.75;
     const l = new THREE.Mesh(G.sph, gkxBlobMat(3 + i, [0.12, 0.42, 0.05], [0.42, 0.85, 0.14])); l.position.set(Math.cos(a) * rr, -0.1, Math.sin(a) * rr);
     l.userData.s = 0.12 + Math.random() * 0.14; l.userData.ph = Math.random() * 6.28; grp.add(l); lumps.push(l); }
+  const xz = xvzZone(grp, R, { col: 0x6bff2a, h: 1.1, op: 0.55, ttl: TTL, wisps: 22 });
   const h = gkxFx(TTL, [grp], (dt, age) => { const gin = Math.min(1, age / 0.4), gout = Math.min(1, Math.max(0, (TTL - age) / 0.45)), gg = gin * gout;
     goo.material.uniforms.uA.value = gg; goo.scale.setScalar(R * 2.4 * (0.6 + 0.4 * gin));
     lumps.forEach((l) => { const b = 0.5 + 0.5 * Math.sin(gkxU.value * 2.4 + l.userData.ph); l.scale.setScalar(l.userData.s * (0.3 + 0.7 * b) * gg); l.position.y = -0.04 + b * 0.26; }); });

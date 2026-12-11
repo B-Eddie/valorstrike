@@ -51,6 +51,7 @@ function mkxMPulse(p, r, seconds, opts) { try { const G = mkxGeos(), R = r || 6,
   const grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0), p.z);
   const gridMat = mkxMat("grid", mkxGRID, 0); gridMat.uniforms.uCol = { value: gridC };
   const grid = new THREE.Mesh(new THREE.CircleGeometry(R, 40), gridMat); grid.userData.mkxOwnGeo = true; grid.rotation.x = -Math.PI / 2; grid.position.y = 0.05; grid.scale.setScalar(0.05); grp.add(grid);
+  const xz = xvzZone(grp, R, { col: heal ? 0x4ae88a : 0x9a6aff, h: 1.5, op: 0.5, ttl: ttl, wisps: 24 });
   const body = new THREE.Mesh(G.sph, mkxBasic(0x22262e, 0.95, false)); body.scale.set(0.16, 0.12, 0.16); body.position.y = 0.10; grp.add(body);
   const horn = new THREE.Mesh(G.cone, mkxBasic(0x22262e, 0.95, false)); horn.scale.set(0.14, 0.16, 0.14); horn.rotation.x = Math.PI; horn.position.y = 0.24; grp.add(horn);
   const core = new THREE.Mesh(G.sph, mkxBasic(waveC, 0.9, true)); core.scale.setScalar(0.06); core.position.y = 0.17; grp.add(core);
