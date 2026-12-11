@@ -12,7 +12,7 @@ console.warn=((w)=>(...a)=>{if(!/boneTransform/.test(String(a[0])))w(...a);})(co
  // (1) legacy path unreachable: removed outright
  for(const re of [/function xCaHand\(/,/\bXEQV\b/,/function xEqItem\(/,/function xEqView\(/,/XCA\.h\b/,/XCA\.gl\b/])assert(!re.test(html),'legacy ability hand still in index.html: '+re);
  assert(!/xCaHand|XEQV/.test(eqSrc),'legacy ability viewmodel still in ability_equip_runtime.js');
- assert(html.includes('// ---- ABILITY FIRST PERSON ----')&&html.includes("xvLoad(ag.toLowerCase() + \"-fp\")"),'ability FP layer installed and built from the agent FP rig');
+ assert(html.includes('// ---- ABILITY FIRST PERSON ----')&&html.includes('xvLoad(slug + "-fp")')&&html.includes('const slug = ag.toLowerCase().replace(/[^a-z0-9]/g, "")'),'ability FP layer installed and built from the agent FP rig (with its name->file slug, so "KAY/O" resolves kayo-fp)');
  assert(vr.includes("!(typeof XAF!=='undefined'&&XAF.on)"),'weapon rig yields to the ability rig');
  // (3) phase timing (pure)
  const FP=await import(path.join(root,'server/tools/ability-fp-view.mjs')),api=FP.runtime(),set=api.XAF_SET.nade,REL=.2,REC=.45;
