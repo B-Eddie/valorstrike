@@ -28,7 +28,7 @@ function scene(){let seed=9;const R=()=>{seed=(seed*1664525+1013904223)>>>0;retu
  const w2=mesh('wall2',wall,30000,90,70,40,30),shared=mesh('crateA',crate,800,4,4,-30,10);
  s.add(mesh('wall',wall,60000,160,120),mesh('frame',frame,24000,170,130),w2,mesh('fern',fern,9000,150,110),mesh('glass',glass,6000,150,110),mesh('sign',sign,150,3,3,20,20),shared,mesh('crateB',crate,0,0,0,0,0,shared.geometry));return s;}
 const H=g=>{const h=crypto.createHash('sha256');for(const k of Object.keys(g.attributes).sort()){const a=g.attributes[k].array;h.update(k);h.update(Buffer.from(a.buffer,a.byteOffset,a.byteLength));}if(g.index){const a=g.index.array;h.update('i');h.update(Buffer.from(a.buffer,a.byteOffset,a.byteLength));}return h.digest('hex');};
-const EXPECT={plain:'498bc0d21f69acba10bb84437446aff896c56e0dcde88b996cba3a81de604a9a',strip:'2cf4a40f3663cfa60f0e578e586331fc7aac5ba84a478b2df3829ee95c3aec41'};
+const EXPECT={plain:'498bc0d21f69acba10bb84437446aff896c56e0dcde88b996cba3a81de604a9a',strip:'729f19170785405c487c0cfc5f29df203d3ec9082f3b610f0cdf06d97cd5b781'/* name-normalized; identical for b894643-era f90bf142, d38aa2d9 and 625de229 */};
 const out={};let early=0;
 for(const strip of [false,true]){const tag=strip?'strip':'plain',s=scene(),src0=[];s.traverse(o=>{if(o.isMesh)src0.push(o);});
  const made=[],disp=new Map(),orig=THREE.BufferGeometry.prototype.dispose,MC=THREE.Mesh;let chunksBuilt=0;
@@ -36,7 +36,7 @@ for(const strip of [false,true]){const tag=strip?'strip':'plain',s=scene(),src0=
  const seen=new Set();const ctr=new Proxy(MC,{construct(T,a){const m=Reflect.construct(T,a);if(a[0]&&!srcGeo.has(a[0])&&!seen.has(a[0])&&a[0].index&&a[0].index.count>3){seen.add(a[0]);chunksBuilt++;}return m;}});
  THREE.Mesh=ctr;let r;try{r=build(strip)(s);}finally{THREE.Mesh=MC;THREE.BufferGeometry.prototype.dispose=orig;}
  // 1. output hash
- const h=crypto.createHash('sha256'),gs=new Set();s.traverse(o=>{if(o.isMesh&&o.geometry&&!gs.has(o.geometry)){gs.add(o.geometry);h.update(o.name+'|'+H(o.geometry)+'\n');}});for(const st of s.userData.nmStrips||[])if(!gs.has(st.geometry)){gs.add(st.geometry);h.update('strip|'+H(st.geometry)+'\n');}
+ const h=crypto.createHash('sha256'),gs=new Set();s.traverse(o=>{if(o.isMesh&&o.geometry&&!gs.has(o.geometry)){gs.add(o.geometry);h.update(o.name.replace(/#(0|multi)$/,'#P')+'|'+H(o.geometry)+'\n')/* strip proxy name: '#0' per-run proxies before d38aa2d9, one '#multi' proxy after; the geometry is the same */;}});for(const st of s.userData.nmStrips||[])if(!gs.has(st.geometry)){gs.add(st.geometry);h.update('strip|'+H(st.geometry)+'\n');}
  out[tag]=h.digest('hex');
  // 2. release timing
  const nChunks=chunksBuilt-r.strips/* each strip geometry is built after every chunk */,before=[...disp.values()].filter(v=>v<nChunks).length;early+=before;

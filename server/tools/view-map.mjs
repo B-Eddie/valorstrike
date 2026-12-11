@@ -10,7 +10,7 @@ export function loadVisual(key){const root=new URL('../../models/valorant/maps/'
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));geo.setIndex(new T.BufferAttribute(new Uint32Array(I),1));return new MeshBVH(geo,{maxLeafTris:12,maxDepth:64});}
 // The runtime's backdrop skirt (work/native_maps_runtime.js nmSkirtSpec/nmSkirtRadius/nmConnected), evaluated
 // from the runtime source so the viewer measures exactly what ships. Returns a ray -> distance|Infinity function.
-export function loadSkirt(key,{far=500,fogFar=260}={}){const src=fs.readFileSync(new URL('../../work/native_maps_runtime.js',import.meta.url),'utf8'),pick=n=>{const i=src.indexOf('function '+n+'(');if(i<0)throw Error('runtime lacks '+n);return src.slice(i,src.indexOf('\n',i));};
+export function loadSkirt(key,{far=500,fogFar=260}={}){const src=fs.readFileSync(new URL('../../work/native_maps_runtime.js',import.meta.url),'utf8'),pick=n=>{const i=src.indexOf('function '+n+'(');if(i<0)throw Error('runtime lacks '+n);let d=0,k=src.indexOf('{',src.indexOf(')',i));for(;k<src.length;k++){const c=src[k];if(c==='{')d++;else if(c==='}'&&!--d)break;}return src.slice(i,k+1);}; // brace-matched: nmConnected is multi-line
  const api=new Function(pick('nmConnected')+'\n'+pick('nmSkirtSpec')+'\n'+pick('nmSkirtRadius')+'\nreturn {nmConnected,nmSkirtSpec,nmSkirtRadius};')(),nav=JSON.parse(fs.readFileSync(new URL('../../models/valorant/maps/'+key+'/navigation.json',import.meta.url))),C={nav};api.nmConnected(C);
  const spec=api.nmSkirtSpec(nav.nodes,C.playable),R=api.nmSkirtRadius(far,fogFar);
  // Skirt is centred on the camera: ground disc of radius R at spec.y, open cylinder of radius R from spec.y to spec.top.
