@@ -14,6 +14,8 @@ Each `<name>.json` records the source model path, material texture paths, animat
 
 Processing: diffuse textures embedded in each GLB, downsampled to at most 1024 px; opaque material defaults adapted for the game's lighting. Assets are served locally, not hotlinked at runtime. Third-person held weapons and map props are baked to static meshes for stable cloning. First-person models retain their native skeletons.
 
+The **Golden Gun** powerup uses the downloaded `golden-gun.glb` with its `golden-gun.json` constraints and the Ghost FP/GN clips that config names; the Gold/Tritium material colours come from that JSON (the GLB itself is white). The older gold tint of the Sheriff viewmodel remains the fallback.
+
 Third-person gameplay movement uses the existing **Quaternius Universal Animation Library** retargeted to each native agent's skeleton, with 19 clips per agent. These movement clips are not claimed to be original VALORANT locomotion. See [the existing fallback credits](../LICENSES.txt) for the CC0 library's authorship and source.
 
 ## Original map scenes
@@ -69,7 +71,9 @@ The weapon-stat snapshot comes from [Valorant API](https://valorant-api.com/v1/w
 
 ## Map loading artwork
 
-Map-specific Riot splash images downloaded through the public Valorant API map records; per-map source URLs are recorded in maps/*/loading-source.json. Converted to1600x900 JPEG for loading screens and map tiles. Riot Games copyright; fan-project attribution above applies.
+Map-specific Riot splash images downloaded through the public Valorant API map records; per-map source URLs are recorded in maps/*/loading-source.json.
+
+The 57 lobby homescreen videos are the Kingdom Archives patch videos (YouTube embeds recorded per id in `../../assets/homescreens/index.json`), downloaded muted at 960x540 by `work/download_homescreens.py`; each still remains the poster and the fallback. Converted to1600x900 JPEG for loading screens and map tiles. Riot Games copyright; fan-project attribution above applies.
 
 ## Installed weapon finishes (25 October 2026)
 
