@@ -11,7 +11,7 @@
 // (knife, jump + A/D/S/W peeks, no mouse) was replayed through this motor and the air acceleration with the least error is 51 (bootstrap 50 +/- 2.4;
 // pooled with a second, mouse-synced bhop clip that is flat within noise; 12 leaves 2x the error; see work/validation/air-control/POOLED-2026-12-03.md). It redirects a rifle run through 45 degrees in ~0.10 s.
 // Keep the measured vertical arc and momentum-preserving landing; do not add air drag or a landing movement lock.
-const C={stepHeight:.4,knifeSpeed:6.75,walk:.6,crouch:2.5/6.75,accelTime:.288,crouchAccelTime:.472,frictionScale:7.3625,frictionFlat:46.5,airAcceleration:51,airKeepSpeed:1,jumpSpeed:6.902,gravity:20.45,landSpreadTime:.225,landSpread:7,crouchEye:.4,crouchDown:.276,crouchUp:.276,deadzone:.275,operatorDeadzone:.15,eyeHeight:1.6,referenceAspect:16/9,horizontalFov:103};
+const C={stepHeight:.4,knifeSpeed:6.75,walk:.6,crouch:2.5/6.75,accelTime:.288,crouchAccelTime:.472,frictionScale:7.3625,frictionFlat:46.5,airAcceleration:30/* was 51 (footage fit, one knife clip). Unreal's PhysFalling steers at MaxAcceleration x AirControl and ground MaxAcceleration here is 23.4, so 51 needs AirControl 2.2; 30 sits between the Unreal rule (23.4, fit RMSE 2.00) and the footage best (48-54, 1.42): ~1.7. Feels less snappy; revert to 51 for the footage fit */,airKeepSpeed:1,jumpSpeed:6.902,gravity:20.45,landSpreadTime:.225,landSpread:7,crouchEye:.4,crouchDown:.276,crouchUp:.276,deadzone:.275,operatorDeadzone:.15,eyeHeight:1.6,referenceAspect:16/9,horizontalFov:103};
 // Crouch eye drop 0.40 m (Stark, 'VALORANT Physics: Explained': 10 crouches step the crosshair down a 400 u square = 40 u per
 // crouch; was 0.45). The crouched capsule (1.8 - ch) and the crouched head hitbox (server/src/hitboxes.js CROUCH) follow it.
 // No landing movement lock (VALORANT has none; STARK measures momentum kept on landing): the old unread landingLock / P.lp is gone.
@@ -243,9 +243,7 @@ function step(P,input,dt,world){
   else{const vx0=P.vx||0,vz0=P.vz||0,cap=Math.min(C.knifeSpeed*(input.tag||1),Math.max(P.takeoffSpeed||0,max,.1)),s0=Math.hypot(vx0,vz0);
    if(!l)v={vx:vx0,vz:vz0,dx:vx0*h,dz:vz0*h};
    else{let T=Math.hypot(tx,tz);if(T>cap){tx*=cap/T;tz*=cap/T;T=cap;}
-    // C.airKeepSpeed (default 1, never changed by the game itself): 0 = feel-test switch (client ?airturn=0) that steers straight
-    // toward the key's target velocity at airAcceleration instead (a turn bleeds speed). Footage fit for that model: ~36 m/s^2.
-    if(s0>cap+1e-9||C.airKeepSpeed===0)v=velocity(vx0,vz0,tx,tz,C.airAcceleration,h);
+    if(s0>cap+1e-9)v=velocity(vx0,vz0,tx,tz,C.airAcceleration,h);
     else{const a=C.airAcceleration*Math.min(1,l)*h/Math.max(1e-9,T),L=Math.min(cap,Math.max(T,s0));let nx=vx0+tx*a,nz=vz0+tz*a;const s1=Math.hypot(nx,nz);if(s1>L){nx*=L/s1;nz*=L/s1;}v={vx:nx,vz:nz,dx:(vx0+nx)*.5*h,dz:(vz0+nz)*.5*h};}}
    P.vx=v.vx;P.vz=v.vz;}
   const height=1.8-(P.ch||0);

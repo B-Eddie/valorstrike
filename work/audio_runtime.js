@@ -54,6 +54,7 @@ function gaPlay(key,group='ui',options={}){if(!gaFile(key))return false;if(S.mut
 function gaPick(prefix){const ids=[];for(let i=0;i<5;i++){const k=prefix+String(i).padStart(3,'0');if(gaFile(k))ids.push(k);}return ids.length?ids[(GA.plays||0)%ids.length]:prefix;}
 function gaHeld(){try{return typeof vfWeapon==='function'?vfWeapon():rw==='knife'?'Knife':wName();}catch(e){return 'Vandal';}}
 function gaSkin(w,id){const cid=typeof xskParse==='function'&&xskParse(id);return cid&&GA.manifest.skins[cid.cid]&&GA.manifest.skins[cid.cid][w]||null;}
+/* Asset (copyrighted, Riot Games): Bandit and Warden fire / reload / equip cuts from Riot's weapon previews (Rogue Bandit, Prime Warden; streamedVideo via https://valorant-api.com/v1/weapons release 13.11), cut by work/add_bandit_warden_audio.py; levels in audio/levels.json. */
 function gaWeapon(w,kind,id){const skin=gaSkin(w,id==null?(typeof xskGet==='function'?xskGet(w):'standard'):id);return skin&&skin[kind]||GA.manifest.weapons[w]&&GA.manifest.weapons[w][kind];}
 function gaOriginal(fn,self,args,replaced){if(!replaced)return fn.apply(self,args);GA.muting++;try{return fn.apply(self,args);}finally{GA.muting--;}}
 // Keep announcement/animation side effects while replacing the synthesis through the existing master volume bus.
