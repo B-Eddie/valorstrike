@@ -155,5 +155,19 @@ ok(/typeof xsaTpAct === "function" && xsaTpAct\(b\)/.test(html),'xUbAnim kneels 
   c.mpCliSnap({u:[row(5,2),row(6,1)]});ok(u5.xsa===2&&u6.xsa===1,'row [26] -> unit.xsa');c.mpCliSnap({u:[row(5,2,1),row(6,0)]});ok(u5.xsa===0&&u6.xsa===0,'fogged / idle rows -> 0');
   c.mode='five';player.hp=100;c.FV.sp={st:'carry',c:u6,pt:1};c.__ents=[[1,0,'You'],[6,0,'Ally'],[5,1,'Bot']];const E=c.mpEnts();ok(E[1].length===27&&E[1][26]===1&&E[1][21]===-1,'P2P host rows carry [26] for the planter');ok(E[0].length===3&&E[2].length===3,'P2P rows of idle units unchanged');
   ok(!c.XSPK.err,'no runtime error in the FP layer: '+c.XSPK.err);}
+ // ---- 5. planted Spike states (fandom Spike page: red lights + rising casing while defused, half after a cancel past 3.5 s, defused Spike stays) --
+ {const scene=new T.Scene(),fsM=new T.Group();fsM.position.set(2,.4,3);const dev=new T.Group();dev.name='valorant-device';dev.position.y=-.4;dev.add(new T.Mesh(new T.BoxGeometry(.4,.8,.4),new T.MeshLambertMaterial()));fsM.add(dev);scene.add(fsM);
+  const tints=[];const c={THREE:T,console,Math,Map,Set,Number,String,Array,Object,JSON,performance:{now:()=>c.__now},__now:0,scene,fsM,spike:new T.Mesh(),mode:'five',xFvOK:true,FV:{sp:{st:'plant',x:2,z:3,y:0,dt:0,t:30}},MP:{},
+   XS2C:{b:null,hm:{color:new T.Color()}},xs2cTint:(r,g,b,e)=>tints.push([r,g,b,e]),xSpkTick(){},xUbAnim(){},xUbPost(){},vmTick(){},allies:[],bots:[]};vm.createContext(c);vm.runInContext(BLOCK,c);
+  const fr=(dt,f)=>{c.__now+=dt*1000;if(f)f();c.xSpkTick(c.FV.sp.t,c.FV.sp.st==='plant',.5,dt);};
+  for(let i=0;i<10;i++)fr(1/60);ok(!c.XSPK.cas.visible&&!tints.length,'planted, nobody defusing: no casing band, teal tint left to the Phase 2C pass');
+  const def=(s)=>{for(let i=0;i<Math.round(s*60);i++)fr(1/60,()=>{c.XSPK.defAt=c.__now;c.FV.sp.dt+=1/60;});};
+  def(1.0);{const t=tints[tints.length-1];ok(t&&t[0]>.6&&t[1]<.2,'defusing: Spike lights RED ('+(t||[]).map(v=>v.toFixed(2))+')');}
+  const y1=c.XSPK.cas.position.y;ok(c.XSPK.cas.visible&&Math.abs(c.XSPK.cas.position.x-2)<1e-6,'defusing: casing band on the Spike');def(2.0);const y2=c.XSPK.cas.position.y;ok(y2>y1+.1,'casing rises with the defuse progress ('+y1.toFixed(2)+' -> '+y2.toFixed(2)+')');
+  def(1.0);c.FV.sp.dt=3.5;for(let i=0;i<12;i++)fr(1/60);tints.length=0;for(let i=0;i<5;i++)fr(1/60);ok(!tints.length,'cancelled: red released (lights back to teal)');const yh=c.XSPK.cas.position.y;ok(c.XSPK.cas.visible&&Math.abs(yh-(0.07+0.56*.5-.03))<.01,'cancelled past 3.5 s: casing stays at half ('+yh.toFixed(3)+')');
+  c.FV.sp.dt=0;for(let i=0;i<5;i++)fr(1/60);ok(!c.XSPK.cas.visible,'cancelled before 3.5 s: casing back down');
+  def(7.0);c.FV.sp.st='done';fsM.visible=false;for(let i=0;i<5;i++)fr(1/60);const D=c.XSPK.dead;ok(D&&D.visible&&D.parent===scene&&Math.abs(D.position.x-2)<1e-6&&Math.abs(D.position.z-3)<1e-6,'defused: the Spike stays on the floor (lights-off copy)');ok(c.XSPK.cas.visible&&c.XSPK.cas.position.y>.55,'defused: casing at the top');
+  c.FV.sp={st:'carry',c:null,pt:0};fr(1/60);ok(!D.visible&&!c.XSPK.cas.visible,'next round: defused Spike and casing cleared');
+  ok(!c.XSPK.err,'no runtime error in the planted-Spike layer: '+c.XSPK.err);}
  console.log('spike plant / defuse animation: '+n+' checks passed');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
