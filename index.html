@@ -2727,9 +2727,10 @@ function xRes(win, text, over, mWin, title) {
   try { const s = sbScore(), h = xRes.h || (xRes.h = []); if (s[0] + s[1] < h.length) h.length = 0; h.push([win ? 1 : 0, g.tag, xWhy(text || "")]); /* [won, tag, how it ended] - the scoreboard strip draws the end reason */
     xRes.hh = `<div class="x-rh">${h.map((x, i) => `<i class="${x[0] ? "w" : "l"}" title="Round ${i + 1}${x[1] ? " · " + x[1] : ""}">${x[1] ? X_TAGI[x[1]] : i + 1}</i>`).join("")}</div>`; } catch (e) {}
   const why = xWhy((title || "") + " " + (text || "")), rn = (xRes.h && xRes.h.length) || 0; xRes.why = why; // observer pass: one round-end banner, title + "ROUND n · REASON"
-  if (over) annc(mWin ? "VICTORY" : "DEFEAT", 2600, { c: mWin ? "win" : "loss", big: 1, sub: why, s: mWin ? "vic" : "def", tag: tg });
-  else annc(win ? "ROUND WIN" : "ROUND LOSS", 2000, { c: win ? "win" : "loss", cls: "rnd", sub: (rn ? "ROUND " + rn + " · " : "") + why, s: win ? "win" : "loss", tag: tg });
-  if (g.tag) annc(g.tag, 1600, X_TAGB[g.tag](g.who, win)); // fidelity: highlight gets its own centred banner, queued after the round-end one (never overlapping)
+  const xA = why === "SPIKE DETONATED" ? (a, b, c) => { setTimeout(() => annc(a, b, c), 1500); } : annc; // Phase 2C: after a detonation the banner waits for the white-out (ref clip: boom 47.2 s, banner ~48.7 s)
+  if (over) xA(mWin ? "VICTORY" : "DEFEAT", 2600, { c: mWin ? "win" : "loss", big: 1, sub: why, s: mWin ? "vic" : "def", tag: tg });
+  else xA(win ? "ROUND WIN" : "ROUND LOSS", 2000, { c: win ? "win" : "loss", cls: "rnd", sub: (rn ? "ROUND " + rn + " · " : "") + why, s: win ? "win" : "loss", tag: tg });
+  if (g.tag) xA(g.tag, 1600, X_TAGB[g.tag](g.who, win)); // fidelity: highlight gets its own centred banner, queued after the round-end one (never overlapping)
 }
 const X_TAGB = { // round highlight banners: ACE (one player kills all 5) · TEAM ACE · CLUTCH (last alive beat 2+) · FLAWLESS (no deaths) · THRIFTY (won on a much smaller spend)
   ACE: (w) => ({ c: "ace", big: 1, sub: (w ? w + " · " : "") + "5 KILLS", s: "ace" }), "TEAM ACE": (w, win) => ({ c: "ace", sub: "EVERY PLAYER SCORED", s: win ? "win" : "loss" }),
@@ -5305,24 +5306,28 @@ function xs2cBuild() { // one-off pooled world objects, built the first time a S
   { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,.45)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); XS2C.ht = new THREE.CanvasTexture(c); } // neutral white radial (flTex is warm)
   XS2C.hm = new THREE.SpriteMaterial({ map: XS2C.ht, color: 0x59f3ed, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); XS2C.halo = new THREE.Sprite(XS2C.hm); XS2C.halo.position.y = 0.42; g.add(XS2C.halo);
   XS2C.bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 } }, vertexShader: "varying vec3 vN,vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}", fragmentShader: "uniform float uA;varying vec3 vN,vV;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));float a=(pow(f,2.6)*0.85+0.13)*uA;gl_FragColor=vec4(vec3(.957,.973,1.)*a,a);}" });
+  XS2C.core = new THREE.Sprite(new THREE.SpriteMaterial({ map: XS2C.ht, color: 0xbafffa, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); XS2C.core.position.y = 0.42; XS2C.core.scale.set(0.38, 0.95, 1); g.add(XS2C.core); // tight inner core glow under the wide halo
+  XS2C.dk = new THREE.Mesh(new THREE.CircleGeometry(3.4, 36), new THREE.MeshBasicMaterial({ map: XS2C.ht, color: 0x000000, transparent: true, opacity: 0, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); XS2C.dk.rotation.x = -Math.PI / 2; XS2C.dk.position.y = 0.03; XS2C.dk.raycast = XNR; XS2C.dk.visible = false; g.add(XS2C.dk); // soft black scorch pool under the shards (ref: the floor goes dark from ~4 s)
   XS2C.bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), XS2C.bm); XS2C.bubble.position.y = 0.42; XS2C.bubble.scale.setScalar(0.55); XS2C.bubble.raycast = XNR; XS2C.bubble.frustumCulled = false; g.add(XS2C.bubble);
   const tri = new THREE.BufferGeometry(); tri.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-0.5, 0, -0.35, 0.5, 0, -0.15, 0.1, 0, 0.55]), 3)); // flat shard triangle (xz plane)
-  const sh = new THREE.InstancedMesh(tri, new THREE.MeshBasicMaterial({ color: 0x050607, side: THREE.DoubleSide, transparent: true, opacity: 0.94, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 90);
+  const sh = new THREE.InstancedMesh(tri, new THREE.MeshBasicMaterial({ color: 0x050607, side: THREE.DoubleSide, transparent: true, opacity: 0.94, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 160);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), E = new THREE.Euler(), up = new THREE.Vector3(0, 1, 0), ar = [];
-  for (let i = 0; i < 90; i++) { const r = Math.pow(Math.random(), 0.7) * 3.2, a = Math.random() * 6.283, s = 0.16 + Math.random() * 0.4 * (1.1 - r / 4); ar.push(r); P.set(Math.cos(a) * r, 0.03, Math.sin(a) * r); Q.setFromAxisAngle(up, Math.random() * 6.283); S.set(s * (0.6 + Math.random()), 1, s * (0.5 + Math.random() * 1.2)); sh.setMatrixAt(i, M.compose(P, Q, S)); }
+  for (let i = 0; i < 160; i++) { const r = Math.pow(Math.random(), 0.8) * 3.4, a = Math.random() * 6.283, s = 0.24 + Math.random() * 0.6 * (1.1 - r / 4.5); ar.push(r); P.set(Math.cos(a) * r, 0.03, Math.sin(a) * r); Q.setFromAxisAngle(up, Math.random() * 6.283); S.set(s * (0.6 + Math.random()), 1, s * (0.5 + Math.random() * 1.2)); sh.setMatrixAt(i, M.compose(P, Q, S)); }
   sh.instanceMatrix.needsUpdate = true; sh.count = 0; sh.frustumCulled = false; sh.raycast = XNR; g.add(sh); XS2C.sh = sh;
-  XS2C.arcs = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, fog: false })); XS2C.arcs.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(10 * 2 * 7 * 2 * 3), 3)); XS2C.arcs.frustumCulled = false; XS2C.arcs.raycast = XNR; g.add(XS2C.arcs);
+  { const tg = tri.clone(), air = new THREE.InstancedMesh(tg, new THREE.MeshBasicMaterial({ color: 0x050607, side: THREE.DoubleSide }), 28); air.frustumCulled = false; air.raycast = XNR; air.count = 0; g.add(air); XS2C.air = air;
+    XS2C.ap = new Float32Array(28 * 6); for (let i = 0; i < 28 * 6; i++) XS2C.ap[i] = Math.random(); }
+  XS2C.arcs = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, fog: false })); XS2C.arcs.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(10 * 2 * 7 * 3 * 3), 3)); XS2C.arcs.frustumCulled = false; XS2C.arcs.raycast = XNR; g.add(XS2C.arcs);
   const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.25, "rgba(255,255,255,.75)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
-  x.fillStyle = "rgba(255,255,255,.9)"; x.fillRect(60, 0, 8, 128); x.fillRect(0, 60, 128, 8); x.save(); x.translate(64, 64); x.rotate(Math.PI / 4); x.fillStyle = "rgba(255,255,255,.55)"; x.fillRect(-4, -64, 8, 128); x.fillRect(-64, -4, 128, 8); x.restore(); // 4 long rays + 2 shorter diagonals, as in the boom frame
+  x.fillStyle = "rgba(255,255,255,.9)"; x.fillRect(62, 0, 4, 128); x.fillRect(0, 62, 128, 4); x.save(); x.translate(64, 64); x.rotate(Math.PI / 4); x.fillStyle = "rgba(255,255,255,.55)"; x.fillRect(-4, -64, 8, 128); x.fillRect(-64, -4, 128, 8); x.restore(); // 4 long rays + 2 shorter diagonals, as in the boom frame
   XS2C.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); XS2C.flash.visible = false; g.add(XS2C.flash);
   XS2C.disc = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ map: XS2C.ht, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); XS2C.disc.rotation.x = -Math.PI / 2; XS2C.disc.position.y = 0.05; XS2C.disc.visible = false; XS2C.disc.raycast = XNR; g.add(XS2C.disc);
   XS2C.wave = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); XS2C.wave.rotation.x = -Math.PI / 2; XS2C.wave.position.y = 0.07; XS2C.wave.visible = false; XS2C.wave.raycast = XNR; g.add(XS2C.wave);
 }
-function xs2cArcs(n, lmin, lmax, cy) { // n jagged white arcs from the Spike core, each drawn twice 2 cm apart (~2 px at 1x); no allocation
+function xs2cArcs(n, lmin, lmax, cy, curl) { // n jagged white arcs from the Spike core, each drawn twice 2 cm apart (~2 px at 1x); no allocation
   const a = XS2C.arcs.geometry.attributes.position.array; let k = 0;
   for (let i = 0; i < 10; i++) { const on = i < n; let ang = Math.random() * 6.283, el = (Math.random() - 0.3) * 0.9, L = lmin + Math.random() * (lmax - lmin), px = 0, py = cy, pz = 0;
-    for (let s = 0; s < 7; s++) { const f = L / 7; ang += (Math.random() - 0.5) * 1.1; el += (Math.random() - 0.5) * 0.7; const ce = Math.cos(el), nx = px + Math.cos(ang) * ce * f, ny = Math.max(0.04, py + Math.sin(el) * f * 0.8), nz = pz + Math.sin(ang) * ce * f;
-      for (let c = 0; c < 2; c++) { const o = c * 0.02; if (on) { a[k++] = px + o; a[k++] = py; a[k++] = pz; a[k++] = nx + o; a[k++] = ny; a[k++] = nz; } else { a[k++] = 0; a[k++] = -50; a[k++] = 0; a[k++] = 0; a[k++] = -50; a[k++] = 0; } }
+    for (let s = 0; s < 7; s++) { const f = L / 7; ang += curl ? curl + (Math.random() - 0.5) * 0.3 : (Math.random() - 0.5) * 1.1; el += curl ? 0.12 : (Math.random() - 0.5) * 0.7; const ce = Math.cos(el), nx = px + Math.cos(ang) * ce * f, ny = Math.max(0.04, py + Math.sin(el) * f * 0.8), nz = pz + Math.sin(ang) * ce * f;
+      for (let c = 0; c < 3; c++) { const o = c * 0.02, ox = c === 0 ? o : 0, oy = c === 1 ? o : 0, oz = c === 2 ? o : 0; if (on) { a[k++] = px + ox; a[k++] = py + oy; a[k++] = pz + oz; a[k++] = nx + ox; a[k++] = ny + oy; a[k++] = nz + oz; } else { a[k++] = 0; a[k++] = -50; a[k++] = 0; a[k++] = 0; a[k++] = -50; a[k++] = 0; } }
       px = nx; py = ny; pz = nz; } }
   XS2C.arcs.geometry.attributes.position.needsUpdate = true;
 }
@@ -5338,20 +5343,27 @@ function xSpkBoom() { // detonation: called next to SFX.boom() / fDetonate at th
   try { xs2cBuild(); const p = xs2cPos(XS2CP), d = Math.hypot(player.x - p.x, player.z - p.z); XS2C.b = { t: 0, x: p.x, y: p.y, z: p.z }; XS2C.g.position.set(p.x, p.y, p.z); XS2C.g.visible = true;
     shk = 0.5 * Math.max(0.08, Math.min(1, 1 - d / 40)); // camera shake scaled by distance (SFX.boom's flat 0.9 m replaced): 0.5 m at the Spike -> 0.04 m at 40 m+
     if (!XS2C.wh) { const e = document.createElement("div"); e.style.cssText = "position:fixed;inset:0;background:#ece9e6;opacity:0;pointer-events:none;z-index:5"; document.body.appendChild(e); XS2C.wh = e; }
-    XS2C.sh.count = 90; xs2cArcs(10, 1.5, 2.6, 0.5); XS2C.flash.visible = XS2C.disc.visible = XS2C.wave.visible = true; } catch (e) { xE(e); }
+    XS2C.sh.count = 160; xs2cArcs(10, 1.5, 2.6, 0.5); XS2C.air.count = 28; XS2C.air.visible = true; XS2C.dk.visible = true; XS2C.dk.material.opacity = 0.6; XS2C.flash.visible = XS2C.disc.visible = XS2C.wave.visible = true; } catch (e) { xE(e); }
 }
-function xs2cOff() { if (XS2C.g) XS2C.g.visible = false; XS2C.nsh = 0; if (XS2C.sh) XS2C.sh.count = 0; if (XS2C.wh) XS2C.wh.style.opacity = 0; XS2C.b = null; if (XS2C.rm) { XS2C.rm.opacity = 0; XS2C.bm.uniforms.uA.value = 0; XS2C.hm.opacity = 0; } }
+const xs2cM = new THREE.Matrix4(), xs2cQ = new THREE.Quaternion(), xs2cS = new THREE.Vector3(), xs2cP = new THREE.Vector3(), xs2cE = new THREE.Euler();
+function xs2cAir(tt, n) { // airborne black shards: tt = seconds since they lift off (negative of time-left in the last 1.2 s; boom keeps them flying outward)
+  const A = XS2C.ap, a = XS2C.air; a.count = n;
+  for (let i = 0; i < n; i++) { const j = i * 6, ang = A[j] * 6.283, r = (0.4 + A[j + 1] * 1.6) * (0.4 + tt * 1.4), y = 0.2 + A[j + 2] * 1.3 * Math.min(1, tt * 1.5) - 0.5 * 4 * Math.max(0, tt - 0.6) * Math.max(0, tt - 0.6) * 0, sz = 0.07 + A[j + 3] * 0.17;
+    xs2cP.set(Math.cos(ang) * r, y, Math.sin(ang) * r); xs2cE.set(tt * (3 + A[j + 4] * 6), tt * (2 + A[j + 5] * 7), A[j + 4] * 6); xs2cQ.setFromEuler(xs2cE); xs2cS.set(sz, sz, sz); a.setMatrixAt(i, xs2cM.compose(xs2cP, xs2cQ, xs2cS)); }
+  a.instanceMatrix.needsUpdate = true;
+}
+function xs2cOff() { if (XS2C.g) XS2C.g.visible = false; XS2C.nsh = 0; if (XS2C.sh) XS2C.sh.count = 0; if (XS2C.air) XS2C.air.count = 0; if (XS2C.dk) XS2C.dk.visible = false; if (XS2C.wh) XS2C.wh.style.opacity = 0; XS2C.b = null; if (XS2C.rm) { XS2C.rm.opacity = 0; XS2C.bm.uniforms.uA.value = 0; XS2C.hm.opacity = 0; } }
 const xs2cSS = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function xSpkTick(fuse, planted, v, dt) { // every frame from xVis: tint/halo/bubble ramp by time left + pre-boom arcs/shards + the boom sequence. No allocation after the first build
   const b = XS2C.b;
   if (b) { b.t += dt; const t = b.t;
-    XS2C.flash.visible = t < 0.5; if (XS2C.flash.visible) { XS2C.flash.scale.setScalar(0.6 + 5 * xs2cSS(0, 0.12, t)); XS2C.flash.material.opacity = 1 - xs2cSS(0.15, 0.5, t); XS2C.flash.position.y = 0.5; }
-    XS2C.disc.visible = t < 0.9; if (XS2C.disc.visible) { XS2C.disc.scale.setScalar(0.4 + 2.8 * xs2cSS(0, 0.25, t)); XS2C.disc.material.opacity = 0.95 * (1 - xs2cSS(0.2, 0.9, t)); }
+    XS2C.flash.visible = t < 0.5; if (XS2C.flash.visible) { XS2C.flash.scale.setScalar(0.6 + 3.6 * xs2cSS(0, 0.12, t)); XS2C.flash.material.opacity = 1 - xs2cSS(0.15, 0.5, t); XS2C.flash.position.y = 0.5; }
+    XS2C.disc.visible = t < 0.9; if (XS2C.disc.visible) { XS2C.disc.scale.setScalar(0.4 + 2.8 * xs2cSS(0, 0.25, t)); XS2C.disc.material.opacity = 0.7 * (1 - xs2cSS(0.2, 0.9, t)); }
     XS2C.wave.visible = t < 1; if (XS2C.wave.visible) { XS2C.wave.scale.setScalar(0.5 + 32 * (1 - Math.pow(1 - t, 2.2))); XS2C.wave.material.opacity = 0.4 * (1 - t); }
-    XS2C.arcs.visible = t < 0.3; if (XS2C.arcs.visible && (XS2C.ta -= dt) <= 0) { XS2C.ta = 0.04; xs2cArcs(10, 1.4, 2.8, 0.5); }
-    XS2C.wh.style.opacity = t < 0.3 ? xs2cSS(0.02, 0.3, t) : t < 1 ? 1 : 1 - xs2cSS(1, 2.2, t); // white-out: up in 0.3 s, held to 1.0 s, out by 2.2 s
+    XS2C.air.visible = t < 0.9; if (t >= 0.9) XS2C.air.count = 0; XS2C.arcs.visible = t < 0.3; if (XS2C.arcs.visible && (XS2C.ta -= dt) <= 0) { XS2C.ta = 0.04; xs2cArcs(10, 1.4, 2.8, 0.5); }
+    XS2C.wh.style.opacity = t < 0.3 ? xs2cSS(0.02, 0.3, t) : t < 1.7 ? 1 : 1 - xs2cSS(1.7, 3.0, t); { const wv = Math.round(236 + 19 * xs2cSS(0.6, 1.2, t) * (1 - xs2cSS(1.4, 2.4, t))); XS2C.wh.style.background = "rgb(" + wv + "," + (wv - 2) + "," + (wv - 6 + (wv > 240 ? 6 : 0)) + ")"; } // white-out: up in 0.3 s (#ece9e6, ref luma ~147), second brighter peak at ~1.2 s (ref ~189), out by 3.0 s
     if (t > 0.35 && !b.h) { b.h = 1; try { fsM.visible = false; if (mode === "retake") spike.visible = false; } catch (e) {} XS2C.rm.opacity = 0; XS2C.bm.uniforms.uA.value = 0; XS2C.hm.opacity = 0; XS2C.sh.count = 0; }
-    if (t > 2.3) xs2cOff(); else return;
+    if (XS2C.air.count) xs2cAir(t, 28); if (t > 3.1) xs2cOff(); else return;
   }
   if (!planted || fuse <= 0 || mode === "duel") { if (XS2C.g && (XS2C.g.visible || XS2C.tk != null)) { xs2cOff(); XS2C.tk = null; xs2cTint(1, 1, 1, 0); } return; }
   xs2cBuild(); const p = xs2cPos(XS2CP); XS2C.g.position.set(p.x, p.y, p.z); XS2C.g.visible = true; XS2C.flash.visible = XS2C.disc.visible = XS2C.wave.visible = false;
@@ -5364,12 +5376,14 @@ function xSpkTick(fuse, planted, v, dt) { // every frame from xVis: tint/halo/bu
   // bubble: faint from 20 s, ping at 20 s and 10 s left (scale x2.3 / x3.2 for ~0.8 s), glass shell from 10 s
   let a = fuse > 20 ? 0 : fuse > 10 ? 0.22 + 0.2 * xs2cSS(20, 12, fuse) : 0.55, s = 0.55, pe = fuse <= 20 && fuse > 19.2 ? (20 - fuse) / 0.8 : fuse <= 10 && fuse > 9.2 ? (10 - fuse) / 0.8 : -1;
   if (pe >= 0) { const q = Math.sin(Math.PI * pe), big = fuse < 11 ? 3.2 : 2.3; s = 0.55 * (1 + (big - 1) * q); a = Math.max(a, 0.95 * q + 0.3); }
-  XS2C.bm.uniforms.uA.value = a * (0.85 + 0.15 * v); XS2C.bubble.scale.setScalar(s);
+  XS2C.bm.uniforms.uA.value = a * (0.85 + 0.15 * v); XS2C.core.material.opacity = 0.35 + 0.4 * v + 0.2 * w; XS2C.core.material.color.setRGB(0.6 + 0.4 * w, 1, 0.97); XS2C.bubble.scale.setScalar(s);
   if (fuse <= 4) { XS2C.arcs.visible = true;
     if ((XS2C.ta -= dt) <= 0) { XS2C.ta = 0.05; xs2cArcs(fuse > 2 ? 6 : 10, 1.0, fuse > 2 ? 1.8 : 2.4, 0.5); }
-    XS2C.sh.count = Math.floor(90 * xs2cSS(3.6, 0.9, fuse)); XS2C.nsh = XS2C.sh.count;
-  } else if (pe >= 0) { XS2C.arcs.visible = true; if ((XS2C.ta -= dt) <= 0) { XS2C.ta = 0.05; xs2cArcs(7, 0.5, 1.1, 0.45); } }
+    if (fuse < 1.2) { XS2C.air.visible = true; xs2cAir((1.2 - fuse) * 0.35, Math.floor(28 * xs2cSS(1.2, 0.3, fuse))); } else XS2C.air.count = 0;
+    XS2C.sh.count = Math.floor(160 * xs2cSS(3.6, 0.9, fuse)); XS2C.dk.visible = true; XS2C.dk.material.opacity = 0.6 * xs2cSS(4, 1.2, fuse); XS2C.nsh = XS2C.sh.count;
+  } else if (pe >= 0) { XS2C.arcs.visible = true; if ((XS2C.ta -= dt) <= 0) { XS2C.ta = 0.05; xs2cArcs(5, 1.6, 2.6, 0.42, 0.85); } }
   else XS2C.arcs.visible = false;
+  if (fuse > 4.2) XS2C.dk.visible = false;
 }
 // perf pass 18: the per-frame effects pass allocates nothing (no concat/closures/Vector3) and has no silent try/catch;
 // feel pass: clutch (last alive vs 1+) HUD + audio. Nodes built once, curve preallocated, no per-frame allocation
@@ -11996,7 +12010,7 @@ function fiveTick(dt) {
     else { s.pt = 0; if (c === player && site && !wpl) show = "Hold 4 to plant"; }
     if (s.pt >= 4) {
       s.wpl = null; s.st = "plant"; s.site = site; s.pn = fName(c); if (SB[s.pn]) SB[s.pn].pl = (SB[s.pn].pl || 0) + 1; s.t = 45; s.x = p.x; s.y = p.y || 0; s.z = p.z; s.dt = 0; s.beep = 0;
-      fsM.position.set(p.x, 0.4, p.z); fsM.visible = true; fsSet(); timeLeft = 45;
+      fsM.position.set(p.x, 0.4 + (p.y || 0), p.z); fsM.visible = true; fsSet(); timeLeft = 45; // Phase 2C: the planted Spike stands on the site floor (was y 0.4 whatever the floor height)
       (FV.atk ? F_MATES : F_EN).forEach((n) => FV.bs[n].cr = capC(FV.bs[n].cr + 300)); if (FV.atk) FV.cr = capC(FV.cr + 300); // +300 plant bonus to the attacking team
       if (c === player) jUlt(); feed(fName(c) + " planted the Spike on " + site); say("Spike planted · " + site, 1500); SFX.planted();
     }
