@@ -1,6 +1,6 @@
 import BarrierMesh from '../../vendor/barrier-mesh.cjs';
 import {SMOKE} from './abilities.js';
-import {A18_NET_KINDS} from './agents18.js';
+import {A18_NET_KINDS,slideStep18,slideEnd18} from './agents18.js';
 import {finisherEvent} from './finishers.js';
 import {reynaState} from './reyna.js';
 import {floorReset,floorTick,floorPick,floorDropHeld,floorRows,SIDEARMS} from './floor.js';
@@ -109,7 +109,7 @@ export class SpikeSimulation extends Simulation{
  canInteract(u){return u.alive&&!u.loading&&!u.pendingTeleport&&!(u.dismissUntil>this.time)&&!u.air&&u.input.interact&&!u.input.fire&&this.time-(u.inputAt||0)<.3&&Math.hypot(u.vx||0,u.vz||0)<.1&&Math.abs(u.vy||0)<.1;}
  // Bots cannot see (or shoot) through smokes or Sage barriers; the same target the base bot chose is checked.
  canSee(u,v,o,p){return sightClear(this,o,p);}
- motor(u,input,dt){const ox=u.x,oz=u.z;let r;if(!u.dash){if(!u.human&&(input.x||input.z)){const [x,z]=this.bodySteer(u,input.x,input.z);input={...input,x,z};}r=this.motorFn(u,input,dt,this.world);}else{r=this.motorFn(u,{...input,x:0,z:0},dt,this.world);if(!Motor.dashStep(u,u.dash,dt,this.world))u.dash=null;}this.bodies(u,ox,oz,dt);/* character collision (simulation.js bodies / bodySteer: shared motor, = the page's prediction) */return r;}/* Jett Tailwind dash (0.45 s, shared motor = the page's prediction): movement input is ignored while it runs; barriers / walls stop it */
+ motor(u,input,dt){const ox=u.x,oz=u.z;let r;if(!u.dash){if(!u.human&&(input.x||input.z)){const [x,z]=this.bodySteer(u,input.x,input.z);input={...input,x,z};}r=this.motorFn(u,input,dt,this.world);}else{r=this.motorFn(u,{...input,x:0,z:0,duck:input.duck||!!u.dash.sl},dt,this.world);slideStep18(u);{const D=u.dash;if(!Motor.dashStep(u,D,dt,this.world)){u.dash=null;slideEnd18(u,D);}}}this.bodies(u,ox,oz,dt);/* character collision (simulation.js bodies / bodySteer: shared motor, = the page's prediction) */return r;}/* Jett Tailwind dash (0.45 s, shared motor = the page's prediction): movement input is ignored while it runs; barriers / walls stop it */
  // Sage barriers stop bullets (and cannot be wallbanged); shotImpact then damages the barrier the shot ended on.
  // Destroyable utility stops a shot too: the nearest of a Sage barrier and an enemy device (devices.js SHOOT); shotImpact
  // then puts the bullet's body damage on what the shot ended on (a device is removed at 0 HP, a barrier ends at 0).
