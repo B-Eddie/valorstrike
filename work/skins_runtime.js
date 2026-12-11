@@ -67,6 +67,63 @@ function xskTemplate(w,id) {
 var XSK_EM = new Map();
 function xskEmReg(T) { if (XSK_EM.has(T)) return; const L = []; T.traverse((o) => { if (o.isMesh) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m && m.isMeshStandardMaterial && (m.emissiveMap || (m.emissive && m.emissive.getHex() > 0)) && !L.includes(m)) L.push(m); }); XSK_EM.set(T, L); while (XSK_EM.size > 12) XSK_EM.delete(XSK_EM.keys().next().value); }
 (window.XHK || (window.XHK = [])).push(function xskEmTick() { if (!XSK_EM.size) return; const t = performance.now() / 1000; for (const L of XSK_EM.values()) for (let i = 0; i < L.length; i++) L[i].emissiveIntensity = 1 + .22 * Math.sin(t * 2.6 + i * 1.7) + .08 * Math.sin(t * 6.1 + i); });
+
+// ---- SKIN FINISH (presentation pass) ----
+// The match scene carries no environment, so the authentic skins' fully-metallic PBR read as flat dark plastic on every
+// third-person gun; the viewmodel already solves this with xvFPEnvTex(). Every collection now gets:
+//  - the viewmodel's studio reflections at a tier-scaled sheen (Select quieter, Ultra brightest), with the mirror-black
+//    metalness and dead-matte roughness clamped so highlights survive the three-light scene
+//  - a slow reflection glint (envMapIntensity breathing out of phase per material) so metal moves as the gun does
+//  - a muzzle flash in the collection tier's accent colour instead of plain white
+var XSK_FIN = { sheen: { Select: .5, Deluxe: .65, Premium: .85, Exclusive: 1, Ultra: 1.15 },
+  acc: { Select: '#5a9fe2', Deluxe: '#009587', Premium: '#d1548d', Exclusive: '#f5955b', Ultra: '#fad663' }, mats: [], pulse: [], mz: '' };
+function xskSheen(d) { return XSK_FIN.sheen[(d && d.c && d.c.tier) || ''] || .45; }
+function xskFinish(T, d, reveal) {
+  try {
+    const tex = (typeof xvFPEnvTex === 'function') ? xvFPEnvTex() : null, inten = xskSheen(d);
+    // Roughness window: the authentic skins ship as metal 1 at roughness 1 (a matte grey slab) or mirror-smooth at 0.12.
+    // Premium and up get a tighter cap so foil/pearl finishes actually catch a highlight in the match's three lights.
+    const cap = /^(Premium|Exclusive|Ultra)$/.test((d && d.c && d.c.tier) || '') ? .62 : .85;
+    T.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const m of [].concat(o.material || [])) {
+        if (!m || !m.isMeshStandardMaterial) continue;
+        if (tex && !m.envMap && !m.transparent && !m.alphaTest && !m.vertexColors) {
+          m.envMap = tex; m.envMapIntensity = inten;
+          if (!XSK_FIN.mats.some((e) => e.m === m)) { XSK_FIN.mats.push({ m, b: inten, p: XSK_FIN.mats.length * 1.7 }); if (XSK_FIN.mats.length > 96) XSK_FIN.mats.shift(); }
+        }
+        if (typeof m.roughness === 'number') { if (m.roughness < .22) m.roughness = .22; else if (m.roughness > cap) m.roughness = cap; }
+        if (typeof m.metalness === 'number' && m.metalness > .92) m.metalness = .92;
+      }
+    });
+    // Equip reveal: the skin blooms once as it is applied, then settles into its idle breathe (0.9 s, additive on top
+    // of xskEmTick so the two never fight over emissiveIntensity).
+    if (reveal) { XSK_FIN.pulse.push({ T, t0: performance.now() / 1000 }); while (XSK_FIN.pulse.length > 8) XSK_FIN.pulse.shift(); }
+  } catch (e) {}
+}
+function xskFinTick() {
+  const t = performance.now() / 1000;
+  if (XSK_FIN.pulse.length) for (let i = XSK_FIN.pulse.length - 1; i >= 0; i--) {
+    const P = XSK_FIN.pulse[i], k = (t - P.t0) / .9;
+    if (k >= 1) { XSK_FIN.pulse.splice(i, 1); continue; }
+    const g = 2.4 * (1 - k) * (1 - k);
+    P.T.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material || [])) if (m && m.emissive && !m.transparent) m.emissiveIntensity = (m.emissiveIntensity || 1) + g; });
+  }
+  if (!XSK_FIN.mats.length) return;
+  for (const e of XSK_FIN.mats) { if (!e.m.envMap) continue; e.m.envMapIntensity = e.b * (1 + .16 * Math.sin(t * 1.7 + e.p)); }
+}
+function xskMuzzleTint(weapon) {
+  try {
+    if (typeof muzzle === 'undefined' || !muzzle || !muzzle.material) return;
+    const w = weapon || ((typeof wName === 'function') ? wName() : '');
+    if (!w || (w === XSK_FIN.mz && !weapon)) return; XSK_FIN.mz = w;
+    const id = (typeof xskGet === 'function') ? xskGet(w) : 'standard', d = id === 'standard' ? null : xskDef(w, id);
+    muzzle.material.color.set(d ? (XSK_FIN.acc[d.c.tier] || '#ffffff') : 0xffffff);
+  } catch (e) {}
+}
+(window.XHK || (window.XHK = [])).push(xskFinTick);
+(window.XHK || (window.XHK = [])).push(xskMuzzleTint);
+
 function xskApply(root,w,id) {
   if(!root||!root.userData||(typeof XGM!=='undefined'&&!XGM.rdy))return 0;id=xskDef(w,id).id;const u=root.userData;
   if(u.xskId===id&&(!u.xskError||performance.now()<(u.xskRetryAt||0)))return 0;u.xskId=id;
@@ -77,7 +134,7 @@ function xskApply(root,w,id) {
   u.xskPending=true;
   xskTemplate(w,id).then(T=>{
     if(u.xskId!==id)return;u.xskPending=false;if(!T)throw Error('Skin model unavailable');
-    u.xskBase.forEach(([o])=>o.visible=false);const c=T.clone(true);c.name='authentic-skin';root.add(c);u.xskModel=c;xskEmReg(T);
+    u.xskBase.forEach(([o])=>o.visible=false);const c=T.clone(true);c.name='authentic-skin';root.add(c);u.xskModel=c;xskEmReg(T);if(!T.userData.xskFin){T.userData.xskFin=1;xskFinish(T,xskDef(w,id));}xskFinish(c,xskDef(w,id),true);
     for(const k of ['grip','mz','my'])if(T.userData[k]!=null)u[k]=T.userData[k];
   }).catch(e=>{if(u.xskId===id){u.xskPending=false;u.xskError=String(e);u.xskRetryAt=performance.now()+10000;console.warn('Skin load failed',w,id,e);}});
   return 1;
