@@ -1,0 +1,54 @@
+keep best keep:50 1.417
+       12 rmse 2.799  dNLL(n*ln MSE ratio)/2 = 728.1
+       16 rmse 2.501  dNLL(n*ln MSE ratio)/2 = 607.7
+       18 rmse 2.350  dNLL(n*ln MSE ratio)/2 = 541.1
+       20 rmse 2.205  dNLL(n*ln MSE ratio)/2 = 473.0
+       22 rmse 2.079  dNLL(n*ln MSE ratio)/2 = 409.8
+  23.4375 rmse 1.998  dNLL(n*ln MSE ratio)/2 = 367.3
+       26 rmse 1.866  dNLL(n*ln MSE ratio)/2 = 294.1
+       30 rmse 1.723  dNLL(n*ln MSE ratio)/2 = 208.8
+       36 rmse 1.536  dNLL(n*ln MSE ratio)/2 = 86.2
+       40 rmse 1.470  dNLL(n*ln MSE ratio)/2 = 39.2
+       44 rmse 1.436  dNLL(n*ln MSE ratio)/2 = 14.1
+       48 rmse 1.424  dNLL(n*ln MSE ratio)/2 = 4.7
+       50 rmse 1.417  dNLL(n*ln MSE ratio)/2 = 0.0
+       52 rmse 1.421  dNLL(n*ln MSE ratio)/2 = 2.4
+       56 rmse 1.432  dNLL(n*ln MSE ratio)/2 = 11.0
+       60 rmse 1.456  dNLL(n*ln MSE ratio)/2 = 29.0
+       80 rmse 1.538  dNLL(n*ln MSE ratio)/2 = 87.5
+      120 rmse 1.657  dNLL(n*ln MSE ratio)/2 = 167.2
+approach best approach:36 1.417
+       12 rmse 2.558  dNLL(n*ln MSE ratio)/2 = 632.1
+       16 rmse 2.146  dNLL(n*ln MSE ratio)/2 = 444.1
+       18 rmse 1.968  dNLL(n*ln MSE ratio)/2 = 351.4
+       20 rmse 1.829  dNLL(n*ln MSE ratio)/2 = 273.3
+       22 rmse 1.701  dNLL(n*ln MSE ratio)/2 = 195.6
+  23.4375 rmse 1.630  dNLL(n*ln MSE ratio)/2 = 149.8
+       26 rmse 1.536  dNLL(n*ln MSE ratio)/2 = 86.1
+       30 rmse 1.450  dNLL(n*ln MSE ratio)/2 = 24.4
+       36 rmse 1.417  dNLL(n*ln MSE ratio)/2 = 0.0
+       40 rmse 1.431  dNLL(n*ln MSE ratio)/2 = 10.5
+       44 rmse 1.464  dNLL(n*ln MSE ratio)/2 = 35.0
+       48 rmse 1.502  dNLL(n*ln MSE ratio)/2 = 62.3
+       50 rmse 1.523  dNLL(n*ln MSE ratio)/2 = 77.1
+       52 rmse 1.548  dNLL(n*ln MSE ratio)/2 = 94.8
+       56 rmse 1.586  dNLL(n*ln MSE ratio)/2 = 120.8
+       60 rmse 1.619  dNLL(n*ln MSE ratio)/2 = 142.5
+       80 rmse 1.737  dNLL(n*ln MSE ratio)/2 = 218.0
+      120 rmse 1.846  dNLL(n*ln MSE ratio)/2 = 283.0
+ue:0.05 eff accel 1.2 rmse 3.783
+ue:0.1 eff accel 2.3 rmse 3.653
+ue:0.2 eff accel 4.7 rmse 3.412
+ue:0.3 eff accel 7.0 rmse 3.187
+ue:0.4 eff accel 9.4 rmse 2.981
+ue:0.5 eff accel 11.7 rmse 2.812
+ue:0.6 eff accel 14.1 rmse 2.653
+ue:0.7 eff accel 16.4 rmse 2.470
+ue:0.8 eff accel 18.8 rmse 2.293
+ue:0.9 eff accel 21.1 rmse 2.136
+ue:1 eff accel 23.4 rmse 1.998
+ueX:1.5 eff accel 35.2 rmse 1.556
+ueX:2 eff accel 46.9 rmse 1.424
+ueX:2.18 eff accel 51.1 rmse 1.419
+ueX:2.5 eff accel 58.6 rmse 1.453
+ueX:3 eff accel 70.3 rmse 1.505
