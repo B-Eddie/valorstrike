@@ -644,7 +644,7 @@ const P2G = (() => {
     const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.renderOrder = 12; pts.raycast = () => {}; pts.visible = false;
     return { pts, pos, col, sz, g, mat, vel: new Float32Array(N * 3), age: new Float32Array(N).fill(9), life: new Float32Array(N).fill(1), s0: new Float32Array(N), s1: new Float32Array(N), a0: new Float32Array(N), gr: new Float32Array(N), dr: new Float32Array(N), c: new Float32Array(N * 3), cur: 0, live: 0, added: false }; }
   function pool(add) { const k = add ? "a" : "n"; return S[k] || (S[k] = mk(add)); }
-  function emit(add, x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a0, grav, drag) { const p = pool(add), i = p.cur; p.cur = (i + 1) % N; if (!p.added) { scene.add(p.pts); p.added = true; } p.pts.visible = true;
+  function emit(add, x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a0, grav, drag) { const p = pool(add), i = p.cur; p.cur = (i + 1) % N; if (!p.pts.parent) scene.add(p.pts); p.pts.visible = true; /* re-add after the xFxWarm removal (see 2H notes) */
     p.pos[i * 3] = x; p.pos[i * 3 + 1] = y; p.pos[i * 3 + 2] = z; p.vel[i * 3] = vx; p.vel[i * 3 + 1] = vy; p.vel[i * 3 + 2] = vz; p.age[i] = 0; p.life[i] = life; p.s0[i] = s0; p.s1[i] = s1; p.a0[i] = a0; p.gr[i] = grav || 0; p.dr[i] = drag || 0; p.c[i * 3] = r; p.c[i * 3 + 1] = g; p.c[i * 3 + 2] = b; p.live++; }
   const R = Math.random;
   function burst(x, y, z, rad, n, out, life, s0, s1, r, g, b, a0) { for (let i = 0; i < n; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * rad, sp = out * (0.5 + R() * 0.5); emit(false, x + Math.cos(a) * d, y + R() * rad * 0.6, z + Math.sin(a) * d, Math.cos(a) * sp, 0.25 + R() * 0.5, Math.sin(a) * sp, life * (0.8 + R() * 0.4), s0, s1, r, g, b, a0, 0, 1.2); } }
