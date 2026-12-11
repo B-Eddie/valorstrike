@@ -142,12 +142,14 @@ function kjxNanoZone(p, r) { try { const G = kjxGeos(), P = kjxV3(p), R = r || 4
   const pool = new THREE.Mesh(G.circle, kjxMat("nanoPool", kjxPOOL, 0)); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.05; pool.scale.setScalar(R); pool.renderOrder = 2; grp.add(pool);
   const rim = new THREE.Mesh(G.ringThin, kjxBasic(0xff2fd6, 0.5, true)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.06; rim.scale.setScalar(R); grp.add(rim);
   const spikes = []; for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(G.cone, kjxMat("crys", kjxCRYSTAL, i * 1.7)); const a = i * 1.9 + 0.6; s.position.set(Math.cos(a) * 0.22, 0.12 + (i % 2) * 0.05, Math.sin(a) * 0.22); s.scale.set(0.16, 0.3 + (i % 2) * 0.14, 0.16); s.rotation.z = (Math.random() - 0.5) * 0.35; s.renderOrder = 3; grp.add(s); spikes.push(s); }
+  const xz0 = xvzZone(grp, R, { col: 0xd02fe0, h: 0.7, op: 0.4, wisps: 10 });
   const motes = kjxMotes(grp, 10, 0xe44df0, R * 0.8, 0.5, 0.035, 0.5);
   return kjxFx(1e9, [grp], (dt, age, k, fx) => { pool.material.uniforms.uOp.value = fx.fade; rim.material.opacity = 0.5 * fx.fade * (0.7 + 0.3 * Math.sin(kjxU.value * 2.2));
     spikes.forEach((s) => { s.material.uniforms.uOp.value = fx.fade; }); motes.tick(age, fx.fade); }); } catch (e) { kjxErr(e); return null; } }
 function kjxNanoActivate(p, r, secs) { try { const G = kjxGeos(), P = kjxV3(p), R = r || 4.5, ACT = secs || 5, WARN = 1, ttl = WARN + ACT + 0.6, grp = new THREE.Group(); grp.position.copy(P);
   const pool = new THREE.Mesh(G.circle, kjxMat("nanoPool", kjxPOOL, 3)); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.05; pool.scale.setScalar(0.01); pool.renderOrder = 2; grp.add(pool);
   const warn = new THREE.Mesh(G.ring, kjxBasic(0xff2fd6, 0, true)); warn.rotation.x = -Math.PI / 2; warn.position.y = 0.07; grp.add(warn);
+  const xz1 = xvzZone(grp, R, { col: 0xd02fe0, h: 1.5, op: 0.85, ttl: ttl, wisps: 34 });
   const shards = []; for (let i = 0; i < 16; i++) { const sh = new THREE.Mesh(G.cone, kjxMat("crys", kjxCRYSTAL, i * 1.31)); const a = Math.random() * 6.2832, nearRim = i % 5 < 3, rr = nearRim ? R * (0.66 + Math.random() * 0.26) : R * Math.sqrt(Math.random()) * 0.42;
     const hh = 0.16 + Math.random() * 0.26; sh.userData = { h: hh, w: 0.09 + Math.random() * 0.1 };
     sh.position.set(Math.cos(a) * rr, 0, Math.sin(a) * rr); sh.rotation.set((Math.random() - 0.5) * 0.55, Math.random() * 3, (Math.random() - 0.5) * 0.55);
