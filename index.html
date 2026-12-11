@@ -1438,6 +1438,8 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
    Help lives in Settings > Controls (opt-in). Everything below only hides / restyles; ids and handlers are untouched. */
 #hint{display:none!important}
 #game .x-top.x-bpo::after,#game .x-top.x-bpo[data-obj]::after{display:none!important}
+/* one BUY PHASE only: the round-start banner (annc, with ROUND n and PRESS B TO BUY) is the real VALORANT panel; the persistent timer-label panel and the "Buy phase" toast drew a second and third copy on top of it (user report) */
+#game .x-top.x-bpo::before{display:none!important}
 #xBuy .x-bf,#xBuy .xb-ft small{display:none!important}
 #xBuy .xb-rqb:disabled{display:none}
 #xQueue .x-qcard p,#xQueue .x-qcard>small,#xQueue .x-qon__h small{display:none!important}
@@ -9623,7 +9625,7 @@ function fRound() {
   const pm = FV.pri ? WEAP[FV.pri].mag : 0, sm = WEAP[FV.sec].mag;
   slots.pri = FV.pri ? { ammo: pm, rsv: xRsv(FV.pri) } : {}; slots.pis = { ammo: sm, rsv: xRsv(WEAP[FV.sec] ? FV.sec : "Classic") };
   rw = FV.pri ? "pri" : "pis"; ammo = slots[rw].ammo; rsv = slots[rw].rsv; reloading = 0; fcd = 0; spray = 0; fireHeld = false; try { XSP.used = false; } catch (e) {} // round start re-arms the one spray per round
-  say("Buy phase · press B to buy", 1800); SFX.buy();
+  SFX.buy();
   fsRound(); onSkin(); setScope(false); running = true; clock.getDelta(); updHud(); relock(); jRound(FV.you + FV.them === 0); if (FV.rep) repKit();
 }
 function startFive() {
@@ -15631,7 +15633,7 @@ function mpCli5(m) { // client 5v5 messages; true when handled
   if (m.t === "rd") { if (MP.st !== "game") return true;
     mpRdArm(m.ld); FV.cr = m.cr | 0; FV.buy = m.b || 0; FV.atk = MP.team === 0 ? !!m.atk : !m.atk;
     running = true; try { clock.getDelta(); } catch (e) {} try { $("feed").innerHTML = ""; $("defuse").style.display = "none"; $("xBan").style.display = "none"; } catch (e) {}
-    try { jRound(false); } catch (e) {} say("Buy phase · press B to buy", 1800); try { SFX.buy(); } catch (e) {} updHud(); return true; }
+    try { jRound(false); } catch (e) {} try { SFX.buy(); } catch (e) {} updHud(); return true; }
   if (m.t === "re") { if (MP.st !== "game") return true;
     if (m.u) mpCliSnap(Object.assign({ ev: [] }, m)); running = false; fireHeld = false; try { buyMenu(false); } catch (e) {}
     const t0 = MP.team === 0, w = t0 ? !!m.w : !m.w; FV.you = t0 ? m.sc[0] : m.sc[1]; FV.them = t0 ? m.sc[1] : m.sc[0]; if (m.me != null) FV.cr = m.me | 0;
