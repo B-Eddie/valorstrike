@@ -5720,6 +5720,54 @@
    "peak": 0.09,
    "g": -3.3,
    "o": 0.002
+  },
+  "standard/Bandit/fire": {
+   "sha256": "8f73d72f6ab48cfb73e7228e8a34e50918e4dd94536fb9d3c19f9ca33c6480a9",
+   "role": "fire",
+   "lufs": -21.8,
+   "peak": -6.82,
+   "g": 6.8,
+   "o": 0.008
+  },
+  "standard/Bandit/reload": {
+   "sha256": "bcbb0d0dfbc55db01b8ec758acb90de79ad66359262676020d1b09fd456bf45f",
+   "role": "foley",
+   "lufs": -26.06,
+   "peak": -14.19,
+   "g": 2.1,
+   "o": 0
+  },
+  "standard/Bandit/equip": {
+   "sha256": "6f2ef5c8f529c9172a6a5834096081d4bf81c378f47b71de569fab7c43c98d15",
+   "role": "equip",
+   "lufs": -30.04,
+   "peak": -15.53,
+   "g": 6,
+   "o": 0.173
+  },
+  "standard/Warden/fire": {
+   "sha256": "e56d1c015900eb798fbddd72e7a48249fb990c12cce21ee20b5343e4d6e0c479",
+   "role": "fire",
+   "lufs": -18.53,
+   "peak": -6.35,
+   "g": 3.5,
+   "o": 0.005
+  },
+  "standard/Warden/reload": {
+   "sha256": "06ebea49fac564628b471633d52b2300a581a0e978608d92ba4b6969da68726a",
+   "role": "foley",
+   "lufs": -42.48,
+   "peak": -22.55,
+   "g": 18,
+   "o": 0
+  },
+  "standard/Warden/equip": {
+   "sha256": "be0547e17884d51485a476161ecc6e10cf0048b9c9180a64176a697e8e91ac0f",
+   "role": "equip",
+   "lufs": -27.63,
+   "peak": -13.2,
+   "g": 3.6,
+   "o": 0.006
   }
  }
 }
