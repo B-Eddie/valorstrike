@@ -61,6 +61,7 @@ function kadCreature(h, slug, opts) {
       if (!g.parent) return;
       var root = kadScaled(gl, opts.height);
       root.rotation.y = opts.yaw || 0;
+      if (/dizzy/.test(slug)) root.traverse(function (o) { if (!o.isMesh) return; [].concat(o.material).forEach(function (m) { if (m && /NonJelly_MI$/.test(m.name || "")) { m.map = null; m.color.set(0x4ab8ff); m.transparent = true; m.opacity = 0.34; m.depthWrite = false; m.needsUpdate = true; } }); }); /* wiki Dizzy_Showcase: the creature sits in a see-through blue jelly ball; the shell mesh rendered as opaque grey-black plates */
       g.children.forEach(function (o) { o.visible = false; });
       g.add(root);
       var rec = { root: root, mix: kadMixer(root.children[0], gl.animations), lx: g.position.x, lz: g.position.z, sceneAdd: false, dev: slug };

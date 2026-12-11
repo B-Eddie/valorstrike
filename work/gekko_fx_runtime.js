@@ -134,12 +134,13 @@ function gkxWingmanBoom(p) { try { const G = gkxGeos(), grp = new THREE.Group();
  } catch (e) { return gkxErr(e); } }
 // Dizzy: blue winged blob flyer. move(x, y, z, yaw) steers.
 function gkxDizzy(x, y, z, yaw) { try { const G = gkxGeos(), g = new THREE.Group();
-  const body = new THREE.Mesh(G.sph, gkxBlobMat(3.3, [0.04, 0.22, 0.5], [0.35, 0.72, 1.0])); body.scale.set(0.3, 0.3, 0.34); g.add(body);
+  const body = new THREE.Mesh(G.sph, gkxBasic(0x58c4ff, 0.95, false)); body.scale.set(0.3, 0.3, 0.34); g.add(body);
   const face = new THREE.Mesh(G.sph, gkxBasic(0xbfe4ff, 0.9, false)); face.scale.set(0.18, 0.15, 0.09); face.position.set(0, 0.02, -0.3); g.add(face);
   [-1, 1].forEach((s) => { const eye = new THREE.Mesh(G.sph, gkxBasic(0x06283f, 1, false)); eye.scale.setScalar(0.055); eye.position.set(s * 0.1, 0.06, -0.4); g.add(eye); });
   const wings = []; [-1, 1].forEach((s) => { const w = new THREE.Mesh(G.sph, gkxBasic(0x3f8fd0, 0.95, false)); w.scale.set(0.36, 0.10, 0.18); w.position.set(s * 0.42, 0.12, 0.02); w.rotation.z = s * 0.5; g.add(w); wings.push(w); });
   const tail = new THREE.Mesh(G.cone, body.material); tail.scale.set(0.08, 0.3, 0.08); tail.rotation.x = 2.2; tail.position.set(0, 0, 0.32); g.add(tail);
-  const glow = gkxGlow(0x5ab4ff, 0.5, 0.95); g.add(glow);
+  const bub = new THREE.Mesh(G.sph, gkxBasic(0x6fd0ff, 0.5, true)); bub.scale.setScalar(0.6); g.add(bub); /* wiki Dizzy_Showcase: the creature rides in a glowing blue bubble */
+  const glow = gkxGlow(0x5ab4ff, 0.7, 2.0); g.add(glow);
   g.position.set(x, y, z); g.rotation.y = yaw || 0;
   const h = gkxFx(1e9, [g], (dt) => { wings.forEach((w, i) => { const s = i ? 1 : -1; w.rotation.z = s * (0.5 + Math.sin(gkxU.value * 16) * 0.4); });
     body.rotation.z = Math.sin(gkxU.value * 3) * 0.1; glow.material.opacity = 0.4 + 0.15 * Math.sin(gkxU.value * 7); });
@@ -199,4 +200,6 @@ function gkxVeil(on) { try { if (!on) { document.querySelectorAll(".gkxV").forEa
     s.textContent = ".gkxV{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(120% 120% at 50% 50%,rgba(90,20,50,0) 55%,rgba(90,15,45,.5) 100%),rgba(255,80,150,.13)}";
     (document.head || document.documentElement).appendChild(s); }
   const d = document.createElement("div"); d.className = "gkxV"; document.body.appendChild(d); } catch (e) {} }
+// Thrash detonation (wiki Thrash_Showcase): the whole view floods hot pink for a moment, then clears.
+function gkxFlash() { try { const d = document.createElement("div"); d.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(120% 120% at 50% 50%,rgba(255,90,200,.55),rgba(255,40,170,.85));opacity:1;transition:opacity .9s ease-out"; document.body.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = "0"; })); setTimeout(() => d.remove(), 1100); } catch (e) {} }
 // ---- END GEKKO FX ----
