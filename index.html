@@ -32893,6 +32893,56 @@ function xSurfTick() {
 }
 (window.XHK || (window.XHK = [])).push(function xSurfHook() { try { xSurfTick(); } catch (e) { xE(e); } });
 window.xSurf = { spot: xSurfSpot, tick: xSurfTick, st: XSI };
+// ---- OMEN SHROUDED STEP LOOK (lane vs-abilanim, Jeff 2026-12-11 11:42 "Omen's shrouded step hand animation and indicator doesnt
+// look like actual valorant") ----
+// Before: the held item was the generic additive energy ball (a bright lilac sphere) and the aim indicator was the shared flat
+// placement ring in a light violet. Reference (visual only; qa/abilanim/ref/omen_sheet.jpg = valorant.fandom.com/wiki/
+// Shrouded_Step "Equip", "Cast", "Activation", 3P stills): dark gloved hands with smoke; the cast drags long dark violet-black
+// smoke tendrils across the view with cyan-blue accents; wiki: 0.5 s equip, 15 m max cast distance, 0.7 s windup + 0.5 s
+// arrival = 1.2 s. Our take (procedural, own shapes): the orb in the hand is a near-black smoky ball with a violet rim and
+// violet wisps curling up off it; the target marker is a dark swirling disc (violet arms turning on a near-black core, cyan
+// rim) with a thin dark shadow pillar rising out of it (fades to the top), red when the spot cannot be reached; the same
+// disc + pillar stand at the destination through the 1.2 s step (beside the existing flame mark and tendril bursts).
+var XSHD = { err: null, ind: null, u: { value: 0 } };
+var XSHD_SWIRL = "uniform float uT;uniform float uA;uniform vec3 uC;uniform vec3 uR;varying vec2 vUv;void main(){vec2 p=vUv*2.0-1.0;float r=length(p);if(r>1.0)discard;" +
+  "float a=atan(p.y,p.x);float arms=0.5+0.5*sin(a*3.0+r*7.5-uT*3.2);arms=smoothstep(0.55,1.0,arms)*smoothstep(1.0,0.25,r);" +
+  "float rim=smoothstep(0.86,0.95,r)*smoothstep(1.0,0.96,r);float core=smoothstep(0.95,0.2,r);" +
+  "vec3 c=mix(vec3(0.03,0.01,0.06),uC,arms*0.9)+uR*rim*1.2;float al=(core*0.72+arms*0.35+rim*0.9)*uA;gl_FragColor=vec4(c,al);}";
+var XSHD_PILLAR = "uniform float uT;uniform float uA;uniform vec3 uC;varying vec2 vUv;void main(){float e=abs(vUv.x*2.0-1.0);" +
+  "float w=0.5+0.5*sin(vUv.y*14.0-uT*4.0+vUv.x*6.283);float edge=smoothstep(0.25,0.95,abs(sin(vUv.x*6.283)));" +
+  "float fade=smoothstep(1.0,0.35,vUv.y)*smoothstep(0.0,0.06,vUv.y);vec3 c=mix(vec3(0.02,0.0,0.05),uC,edge*0.55+w*0.15);" +
+  "gl_FragColor=vec4(c,(0.55+0.3*edge)*fade*uA);}";
+var XSHD_VS = "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}";
+function xShdMat(frag, add) { return new THREE.ShaderMaterial({ uniforms: { uT: XSHD.u, uA: { value: 1 }, uC: { value: new THREE.Color(0x8a5cff) }, uR: { value: new THREE.Color(0x5fd8ff) } },
+  vertexShader: XSHD_VS, fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }); }
+// disc (r 0.75 m) + pillar (2.2 m) group; reused by the aim indicator and the destination mark
+function xShdMarkGroup() { const g = new THREE.Group(); g.name = "xshd-mark";
+  const disc = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), xShdMat(XSHD_SWIRL)); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.04; disc.renderOrder = 2;
+  const pg = new THREE.CylinderGeometry(0.06, 0.13, 2.2, 14, 1, true); pg.translate(0, 1.1, 0); const pil = new THREE.Mesh(pg, xShdMat(XSHD_PILLAR)); pil.renderOrder = 3;
+  const mote = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xa98bff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  mote.position.y = 2.25; for (const o of [disc, pil, mote]) { o.raycast = () => {}; o.frustumCulled = false; g.add(o); } g.userData.p = { disc, pil, mote }; return g; }
+function xShdColor(g, ok, a) { const p = g.userData.p; p.disc.material.uniforms.uC.value.setHex(ok ? 0x8a5cff : 0xff4655); p.disc.material.uniforms.uR.value.setHex(ok ? 0x5fd8ff : 0xff8a8a); p.pil.material.uniforms.uC.value.setHex(ok ? 0x8a5cff : 0xff4655);
+  p.disc.material.uniforms.uA.value = a; p.pil.material.uniforms.uA.value = a; p.mote.material.color.setHex(ok ? 0xa98bff : 0xff7a85); p.mote.material.opacity = 0.8 * a; p.mote.position.y = 2.25 + 0.06 * Math.sin(XSHD.u.value * 3); p.pil.rotation.y = XSHD.u.value * 0.8; }
+// the aim indicator: replaces the shared ring for Omen C while it is equipped
+if (typeof xPlaceTick === "function") { const t0 = xPlaceTick; xPlaceTick = function () { const r = t0.apply(this, arguments);
+  try { const s = XPI.s, q = J.eq, on = !!(s && q && q.k === "c" && J.pick === "Omen"); XSHD.u.value = (typeof performance !== "undefined" ? performance.now() : 0) / 1000;
+    if (on) { if (!XSHD.ind) XSHD.ind = xShdMarkGroup(); if (XPI.ring.parent) scene.remove(XPI.ring); if (XSHD.ind.parent !== scene) scene.add(XSHD.ind); XSHD.ind.position.set(s.x, s.y + 0.01, s.z); xShdColor(XSHD.ind, !!s.ok, 1); }
+    else if (XSHD.ind && XSHD.ind.parent) XSHD.ind.parent.remove(XSHD.ind); } catch (e) { XSHD.err = String(e); } return r; }; }
+// the destination during the 1.2 s step: the same disc + pillar (beside omxStepMark's flame / tendrils), shrinking into the arrival
+if (typeof omxStepMark === "function") { const m0 = omxStepMark; omxStepMark = function (p) { const h = m0.apply(this, arguments);
+  try { const g = xShdMarkGroup(); g.position.set(p.x, (p.y || 0) + 0.01, p.z); const T = 1.25; omxFx(T, [g], (dt, age, k) => { XSHD.u.value = omxU.value; xShdColor(g, true, Math.min(1, age / 0.12) * (1 - k * k)); g.scale.set(1 - 0.35 * k, 1 + 0.2 * k, 1 - 0.35 * k); }); } catch (e) { XSHD.err = String(e); } return h; }; }
+// the shadow orb in the hand (all of Omen's held items: the same smoky ball)
+function xShdOrb(P) { try { while (P.g.children.length) P.g.remove(P.g.children[0]); P.halo = null;
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.034, 18, 14), new THREE.MeshBasicMaterial({ color: 0x0c0614, transparent: true, opacity: 0.96, depthWrite: true, fog: false }));
+  const rim = new THREE.Mesh(new THREE.SphereGeometry(0.046, 18, 14), new THREE.ShaderMaterial({ uniforms: { uT: XSHD.u }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: "varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}",
+    fragmentShader: "uniform float uT;varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.0-abs(dot(vN,vV)),2.2);float n=0.75+0.25*sin(uT*7.0+vN.y*9.0);gl_FragColor=vec4(vec3(0.55,0.32,1.0)*f*n,f);}" }));
+  const wisps = []; for (let i = 0; i < 6; i++) { const w = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), new THREE.MeshBasicMaterial({ color: i % 3 ? 0x7a4cff : 0x5fd8ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); wisps.push(w); }
+  for (const o of [core, rim].concat(wisps)) { o.frustumCulled = false; o.raycast = () => {}; o.renderOrder = 11; P.g.add(o); } P.shd = { core, rim, wisps }; P.ok = true; } catch (e) { XSHD.err = String(e); } }
+function xShdOrbTick(P) { const S = P.shd; if (!S) return; const t = XSHD.u.value = (typeof performance !== "undefined" ? performance.now() : 0) / 1000;
+  S.core.scale.setScalar(1 + 0.06 * Math.sin(t * 5)); S.wisps.forEach((w, i) => { const ph = (t * 0.9 + i / S.wisps.length) % 1, a = i * 2.1 + t * 2.4; w.position.set(Math.cos(a) * (0.035 + 0.02 * ph), -0.01 + 0.09 * ph, Math.sin(a) * (0.035 + 0.02 * ph)); w.material.opacity = 0.75 * (1 - ph); w.scale.setScalar(1 + ph * 1.5); }); }
+if (typeof xAfProp === "function") { const p0 = xAfProp; xAfProp = function (R, sp, set) { const P = p0.apply(this, arguments); try { if (R && R.ag === "Omen" && sp && !sp.prop && P) { if (!P.shd) xShdOrb(P); xShdOrbTick(P); } } catch (e) { XSHD.err = String(e); } return P; }; }
+window.xShadeStep = { XSHD, group: xShdMarkGroup, orb: xShdOrb };
 // ---- END ABILITY TARGETING ----
 // ---- AGENTS 18 ----
 // Offline client behavior for the 18 agents added 2026-11-03 (Astra, Brimstone, Clove, Harbor, Miks, Viper, Hush,
