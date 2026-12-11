@@ -4696,6 +4696,10 @@ const XMZ = (() => {
 // flies right + up (about 25-30 px/frame sideways at 1280 px, i.e. ~1.2 m/s right, 1.5 m/s up), tumbles end over end (~20 rad/s), falls out of frame in ~0.4 s; brass #c8a14a / lit tip #e8c66a,
 // about 0.02-0.03 m long. Pool 16, gravity 9.8, floor bounce 0.35 with friction, rests flat, 3 s life then shrinks away in the last 0.5 s. Rifles/SMGs/pistols every shot; shotguns (pump) and snipers (bolt) do not eject on the shot.
 const XSHL = { cb: new THREE.Color(0xd6ae52), cr: new THREE.Color(0xb03a2e), dl: 0, dk: 0, n: 16, i: 0, m: null, p: [], ok: false, d: new THREE.Object3D(), z: new THREE.Matrix4().makeScale(0, 0, 0), a: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3() };
+function shellInit() { // the casing mesh (one Lambert InstancedMesh + its program): built by the loading-gate warm too, so the first shot links nothing
+  if (!XSHL.m) { XSHL.m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.03, 8).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x1a1004 }), XSHL.n); XSHL.m.setColorAt(0, XSHL.cb); XSHL.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); XSHL.m.frustumCulled = false; XSHL.m.raycast = () => {}; for (let i = 0; i < XSHL.n; i++) { XSHL.m.setMatrixAt(i, XSHL.z); XSHL.p.push({ t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, rest: false }); } }
+  if (!XSHL.m.parent) scene.add(XSHL.m);
+}
 function shellFx(kind) { // kind: undefined = per-shot brass; "hull" = shotgun pump (red hull, 1.8x), "bolt" = sniper bolt cycle (rifle round brass, 1.6x)
   try {
     if (!XSHL.m) { XSHL.m = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.03, 8).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x1a1004 }), XSHL.n); XSHL.m.setColorAt(0, XSHL.cb); /* brass #d6ae52 per instance; shotgun hull red #b03a2e */ XSHL.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); XSHL.m.frustumCulled = false; XSHL.m.raycast = () => {}; for (let i = 0; i < XSHL.n; i++) { XSHL.m.setMatrixAt(i, XSHL.z); XSHL.p.push({ t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, wx: 0, wy: 0, wz: 0, rest: false }); } }
@@ -13413,6 +13417,7 @@ window.xWarmShaders = function () {
   if (!running) return;
   try { const now = performance.now() / 1000; for (let i = 0; i < bots.length; i++) xVisB(bots[i], 0, now, false); for (let i = 0; i < allies.length; i++) xVisB(allies[i], 0, now, true); if (typeof xDbOK !== "undefined" && xDbOK && duelBot) xVisB(duelBot, 0, now, false); } catch (e) {}
   const cs = (s) => { try { if (window.xCrash) xCrash.stage(s); } catch (e) {} };
+  try { shellInit(); } catch (e) {} // hitch: the first shot's casing mesh (instanced Lambert + instanceColor) linked its program live
   cs("warm:precompile"); xPC = false; try { xPrecompile(); } catch (e) {}
   cs("warm:draw"); try { renderer.render(scene, camera); } catch (e) {}
   cs("warm:post");
@@ -24693,7 +24698,7 @@ var XAF_SET = {
   empress: { cast: "FP_Vampire_S0_X_Steroid_Cast", hand: "R", rel: 0.87 },
   // Omen (fp-rocklan-omen; Wraith): Paranoia thrown from the left, Dark Cover placed from the right, Shrouded Step
   // quick teleport, From the Shadows channels then activates.
-  shrouded: { eq: "FP_Wraith_S0_E_ShortTeleport_Equip", idle: "FP_Wraith_S0_E_ShortTeleport_Equip", cast: "FP_Wraith_S0_E_ShortTeleport_Arrive", hand: "R", rel: 0.08 },
+  shrouded: { eq: "FP_Wraith_S0_E_ShortTeleport_Equip", idle: "FP_Wraith_S0_E_ShortTeleport_Equip", cast: "FP_Wraith_S0_E_ShortTeleport_Equip", hand: "R", rel: 0.08 },
   paranoia: { eq: "FP_Wraith_S0_Q_DarkSight_Equip", idle: "FP_Wraith_S0_Q_DarkSight_IdleAnim", cast: "FP_Wraith_S0_Q_DarkSight_Fire", hand: "L", rel: 0.12 },
   darkcover: { cast: "FP_Wraith_4_SmokeMissile_Activate", hand: "R", rel: 0.52 },
   shadows: { eq: "FP_Wraith_S0_X_Teleport_Equip", idle: "FP_Wraith_S0_X_Teleport_Idle", cast: "FP_Wraith_S0_X_Teleport_Activate", hand: "R", rel: 0.82 },

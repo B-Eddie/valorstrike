@@ -45,7 +45,7 @@ var XAF_SET = {
   empress: { cast: "FP_Vampire_S0_X_Steroid_Cast", hand: "R", rel: 0.87 },
   // Omen (fp-rocklan-omen; Wraith): Paranoia thrown from the left, Dark Cover placed from the right, Shrouded Step
   // quick teleport, From the Shadows channels then activates.
-  shrouded: { eq: "FP_Wraith_S0_E_ShortTeleport_Equip", idle: "FP_Wraith_S0_E_ShortTeleport_Equip", cast: "FP_Wraith_S0_E_ShortTeleport_Arrive", hand: "R", rel: 0.08 },
+  shrouded: { eq: "FP_Wraith_S0_E_ShortTeleport_Equip", idle: "FP_Wraith_S0_E_ShortTeleport_Equip", cast: "FP_Wraith_S0_E_ShortTeleport_Equip", hand: "R", rel: 0.08 },
   paranoia: { eq: "FP_Wraith_S0_Q_DarkSight_Equip", idle: "FP_Wraith_S0_Q_DarkSight_IdleAnim", cast: "FP_Wraith_S0_Q_DarkSight_Fire", hand: "L", rel: 0.12 },
   darkcover: { cast: "FP_Wraith_4_SmokeMissile_Activate", hand: "R", rel: 0.52 },
   shadows: { eq: "FP_Wraith_S0_X_Teleport_Equip", idle: "FP_Wraith_S0_X_Teleport_Idle", cast: "FP_Wraith_S0_X_Teleport_Activate", hand: "R", rel: 0.82 },
