@@ -703,6 +703,11 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 .x-kr:after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#fff;transform:scaleX(0);transform-origin:0 50%;opacity:0}
 .x-kr.in:after{animation:xKrW .3s ease-out}
 @keyframes xKrW{0%{transform:scaleX(0);opacity:.9}60%{transform:scaleX(1);opacity:.9}100%{transform:scaleX(1);opacity:0}}
+/* kill banner (one row per own kill): it sat at bottom:92px, 58 px tall and 620 px wide, directly over the kill emblem (.x-ki, bottom:64px) so the emblem was buried under a huge bar, and on a phone it covered the crosshair and the fire button. Compact the bar and lift it above the emblem ring on desktop; on short screens drop it into the free bottom-centre strip under the emblem. */
+.x-ks{bottom:272px;width:min(440px,94vw)}
+.x-kr{height:40px}.x-kr>span{font-size:18px;gap:8px}.x-kr u{width:68px;height:40px}.x-kr .w{width:44px;margin-right:4px}.x-kr .w svg{width:40px;height:14px}.x-kr .w .kf__hs{width:14px;height:14px}.x-kr>i{width:11px}
+.x-kmk{font-size:13px}
+@media (max-height:560px){.x-ks{bottom:8px;width:min(330px,52vw)}.x-kr{height:30px}.x-kr>span{font-size:14px;gap:6px}.x-kr u{width:50px;height:30px}.x-kr .w{width:34px}.x-kr .w svg{width:30px;height:12px}.x-kr>i{width:8px}.x-kmk{font-size:11px}}
 .x-kmk{position:absolute;left:50%;bottom:100%;margin-bottom:6px;transform:translateX(-50%);font-weight:800;font-size:15px;letter-spacing:.2em;color:#ffd34d;text-shadow:0 1px 4px rgba(0,0,0,.6);white-space:nowrap;opacity:0;transition:opacity .3s}
 .x-kmk.on{opacity:1}
 .x-kb{position:absolute;left:50%;bottom:110px;transform:translate(-50%,12px);display:flex;align-items:center;gap:12px;padding:10px 24px 10px 18px;background:linear-gradient(90deg,rgba(255,70,85,.95),rgba(190,30,45,.92));color:#fff;opacity:0;transition:opacity .2s,transform .2s;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
