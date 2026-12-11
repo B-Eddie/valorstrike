@@ -1,0 +1,7 @@
+// models/valorant/*.glb -> models/valorant-m/*.glb with every texture capped at 512 px (phones: index.html xvLoad). Only files that have a texture above 512 px are written.
+const N=(process.env.GLTF_NM||'/Users/eddieb/.npm/_npx/39bd747c6932aaf5/node_modules/');
+const {NodeIO}=require(N+'@gltf-transform/core');const {ALL_EXTENSIONS}=require(N+'@gltf-transform/extensions');const {textureCompress}=require(N+'@gltf-transform/functions');const sharp=require(N+'sharp');
+const fs=require('fs'),path=require('path');
+(async()=>{const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);const src=path.resolve(__dirname,'../../models/valorant'),dst=src+'-m';fs.mkdirSync(dst,{recursive:true});let a0=0,a1=0,n=0;
+const KEEP=/^(classic|shorty|frenzy|ghost|bandit|sheriff|stinger|spectre|bucky|judge|bulldog|guardian|warden|phantom|vandal|marshal|outlaw|operator|ares|odin|melee)\.glb$|-fp\.glb$/;for(const f of fs.readdirSync(src).filter(f=>KEEP.test(f))){const d=await io.read(path.join(src,f));let big=false;for(const t of d.getRoot().listTextures()){const s=t.getSize();if(s&&Math.max(s[0],s[1])>512)big=true;}if(!big)continue;await d.transform(textureCompress({encoder:sharp,targetFormat:'webp',resize:[512,512],quality:85}));await io.write(path.join(dst,f),d);const a=fs.statSync(path.join(src,f)).size,b=fs.statSync(path.join(dst,f)).size;a0+=a;a1+=b;n++;}
+console.log(n,'files',(a0/1048576).toFixed(0),'->',(a1/1048576).toFixed(0),'MB');})().catch(e=>{console.error(e);process.exit(1)});
