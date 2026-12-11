@@ -3361,7 +3361,8 @@ function xSilRig(P, rim) {
     s.position.copy(o.position); s.quaternion.copy(o.quaternion); s.scale.copy(o.scale); s.castShadow = s.receiveShadow = false; s.renderOrder = 998; s.raycast = XNR; s.frustumCulled = false; s.visible = false; s.userData.src = o;
     o.parent.add(s); out.push(s); }
   P.sil = out; }
-function xSilOn(P, on) { const S = P && P.sil; if (!S) return; for (let i = 0; i < S.length; i++) { const s = S[i], v = on && s.userData.src.visible; if (s.visible !== v) s.visible = v; } }
+function xSilOn(P, on) { const S = P && P.sil; if (!S) return; for (let i = 0; i < S.length; i++) { const s = S[i], o = s.userData.src, v = on && o.visible; if (s.visible !== v) s.visible = v;
+    if (v && !s.frustumCulled && o.frustumCulled && o.boundingSphere) { s.boundingSphere = o.boundingSphere; s.frustumCulled = true; } } } // same cull sphere as its body part (xvCull): off-screen teammates cost nothing
 function xSilAttach(M, P) { if (!P || !P.sil || !P.sil.length) return; for (let i = XSIL.L.length - 1; i >= 0; i--) if (XSIL.L[i].M === M || XSIL.L[i].P === P) XSIL.L.splice(i, 1); XSIL.L.push({ M, P, hid: false, t: 0 }); xSilOn(P, false); }
 // warm the three silhouette programs (skinned / static / gun coat) with the agent prep, never on the frame one first shows
 function xSilWarm(root) { if (XSIL.w) return; XSIL.w = 1; try { const sc = new THREE.Scene(), g = new THREE.BoxGeometry(0.1, 0.1, 0.1); sc.add(new THREE.Mesh(g, xSilMat("spike", XSIL.uS, 0.55)), new THREE.Mesh(g, xSilHlMat())); renderer.compile(sc, camera); } catch (e) {} }
