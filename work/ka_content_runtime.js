@@ -315,6 +315,7 @@ try {
   }
 } catch (e) {}
 
+/* Asset (copyrighted, Riot Games): the 57 lobby homescreen videos (patch 3.00 onward), Kingdom Archives YouTube embeds per video id in assets/homescreens/index.json, downloaded by work/download_homescreens.py to assets/homescreens/<id>.mp4 (muted 960x540); the thumbnail still stays the poster and the fallback. */
 // ---------- lobby homescreen ----------
 KAC.lobbyBg = function () {
   if (!state.bg) return;
@@ -322,8 +323,28 @@ KAC.lobbyBg = function () {
     if (!hs || !hs.length) return;
     var pickH = hs[Math.floor(Math.random() * hs.length)], lb = $("lobby");
     if (!lb || !pickH || !pickH.img) return;
+    // the still is the poster and the fallback; the muted patch video (same id) plays over it under the lobby's shade
     lb.style.background =
       "linear-gradient(180deg,rgba(15,25,35,.55),rgba(15,25,35,.85) 60%,#0f1923),url(" + pickH.img + ") center/cover no-repeat";
+    if (!pickH.video || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    try {
+      if (!document.getElementById("kaLobbyVidStyle")) {
+        var st = document.createElement("style"); st.id = "kaLobbyVidStyle";
+        st.textContent = "#lobby>#kaLobbyVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;background:#0f1923}#lobby>#kaLobbyShade{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(15,25,35,.55),rgba(15,25,35,.85) 60%,#0f1923)}#lobby>.x-lb{position:relative;z-index:1}";
+        document.head.appendChild(st);
+      }
+      var v = document.getElementById("kaLobbyVid");
+      if (!v) {
+        v = document.createElement("video"); v.id = "kaLobbyVid"; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+        v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+        var sh = document.createElement("div"); sh.id = "kaLobbyShade"; sh.setAttribute("aria-hidden", "true");
+        lb.insertBefore(sh, lb.firstChild); lb.insertBefore(v, sh);
+      }
+      v.poster = pickH.img;
+      v.src = "assets/homescreens/" + pickH.video + ".mp4";
+      var go = v.play();
+      if (go && go.catch) go.catch(function () { v.style.display = "none"; });
+    } catch (e) {}
   });
 };
 try { KAC.lobbyBg(); } catch (e) {}
