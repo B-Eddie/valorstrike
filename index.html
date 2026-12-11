@@ -3877,6 +3877,22 @@ function bfxMark(hit, dir, mk) {
   if (dir) bfx2Hit(bcl, bsx, bsy, bsz, bfxN.x, bfxN.y, bfxN.z, dir.x, dir.y, dir.z); // per-surface impact particles (was one beige puff)
   return bcl;
 }
+// G1 + G5 (AUDIT-knife-guns-fx): a knife swing that connects gives instant client-side feedback (R5 wiki Melee, patch 4.01: "Knifing walls now has instant
+// feedback when slicing up walls"): a wall gets a slash mark (alt fire: one stab mark) + that surface's puff / chips (bfx2Hit, ~9 pooled particles) + a short
+// impact sound; an agent gets the standard body hit spark (R6), its card riding the body (G6). 0 new draws: the decal and particle pools.
+// Slash direction: light swings alternate +-22 deg off the camera's horizontal (the 3-swing combo goes right, back left, right), heavy = near vertical.
+const XKH = { n: 0, s: new THREE.Vector3() };
+function xKnHit(h, dir, far, hv) {
+  try {
+    if (!BFX.ok) bfxInit(); if (!dir) return;
+    const u = h && h.object && h.object.userData;
+    if (u && u.bot) { if (h.point) bfx2Flesh(h.point.x, h.point.y, h.point.z, dir.x, dir.y, dir.z, u.bot.g); return; }
+    const sh = xSurfHit(h, dir, far); if (!sh || !sh.face || !(sh.distance <= KNIFE_RANGE + 0.05)) return;
+    const e = camera.matrixWorld.elements, a = hv ? 1.45 + (Math.random() - 0.5) * 0.2 : ((XKH.n++ & 1) ? 0.38 : -0.38) + (Math.random() - 0.5) * 0.25, ca = Math.cos(a), sa = Math.sin(a);
+    BFX.ks = XKH.s.set(e[0] * ca + e[4] * sa, e[1] * ca + e[5] * sa, e[2] * ca + e[6] * sa); const cl = bfxMark(sh, dir, hv ? 3 : 2); BFX.ks = null; if (cl < 0) return;
+    if (typeof gaPlay === "function") gaPlay("impact/" + (cl === BS.MET ? "impactMetal_light" : cl === BS.WOOD ? "impactWood_light" : cl === BS.GLASS ? "impactGlass_light" : "impactGeneric_light") + "_00" + ((Math.random() * 5) | 0), "foley", { gain: 0.45 });
+  } catch (e) {}
+}
 function bfxTr(q, dt) { // advance a tracer streak: head = start + speed * age (clamped to the hit), tail 4 m behind, quad faces the camera around the shot axis
   q.a += dt; const h = Math.min(q.len, q.st + q.sp * q.a), tl = Math.max(0, h - 4), L = h - tl; if (L < 0.05) { q.l.visible = false; return; }
   const m = (bfxTr.m || (bfxTr.m = { c: new THREE.Vector3(), y: new THREE.Vector3() })), d = q.d, c = m.c.copy(q.o).addScaledVector(d, (h + tl) / 2), y = m.y.copy(camera.position).sub(c); // y: to camera, then perpendicular to the shot axis
@@ -4503,6 +4519,7 @@ function shoot(hv) {
   const h0 = hit; XPEN.p = false;
   if (!kn && hit) { const wb = xWall(hit, ray.ray.direction, w); if (wb) { hit = wb; wk = xPen(w).k; } } // wallbang: first hitbox past a thin wall
   if (!kn) bFx(null, ray.ray.direction, xSurfHit(h0, ray.ray.direction, sf), sf, XPEN.p ? 0 : 1); // G2: the entry decal is picked after xWall: dark hole = went through, pale closed fracture = did not
+  else xKnHit(h0, ray.ray.direction, sf, hv); // G1 / G5: knife slash mark + surface puff + sound on a wall, body spark on an agent
   if (hit && hit.object.userData.sw) sgDmg(body, hit.object.userData.sw, hit.object.userData.si);
   if (hit && hit.object.userData.ld) { const o = hit.object.userData.ld, n = kn ? body : wDmg(W, "body", hit.distance); o.hp -= n; vmHit(hit.point, n, false, o.hp <= 0); }
   if (hit && hit.object.userData.bot) {
@@ -12735,6 +12752,7 @@ function aimFire(hv) {
   ray.far = 200; AM.sh++;
   const h = ray.intersectObjects(MAPS.aim.solids.concat(AM.tg.flatMap((t) => (t.dead ? [] : t.hit))))[0], t = h && h.object.userData.aim;
   if (!kn) bFx(null, ray.ray.direction, xSurfHit(h, ray.ray.direction, 200), 200); // tracer + decal/spark on range walls and floor
+  else xKnHit(h && h.distance <= KNIFE_RANGE ? h : undefined, ray.ray.direction, KNIFE_RANGE, hv); // G1: knife wall slash in the Range too
   if (t) {
     const hs = !!h.object.userData.head;
     if (t.type === "head" && !hs) { say("Headshots only", 600); blip(160, 0.08, "square", 0.08); }
