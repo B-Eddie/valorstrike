@@ -842,7 +842,38 @@ function nmMmSize(){const r=MM.getBoundingClientRect(),cw=r.width||160,d=Math.mi
 function nmMmUnit(ctx,x,z,r,dir,fill,lw){/* arrowhead: tip along the facing, swept-back wings, a shallow notch at the tail */const p=(k,a)=>[x+Math.cos(dir+a)*r*k,z+Math.sin(dir+a)*r*k],t=p(1.55,0),l=p(1.25,2.45),n=p(.45,Math.PI),q=p(1.25,-2.45);ctx.beginPath();ctx.moveTo(t[0],t[1]);ctx.lineTo(l[0],l[1]);ctx.lineTo(n[0],n[1]);ctx.lineTo(q[0],q[1]);ctx.closePath();ctx.lineJoin='round';ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=NM_MM.ink;ctx.stroke();}
 // a unit as VALORANT draws it: the agent portrait (nmIcon's cached 64 px cut-out) on a team-coloured ring with a thin dark edge
 function nmMmFace(ctx,x,z,r,ag,ring,lw){ctx.beginPath();ctx.arc(x,z,r+lw*.8,0,6.2832);ctx.fillStyle=NM_MM.ink;ctx.fill();nmIcon(ctx,x,z,r,ag,ring,null);}
-function nmMmCone(ctx,x,z,r,dir,half,a){ctx.beginPath();ctx.moveTo(x,z);ctx.arc(x,z,r,dir-half,dir+half);ctx.closePath();ctx.fillStyle=a;ctx.fill();}
+// VALORANT's minimap vision cone: a light wedge from the unit along its facing, clipped by the map's walls (the game
+// bakes a cone mesh per map; here the collision BVH is raycast, so the wedge follows the real geometry and stops at
+// walls instead of showing angles through them). Without a collision world (blockout minimap, tests) it stays the
+// plain wedge. NM_CONE_N rays across the FOV, NM_CONE_R m long (the game's cone runs to the wall, not to a short radius).
+var NM_CONE_N=24,NM_CONE_R=120,NM_CONE_RAY=null;
+// The rectangle a cone may not leave: the walkable extent (nav nodes), not the map's world bounds, which include the void
+// around the art (Ascent's bounds reach z 178 where the playable area ends at 72). Cached per map.
+function nmConeBox(C){if(C.mmConeBox!==undefined)return C.mmConeBox;let B=C.bounds;const N=C.nav&&C.nav.nodes;
+ if(N&&N.length){let x1=Infinity,x2=-Infinity,z1=Infinity,z2=-Infinity;for(let i=0;i<N.length;i++){const p=N[i];if(p[0]<x1)x1=p[0];if(p[0]>x2)x2=p[0];if(p[2]<z1)z1=p[2];if(p[2]>z2)z2=p[2];}B={x1,x2,z1,z2};}
+ return C.mmConeBox=B;}
+function nmMmCone(ctx,x,z,r,dir,half,a,W){
+ const bvh=W&&W.C&&W.C.bvh;
+ if(!bvh||typeof nmRayFirst!=='function'||typeof THREE==='undefined'||!THREE.Ray){ctx.beginPath();ctx.moveTo(x,z);ctx.arc(x,z,r,dir-half,dir+half);ctx.closePath();ctx.fillStyle=a;ctx.fill();return;}
+ const ray=NM_CONE_RAY||(NM_CONE_RAY=new THREE.Ray()),N=NM_CONE_N,R=NM_CONE_R,m=nmMmP(W.x,W.z),B=nmConeBox(W.C);
+ ctx.beginPath();ctx.moveTo(m[0],m[1]);
+ for(let i=0;i<=N;i++){const t=W.face-half+2*half*i/N,dx=Math.cos(t),dz=Math.sin(t);
+  ray.origin.set(W.x+dx*.35,W.y,W.z+dz*.35);ray.direction.set(dx,0,dz);
+  let d=Math.min(R,(h=>h?h.distance+.35:R)(nmRayFirst(bvh,ray,THREE.DoubleSide)));
+  // the map's own bounds: a ray that leaves the playable rectangle (an open edge, the sky) stops there, so the wedge
+  // never spills into the empty frame around the art
+  if(B){if(dx>1e-6)d=Math.min(d,(B.x2-W.x)/dx);else if(dx<-1e-6)d=Math.min(d,(B.x1-W.x)/dx);
+   if(dz>1e-6)d=Math.min(d,(B.z2-W.z)/dz);else if(dz<-1e-6)d=Math.min(d,(B.z1-W.z)/dz);if(!(d>0))d=0;}
+  const p=nmMmP(W.x+dx*d,W.z+dz*d);
+  ctx.lineTo(p[0],p[1]);}
+ ctx.closePath();ctx.fillStyle=a;
+ // the art's own alpha is the map footprint: source-atop keeps the wedge on the drawn map instead of over the empty frame
+ // (the canvas is cleared and only the art is drawn before this, so the opaque pixels are exactly the map)
+ const art=W.C.image&&W.C.image.complete&&W.C.image.naturalWidth,op=ctx.globalCompositeOperation;
+ if(art)ctx.globalCompositeOperation='source-atop';
+ ctx.fill();
+ if(art)ctx.globalCompositeOperation=op;
+}
 function nmMmX(ctx,x,z,r,col,lw){ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-r,z-r);ctx.lineTo(x+r,z+r);ctx.moveTo(x+r,z-r);ctx.lineTo(x-r,z+r);ctx.lineWidth=lw*2.6;ctx.strokeStyle=NM_MM.ink;ctx.stroke();ctx.lineWidth=lw*1.4;ctx.strokeStyle=col;ctx.stroke();ctx.lineCap='butt';}
 function nmMmSpike(ctx,x,z,h,lw,planted){const w=h*.42;ctx.beginPath();ctx.moveTo(x,z-h);ctx.lineTo(x+w,z-h*.35);ctx.lineTo(x+w,z+h*.45);ctx.lineTo(x,z+h*.8);ctx.lineTo(x-w,z+h*.45);ctx.lineTo(x-w,z-h*.35);ctx.closePath();ctx.fillStyle='#ece8e1';ctx.fill();ctx.lineWidth=lw;ctx.strokeStyle=NM_MM.ink;ctx.stroke();ctx.beginPath();ctx.moveTo(x,z-h*.55);ctx.lineTo(x+w*.45,z);ctx.lineTo(x,z+h*.45);ctx.lineTo(x-w*.45,z);ctx.closePath();ctx.fillStyle=planted?'#ff4655':'#8a96a3';ctx.fill();}
 function nmMmP(x,z){const m=NM_MV.m,X=NM_MV.X0(x),Z=NM_MV.Z0(z);NM_MP[0]=m[0]*X+m[2]*Z+m[4];NM_MP[1]=m[1]*X+m[3]*Z+m[5];return NM_MP;}/* map-canvas -> canvas similarity NM_MV.m (radar: centred / rotated; whole map: fixed fit) */
@@ -887,9 +918,9 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  ctx.font='700 '+Math.round(15*px)+'px '+F0;const st=C.meta.sites;for(const k in st){const q=st[k],m=P(q[0],q[2]);ctx.lineWidth=2.5*px;ctx.strokeStyle='rgba(8,12,16,.45)';ctx.strokeText(k,m[0],m[1]);ctx.fillStyle='rgba(246,244,236,.95)';ctx.fillText(k,m[0],m[1]);}
  const vis=nmSpot(now),ur=4.6*px,ac=(typeof XAC!=='undefined'&&XAC.on&&XAC.hex)||'#5fe4df',ec=(typeof XEC!=='undefined'&&XEC.hex)||'#ff4655';
  // you: the flat view cone (as wide as the current horizontal FOV, scoping narrows it) under every marker
- const yd=Math.atan2(-Math.cos(yaw),-Math.sin(yaw))+vy;if(player.hp>0){const half=nmViewHalf(),m=P(player.x,player.z),r=Math.max(22*px,Math.min(44*px,NM_CONE_M*s*zm));nmMmCone(ctx,m[0],m[1],r,yd,half,'rgba(255,255,255,.16)');}
+ const yf=Math.atan2(-Math.cos(yaw),-Math.sin(yaw)),yd=yf+vy;if(player.hp>0){const half=nmViewHalf(),m=P(player.x,player.z),r=Math.max(22*px,Math.min(44*px,NM_CONE_M*s*zm));nmMmCone(ctx,m[0],m[1],r,yd,half,'rgba(255,255,255,.22)',{C,x:player.x,z:player.z,y:(player.y||0)+1.2,face:yf});}
  // teammates: small view cone + portrait on the team ring (dead: a small X where they fell), then enemies only while spotted
- for(const u of allies){const q=u.g.position,m=P(q.x,q.z),x=m[0],z=m[1];if(u.alive){nmMmCone(ctx,x,z,ur*3.2,nmMmFaceOf(u,vy),.5,'rgba(255,255,255,.18)');nmMmFace(ctx,x,z,ur,typeof xAg==='function'?xAg(u)||u.ag:u.ag,ac,lw);}else nmMmX(ctx,x,z,2.2*px,ac,lw);}
+ for(const u of allies){const q=u.g.position,m=P(q.x,q.z),x=m[0],z=m[1];if(u.alive){const ry=u.g.rotation?u.g.rotation.y||0:0,uf=Math.atan2(Math.cos(ry),Math.sin(ry));nmMmCone(ctx,x,z,ur*3.2,uf+vy,nmViewHalf(),'rgba(255,255,255,.22)',{C,x:q.x,z:q.z,y:(q.y||0)+1.2,face:uf});nmMmFace(ctx,x,z,ur,typeof xAg==='function'?xAg(u)||u.ag:u.ag,ac,lw);}else nmMmX(ctx,x,z,2.2*px,ac,lw);}
  if(player.hp<=0&&typeof XOB!=='undefined'){const u=XOB.fp||XOB.fpU;if(u&&u.alive&&u.g&&allies.includes(u)){const q=u.g.position,m=P(q.x,q.z);ctx.beginPath();ctx.arc(m[0],m[1],ur+2.2*px,0,6.2832);ctx.lineWidth=1.6*px;ctx.strokeStyle='#ffffff';ctx.stroke();}}/* dead: the teammate you spectate */
  for(const u of bots)if(u.alive&&!u.fog&&vis.has(u)){const m=P(u.g.position.x,u.g.position.z);nmMmFace(ctx,m[0],m[1],ur,typeof xAg==='function'?xAg(u)||u.agent:u.agent,ec,lw);}
  // last seen: a fading red "?" for NM_LOST_MS where a spotted enemy dropped out of the team's sight

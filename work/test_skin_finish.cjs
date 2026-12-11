@@ -18,10 +18,17 @@ const through = async () => { for (let t = 0; t < 20000; t += 100) { if (xe('run
   assert.equal(xe('xskSheen(xskDef("Phantom","standard"))'), 0.45, 'Standard fallback sheen');
   // the pass itself, on real three.js materials at the values the authentic skins ship with
   const r = xe(`(() => { const g = new THREE.Group();
-    const a = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.02 }), b = new THREE.MeshStandardMaterial({ metalness: 0.3, roughness: 0.7 });
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(), a)); g.add(new THREE.Mesh(new THREE.BoxGeometry(), b));
+    const a = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.02 }), b = new THREE.MeshStandardMaterial({ metalness: 0.3, roughness: 0.7 }), e = new THREE.MeshStandardMaterial({ emissive: 0x3366ff });
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(), a)); g.add(new THREE.Mesh(new THREE.BoxGeometry(), b)); g.add(new THREE.Mesh(new THREE.BoxGeometry(), e));
     xskFinish(g, xskDef('Vandal', 'prime.1'));
-    return { metal: a.metalness, rough: a.roughness, sens: a.envMapIntensity, env: !!a.envMap, keepMetal: b.metalness, keepRough: b.roughness }; })()`);
+    let glow = 0, gcol = '', gblend = 0; g.traverse((o) => { if (o.userData && o.userData.xskGlow) { glow++; gcol = o.material.color.getHexString(); gblend = o.material.blending; } });
+    return { metal: a.metalness, rough: a.roughness, sens: a.envMapIntensity, env: !!a.envMap, keepMetal: b.metalness, keepRough: b.roughness, glow, gcol, gblend, lit: XSK_GLO.m.Premium === xskGlowMat(xskDef('Vandal', 'prime.1')) }; })()`);
+  assert.equal(r.glow, 1, 'tier aura on the emissive part only, got ' + r.glow + ' shells');
+  assert.equal(r.gcol, 'd1548d', 'Premium aura takes the tier accent, got ' + r.gcol);
+  assert.equal(r.gblend, 2, 'aura is additive (THREE.AdditiveBlending), got ' + r.gblend);
+  assert.equal(r.lit, true, 'one aura material per tier is shared, not rebuilt per gun');
+  assert.equal(xe(`(() => { const g = new THREE.Group(), e = new THREE.MeshStandardMaterial({ emissive: 0x3366ff }); g.add(new THREE.Mesh(new THREE.BoxGeometry(), e));
+    xskFinish(g, xskDef('Vandal', 'standard')); let n = 0; g.traverse((o) => { if (o.userData && o.userData.xskGlow) n++; }); return n; })()`), 0, 'Standard tier gets no aura');
   assert.ok(r.metal <= 0.921, 'mirror metal clamped, got ' + r.metal);
   assert.ok(r.rough >= 0.219, 'dead matte raised, got ' + r.rough);
   assert.equal(r.keepMetal, 0.3, 'non-mirror metal untouched');

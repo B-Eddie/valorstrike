@@ -75,9 +75,19 @@ function xskEmReg(T) { if (XSK_EM.has(T)) return; const L = []; T.traverse((o) =
 //    metalness and dead-matte roughness clamped so highlights survive the three-light scene
 //  - a slow reflection glint (envMapIntensity breathing out of phase per material) so metal moves as the gun does
 //  - a muzzle flash in the collection tier's accent colour instead of plain white
+var XSK_GLO = { m: {} }; // tier aura materials (xskGlowMat)
 var XSK_FIN = { sheen: { Select: .5, Deluxe: .65, Premium: .85, Exclusive: 1, Ultra: 1.15 },
   acc: { Select: '#5a9fe2', Deluxe: '#009587', Premium: '#d1548d', Exclusive: '#f5955b', Ultra: '#fad663' }, mats: [], pulse: [], mz: '' };
 function xskSheen(d) { return XSK_FIN.sheen[(d && d.c && d.c.tier) || ''] || .45; }
+// Per-tier aura for the skin effect pass: one material per tier, shared by every gun, floor gun and viewmodel clone.
+function xskGlowMat(d) {
+  const tier = (d && d.c && d.c.tier) || 'Standard';
+  if (XSK_GLO.m[tier]) return XSK_GLO.m[tier];
+  const m = new THREE.MeshBasicMaterial({ name: 'xsk-aura-' + tier, color: new THREE.Color(XSK_FIN.acc[tier] || '#9fc4ff'),
+    transparent: true, opacity: tier === 'Standard' ? 0 : .10 + .13 * xskSheen(d), blending: THREE.AdditiveBlending,
+    depthWrite: false, side: THREE.BackSide, toneMapped: false });
+  XSK_GLO.m[tier] = m; return m;
+}
 function xskFinish(T, d, reveal) {
   try {
     const tex = (typeof xvFPEnvTex === 'function') ? xvFPEnvTex() : null, inten = xskSheen(d);
@@ -96,6 +106,28 @@ function xskFinish(T, d, reveal) {
         if (typeof m.metalness === 'number' && m.metalness > .92) m.metalness = .92;
       }
     });
+    // Skin effects (tier aura): the match scene has three lights and no bloom, so the emissive accent lines every
+    // collection carries read flat. Each emissive part gets a back-face additive shell in the tier's accent colour: it is
+    // hidden by the part itself everywhere but the silhouette, which leaves a rim of light that follows the tier sheen
+    // (Standard, the stock weapon, gets none). The shell shares geometry and, on a skinned gun, the skeleton, so it deforms
+    // with the mesh; the material is shared per tier, so the pass adds no program, only one draw per emissive mesh.
+    const glow = xskGlowMat(d);
+    if (glow.opacity > 0) {
+      const shells = [];
+      T.traverse((o) => {
+        if (!o.isMesh || o.userData.xskGlow || !o.parent) return;
+        const lit = [].concat(o.material || []).some((m) => m && m.isMeshStandardMaterial && !m.transparent && (m.emissiveMap || (m.emissive && m.emissive.getHex() > 0)));
+        if (lit) shells.push(o);
+      });
+      for (const o of shells) {
+        const s = o.clone(false);
+        s.name = (o.name || 'skin') + '-glow'; s.userData.xskGlow = 1; s.material = glow;
+        s.renderOrder = (o.renderOrder || 0) + 1; s.frustumCulled = o.frustumCulled;
+        s.scale.multiplyScalar(1.012);
+        if (s.isSkinnedMesh && o.skeleton) s.bind(o.skeleton, o.bindMatrix);
+        o.parent.add(s);
+      }
+    }
     // Equip reveal: the skin blooms once as it is applied, then settles into its idle breathe (0.9 s, additive on top
     // of xskEmTick so the two never fight over emissiveIntensity).
     if (reveal) { XSK_FIN.pulse.push({ T, t0: performance.now() / 1000 }); while (XSK_FIN.pulse.length > 8) XSK_FIN.pulse.shift(); }
