@@ -1,0 +1,175 @@
+diff --git a/index.html b/index.html
+index a63d2e04..8a144616 100644
+--- a/index.html
++++ b/index.html
+@@ -5081,6 +5081,80 @@ let xSpPh = 0, xSpOn = false;
+   spHalo.scale.setScalar(0.9); spHalo.position.y = 0.3; spike.add(spHalo);
+   spRing.rotation.x = Math.PI / 2; spRing.position.y = -0.05; spike.add(spRing);
+   spike.traverse((o) => { if (o !== spike && o.isMesh) o.raycast = XNR; }); }
++// ---- Phase 2C: planted-Spike visuals, measured from the 60 fps reference clip (~/valorstrike-wip/polish/ref/spike/ExZiz2FkrRc.mp4, clip t = plant 2.2 s -> boom 47.2 s, timer 45 s).
++// MEASURED: thin white floor ring (defuse radius) from plant to boom; core teal ~#3fe6d8 (centre goes ~#d7fdff -> white as it nears boom); steady teal glow to 20 s left;
++// 19 s left (clip t 28.2): a one-off white bubble ping with a swirl ring, then a soft white halo (r ~0.5 m) and a faint bubble that brighten through 16 s / 12 s;
++// 10 s left (clip t 37.2): a bigger bubble ping (r ~2x the steady bubble), then the glass bubble holds (r ~0.6 m, fresnel rim #f4f8ff) 8 s -> 1 s;
++// 4 s left (43.2): white lightning arcs (6-10, 1-2.5 m, flickering) start; black floor shards start at ~3.5 s (about 30 at 3 s, most at 2 s, ~90 by 1 s, to ~3.2 m);
++// boom = clip t 47.18 s: white core flash with 4 rays at +0.0 s, white floor disc (r ~3 m) at +0.05 s, full white-out rises 47.18 -> 47.5 (screen ~#ece9e6, luma 82 -> ~147),
++// holds ~0.9 s (peak 189 at 48.4), then cuts to the round banner / next round at ~49.2 s. Ours: overlay 0 -> 1 in 0.3 s, hold to 1.0 s, fade out by 2.2 s (the offline post-round stays live).
++const XSK = { m: null, bubble: null, ring: null, arcs: null, sh: null, flash: null, disc: null, wave: null, wh: null, b: null, ta: 0, nsh: 0, pw: 0, rnd: 0, shM: null };
++{ const w = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false });
++  XSK.ring = new THREE.Mesh(new THREE.RingGeometry(2.46, 2.5, 72), w); XSK.ring.rotation.x = -Math.PI / 2; XSK.ring.position.y = -0.365; XSK.ring.raycast = XNR; XSK.ring.frustumCulled = false; spike.add(XSK.ring); XSK.rm = w; // defuse radius = the 2.5 m of the near test
++  XSK.bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 } }, vertexShader: "varying vec3 vN,vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}", fragmentShader: "uniform float uA;varying vec3 vN,vV;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));float a=(pow(f,2.6)*0.85+0.13)*uA;gl_FragColor=vec4(vec3(.957,.973,1.)*a,a);}" });
++  XSK.bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), XSK.bm); XSK.bubble.position.y = 0.05; XSK.bubble.scale.setScalar(0.55); XSK.bubble.visible = false; XSK.bubble.raycast = XNR; XSK.bubble.frustumCulled = false; spike.add(XSK.bubble); }
++function xskBuild() { // one-off pooled world objects, built on the first Spike with <= 4 s left (not at load)
++  if (XSK.sh) return; const g = new THREE.Group(); g.visible = false; scene.add(g); XSK.g = g;
++  const tri = new THREE.BufferGeometry(); tri.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-0.5, 0, -0.35, 0.5, 0, -0.15, 0.1, 0, 0.55]), 3)); // flat shard triangle (xz plane)
++  const sh = new THREE.InstancedMesh(tri, new THREE.MeshBasicMaterial({ color: 0x050607, side: THREE.DoubleSide, transparent: true, opacity: 0.94, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 90);
++  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), E = new THREE.Euler(), up = new THREE.Vector3(0, 1, 0), ar = [];
++  for (let i = 0; i < 90; i++) { const r = Math.pow(Math.random(), 0.7) * 3.2, a = Math.random() * 6.283, s = 0.16 + Math.random() * 0.4 * (1.1 - r / 4); ar.push(r); P.set(Math.cos(a) * r, 0.03, Math.sin(a) * r); Q.setFromAxisAngle(up, Math.random() * 6.283); S.set(s * (0.6 + Math.random()), 1, s * (0.5 + Math.random() * 1.2)); sh.setMatrixAt(i, M.compose(P, Q, S)); }
++  sh.instanceMatrix.needsUpdate = true; sh.count = 0; sh.frustumCulled = false; sh.raycast = XNR; g.add(sh); XSK.sh = sh;
++  XSK.arcs = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, fog: false })); XSK.arcs.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(10 * 2 * 7 * 2 * 3), 3)); XSK.arcs.frustumCulled = false; XSK.arcs.raycast = XNR; g.add(XSK.arcs);
++  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.25, "rgba(255,255,255,.75)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
++  x.fillStyle = "rgba(255,255,255,.9)"; x.fillRect(60, 0, 8, 128); x.fillRect(0, 60, 128, 8); x.save(); x.translate(64, 64); x.rotate(Math.PI / 4); x.fillStyle = "rgba(255,255,255,.55)"; x.fillRect(-4, -64, 8, 128); x.fillRect(-64, -4, 128, 8); x.restore(); // 4 long rays + 2 shorter diagonals, as in the boom frame
++  XSK.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); XSK.flash.visible = false; g.add(XSK.flash);
++  XSK.disc = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); XSK.disc.rotation.x = -Math.PI / 2; XSK.disc.position.y = 0.05; XSK.disc.visible = false; XSK.disc.raycast = XNR; g.add(XSK.disc);
++  XSK.wave = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); XSK.wave.rotation.x = -Math.PI / 2; XSK.wave.position.y = 0.07; XSK.wave.visible = false; XSK.wave.raycast = XNR; g.add(XSK.wave);
++}
++function xskArcs(n, lmin, lmax, cy) { // n jagged white arcs from the Spike core, each drawn twice 2 cm apart (~2 px at 1x); no allocation
++  const a = XSK.arcs.geometry.attributes.position.array; let k = 0;
++  for (let i = 0; i < 10; i++) { const on = i < n; let ang = Math.random() * 6.283, el = (Math.random() - 0.3) * 0.9, L = lmin + Math.random() * (lmax - lmin), px = 0, py = cy, pz = 0;
++    for (let s = 0; s < 7; s++) { const f = L / 7; ang += (Math.random() - 0.5) * 1.1; el += (Math.random() - 0.5) * 0.7; const ce = Math.cos(el), nx = px + Math.cos(ang) * ce * f, ny = Math.max(0.04, py + Math.sin(el) * f * 0.8), nz = pz + Math.sin(ang) * ce * f;
++      for (let c = 0; c < 2; c++) { const o = c * 0.02; if (on) { a[k++] = px + o; a[k++] = py; a[k++] = pz; a[k++] = nx + o; a[k++] = ny; a[k++] = nz; } else { a[k++] = 0; a[k++] = -50; a[k++] = 0; a[k++] = 0; a[k++] = -50; a[k++] = 0; } }
++      px = nx; py = ny; pz = nz; } }
++  XSK.arcs.geometry.attributes.position.needsUpdate = true;
++}
++function xskPos(o) { if (mode === "five" && FV.sp && FV.sp.x != null) { o.x = FV.sp.x; o.y = FV.sp.y || 0; o.z = FV.sp.z; } else { o.x = spike.position.x; o.y = spike.position.y - 0.4; o.z = spike.position.z; } return o; }
++const XSKP = { x: 0, y: 0, z: 0 };
++function xSpkBoom() { // detonation: called next to SFX.boom() / fDetonate at the 3 detonation sites (damage and timers untouched)
++  try { xskBuild(); const p = xskPos(XSKP), d = Math.hypot(player.x - p.x, player.z - p.z); XSK.b = { t: 0, x: p.x, y: p.y, z: p.z }; XSK.g.position.set(p.x, p.y, p.z); XSK.g.visible = true;
++    shk = 0.5 * Math.max(0.08, Math.min(1, 1 - d / 40)); // camera shake scaled by distance (SFX.boom's flat 0.9 m replaced): 0.5 m at the Spike -> 0.04 m at 40 m+
++    if (!XSK.wh) { const e = document.createElement("div"); e.style.cssText = "position:fixed;inset:0;background:#ece9e6;opacity:0;pointer-events:none;z-index:5"; document.body.appendChild(e); XSK.wh = e; }
++    XSK.sh.count = 90; xskArcs(10, 1.5, 2.6, 0.5); XSK.flash.visible = XSK.disc.visible = XSK.wave.visible = true; } catch (e) { xE(e); }
++}
++function xskOff() { if (XSK.g) XSK.g.visible = false; XSK.nsh = 0; if (XSK.sh) XSK.sh.count = 0; if (XSK.wh) XSK.wh.style.opacity = 0; XSK.b = null; }
++const xskSS = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
++function xSpkTick(fuse, planted, v, dt) { // every frame from xVis: colour/halo/bubble ramp by time left + pre-boom arcs/shards + the boom sequence. No allocation
++  const b = XSK.b;
++  if (b) { b.t += dt; const t = b.t;
++    XSK.flash.visible = t < 0.5; if (XSK.flash.visible) { XSK.flash.scale.setScalar(0.6 + 5 * xskSS(0, 0.12, t)); XSK.flash.material.opacity = 1 - xskSS(0.15, 0.5, t); XSK.flash.position.y = 0.5; }
++    XSK.disc.visible = t < 0.9; if (XSK.disc.visible) { XSK.disc.scale.setScalar(0.4 + 2.8 * xskSS(0, 0.25, t)); XSK.disc.material.opacity = 0.95 * (1 - xskSS(0.2, 0.9, t)); }
++    XSK.wave.visible = t < 1; if (XSK.wave.visible) { XSK.wave.scale.setScalar(0.5 + 32 * (1 - Math.pow(1 - t, 2.2))); XSK.wave.material.opacity = 0.4 * (1 - t); }
++    XSK.arcs.visible = t < 0.3; if (XSK.arcs.visible && (XSK.ta -= dt) <= 0) { XSK.ta = 0.04; xskArcs(10, 1.4, 2.8, 0.5); }
++    XSK.wh.style.opacity = t < 0.3 ? xskSS(0.02, 0.3, t) : t < 1 ? 1 : 1 - xskSS(1, 2.2, t); // white-out: up in 0.3 s, held to 1.0 s, out by 2.2 s
++    if (t > 0.35 && !b.h) { b.h = 1; try { fsM.visible = false; if (mode === "retake") spike.visible = false; } catch (e) {} XSK.rm.opacity = 0; XSK.bm.uniforms.uA.value = 0; XSK.bubble.visible = false; }
++    if (t > 2.3) xskOff(); else return;
++  }
++  if (!planted || fuse <= 0 || mode === "duel") { XSK.rm.opacity = 0; XSK.bubble.visible = false; if (XSK.nsh | XSK.rnd) xskOff(), XSK.rnd = 0; return; }
++  XSK.rm.opacity = 0.8; XSK.rm.visible = true; // thin white defuse-radius ring (ref ~3 px at 720p; our 4 cm ring is ~2 px at 1x)
++  const w = 1 - xskSS(8, 20, fuse); // 0 = teal (> 20 s), 1 = white (<= 8 s)
++  const k = 0.72 + 0.28 * v; // beep pulse (same cadence as the beeps)
++  spCore.color.setRGB((0.12 + 0.78 * w) * k, (0.9 + 0.1 * w) * k, (0.84 + 0.16 * w) * k); // teal #1fe6d6-ish -> #d7fdff
++  spHalo.material.color.setRGB(0.1 + 0.9 * w, 0.9 + 0.1 * w, 0.85 + 0.15 * w);
++  spHalo.material.opacity = fuse > 20 ? 0.18 + 0.28 * v : 0.5 + 0.32 * v + 0.15 * w; spHalo.scale.setScalar(fuse > 20 ? 0.7 + 0.25 * v : fuse > 10 ? 1.0 + 0.4 * v : 1.5 + 0.35 * v);
++  spRing.material.color.setRGB(0.1 + 0.85 * w, 0.85 + 0.15 * w, 0.8 + 0.2 * w); spRing.material.opacity = 0.25 + 0.6 * v;
++  // bubble: faint from 20 s, ping at 20 s and 10 s left (scale x2.3 / x3.2 for ~0.8 s), glass shell from 10 s
++  let a = fuse > 20 ? 0 : fuse > 10 ? 0.22 + 0.2 * xskSS(20, 12, fuse) : 0.55, s = 0.55, pe = fuse <= 20 && fuse > 19.2 ? (20 - fuse) / 0.8 : fuse <= 10 && fuse > 9.2 ? (10 - fuse) / 0.8 : -1;
++  if (pe >= 0) { const q = Math.sin(Math.PI * pe), big = fuse < 11 ? 3.2 : 2.3; s = 0.55 * (1 + (big - 1) * q); a = Math.max(a, 0.95 * q + 0.3); }
++  XSK.bubble.visible = a > 0.01; XSK.bm.uniforms.uA.value = a * (0.85 + 0.15 * v); XSK.bubble.scale.setScalar(s);
++  if (fuse <= 4) { xskBuild(); if (!XSK.g.visible) XSK.g.visible = true; const p = xskPos(XSKP); XSK.g.position.set(p.x, p.y, p.z); XSK.flash.visible = XSK.disc.visible = XSK.wave.visible = false; XSK.arcs.visible = true;
++    if ((XSK.ta -= dt) <= 0) { XSK.ta = 0.05; xskArcs(fuse > 2 ? 6 : 10, 1.0, fuse > 2 ? 1.8 : 2.4, 0.5); }
++    XSK.sh.count = Math.floor(90 * xskSS(3.6, 0.9, fuse)); XSK.nsh = XSK.sh.count; XSK.rnd = 1;
++  } else if (XSK.rnd && fuse > 4.2) xskOff(), XSK.rnd = 0;
++  if (pe >= 0 && fuse > 4) { xskBuild(); const p = xskPos(XSKP); XSK.g.visible = true; XSK.g.position.set(p.x, p.y, p.z); XSK.arcs.visible = true; if ((XSK.ta -= dt) <= 0) { XSK.ta = 0.05; xskArcs(7, 0.5, 1.1, 0.45); } XSK.rnd = 1; }
++  else if (fuse > 4.2 && fuse <= 19.2 && XSK.arcs && XSK.arcs.visible) XSK.arcs.visible = false;
++}
+ // perf pass 18: the per-frame effects pass allocates nothing (no concat/closures/Vector3) and has no silent try/catch;
+ // feel pass: clutch (last alive vs 1+) HUD + audio. Nodes built once, curve preallocated, no per-frame allocation
+ const XCL = { on: false, n: -1, ban: false, el: null, lp: null, amb: null, env: null, vol: null, dr: null, nx: 0, ce: 0, cv: new Float32Array(64) };
+@@ -5293,8 +5367,7 @@ function xVis(dt) {
+   if (ph >= 1 && planted && running && fuse > 0) blip(fuse < 10 ? 1600 : 1200, 0.06, "square", 0.12);
+   xSpPh = ph % 1;
+   const v = Math.pow(0.5 + 0.5 * Math.cos(xSpPh * Math.PI * 2), 3);
+-  spCore.color.setRGB(0.35 + 0.65 * v, 0.03, 0.05); spHalo.material.opacity = 0.2 + 0.7 * v; spHalo.scale.setScalar(0.7 + 0.5 * v);
+-  spRing.material.opacity = 0.25 + 0.75 * v; spRing.material.color.setRGB(0.4 + 0.6 * v, 0.04 + 0.2 * v * v, 0.06 + 0.2 * v * v); spRing.scale.setScalar(1 + 0.12 * v);
++  spRing.scale.setScalar(1 + 0.12 * v); try { xSpkTick(fuse || 0, planted && running, v, dt || 0); } catch (e) { xE(e); } // Phase 2C: teal core -> white halo -> bubble ramp, arcs/shards, boom sequence
+   // planted: the round clock gives way to the pulsing Spike. The visible clock is the top bar's #xTm (the legacy #timer is
+   // display:none!important in this HUD, so gating on its client rects kept the clock and never showed the Spike, online
+   // and offline alike); #xTm takes .x-spk (icon in the clock's slot), #xSpk stays for the legacy top-centre layout.
+@@ -5638,7 +5711,7 @@ function tick(dt) {
+   timeLeft -= dt;
+   if (timeLeft <= 0) {
+     timeLeft = 0; updHud();
+-    if (ret) { SFX.boom(); if (player.hp > 0) kfeed("Spike", "You", false, "Spike"); allies.forEach((a) => a.alive && kfeed("Spike", a.name, false, "Spike")); return end(false, "The spike detonated"); }
++    if (ret) { SFX.boom(); xSpkBoom(); if (player.hp > 0) kfeed("Spike", "You", false, "Spike"); allies.forEach((a) => a.alive && kfeed("Spike", a.name, false, "Spike")); return end(false, "The spike detonated"); }
+     const na = (alive ? 1 : 0) + allies.filter((a) => a.alive).length; return end(na > bots.filter((b) => b.alive).length, "Time ran out");
+   }
+   if (mode === "five" && FV.map === "bind") xTpBots(dt);
+@@ -9725,7 +9798,7 @@ function jFxTick(dt) { try { blzTick(dt); } catch (e) {} try { xAbFxSync(dt); }
+       let r = z.r0 || 2.5; if (z.R) { z.a += dt; r = z.R * Math.min(1, z.a / XHOT.grow); z.m.scale.setScalar(Math.max(0.01, r / 2.5)); } // Hot Hands spreads (zoneGeo is 2.5 m); Paint Shells keep 2.5 m
+       if (z.own) { if (!z.nd) { mpAreaHit(z, z.p.x, z.p.z, r, 60 * dt, "Hot Hands", null); /* 60 dps (wiki.playvalorant.com/en-us/Phoenix) */ const o = z.own; if (o.alive && o.g && Math.hypot(o.g.position.x - z.p.x, o.g.position.z - z.p.z) < r) o.hp = Math.min(100, o.hp + XHOT.heal * dt); } }
+       else { const hn = z.rate != null ? z.name : "Hot Hands", hd = (z.rate != null ? z.rate : 60) * dt; /* A18 zones (a18Zone: Incendiary, Snake Bite, Mosh Pit) carry their own radius r0 / dps rate / name; they used to burn at Hot Hands' 60 dps in 2.5 m */ for (let j = 0; j < bots.length; j++) { const b = bots[j]; if (b.alive && Math.hypot(b.g.position.x - z.p.x, b.g.position.z - z.p.z) < r) jHit(b, hd, hn); } xFFArea("You", false, hn, hd, (x, q) => Math.hypot(x - z.p.x, q - z.p.z) < r);
+-      if (z.R && Math.hypot(P.x - z.p.x, P.z - z.p.z) < r) heal(XHOT.heal); /* only Phoenix's Hot Hands (z.R) heals */ } if (z.t > 0) A[k++] = z; else jRel(z.m); }
++      if (z.R && Math.hypot(P.x - z.p.x, P.z - z.p.z) < r) heal(XHOT.heal); /* only Phoenix's Hot Hands (z.R = its spread radius) heals: the A18 zones (Incendiary, Snake Bite: a18Zone, R 0) share this list and used to heal the player 12.5 HP/s inside them */ } if (z.t > 0) A[k++] = z; else jRel(z.m); }
+     A.length = k; }
+   { const A = J.orbs, n = A.length; let k = 0;
+     for (let i = 0; i < n; i++) { const o = A[i]; o.t += dt; const ow = o.w || 0.5, u = Math.min(1, o.t / ow); if (o.c) { const w = 1 - u; o.m.position.set(w * w * o.a.x + 2 * w * u * o.c.x + u * u * o.b.x, w * w * o.a.y + 2 * w * u * o.c.y + u * u * o.b.y, w * w * o.a.z + 2 * w * u * o.c.z + u * u * o.b.z); } else o.m.position.lerpVectors(o.a, o.b, u); // Curveball bends through its control point
+@@ -11649,7 +11722,7 @@ function fiveTick(dt) {
+     return;
+   }
+   XNF++; // replan budget (xPath: 2 per step) follows the sim step, not only the render frame
+-  if (s.st === "plant") { s.t -= dt; if (s.t <= 0) { timeLeft = 0; updHud(); SFX.boom(); fDetonate(s); return fCheck(FV.atk, "Attackers win", "SPIKE DETONATED"); } timeLeft = s.t + dt; }
++  if (s.st === "plant") { s.t -= dt; if (s.t <= 0) { timeLeft = 0; updHud(); SFX.boom(); xSpkBoom(); fDetonate(s); return fCheck(FV.atk, "Attackers win", "SPIKE DETONATED"); } timeLeft = s.t + dt; }
+   else if (timeLeft - dt <= 0) { timeLeft = 0; updHud(); return fCheck(!FV.atk, "Time ran out before the plant"); }
+   tick(dt); if (!running) return;
+   if (s.st === "plant" && !fDef().length) return fCheck(FV.atk, "All defenders eliminated after the plant");
+@@ -11701,7 +11774,7 @@ function fSurvLoss(atk, alive) { if (!alive || FV.sw || FV.sr) return false; ret
+ const SPIKE_R = 32.5;
+ function fPost(dt, s) { // post-round phase (7 s; 2.2 s after the deciding round): the round is scored, the world stays live - everyone moves, looks, shoots and casts; the round timer holds; a planted Spike keeps its fuse and still detonates (kills, decides nothing)
+   XNF++; try { xvPrep(); } catch (e) { xE(e); } // the next round's agent rigs, one a frame
+-  if (s.st === "plant" && s.t > 0) { s.t -= dt; if (s.t <= 0) { SFX.boom(); fDetonate(s); } }
++  if (s.st === "plant" && s.t > 0) { s.t -= dt; if (s.t <= 0) { SFX.boom(); xSpkBoom(); fDetonate(s); } }
+   const tl = timeLeft; timeLeft = Math.max(tl, 1); try { tick(dt); } finally { timeLeft = tl; } // tick's own clock never ends a round here
+ }
+ function fDetonate(s) { FV.det = 1; try { [player].concat(allies, bots).filter(fAlive).forEach((u) => { const q = fPos(u), dy = s.y == null ? 0 : (q.y || 0) - s.y; if (Math.hypot(q.x - s.x, dy, q.z - s.z) > SPIKE_R) return; if (u === player) pDie("Spike", "Spike"); else if (allies.includes(u)) allyDie(u, "Spike", "Spike"); else kill(u, false, "Spike", "Spike"); }); } catch (e) {} FV.det = 0; }
+@@ -21177,7 +21250,7 @@ function nmAOInject(sh){nmSunPre(sh);sh.uniforms.nmAOk=nmAOU();const sp=nmAOSpec
+    nmArr, nmGround, nmAOPlain) samples it with 1 (HIGH: 4) hardware-filtered compare taps and scales ONLY the directional light (point lights:
+    gunfire / abilities stay lit in shade). No per-frame shadow pass. Off on LOW and with ?nosun; the program key carries the state
+    (nmAOKey) so the load gate warms the right variant. nmSunK = (receiver normal offset m, on, tap offset in uv, depth bias). */
+-var NM_SUN={on:!/[?&]nosun(shadow)?\b/.test(typeof location!=='undefined'?location.search||'':''),rt:null,m:null,k:null,l:null,key:null,info:null};
++var NM_SUN={on:!/[?&]nosun\b/.test(typeof location!=='undefined'?location.search||'':''),rt:null,m:null,k:null,l:null,key:null,info:null};
+ function nmSunOn(){return !!(NM_SUN.on&&(typeof nmQuality!=='function'||nmQuality()!=='low'));}
+ function nmSunSize(){let q='medium';try{q=typeof nmQuality==='function'?nmQuality():q;}catch(e){}return q==='high'?4096:2048;}
+ /* taps: MEDIUM 1 hardware-filtered compare (2x2 bilinear PCF), HIGH 4 (measured Haven, interleaved: 4 taps +0.5 ms median / +1 ms worst view) */
+diff --git a/work/clove_fx_runtime.js b/work/clove_fx_runtime.js
+index f583f5b6..4fb3e519 100644
+--- a/work/clove_fx_runtime.js
++++ b/work/clove_fx_runtime.js
+@@ -123,7 +123,7 @@ function cvxMeddleBurst(p, r) { try { const R = r || 4.5, ttl = 4.8, G = cvxGeos
+     frags.forEach((f) => { const d = Math.min(age * f.userData.v, R * 0.9); f.position.set(Math.cos(f.userData.a) * d, Math.max(0.05, 0.4 + f.userData.vy * age - 4.9 * age * age), Math.sin(f.userData.a) * d); f.rotation.z = t * 3 + f.userData.ph; f.rotation.y = f.userData.a; f.material.opacity = (1 - die) * Math.max(0, 1 - age / 3.4); }); }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
+ // ---- Ruse sphere (visual only; cvxRuseAt keeps the J.smokes record) ----
+ function cvxRuse(p, r, life) { try { const R = r || 4.15, ttl = Math.max(1, life || 12.75) + 1, G = cvxGeos();
+-  const dome = new THREE.Mesh(G.sph, cvxMat("ruse", cvxRUSE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 0.05, p.z); dome.scale.setScalar(R * 0.2);
++  const dome = new THREE.Mesh(G.sph, cvxMat("ruse", cvxRUSE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 0.05, p.z); /* wiki/video: a grounded half dome (the lower half is under the floor), not a floating bubble */ dome.scale.setScalar(R * 0.2);
+   return cvxFx(ttl, [dome], (dt, age) => { const grow = Math.min(1, age / 0.7), g2 = 1 - (1 - grow) * (1 - grow) * (1 - grow), die = Math.max(0, (age - (ttl - 1)) / 1);
+     dome.scale.setScalar(Math.max(0.01, R * (0.2 + 0.8 * g2))); dome.rotation.y += dt * 0.05; dome.material.uniforms.uP.value = die; }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
+ function cvxRuseAt(p, dur, r) { let m = null; try { m = a18Smoke(p, dur, r, 0xb9a8d8, 0xe8e0f4); m.visible = false; } catch (e) { try { xE(e); } catch (e2) {} }
+diff --git a/work/native_maps_runtime.js b/work/native_maps_runtime.js
+index 472184cc..039fcd14 100644
+--- a/work/native_maps_runtime.js
++++ b/work/native_maps_runtime.js
+@@ -306,7 +306,7 @@ function nmAOInject(sh){nmSunPre(sh);sh.uniforms.nmAOk=nmAOU();const sp=nmAOSpec
+    nmArr, nmGround, nmAOPlain) samples it with 1 (HIGH: 4) hardware-filtered compare taps and scales ONLY the directional light (point lights:
+    gunfire / abilities stay lit in shade). No per-frame shadow pass. Off on LOW and with ?nosun; the program key carries the state
+    (nmAOKey) so the load gate warms the right variant. nmSunK = (receiver normal offset m, on, tap offset in uv, depth bias). */
+-var NM_SUN={on:!/[?&]nosun(shadow)?\b/.test(typeof location!=='undefined'?location.search||'':''),rt:null,m:null,k:null,l:null,key:null,info:null};
++var NM_SUN={on:!/[?&]nosun\b/.test(typeof location!=='undefined'?location.search||'':''),rt:null,m:null,k:null,l:null,key:null,info:null};
+ function nmSunOn(){return !!(NM_SUN.on&&(typeof nmQuality!=='function'||nmQuality()!=='low'));}
+ function nmSunSize(){let q='medium';try{q=typeof nmQuality==='function'?nmQuality():q;}catch(e){}return q==='high'?4096:2048;}
+ /* taps: MEDIUM 1 hardware-filtered compare (2x2 bilinear PCF), HIGH 4 (measured Haven, interleaved: 4 taps +0.5 ms median / +1 ms worst view) */
+@@ -321,8 +321,6 @@ function nmSunBake(C){if(!nmSunOn()||!C||!C.geometry||typeof renderer==='undefin
+  const t0=performance.now(),g=C.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length()/2,cam=new THREE.OrthographicCamera();
+  cam.position.copy(c).addScaledVector(L,r+10);cam.lookAt(c);cam.updateMatrixWorld(true);const inv=cam.matrixWorldInverse.copy(cam.matrixWorld).invert(),v=new THREE.Vector3();let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,z0=Infinity,z1=-Infinity;
+  for(let i=0;i<8;i++){v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(inv);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);z0=Math.min(z0,v.z);z1=Math.max(z1,v.z);}
+- /* fit x/y to the walkable area (nav nodes, 0-7 m up, +10 m margin) instead of the whole collision box: texel size 38 cm -> finer on Fracture / Abyss (z keeps the full range so every caster is drawn) */
+- {const nn=C.nav&&C.nav.nodes;if(nn&&nn.length){let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(let i=0;i<nn.length;i++){if(C.nav.valid&&!C.nav.valid[i])continue;for(const dy of[0,7]){v.set(nn[i][0],nn[i][1]+dy,nn[i][2]).applyMatrix4(inv);a0=Math.min(a0,v.x);a1=Math.max(a1,v.x);b0=Math.min(b0,v.y);b1=Math.max(b1,v.y);}}if(a1>a0&&b1>b0){x0=Math.max(x0,a0-10);x1=Math.min(x1,a1+10);y0=Math.max(y0,b0-10);y1=Math.min(y1,b1+10);}}}
+  Object.assign(cam,{left:x0-1,right:x1+1,bottom:y0-1,top:y1+1,near:Math.max(.1,-z1-1),far:-z0+1});cam.updateProjectionMatrix();
+  if(U.rt.width!==S)U.rt.setSize(S,S);const bg=new THREE.BufferGeometry();bg.setAttribute('position',g.attributes.position);if(g.index)bg.setIndex(g.index);const mat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:2}),me=new THREE.Mesh(bg,mat),sc=new THREE.Scene();me.frustumCulled=false;sc.add(me);
+  const prev=renderer.getRenderTarget(),ac=renderer.autoClear,sh=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(U.rt);renderer.autoClear=true;renderer.clear(true,true,true);renderer.render(sc,cam);renderer.setRenderTarget(prev);renderer.autoClear=ac;renderer.shadowMap.autoUpdate=sh;bg.dispose();mat.dispose();
