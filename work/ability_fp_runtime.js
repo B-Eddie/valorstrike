@@ -141,7 +141,8 @@ var XAF = { rig: {}, cur: null, on: false, t: 0, mode: "", err: null, last: null
 function xAfSpec(ag, k) { const a = XAF_K[ag] || XAF_K.Jett, s = a[k] || a.c; return s; }
 function xAfLoad(ag) { // the agent's native FP arms + the shared ability clips -> one cached ability rig per agent
   if (XAF.rig[ag]) return XAF.rig[ag];
-  const P = Promise.all([xvLoad(ag.toLowerCase() + "-fp"), xvLoad("animations/FP_Abilities"), xvLoad("animations/fp-rocklan-" + ag.toLowerCase()).catch(() => null)]).then(([arms, don, rock]) => {
+  const slug = ag.toLowerCase().replace(/[^a-z0-9]/g, ""); // file stem: "KAY/O" is kayo-fp.glb, not kay/o-fp.glb
+  const P = Promise.all([xvLoad(slug + "-fp"), xvLoad("animations/FP_Abilities"), xvLoad("animations/fp-rocklan-" + slug).catch(() => null)]).then(([arms, don, rock]) => {
     const sc = THREE.SkeletonUtils.clone(arms.scene), root = new THREE.Group(); root.name = "valorant-ability-viewmodel"; root.add(sc); root.rotation.y = Math.PI / 2;
     sc.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = false; o.raycast = XNR; o.renderOrder = 10; const conv = (m) => new THREE.MeshLambertMaterial({ name: m.name, color: m.color, map: m.map, side: THREE.DoubleSide }); o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material); } });
     const am = new THREE.AnimationMixer(sc), clips = {};
