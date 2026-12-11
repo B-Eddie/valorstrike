@@ -18562,14 +18562,14 @@ function neoxOverdrive(p, seconds) { try { const G = neoxGeos(), at = neoxV3(p),
     arcs.forEach((a, i) => { a.material.uniforms.uP.value = 0.25 + 0.35 * Math.sin(neoxU.value * 19 + i * 2.1); a.rotation.y += dt * 3; });
   }); } catch (e) { try { window.neoxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // per-shot finger lightning: jagged beam from o along d for len metres
-function neoxOverdriveBeam(o, d, len) { try { const G = neoxGeos();
+function neoxOverdriveBeam(o, d, len, fp) { try { const G = neoxGeos(); // fp: fired from the Overdrive hand 0.6 m from the eye, so the muzzle flare / impact / arc widths are authored small instead of world-scale
   const from = neoxV3(o), dir = neoxV3(d).normalize(), L = len || 12;
   const grp = new THREE.Group(); grp.position.copy(from);
   grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
-  const core = new THREE.Mesh(G.cyl, neoxBasic(0xeafcff, 0.95, true)); core.scale.set(0.045, L, 0.045); core.rotation.x = Math.PI / 2; core.position.z = -L / 2; grp.add(core);
-  const arcs = []; for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(G.plane, neoxMat("arc", neoxARC, 21 + i * 4.1 + Math.random() * 3)); a.scale.set(0.9 + i * 0.35, L, 1); a.rotation.x = -Math.PI / 2; a.rotation.y = i * 1.05; a.position.z = -L / 2; grp.add(a); arcs.push(a); }
-  const muzzle = new THREE.Mesh(G.sph, neoxBasic(0xd8f8ff, 0.7, true)); muzzle.scale.setScalar(0.15); grp.add(muzzle);
-  const hit = new THREE.Mesh(G.sph, neoxBasic(0xe8ff9a, 0.85, true)); hit.scale.setScalar(0.3); hit.position.z = -L; grp.add(hit);
+  const core = new THREE.Mesh(G.cyl, neoxBasic(0xeafcff, 0.95, true)); core.scale.set(fp ? 0.03 : 0.045, L, fp ? 0.03 : 0.045); core.rotation.x = Math.PI / 2; core.position.z = -L / 2; grp.add(core);
+  const arcs = []; for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(G.plane, neoxMat("arc", neoxARC, 21 + i * 4.1 + Math.random() * 3)); a.scale.set(fp ? 0.16 + i * 0.07 : 0.9 + i * 0.35, L, 1); a.rotation.x = -Math.PI / 2; a.rotation.y = i * 1.05; a.position.z = -L / 2; grp.add(a); arcs.push(a); }
+  const muzzle = new THREE.Mesh(G.sph, neoxBasic(0xd8f8ff, 0.7, true)); muzzle.scale.setScalar(fp ? 0.05 : 0.15); grp.add(muzzle);
+  const hit = new THREE.Mesh(G.sph, neoxBasic(0xe8ff9a, 0.85, true)); hit.scale.setScalar(fp ? 0.12 : 0.3); hit.position.z = -L; grp.add(hit);
   return neoxFx(0.26, [grp], (dt, age, k) => {
     core.material.opacity = 0.95 * (1 - k);
     arcs.forEach((a) => { a.material.uniforms.uP.value = k; });
@@ -33108,6 +33108,119 @@ function xRibFlash() { try { xRibHud(xRibLeft()); const E = XRIB.el; if (!E) ret
   setTimeout(() => { try { E.v.style.transition = "opacity .6s"; E.v.style.opacity = "0"; setTimeout(() => { E.v.style.background = XRIB.bg; E.s = 0; }, 650); } catch (e) {} }, 120); } catch (e) { XRIB.err = String(e); } }
 if (typeof phxRibReturn === "function") { const rr0 = phxRibReturn; phxRibReturn = function (p) { const h = rr0.apply(this, arguments); try { if (p && player && Math.hypot(player.x - p.x, player.z - p.z) < 1.5 && J.pick === "Phoenix") xRibFlash(); } catch (e) {} return h; }; }
 window.xRibFP = { XRIB, key: xRibKey, tick: xRibTick, fp: xRibFp, net: xRibNet, left: xRibLeft };
+// ---- NEON OVERDRIVE FIRST PERSON ----
+// Reference (visual only, nothing shipped from it): wiki /Overdrive (8 points, 20 s, a sustained electric beam fired from the
+// HAND, 40 rounds at 20/s, the gun is hidden) and the Overdrive showcase / ability preview stills. In Valorant Neon holds her
+// right hand out FLAT in front of her chest, palm turned out toward the aim, fingers extended (no fist, no prop, no gun in
+// frame), blue-white arcs crawling over the hand, and the beam erupts from the palm. Neon has no authored first-person clip
+// of her own (the Rocklan FP pack has no Neon folder; her slots borrow Skye's Hawk flick), so the pose is built here on the
+// rig from the shared Hawk equip gesture: the hand comes up over 0.2 s (clip fraction XOD.K), is held flat (every finger
+// straightened joint by joint, the palm rolled a half turn about the knuckles so it faces the aim instead of the eye), and
+// lowers over 0.24 s when the ult ends. The hold carries a small electric tremble in the clip time and the hand roll.
+var XOD = { base: "FP_Guide_S0_E_Hawk_Equip", u: 0.42, up: 0.2, dn: 0.24, roll: Math.PI, t: -1, w: 0, err: null,
+  // hand point (camera space m: x right, y up, -z forward) held flat out in front of the chest, and its rest point low at
+  // the hip; k = knuckle direction (fingers up and into the aim); pole bends the elbow down and out
+  h: [0.1, -0.3, -0.5], h0: [0.26, -0.58, -0.3], k: [0, 0.9, -0.42], pole: [0.6, -1, 0.15],
+  l: [-0.3, -0.78, -0.12], l0: [-0.34, -0.82, -0.12] };
+function xOdV() { return XOD.v || (XOD.v = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3())); }
+function xOdQ() { return XOD.q || (XOD.q = [0, 1, 2].map(() => new THREE.Quaternion())); }
+// pure (tests): the hand point at weight u -> [x, y, z] camera space (rest h0 -> held h)
+function xOdKey(u) { u = Math.max(0, Math.min(1, u)); const f = u * u * (3 - 2 * u); return XOD.h0.map((v, i) => v + (XOD.h[i] - v) * f); }
+// flat open hand: every phalanx in line with the one before it (the base clip holds the hand in a loose grip)
+function xOdStraight(R, side) {
+  const [a, c, p, cur, want] = XOD.sv || (XOD.sv = [0, 1, 2, 3, 4].map(() => new THREE.Vector3())), h = xAfBone(R, side + "_Hand");
+  for (const F of ["Index", "Middle", "Ring", "Pinky", "Thumb"]) { let prev = h;
+    for (let j = 1; j <= 3; j++) { const b = xAfBone(R, side + "_" + F + j), nx = xAfBone(R, side + "_" + F + (j + 1)); if (!b) break;
+      if (nx && prev) { b.getWorldPosition(a); nx.getWorldPosition(c); prev.getWorldPosition(p); cur.subVectors(c, a).normalize(); want.subVectors(a, p).normalize();
+        if (cur.dot(want) < 0.9995) xRibTurn(b, cur, want); }
+      prev = b; } }
+}
+// the hand's electric crackle: a soft additive glow plus three arc planes in camera space at the palm (no texture, ~0.1 m)
+function xOdGlow(w, t) {
+  let F = XOD.gl;
+  if (!F) { const g = new THREE.Group(); g.name = "xod-glow"; const geo = new THREE.PlaneGeometry(1, 1);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+    glow.renderOrder = 12; glow.raycast = () => {}; g.add(glow);
+    const arcs = []; for (let i = 0; i < 3; i++) { let m = null; try { if (typeof neoxMat === "function" && typeof neoxARC !== "undefined") m = neoxMat("odh" + i, neoxARC, 13 + i * 3.1); } catch (e) {}
+      if (!m) m = new THREE.MeshBasicMaterial({ color: 0x7df9ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      m.depthWrite = false; m.fog = false; m.side = THREE.DoubleSide; const o = new THREE.Mesh(geo, m); o.renderOrder = 12; o.frustumCulled = false; o.raycast = () => {}; g.add(o); arcs.push(o); }
+    g.visible = false; F = XOD.gl = { g, glow, arcs }; }
+  if (!w) { F.g.visible = false; return; }
+  const R = XAF.rig && XAF.rig.Neon; if (!R || !R.sc) { F.g.visible = false; return; }
+  const h = xAfBone(R, "R_Middle1") || xAfBone(R, "R_Hand"); if (!h) { F.g.visible = false; return; }
+  if (F.g.parent !== camera) camera.add(F.g);
+  const v = xOdV(), inv = XOD.ci || (XOD.ci = new THREE.Matrix4());
+  camera.updateMatrixWorld(true); inv.copy(camera.matrixWorld).invert(); h.getWorldPosition(v[0]).applyMatrix4(inv);
+  F.g.visible = true; F.g.position.copy(v[0]); F.g.quaternion.identity(); // camera space: the arcs face the view
+  F.glow.scale.setScalar(0.045 + 0.008 * Math.sin(t * 23)); F.glow.material.opacity = 0.22 * w * (0.7 + 0.3 * Math.sin(t * 31));
+  for (let i = 0; i < F.arcs.length; i++) { const o = F.arcs[i], an = t * 1.7 + i * 2.1, sc = 0.10 + 0.03 * Math.sin(t * 9 + i);
+    o.position.set(Math.cos(an) * sc * 0.7, Math.sin(an * 1.3) * sc, 0.004 * i); o.scale.set(sc * 1.6, sc * 2.2, 1); o.rotation.z = an;
+    if (o.material.uniforms && o.material.uniforms.uP) o.material.uniforms.uP.value = 0.2 + 0.4 * Math.abs(Math.sin(t * 17 + i * 2.7)); else o.material.opacity = 0.45 * w; }
+}
+function xOdActive() { try { return !!(typeof running !== "undefined" && running && player && player.hp > 0 && J.pick === "Neon" && J.a18 && J.a18.od > 0 && typeof jOn === "function" && jOn()); } catch (e) { return false; } }
+function xOdTick(dt) {
+  const on = xOdActive(), d = Math.max(0, Math.min(0.1, dt || 0));
+  if (on) { XOD.t = XOD.t < 0 ? 0 : XOD.t + d; XOD.w = Math.min(1, XOD.t / XOD.up); }
+  else if (XOD.t >= 0) { XOD.w -= d / XOD.dn; if (XOD.w <= 0) { XOD.w = 0; XOD.t = -1; if (XOD.gl) XOD.gl.g.visible = false; } }
+}
+// two-bone IK written for this pose (shoulder -> elbow -> hand): lengths cached from the first call so the solve never
+// depends on the previous frame's result, target clamped to the arm's reach, fresh vectors (no shared pools)
+function xOdArm(R, side, target, pole) {
+  const SH = xAfBone(R, side + "_Shoulder"), EL = xAfBone(R, side + "_Elbow"), HA = xAfBone(R, side + "_Hand"); if (!SH || !EL || !HA) return false;
+  R.odLen = R.odLen || {};
+  if (!R.odLen[side]) { R.sc.updateMatrixWorld(true); R.odLen[side] = [SH.getWorldPosition(new THREE.Vector3()).distanceTo(EL.getWorldPosition(new THREE.Vector3())),
+    EL.getWorldPosition(new THREE.Vector3()).distanceTo(HA.getWorldPosition(new THREE.Vector3()))]; }
+  const L1 = R.odLen[side][0], L2 = R.odLen[side][1], S = SH.getWorldPosition(new THREE.Vector3());
+  const d = target.clone().sub(S); const raw = d.length(); if (raw < 1e-4) return false;
+  const D = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min((L1 + L2) * 0.999, raw)); d.divideScalar(raw);
+  const e = pole.clone().addScaledVector(d, -pole.dot(d)); if (e.lengthSq() < 1e-8) e.set(0, -1, 0); e.normalize();
+  const cosA = Math.max(-1, Math.min(1, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D))), sinA = Math.sqrt(1 - cosA * cosA);
+  const elT = S.clone().addScaledVector(d, L1 * cosA).addScaledVector(e, L1 * sinA), hdT = S.clone().addScaledVector(d, D);
+  const dir = (a, b) => b.clone().sub(a).normalize();
+  xRibTurn(SH, dir(S, EL.getWorldPosition(new THREE.Vector3())), dir(S, elT));
+  const E2 = EL.getWorldPosition(new THREE.Vector3()), H2 = HA.getWorldPosition(new THREE.Vector3());
+  xRibTurn(EL, dir(E2, H2), dir(E2, hdT));
+  return true;
+}
+// the first-person Overdrive view: true when it drew this frame (the gun stays hidden while the ult runs)
+function xOdFp(dt) {
+  const R = xAfReady("Neon"); if (!R) { if (typeof running !== "undefined" && running) xAfLoad("Neon"); return false; }
+  if (!xAfPose(R, XOD.base, XOD.u)) return false;
+  xAfHideGun(); xAfShow(R);
+  R.sc.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+  const w = XOD.w, tr = w * (0.0030 * Math.sin(XOD.t * 37.0) + 0.0017 * Math.sin(XOD.t * 61.0 + 1.7));
+  const p = XOD.h0.map((v, i) => v + (XOD.h[i] - v) * w), kk = XOD.k;
+  const tgt = new THREE.Vector3(p[0] + tr, p[1] + tr * 0.6, p[2]).applyMatrix4(camera.matrixWorld);
+  if (!xOdArm(R, "R", tgt, new THREE.Vector3(XOD.pole[0], XOD.pole[1], XOD.pole[2]).normalize().transformDirection(camera.matrixWorld))) return false;
+  // the free left hand rests low at the hip, out of the frame (it held the base gesture's item)
+  const l = XOD.l0.map((v, i) => v + (XOD.l[i] - v) * w);
+  xOdArm(R, "L", new THREE.Vector3(l[0], l[1], l[2]).applyMatrix4(camera.matrixWorld), new THREE.Vector3(-0.5, -1, 0.1).normalize().transformDirection(camera.matrixWorld));
+  xOdStraight(R, "R");
+  const h = xAfBone(R, "R_Hand"), m1 = xAfBone(R, "R_Middle1");
+  if (h && m1) {
+    const cur = m1.getWorldPosition(new THREE.Vector3()).sub(h.getWorldPosition(new THREE.Vector3())).normalize();
+    const kn = new THREE.Vector3(kk[0], kk[1], kk[2]).normalize().transformDirection(camera.matrixWorld);
+    xRibTurn(h, cur, kn);
+    const q = new THREE.Quaternion().setFromAxisAngle(kn, XOD.roll + 0.03 * Math.sin(XOD.t * 29.0));
+    const wq = h.getWorldQuaternion(new THREE.Quaternion()).premultiply(q), pq = h.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    h.quaternion.copy(pq.multiply(wq)); h.updateMatrixWorld(true);
+  }
+  xAfPalmFix(R); xOdGlow(w, XOD.t);
+  try { for (const k2 in R.props) if (R.props[k2] && R.props[k2].g) R.props[k2].g.visible = false; for (const k2 in R.guns || {}) if (R.guns[k2] && R.guns[k2].g) R.guns[k2].g.visible = false; } catch (e) {}
+  XAF.last = { ag: "Neon", k: "x", set: "od", ph: "od", clip: XOD.base, played: XOD.base, u: XOD.u, item: false, rig: true }; XAF.on = true; XAF.mode = "od"; return true;
+}
+if (typeof xAfTick === "function") { const o0 = xAfTick; xAfTick = function (dt) {
+  try { xOdTick(dt); } catch (e) { if (!XOD.err) XOD.err = String(e); }
+  if (XOD.t >= 0 && !J.eq && !XCA.on) { let ok = false; try { ok = xOdFp(dt); } catch (e) { if (!XOD.err) XOD.err = String(e); XOD.t = -1; } if (ok) return; }
+  if (XOD.gl && XOD.t < 0) XOD.gl.g.visible = false;
+  return o0.apply(this, arguments); }; }
+// the beam leaves the palm / fingertips, not the gun muzzle: the knuckles of the posed Overdrive hand (null when the rig is not drawn)
+function xOdBeamFrom(dir) {
+  try { const R = XOD.t >= 0 ? xAfReady("Neon") : null; if (!R || !R.sc) return null;
+    R.sc.updateMatrixWorld(true); const h = xAfBone(R, "R_Middle1") || xAfBone(R, "R_Hand"); if (!h) return null;
+    const p = h.getWorldPosition(new THREE.Vector3()); if (dir) p.addScaledVector(dir, 0.05); return p; } catch (e) { XOD.err = String(e); return null; }
+}
+window.xOdFP = { XOD, key: xOdKey, tick: xOdTick, fp: xOdFp, beam: xOdBeamFrom, active: xOdActive };
 // ---- END ABILITY ANIM ----
 // ---- ABILITY TARGETING ----
 // Tactical-map targeting (work/ability_target_runtime.js, installed last by work/install_valorant.py).
@@ -33476,7 +33589,7 @@ function xOdShoot() { // Neon Overdrive: hitscan lightning beam (wiki: 40 rounds
     for (const h of hs) { const b = h.object.userData.bot; if (!b || seen.has(b)) continue; seen.add(b); const hd = !!h.object.userData.head, leg = !hd && b.g && h.point.y - b.g.position.y < 0.9;
       const base = h.distance <= 20 ? 18 : h.distance >= 43 ? 10 : 18 - 8 * (h.distance - 20) / 23, dmg = Math.round(base * (hd ? 3 : leg ? 0.85 : 1));
       xHS = hd; xHLeg = leg; hurt(b, dmg); vmHit(h.point, dmg, hd, b.hp <= 0.001, b, hd ? "head" : leg ? "legs" : "body"); if (b.hp <= 0.001) { A.fuel = C_FUEL_MAX(); kill(b, hd); } else flash(b); }
-    try { const e0 = pEye(); neoxOverdriveBeam({ x: e0.x + dir.x * 0.6, y: e0.y - 0.25 + dir.y * 0.6, z: e0.z + dir.z * 0.6 }, dir, Math.min(wall, 60)); } catch (e) {}
+    try { let o = null, hf = false; try { if (typeof xOdBeamFrom === "function") o = xOdBeamFrom(dir); } catch (e) {} if (o) hf = true; else { const e0 = pEye(); o = { x: e0.x + dir.x * 0.6, y: e0.y - 0.25 + dir.y * 0.6, z: e0.z + dir.z * 0.6 }; } neoxOverdriveBeam(o, dir, Math.min(wall, 60), hf); } catch (e) {} // the beam leaves the Overdrive hand (xOdBeamFrom), not the gun muzzle
     updHud(); } catch (e) { try { xE(e); } catch (e2) {} } }
 function C_FUEL_MAX() { return A18C.fuel.max; }
 // ---- Device recall (offline; wiki Turret / Alarmbot / Spycam / Trademark / Rendezvous / Trapwire): pressing a spent ability's key picks the placed device up.
