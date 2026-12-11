@@ -7,8 +7,8 @@ const root=path.join(__dirname,'..'),src=fs.readFileSync(path.join(root,'work/na
 const T=require(require.resolve('three',{paths:[path.join(root,'server')]}));
 assert(/nmConnected\(C\);root\.add\(nmSkirt\(nmSkirtSpec\(nav\.nodes,C\.playable\)\)\)/.test(src),'loader adds the skirt for the playable footprint');
 assert(html.includes('function nmSkirt(spec)'),'skirt is in the generated page');
-const pick=n=>{const i=src.indexOf('function '+n+'(');return src.slice(i,src.indexOf('\n',i));},ctx={THREE:T,Math};vm.createContext(ctx);
-const body=src.slice(src.indexOf('function nmSkirtSpec('),src.indexOf('// Disconnected decorative islands'));vm.runInContext(body+'\n'+pick('nmConnected')+';globalThis.api={nmSkirtSpec,nmSkirtRadius,nmSkirt,nmConnected};',ctx);
+const pick=n=>{const i=src.indexOf('function '+n+'(');let d=0,k=src.indexOf('{',src.indexOf(')',i));for(;k<src.length;k++){const c=src[k];if(c==='{')d++;else if(c==='}'&&!--d)break;}return src.slice(i,k+1);}/* brace-matched: nmConnected spans several lines since the Pearl two-spawn flood (e9fa9bca) */,ctx={THREE:T,Math};vm.createContext(ctx);
+const body=['nmSkirtSpec','nmSkirtRadius','nmSkirt'].map(pick).join('\n');vm.runInContext(body+'\n'+pick('nmConnected')+';globalThis.api={nmSkirtSpec,nmSkirtRadius,nmSkirt,nmConnected};',ctx);
 const {nmSkirtSpec,nmSkirtRadius,nmSkirt,nmConnected}=ctx.api;
 for(const [far,fog]of [[500,260],[200,90],[900,340]]){const R=nmSkirtRadius(far,fog);assert(R<far&&R>fog,'radius '+R+' inside far '+far+' and past fog '+fog);}
 for(const key of ['ascent','bind','haven','split','lotus','breeze']){const nav=JSON.parse(fs.readFileSync(path.join(root,'models/valorant/maps',key,'navigation.json'))),C={nav};nmConnected(C);const spec=nmSkirtSpec(nav.nodes,C.playable);

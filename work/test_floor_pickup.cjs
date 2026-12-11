@@ -12,7 +12,7 @@ const body=new El('body');const document={getElementById:id=>els[id]||null,creat
 const scene={added:new Set(),add(m){this.added.add(m);},remove(m){this.added.delete(m);}};
 const sent=[],keyHandlers=[];
 const ctx={Math,Number,Infinity,Array,Set,Map,Object,document,scene,XD:{L:[],P:[],n:0},THREE:null,running:true,paused:false,FV:{menu:false,pri:'Vandal',sec:'Classic',sp:null},player:{x:0,y:5,z:0,hp:100,ch:0},yaw:0,pitch:0,mode:'five',WEAP:{Vandal:{},Phantom:{},Classic:{},Sheriff:{},Operator:{}},
- requestAnimationFrame(){},xKbSkip:()=>false,rw:'pri',slots:{pri:{},pis:{}},sent};
+ requestAnimationFrame(){},xKbSkip:()=>false,rw:'pri',slots:{pri:{},pis:{}},sent,J:{}/* xdLook reads J.pick (Hush Telekinesis reach) */};
 vm.createContext(ctx);
 vm.runInContext('var xdOnFlag=true;function xdOn(){return xdOnFlag;}function xdMesh(){return {position:{set(x,y,z){this.x=x;this.y=y;this.z=z;}},rotation:{set(){}}};}function xdModel(m,w){m.w=w;}\n'+cut(html,'function xdLook(list)','(function xdPromptLoop'),ctx);
 const L=ctx.XD.L;const gun=(w,x,y,z)=>{const d={w,x,y,z};L.push(d);return d;};
