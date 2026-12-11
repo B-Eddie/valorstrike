@@ -870,6 +870,9 @@ body.x-cbh #game{--ha:#3d8bff;--he:#ff9f1c}
 #game #feed .kf--blue{color:var(--ha)}
 #game #feed .kf--red{color:var(--he)}
 #game #feed .kf__w{font-size:11px;letter-spacing:.08em;opacity:.85}
+/* 2F kill feed row entry: slides in from the right over 0.18 s (opacity + transform; a re-inserted pooled row restarts it). Own kills get a short white edge flash. */
+#game #feed .kf{animation:xKfIn .18s ease-out}@keyframes xKfIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+#game #feed .kf--mine{animation:xKfIn .18s ease-out,xKfFl .5s ease-out}@keyframes xKfFl{0%{filter:brightness(1.8)}100%{filter:none}}
 /* bottom-centre: vitals (left of abilities) */
 #game .hud.x-bl{left:50%;right:auto;bottom:16px;transform:translateX(calc(-100% - 160px));height:64px;min-width:176px;box-sizing:border-box;padding:0 16px 16px;gap:8px;justify-content:flex-end;align-items:flex-end;background:var(--hp)!important;border:0;border-radius:2px;color:#ece8e1;font-size:16px}
 #game .x-bl .x-hp{order:1;font-size:40px;font-weight:600;line-height:1;letter-spacing:.02em;color:#fff}
