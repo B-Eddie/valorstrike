@@ -11,6 +11,12 @@ import SovaBolt from '../../vendor/sova-bolt.cjs';
 import MeddleDecay from '../../vendor/meddle-decay.cjs';
 import {ARENA_X,ARENA_STRIDE,ARENA_HALF} from './arena.js';
 import kits from './kits.json' with {type:'json'};
+// Neon High Gear slide (wiki High_Gear: 0.6 s, ~7 m, crouched): constant deceleration 16.6 -> 6.75 m/s over the 7 m (v^2 linear in
+// distance), the exit speed carried into the run; = the page's xSlideProf / xSlideV / xSlideEnd (prediction in lockstep)
+export function slide18(D){if(!D)return D;D.sl=1;D.L=D.left;D.v1=6.75;D.v0=2*D.L/.6-D.v1;D.v=D.v0;return D;}
+export function slideStep18(u){const D=u.dash;if(!D||!D.sl)return;const x=Math.max(0,Math.min(1,1-D.left/D.L));D.v=Math.sqrt(Math.max(D.v1*D.v1,D.v0*D.v0-(D.v0*D.v0-D.v1*D.v1)*x));}
+export function slideEnd18(u,D){if(D&&D.sl){u.vx=D.dx*D.v1;u.vz=D.dz*D.v1;}}
+const slideIn=(m)=>{let f=Math.max(0,Math.min(1,Math.round(Number(m.f)||0))),s=Math.max(-1,Math.min(1,Math.round(Number(m.s)||0)));if(!f&&!s)f=1;return [f,s];};/* forward / sideways only (wiki v9.07) */
 export const AG18={Astra:1,Brimstone:1,Clove:1,Harbor:1,Miks:1,Viper:1,Hush:1,Iso:1,Neon:1,Waylay:1,Yoru:1,Fade:1,Gekko:1,'KAY/O':1,Tejo:1,Deadlock:1,Veto:1,Vyse:1};
 export const A18_NET_KINDS=new Set(['meshflight','rib','star','gwell','nova','stim','fire','orbital','conting','undercut','fastlane','blast','tide','reckon','cove','mpulse','bassq','snake','pit','susp','pull','decoy','seeker','hawk','harmon','seize','haunt','nightfall','regrowth','trail','mosh','dizzy','frag','nullcmd','sdrone','sd','salvo','armag','mesh','sensor','gnet','xcut','choke','ceptor','vine','shear','rose','garden','paths','anni','gatefake','duel','quake','blaze','flash']);/* effect kinds the online client renders (work/agents18_runtime.js A18VIS) */
 export const TYPES18={Astra:['pull','concuss','smoke'],Brimstone:['stim','fire','smoke'],Clove:['haste','decay','smoke'],Harbor:['surge','wall','cove'],Miks:['mpulse','harmonize','smoke'],Viper:['snakebite','smoke','wall'],Hush:['flow','flash','pull'],Iso:['wall','undercut','shield'],Neon:['wall','concuss','haste'],Waylay:['hinder','dash','teleport'],Yoru:['decoy','flash','teleport'],Fade:['prowler','tether','recon'],Gekko:['mosh','wingman','flash'],'KAY/O':['frag','flash','suppress'],Tejo:['drone','concuss','salvo'],Deadlock:['mesh','sensor','gravnet'],Veto:['crosscut','choke','interceptor'],Vyse:['vine','shear','arcrose']};
@@ -92,7 +98,7 @@ export function reward18(u,A){u.ndyEnd=0;/* 2-kill signature resets (wiki): Iso 
 export function cast18(sim,u,m,o,d,push){
  const k=m.k,A=u.ability,ag=u.agent,C=A18,K=kits[ag];
  if(u.suppressUntil>sim.time)return false;
- if(ag==='Neon'&&k==='e'&&u.gearOn&&m.alt===true){if((A.slides||0)<1)return false;if(!(sim.buy>0))A.slides--;/* buy phase: the slide charge is not consumed (wiki) */u.gearOn=false;u.dash=Motor.dash(m.f||1,0,u.look,7,.6);A.cool.e=sim.time+.3;cast(sim,u,k,o,d,[u.x,u.y,u.z]);return true;}/* High Gear ALT FIRE: slide (wiki High_Gear: 1 charge v9.11, 2-kill reset, deactivates High Gear; Neon can fire during the slide, v8.11) */
+ if(ag==='Neon'&&k==='e'&&u.gearOn&&m.alt===true){if((A.slides||0)<1)return false;if(!(sim.buy>0))A.slides--;/* buy phase: the slide charge is not consumed (wiki) */u.gearOn=false;{const [sf,ss]=slideIn(m);u.dash=slide18(Motor.dash(sf,ss,u.look,7,.6));}A.cool.e=sim.time+.3;cast(sim,u,k,o,d,[u.x,u.y,u.z]);return true;}/* High Gear ALT FIRE: slide (wiki High_Gear: 1 charge v9.11, 2-kill reset, deactivates High Gear; Neon can fire during the slide, v8.11) */
  // Hush (wiki): REACTIVATE releases a prepared (ALT FIRE) Flashbulb / Displacement toward the crosshair; REACTIVATE Suspension detonates it
  if(ag==='Hush'&&(k==='q'||k==='e')&&u.hushHov&&u.hushHov.k===k&&sim.time<u.hushHov.until){u.hushHov=null;const pp=land(sim,u,40);if(k==='q')fx(sim,u,'flash',[...pp],C.flashb.delay+.2,30,{at:sim.time+C.flashb.delay,blind:C.flashb.blind});else fx(sim,u,'pull',pp,C.displ.delay,C.displ.r,{at:sim.time+C.displ.delay,pull:C.displ.pull});A.cool[k]=sim.time+.3;cast(sim,u,k,o,d,pp);return true;}
  if(ag==='Hush'&&k==='x'){const se=sim.effects.find(e=>e.kind==='susp'&&e.owner===u.id);if(se){se.pop=true;return true;}}
@@ -199,7 +205,7 @@ export function cast18(sim,u,m,o,d,push){
   case 'Neon':{if(k==='e')A.cool.e=sim.time+.3;else spend();/* High Gear spends no charge at all: it is fuel-gated and REACTIVATE cancels (wiki) */
    if(k==='c')fx(sim,u,'fastlane',[u.x,u.y,u.z],C.fastlane.life,C.fastlane.dist/2,{yaw:u.look});
    else if(k==='q'){const W=sim.world,rayN=W.rayN?(a,b,c)=>W.rayN(a,b,c):(a,b,c)=>{const t=W.ray(a,b,c);return Number.isFinite(t)&&t<=c?{distance:t,normal:null}:null;},R=SovaBolt.relay(o,d,rayN,(x,z,y)=>W.ground(x,z,y));R.hits.forEach((h,i)=>fx(sim,u,'blast',h.g,h.t+C.relay.wind+.1,C.relay.r,{relay:1,ff:1,noLos:1,concuss:C.relay.concuss,hit:h.p,fr:i?R.hits[i-1].p:[...o],ft:sim.time+(i?R.hits[i-1].t:0),n:i,landAt:sim.time+h.t,at:sim.time+h.t+C.relay.wind,dnLinger:1}));if(R.hits.length)p.splice(0,3,...R.hits[R.hits.length-1].g);}/* Relay Bolt: the shared bolt flight with one bounce (vendor/sova-bolt.cjs relay), one blast row per impact */
-   else if(k==='e'){if(u.gearOn&&m.alt===true&&(A.slides||0)>0){A.slides--;u.gearOn=false;u.dash=Motor.dash(m.f||1,0,u.look,7,.6);/* slide: ends High Gear (wiki) */}else if(u.gearOn&&m.alt!==true)u.gearOn=false;/* REACTIVATE cancels (wiki) */else u.gearOn=true;/* High Gear: haste while fuel lasts, 16 s drain / 60 s refill; ALT slides (1 charge v9.11, 2 kills reset) */}
+   else if(k==='e'){if(u.gearOn&&m.alt===true&&(A.slides||0)>0){A.slides--;u.gearOn=false;{const [sf,ss]=slideIn(m);u.dash=slide18(Motor.dash(sf,ss,u.look,7,.6));}/* slide: ends High Gear (wiki) */}else if(u.gearOn&&m.alt!==true)u.gearOn=false;/* REACTIVATE cancels (wiki) */else u.gearOn=true;/* High Gear: haste while fuel lasts, 16 s drain / 60 s refill; ALT slides (1 charge v9.11, 2 kills reset) */}
    else{u.overdriveUntil=sim.time+C.od.life;u.stimUntil=sim.time+C.od.life;}
    cast(sim,u,k,o,d,p);return true;}
   case 'Waylay':{spend();
