@@ -33515,7 +33515,7 @@ function a18QuakeBlast(cx, gy, cz, yaw, w, seg, fault) {
   for (let k = 0, nk = fault ? 0 : 5; k < nk; k++) { const [x, z] = P(R(-w / 2.5, w / 2.5), R(-seg / 2, seg / 2)), m = new THREE.Sprite(E.mats.smoke); m.position.set(x, gy + 0.8, z); add(m, { t: "smoke", s0: R(2.2, 3.8), v: R(1.4, 2.6), d: R(0, 0.25) }); }
   /* 2G: pooled embers + ground dust (wiki Rolling_Thunder / Fault_Line showcase frames, by eye): orange sparks #ffa030 fly up 2-6 m/s with gravity 6, 0.9-1.5 s, 0.12 -> 0.04 m, additive;
      grey-brown dust #7a6a5a puffs 1.0 -> 2.6 m, alpha .3, 1.4 s. Blast: 18 embers + 10 puffs; Fault Line strip: 8 + 6. */
-  try { const ne = fault ? 8 : 18, nd = fault ? 6 : 10; for (let k = 0; k < ne; k++) { const [x, z] = P(R(-w / 2, w / 2), R(-seg * 0.6, seg * 0.6)); P2G.emit(true, x, gy + 0.2, z, R(-1.2, 1.2), R(2, 6), R(-1.2, 1.2), R(0.9, 1.5), 0.12, 0.04, 1, 0.63, 0.19, 0.9, 6, 0.2); }
+  try { const ne = fault ? 8 : 18, nd = fault ? 6 : 10; for (let k = 0; k < ne; k++) { const [x, z] = P(R(-w / 2, w / 2), R(-seg * 0.6, seg * 0.6)); P2G.emit(true, x, gy + 0.2, z, R(-1.2, 1.2), R(2, 6), R(-1.2, 1.2), R(1.0, 1.7), 0.26, 0.08, 1, 0.63, 0.19, 1, 6, 0.2); }
     for (let k = 0; k < nd; k++) { const [x, z] = P(R(-w / 2, w / 2), R(-seg * 0.6, seg * 0.6)); P2G.emit(false, x, gy + 0.3, z, R(-0.5, 0.5), R(0.5, 1.4), R(-0.5, 0.5), 1.4, 1.0, 2.6, 0.48, 0.42, 0.35, 0.3, 0, 0.8); } } catch (e) {}
   a18Fx(E); return E;
 }
