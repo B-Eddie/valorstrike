@@ -125,7 +125,7 @@ function xrRagdoll(M,ground){
  // XR_KICK.p+XR_KICK.h at the head (a headshot adds XR_KICK.hs at the head, the head snaps back). Faster kicks sink the landing into the floor (test_ragdoll / test_death_parity C floor checks): this is the strongest that lands clean.
  // ragdoll lane: 1 m/s at the pelvis / +2.1 m/s at the head (was .45 / 1.75) - the stiffened body pivots as one piece instead of folding at the
  // waist, so the weaker kick left the head only 0.1-0.3 m along the shot (test_death_parity C); this lands the head 0.3-1.2 m along it, every floor check clean.
- const base=P.Pelvis.p.y,top=Math.max(.5,P.Head.p.y-base),hs=M.ragHs?XR_KICK.hs:0;for(const a of list){const k=Math.max(0,Math.min(1,(a.p.y-base)/top));a.old.addScaledVector(push,-(XR_KICK.p+XR_KICK.h*k+hs*k*k*k)/120);}
+ const base=P.Pelvis.p.y,top=Math.max(.5,P.Head.p.y-base),hs=M.ragHs?XR_KICK.hs:0;for(const a of list){const k=Math.max(0,Math.min(1,(a.p.y-base)/top));a.old.addScaledVector(push,-(XR_KICK.p+XR_KICK.h*k+hs*k*k*k)*(M.ragEx?2.4:1)/120);}
 
  // Unsimulated chains below the root (fingers, hair, skirts, straps) keep their authored offsets, so a
  // body lying flat pushes them through the floor. Each (bone -> child) pair whose child dips under the

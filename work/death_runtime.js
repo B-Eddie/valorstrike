@@ -97,7 +97,8 @@ function xdpKept(e) { return !!e && !xdpGone(e, 0); }
 function xdpCorpseTick(dt) {
   const now = performance.now(), rm = xdpRoundMode();
   if (XDP.mode !== mode) { if (XDP.mode != null) xdpClear(); XDP.mode = mode; } // a mode change: the old mode's bodies go
-  let buy = false; try { buy = rm && FV.buy > 0; } catch (e) {} if (buy && !XDP.buy) for (let i = XDEAD.length - 1; i >= 0; i--) if (now - (XDEAD[i].c.diedAt || now) > 500) xdpRemove(i); XDP.buy = buy; // a new buy phase: last round's bodies go
+  let buy = false; try { buy = rm && FV.buy > 0; } catch (e) {} if (buy && !XDP.buy) for (let i = XDEAD.length - 1; i >= 0; i--) if (now - (XDEAD[i].c.diedAt || now) > 500 && !XDEAD[i].dis) XDEAD[i].dis = now; XDP.buy = buy; // last round's bodies dissolve (0.6 s scale-fade) instead of vanishing
+  for (let i = XDEAD.length - 1; i >= 0; i--) { const e = XDEAD[i]; if (!e.dis) continue; const k = (now - e.dis) / 600; if (k >= 1) xdpRemove(i); else { e.c.m.scale.setScalar(Math.max(0.001, 1 - k * k)); if (e.gn) e.gn.visible = e.gn.visible && k < 0.5; } } // a new buy phase: last round's bodies go
   let F = null; try { if (camera) { const X = XDP.fr || (XDP.fr = { f: new THREE.Frustum(), m: new THREE.Matrix4(), s: new THREE.Sphere(new THREE.Vector3(), 1.4) }); X.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); X.f.setFromProjectionMatrix(X.m); F = X; } } catch (e) {}
   for (const e of XDEAD) { const c = e.c, age = (now - (c.diedAt || now)) / 1000;
     if (!rm && age > XDP.keep && !e.pl) { const k = Math.min(1, (age - XDP.keep) / XDP.sink); if (e.y0 == null) e.y0 = c.m.position.y; c.m.position.y = e.y0 - XDP.sinkD * k * k; c.m.scale.setScalar(Math.max(0.001, 1 - Math.max(0, (k - 0.3) / 0.7))); /* 2D dissolve: the settled body also shrinks away over the sink (scale-fade, no new material / pass) */ if (e.gn) e.gn.visible = e.gn.visible && k < 0.7; }

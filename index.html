@@ -5121,12 +5121,12 @@ function xUbAnim(b, M, sp, dt) {
   const plant = (!!S && ((S.st === "carry" && S.c === b && S.pt > 0) || (S.st === "plant" && S.du === b))) || (typeof xsaTpAct === "function" && xsaTpAct(b)); // + online rows [26] / Retake allies (SPIKE PLANT DEFUSE ANIM)
   const cr = !!b.cr && !air && !plant; X.cb += ((cr ? 1 : 0) - X.cb) * (1 - Math.exp(-dt * 10));
   // events: shots (SFX.at hook bumps b.xsh), hp loss, ability casts (xCaBotGo sets M.xCast)
-  const sn = b.xsh || 0; if (sn !== X.sn) { if (sn > X.sn) { xUbAdd(X, "fire", 0.9); X.shots++; } X.sn = sn; }
+  const sn = b.xsh || 0; if (sn !== X.sn) { if (sn > X.sn) { if (M.w === "Knife") X.ksT = 0; else xUbAdd(X, "fire", 0.9); X.shots++; } X.sn = sn; }
   let mag = 25, rld = 2; try { const W = WEAP[M.w]; if (W) { mag = W.mag || mag; rld = W.rld || rld; } } catch (e) {}
   if (b.xAmRn != null) { if (b.xAmRn !== X.rn) { const fresh = X.rn != null; X.rn = b.xAmRn; X.shots = 0; if (fresh && !X.ut) { xUbOnce(X, "reload", "U", Math.max(0.5, Math.min(5, b.xAmRd || rld))); if (b.xAmEl) { X.rlEl = b.xAmEl; b.xAmEl = 0; } /* online join mid-reload: the gesture starts at the elapsed offset */ } } } // offline bots with a real magazine (BOT AMMO): the clip plays when a reload starts, for its own length
   else if (X.shots >= mag && !X.ut) { X.shots = 0; xUbOnce(X, "reload", "U", Math.max(1, Math.min(3.2, rld))); } // no magazine state (online puppets): a visual reload every magazine's worth of shots
   if (X.hp != null && b.hp < X.hp) { const hs = !!b.xhHs; b.xhHs = false; xUbAdd(X, hs ? "hitHead" : "hit", 1); xhrStart(X, b, hs); } X.hp = b.hp; // 2D: the head clip is for real headshots, plus a directional torso flinch (xhrPost)
-  if (X.mw === undefined) X.mw = M.w; else if (X.mw !== M.w) { X.mw = M.w; if (!X.ut) xUbOnce(X, "knife", "U", 0.28); } // 2D equip: the upper layer raises from the low ready pose (Sword_Idle) into the aim pose, 0.28 s
+  if (X.mw === undefined) X.mw = M.w; else if (X.mw !== M.w) { X.mw = M.w; if (!X.ut) xUbOnce(X, "knife", "U", xhrEquipT(M.w)); } // 2D equip: the upper layer raises from the low ready pose (Sword_Idle) into the aim pose, 0.28 s
   if (M.xCast) { xUbOnce(X, M.xCast === "throw" ? "throw" : "cast", "U", M.xCast === "throw" ? 0.9 : 0.5); M.xCast = 0; }
   X.ut = Math.max(0, X.ut - dt); X.lt = Math.max(0, X.lt - dt); if (!X.ut) X.uo = null; if (!X.lt) X.lo = null;
   // locomotion relative to facing: +f forward, +sd toward the agent's left (local +X)
@@ -22661,7 +22661,7 @@ function xrRagdoll(M,ground){
  // XR_KICK.p+XR_KICK.h at the head (a headshot adds XR_KICK.hs at the head, the head snaps back). Faster kicks sink the landing into the floor (test_ragdoll / test_death_parity C floor checks): this is the strongest that lands clean.
  // ragdoll lane: 1 m/s at the pelvis / +2.1 m/s at the head (was .45 / 1.75) - the stiffened body pivots as one piece instead of folding at the
  // waist, so the weaker kick left the head only 0.1-0.3 m along the shot (test_death_parity C); this lands the head 0.3-1.2 m along it, every floor check clean.
- const base=P.Pelvis.p.y,top=Math.max(.5,P.Head.p.y-base),hs=M.ragHs?XR_KICK.hs:0;for(const a of list){const k=Math.max(0,Math.min(1,(a.p.y-base)/top));a.old.addScaledVector(push,-(XR_KICK.p+XR_KICK.h*k+hs*k*k*k)/120);}
+ const base=P.Pelvis.p.y,top=Math.max(.5,P.Head.p.y-base),hs=M.ragHs?XR_KICK.hs:0;for(const a of list){const k=Math.max(0,Math.min(1,(a.p.y-base)/top));a.old.addScaledVector(push,-(XR_KICK.p+XR_KICK.h*k+hs*k*k*k)*(M.ragEx?2.4:1)/120);}
 
  // Unsimulated chains below the root (fingers, hair, skirts, straps) keep their authored offsets, so a
  // body lying flat pushes them through the floor. Each (bone -> child) pair whose child dips under the
@@ -32344,7 +32344,12 @@ const XHR = { att: 0.05, dec: 0.3, lean: 0.36, roll: 0.28, hs: 0.5, df: 0.24, ex
     try { if (t && t !== player && t.g && t.alive !== false) { const P = xdpPos(by), g = t.g.position; if (P) { const dx = P.x - g.x, dz = P.z - g.z, l = Math.hypot(dx, dz); if (l > 0.05) { const d = t.xhd || (t.xhd = { x: 0, z: 0 }); d.x = dx / l; d.z = dz / l; t.xhdOn = 1; } } t.xhHs = (by === undefined || by === "You") && !!xHS; } } catch (e) {}
     return h0.apply(this, arguments); }; }
 { const k0 = kill; kill = function (b, hs, by, w) { try { if (b && b.alive && b.g) { b.xhEx = XHR.ex.test(String(w || "")); if (hs) b.xhHs = true; } } catch (e) {} return k0.apply(this, arguments); }; }
-{ const d0 = xDie; xDie = function (b) { try { if (b && b.xm && !b.xd && b.g) { const ry = b.g.rotation.y, d = b.xhd; b.xm.xdc = { hs: !!b.xhHs, ex: !!b.xhEx, f: b.xhdOn && d ? d.x * Math.sin(ry) + d.z * Math.cos(ry) : 1 }; b.xhdOn = 0; b.xhHs = false; b.xhEx = false; } } catch (e) {} return d0.apply(this, arguments); }; }
+{ const d0 = xDie; xDie = function (b) { try { if (b && b.xm && !b.xd && b.g) { const ry = b.g.rotation.y, d = b.xhd; b.xm.ragEx = !!b.xhEx; b.xm.xdc = { hs: !!b.xhHs, ex: !!b.xhEx, f: b.xhdOn && d ? d.x * Math.sin(ry) + d.z * Math.cos(ry) : 1 }; b.xhdOn = 0; b.xhHs = false; b.xhEx = false; } } catch (e) {} return d0.apply(this, arguments); }; }
+// equip time by weapon class (VALORANT: pistols and the knife are quick, rifles / SMGs / shotguns medium, the heavy snipers slow)
+function xhrEquipT(w) { w = String(w || ""); return /Knife/.test(w) ? 0.18 : /Classic|Shorty|Frenzy|Ghost|Sheriff/.test(w) ? 0.18 : /Operator|Marshal/.test(w) ? 0.5 : /Odin|Ares|Judge|Bucky/.test(w) ? 0.4 : 0.3; }
+// knife slash: spine twist + right shoulder sweep (right-to-left), 0.34 s, over the Sword_Idle pose; no real third-person swing clip exists in the repo
+const XHR_KS = 0.34;
+function xhrKnife(X) { const t = X.ksT / XHR_KS, e = Math.sin(Math.PI * Math.min(1, t)), sw = -0.55 + 1.3 * Math.min(1, t * 1.15); return [e, sw]; }
 function xhrLocal(X, b) { const d = b.xhd; if (!b.xhdOn || !d) return [1, 0]; b.xhdOn = 0; const ry = b.g.rotation.y, s = Math.sin(ry), c = Math.cos(ry); return [d.x * s + d.z * c, d.x * c - d.z * s]; } // [front(+) / back(-), left(+) / right(-)] of where the hit came from
 function xhrStart(X, b, hs) { const L = xhrLocal(X, b); X.flF = L[0]; X.flS = L[1]; X.flH = hs ? 1 : 0; X.flT = 0; }
 // death clip + playback rate by cause: from the front the big backward fall (Death01), from behind the shorter stumble (Death02); a headshot / explosion snaps faster
@@ -32352,6 +32357,8 @@ function xhrDeathPick(M) { const C = M.xdc || { f: 1 }; return { n: C.f < -0.2 ?
 if (typeof xUbPost === "function") { const p1 = xUbPost; xUbPost = function (M) { p1.apply(this, arguments); try { const X = M && M.sx; if (!X || !X.ub || X.dd || !X.b) return; const B = X.b, sp = [B.spine_02, B.spine_03, B.spine_04].filter(Boolean), n = sp.length; if (!n) return;
     const fw = XUB.fw || (XUB.fw = new THREE.Vector3(0, 0, 1)); let pit = 0, roll = 0, snap = 0;
     if (X.flT >= 0 && X.flT != null) { X.flT += X.poseDt || 0; const t = X.flT; if (t > XHR.att + XHR.dec) X.flT = -1; else { const e = t < XHR.att ? t / XHR.att : 1 - (t - XHR.att) / XHR.dec, A = X.flH ? 1.4 : 1; pit -= X.flF * XHR.lean * A * e; roll += X.flS * XHR.roll * A * e; snap = X.flH ? -X.flF * XHR.hs * e : 0; } }
+    if (X.ksT >= 0 && X.ksT != null) { X.ksT += X.poseDt || 0; if (X.ksT > XHR_KS) X.ksT = -1; else { const K = xhrKnife(X); for (let i = 0; i < n; i++) xUbRot(X, sp[i], XUB.up, K[1] * 0.45 / n * 2); pit += 0.12 * K[0];
+      const rs = X.b.rsh || (X.sc && (X.b.rsh = X.sc.getObjectByName("R_Shoulder")) ? (X.sv && !X.sv.rsh && (X.sv.rsh = new THREE.Quaternion(), X.svOn.rsh = 0), X.b.rsh) : null); if (rs) { xUbRot(X, rs, XUB.rt, -1.1 * K[0]); xUbRot(X, rs, XUB.up, -K[1] * 0.9); } } }
     if (!pit && !roll && !snap) return;
     for (let i = 0; i < n; i++) { if (pit) xUbRot(X, sp[i], XUB.rt, pit / n); if (roll) xUbRot(X, sp[i], fw, roll / n); }
     if (snap) xUbRot(X, sp[n - 1], XUB.rt, snap); } catch (e) {} }; }
@@ -33860,7 +33867,8 @@ function xdpKept(e) { return !!e && !xdpGone(e, 0); }
 function xdpCorpseTick(dt) {
   const now = performance.now(), rm = xdpRoundMode();
   if (XDP.mode !== mode) { if (XDP.mode != null) xdpClear(); XDP.mode = mode; } // a mode change: the old mode's bodies go
-  let buy = false; try { buy = rm && FV.buy > 0; } catch (e) {} if (buy && !XDP.buy) for (let i = XDEAD.length - 1; i >= 0; i--) if (now - (XDEAD[i].c.diedAt || now) > 500) xdpRemove(i); XDP.buy = buy; // a new buy phase: last round's bodies go
+  let buy = false; try { buy = rm && FV.buy > 0; } catch (e) {} if (buy && !XDP.buy) for (let i = XDEAD.length - 1; i >= 0; i--) if (now - (XDEAD[i].c.diedAt || now) > 500 && !XDEAD[i].dis) XDEAD[i].dis = now; XDP.buy = buy; // last round's bodies dissolve (0.6 s scale-fade) instead of vanishing
+  for (let i = XDEAD.length - 1; i >= 0; i--) { const e = XDEAD[i]; if (!e.dis) continue; const k = (now - e.dis) / 600; if (k >= 1) xdpRemove(i); else { e.c.m.scale.setScalar(Math.max(0.001, 1 - k * k)); if (e.gn) e.gn.visible = e.gn.visible && k < 0.5; } } // a new buy phase: last round's bodies go // a new buy phase: last round's bodies go
   let F = null; try { if (camera) { const X = XDP.fr || (XDP.fr = { f: new THREE.Frustum(), m: new THREE.Matrix4(), s: new THREE.Sphere(new THREE.Vector3(), 1.4) }); X.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); X.f.setFromProjectionMatrix(X.m); F = X; } } catch (e) {}
   for (const e of XDEAD) { const c = e.c, age = (now - (c.diedAt || now)) / 1000;
     if (!rm && age > XDP.keep && !e.pl) { const k = Math.min(1, (age - XDP.keep) / XDP.sink); if (e.y0 == null) e.y0 = c.m.position.y; c.m.position.y = e.y0 - XDP.sinkD * k * k; c.m.scale.setScalar(Math.max(0.001, 1 - Math.max(0, (k - 0.3) / 0.7))); /* 2D dissolve: the settled body also shrinks away over the sink (scale-fade, no new material / pass) */ if (e.gn) e.gn.visible = e.gn.visible && k < 0.7; }
