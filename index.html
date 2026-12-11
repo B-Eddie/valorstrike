@@ -29,6 +29,8 @@
   function load() { try { var s = G.localStorage && G.localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   function save() { try { if (G.localStorage) G.localStorage.setItem(KEY, JSON.stringify(XCR.rec)); } catch (e) {} }
   function str(x, n) { try { x = x == null ? '' : typeof x === 'string' ? x : x && x.message ? (x.name && x.name !== 'Error' ? x.name + ': ' : '') + x.message : JSON.stringify(x); } catch (e) { x = String(x); } return String(x).slice(0, n || 300); }
+  /* iPhone / iPod: a saved High / Medium / Custom graphics quality (crash note q = "high/128/ms/3/390x699": the phone was on HIGH, with sun shadows and blend textures, and iOS closed the page on the first frames) is dropped to Low once; the choice made after that is kept */
+  try { var ls = G.localStorage, ua0 = String(G.navigator && G.navigator.userAgent || ''); if (ls && /iPhone|iPod/.test(ua0) && !ls.getItem('vs.gqphone')) { ls.setItem('vs.gqphone', '1'); var g0 = ls.getItem('vs.gq'); if (g0 && g0 !== 'low') { ls.setItem('vs.gq', 'low'); ls.setItem('vs.gqb', 'low'); } } } catch (e) {}
   var prev = load();
   XCR.prev = prev;
   XCR.rec = { v: 1, at: now(), ua: str(G.navigator && G.navigator.userAgent, 200), inMatch: false, clean: true, stage: 'page', stageAt: now(), ev: [], gl: null, mem: null };
@@ -3152,7 +3154,7 @@ const THREE = window.THREE;
 if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
 let renderer;
 const xAAMem = { v: null }; // in-memory fallback when the sandbox blocks localStorage
-const xLowDev = (() => { try { return matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches; } catch (e) { return false; } })(); // phones/tablets only: a touch-screen laptop with a mouse/trackpad keeps the desktop (sharp) preset
+const xLowDev = (() => { try { return /iPhone|iPod/.test(navigator.userAgent || "") || (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches); } catch (e) { return false; } })(); // phones/tablets only: a touch-screen laptop with a mouse/trackpad keeps the desktop (sharp) preset
 const xAAGet = () => { let v = null; try { v = localStorage.getItem("vs.aa"); } catch (e) {} if (v == null) v = xAAMem.v; if (v == null && xLowDev) return false; return v !== "0"; };
 const XANI = ((typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || innerWidth < 820) ? 4 : 8; // texture filtering: 8x on desktop (walls stay sharp at grazing angles), 4x on phones
 // canvas textures: one cache for every generator, capped at 512 px, mipmapped, anisotropy <= 4
