@@ -32363,18 +32363,46 @@ function xsaTpPre(b, M, dt) { // before the stock layer pass: rig yaw toward the
     else if (kind) S.yt = 0;
     S.yaw = S.yt * xsaEase(S.w); wr.rotation.y = S.r0 + S.yaw; if (!S.w) { wr.rotation.y = S.r0; S.r0 = null; S.yaw = 0; S.yt = 0; } }
 }
-function xsaTpPost(M) { // after the stock post pass: holster the gun, the Spike at a planter's hands, then set down in front of them
+function xsaTpRig(X) { // arm chains + spine / head of a native third-person rig (same bone names as the FP arms)
+  const b = (n) => X.sc.getObjectByName(n), arm = (s) => ({ up: b(s + '_Shoulder'), lo: b(s + '_Elbow'), hand: b(s + '_Hand'), mid: b(s + '_Middle1') });
+  return { L: arm('L'), R: arm('R'), sp: b('Spine2'), sp4: b('Spine4'), head: b('Head'), pel: b('Pelvis'), v: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(() => new THREE.Vector3()), q: new THREE.Quaternion(), w: [0, 1, 2, 3, 4, 5, 6].map(() => new THREE.Vector3()) };
+}
+function xsaTpPost(M) { // after the stock post pass: holster the gun; upper body over the kneel clip; the Spike / the defuser in the hands
   const X = M.sx, S = X && X.xsa; if (!S) return;
   const on = S.w > 0;
   if (M.gun) { if (on) { if (S.gun0 == null) S.gun0 = M.gun.visible; M.gun.visible = false; } else if (S.gun0 != null) { M.gun.visible = S.gun0; S.gun0 = null; } }
-  if (!(S.k === 'plant' && S.w > 0)) { if (S.prop) S.prop.visible = false; return; }
-  if (!S.prop) { S.prop = new THREE.Mesh(spike.geometry, spike.material.clone()); S.prop.name = 'xsa-tp-spike'; S.prop.castShadow = true; if (typeof XNR !== 'undefined') S.prop.raycast = XNR; }
-  if (S.prop.parent !== M.m) M.m.add(S.prop); if (typeof xvDevice === 'function' && !S.prop.userData.xvDevice) { try { xvDevice(S.prop, 'spike', 0.8); } catch (e) {} }
-  M.m.updateMatrixWorld(true); const L = X.sc.getObjectByName('L_Hand'), Rh = X.sc.getObjectByName('R_Hand'); if (!L || !Rh) return;
-  const m = L.getWorldPosition(new THREE.Vector3()).add(Rh.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5), loc = M.m.worldToLocal(m);
-  const hold = 1 - xsaEase((S.t / XSPK.PLANT - 0.05) / 0.2); // first ~0.8 s carried in the hands, then on the floor between them
-  S.prop.position.set(loc.x, 0.4 + Math.max(0, loc.y - 0.55) * hold, loc.z + XSPK.TP_FWD); S.prop.rotation.set(0, 0, 0); S.prop.visible = true; // its near face against the hands (the native Spike is ~0.53 x 0.81 x 0.51 m)
-  S.pw = M.m.localToWorld(S.prop.position.clone()); XSPK.lastPl = { b: S.b, x: S.pw.x, z: S.pw.z, at: performance.now() };
+  const plant = S.k === 'plant' && on, def = S.k === 'defuse' && on;
+  if (!plant && S.prop) S.prop.visible = false; if (!def) { if (S.dev) S.dev.visible = false; if (S.beam) S.beam.visible = false; }
+  if (!on) return;
+  const R = S.rg || (S.rg = xsaTpRig(X)); if (!R.L.hand || !R.R.hand) return;
+  const e = xsaEase(S.w), W = R.w, wr = X.contactRoot || M.m; M.m.updateMatrixWorld(true); wr.updateWorldMatrix(true, false);
+  const fwd = W[0].set(0, 0, 1).transformDirection(wr.matrixWorld).setY(0).normalize(), side = W[1].set(fwd.z, 0, -fwd.x), up = W[2].set(0, 1, 0); // side = the unit's left
+  // torso raised out of the clip's forward hunch, head lifted toward the Spike (VALORANT TP refs: upright kneel, looking at it)
+  if (R.sp) { R.q.setFromAxisAngle(side, (XSPK.SPA != null ? XSPK.SPA : S.k === 'plant' ? -0.42 : -0.56) * e); xsaRotW(R.sp, R.q); }
+  if (R.head) { R.q.setFromAxisAngle(side, (XSPK.HDA != null ? XSPK.HDA : S.k === 'plant' ? 0.12 : 0.06) * e); xsaRotW(R.head, R.q); }
+  const shL = R.L.up.getWorldPosition(W[3]), shR = R.R.up.getWorldPosition(W[4]), chest = W[5].addVectors(shL, shR).multiplyScalar(0.5), pole = W[6];
+  const reach = (A, tgt, pl) => { pole.copy(pl); xsaIK(R, A, tgt, pole); };
+  if (plant) {
+    if (!S.prop) { S.prop = new THREE.Mesh(spike.geometry, spike.material.clone()); S.prop.name = 'xsa-tp-spike'; S.prop.castShadow = true; if (typeof XNR !== 'undefined') S.prop.raycast = XNR; }
+    if (S.prop.parent !== M.m) M.m.add(S.prop); if (typeof xvDevice === 'function' && !S.prop.userData.xvDevice) { try { xvDevice(S.prop, 'spike', 0.8); } catch (er) {} }
+    const hold = 1 - xsaEase((S.t / XSPK.PLANT - 0.05) / 0.2); // first ~0.8 s carried in the hands at the chest, then set on the floor in front
+    const loc = W[3].copy(fwd).multiplyScalar(0.5 + 0.05 * (1 - hold)).add(M.m.getWorldPosition(W[4])); M.m.worldToLocal(loc);
+    S.prop.position.set(loc.x, 0.4 + 0.42 * hold, loc.z); S.prop.rotation.set(0, Math.atan2(fwd.x, fwd.z), 0); S.prop.visible = true; M.m.updateMatrixWorld(true);
+    const c = S.prop.getWorldPosition(W[5]), top = c.y + 0.4 * (1 - hold) + 0.05 * hold, tap = 0.025 * Math.max(0, Math.sin(S.t * 2 * Math.PI * 1.4)) * (1 - hold);
+    const tL = W[3].copy(c).addScaledVector(side, 0.16 + 0.06 * hold).addScaledVector(fwd, -0.06); tL.y = top - tap; reach(R.L, tL, W[6].copy(side).multiplyScalar(0.6).addScaledVector(up, -1));
+    const tR = W[4].copy(c).addScaledVector(side, -0.16 - 0.06 * hold).addScaledVector(fwd, -0.06); tR.y = top; reach(R.R, tR, W[6].copy(side).multiplyScalar(-0.6).addScaledVector(up, -1));
+    S.pw = M.m.localToWorld(S.prop.position.clone()); XSPK.lastPl = { b: S.b, x: S.pw.x, z: S.pw.z, at: performance.now() };
+  } else if (def) { // the defuser held out in front at chest height toward the Spike (left hand), its beam on the Spike
+    if (!S.dev) { S.dev = xsaDefuser(false); S.dev.scale.setScalar(1.25); S.beam = xsaBeam(false); }
+    if (S.dev.parent !== M.m) M.m.add(S.dev); if (S.beam.parent !== M.m) M.m.add(S.beam);
+    const sp = xsaSpikeAt(R.v[8]), bob = 0.012 * Math.sin(S.t * 2 * Math.PI * 1.1);
+    const tL = W[3].copy(chest).addScaledVector(fwd, 0.4 * e).addScaledVector(up, -0.2 + bob).addScaledVector(side, 0.04); reach(R.L, tL, W[6].copy(side).multiplyScalar(0.7).addScaledVector(up, -1));
+    const tR = W[4].copy(R.L.hand.getWorldPosition(W[4])).addScaledVector(fwd, -0.07).addScaledVector(up, -0.07).addScaledVector(side, -0.07); reach(R.R, tR, W[6].copy(side).multiplyScalar(-0.7).addScaledVector(up, -1)); // the other hand steadies it from below
+    const hp = R.L.hand.getWorldPosition(W[4]), dp = W[5].copy(hp).addScaledVector(fwd, 0.04).addScaledVector(up, 0.02); M.m.worldToLocal(dp); S.dev.position.copy(dp); S.dev.visible = true;
+    const aim = W[6]; if (sp) aim.set(sp.x, sp.y + 0.35, sp.z); else aim.copy(hp).addScaledVector(fwd, 1).addScaledVector(up, -0.5);
+    M.m.updateMatrixWorld(true); const dw = S.dev.getWorldPosition(W[0].set(0, 0, 0)); S.dev.lookAt(W[2].copy(dw).multiplyScalar(2).sub(aim).setY(dw.y + 0.25 * (dw.y - aim.y))); // -z (the lens) toward the Spike, grip kept fairly upright
+    S.dev.updateMatrixWorld(true); xsaBeamTo(S.beam, S.dev.localToWorld(W[1].copy(S.dev.userData.lens)), aim, sp ? 0.18 * xsaEase((S.t - 0.3) / 0.25) * e : 0);
+  }
 }
 // ---- the planted Spike stays where the hands put it ---------------------------------------------------------------------
 function xsaWorldTick() {
