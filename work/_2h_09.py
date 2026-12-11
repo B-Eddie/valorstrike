@@ -1,0 +1,15 @@
+def R(s,old,new):
+    assert s.count(old)==1,(s.count(old),old[:80])
+    return s.replace(old,new)
+def apply(s):
+    return R(s,'{ const bi = brxIncendiary, ph = phxHotHands;','''{ const N3 = (p) => Array.isArray(p) ? { x: p[0], y: p[1] || 0, z: p[2] } : (p && p.isVector3 ? p : p); /* trap triggers (no reference sheet in polish/ref; numbers chosen to read at 6 m): */
+  const wt = cyxWireTrigger, ab = kjxAlarmbotAlert, bb = kjxAlarmbotBoom, nn = kjxNanoActivate;
+  /* Cypher Trapwire trigger: 16 white-cyan sparks (#b8f4ff additive, 0.55 -> 0.1 m) radial 2-5 m/s at wire height 0.3-1 m, 0.45 s; a revealed target (2nd arg) adds 10 more */
+  if (typeof wt === "function") cyxWireTrigger = function (p, target) { const h = wt.apply(this, arguments); try { const q = N3(p), R = Math.random; for (let i = 0; i < (target ? 36 : 22); i++) { const a = R() * 6.283, sp = 2 + R() * 3; P2G.emit(true, q.x, q.y + 0.3 + R() * 0.7, q.z, Math.cos(a) * sp, 0.5 + R() * 1.5, Math.sin(a) * sp, 0.3 + R() * 0.25, 0.55, 0.1, 0.72, 0.96, 1, 1, 2, 0.4); } } catch (e) {} return h; };
+  /* Killjoy Alarmbot: alert = 12 yellow pings (#ffe040 additive, 0.28 -> 0.08 m) ring-out 3 m/s + 4 up; boom = 28 yellow-orange embers (#ffb020, 0.34 -> 0.08, gravity 7, 5-9 m/s) + 6 grey puffs 1.2 -> 3 m */
+  if (typeof ab === "function") kjxAlarmbotAlert = function (p) { const h = ab.apply(this, arguments); try { const q = N3(p), R = Math.random; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; P2G.emit(true, q.x, q.y + 0.4, q.z, Math.cos(a) * 3, 0.3, Math.sin(a) * 3, 0.5, 0.28, 0.08, 1, 0.88, 0.25, 1, 0, 0.5); } for (let i = 0; i < 4; i++) P2G.emit(true, q.x, q.y + 0.3, q.z, 0, 2 + R() * 2, 0, 0.6, 0.3, 0.08, 1, 0.9, 0.3, 1, 0, 0.2); } catch (e) {} return h; };
+  if (typeof bb === "function") kjxAlarmbotBoom = function (p) { const h = bb.apply(this, arguments); try { const q = N3(p), R = Math.random; for (let i = 0; i < 28; i++) { const a = R() * 6.283, sp = 5 + R() * 4; P2G.emit(true, q.x, q.y + 0.4, q.z, Math.cos(a) * sp, 2 + R() * 5, Math.sin(a) * sp, 0.6 + R() * 0.5, 0.34, 0.08, 1, 0.69, 0.13, 1, 7, 0.3); } for (let i = 0; i < 6; i++) P2G.emit(false, q.x + (R() - 0.5), q.y + 0.4, q.z + (R() - 0.5), (R() - 0.5) * 1.5, 0.8, (R() - 0.5) * 1.5, 1.2, 1.2, 3, 0.4, 0.38, 0.36, 0.4, 0, 0.5); } catch (e) {} return h; };
+  /* Killjoy Nanoswarm activation: while the swarm is active (secs) 40 / s yellow-green motes (#d8ff40 additive, 0.2 -> 0.06 m, 0.9 s) swirl at 0.8 m/s inside the radius, rising 0.4-1 m/s; 24 motes burst at the start */
+  if (typeof nn === "function") kjxNanoActivate = function (p, r, secs) { const h = nn.apply(this, arguments); try { const q = N3(p), R = Math.random, RR = r || 4.5, T = (secs || 5) + 1; const one = () => { const a = R() * 6.283, d = Math.sqrt(R()) * RR; P2G.emit(true, q.x + Math.cos(a) * d, q.y + 0.1 + R() * 0.5, q.z + Math.sin(a) * d, -Math.sin(a) * 0.8, 0.4 + R() * 0.6, Math.cos(a) * 0.8, 0.9, 0.2, 0.06, 0.85, 1, 0.25, 0.9, 0, 0.2); }; for (let i = 0; i < 24; i++) one(); P2G.rig(null, q.x, q.z, T, 40, one); } catch (e) {} return h; };
+}
+{ const bi = brxIncendiary, ph = phxHotHands;''')
