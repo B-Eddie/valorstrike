@@ -3559,20 +3559,21 @@ function bfxInit() {
 //   decal    0.07-0.1 m, life 20 s, alpha fades over the last 2 s (VALORANT: ~10-30 s)
 //   footstep dust (sand / dirt / grass only): 2 puffs .3 s; landing: 6 puffs, .5 s, radius .5 m (EST GAPS G06)
 const BS = { CON: 0, MET: 1, WOOD: 2, DIRT: 3, GLASS: 4, WATER: 5, FLESH: 6 };
-const BSURF = { g: new Map(), on: false };
 function bfxClass(name) {
   if (!name) return 0;
-  if (/glass|window|pane/i.test(name)) return BS.GLASS;
-  if (/^(water|puddle)|ocean|river/i.test(name)) return BS.WATER;
-  if (/metal|wire|pole|rail|vent|pipe|iron|steel|grate|chain|fence|duct|cargo(?!strap)|lamp|bolt|rivet|vault|container/i.test(name)) return BS.MET;
-  if (/wood|plank|crate|barrel|beam|timber|bamboo|log_|^log|parquet/i.test(name)) return BS.WOOD;
-  if (/^(grass|dirt|mud|sand|gravel|soil|moss|blendable|rubble|terrain|ground|snow|ice)/i.test(name)) return BS.DIRT;
+  if (/(?<!hour)glass|window(?!frame)|(?<!pro)pane(?!l|se)/i.test(name)) return BS.GLASS; // "Panel" / "Japanese" are not glass
+  if (/^(water|puddle)|ocean|river|^snow|^ice_|snowman/i.test(name)) return BS.WATER; // snow / ice use the white droplet + powder puff
+  if (/metal|wire|pole|rail|vent|pipe|iron|steel|grate|chain|fence|duct|cargo(?!strap)|lamp|bolt|rivet|vault|shipping|corrugated|locker|elevator|blastdoor|garage|generator|techunit|scrapjunk|hull/i.test(name)) return BS.MET;
+  if (/wood|plank|crate|barrel|(?<!i)beam|timber|bamboo|log_|^log|parquet|chair|bench|stool|table|cabinet|dock|boardkit|rowboat|furniture|shelf/i.test(name)) return BS.WOOD;
+  if (/^(grass|dirt|mud|sand|gravel|soil|moss|blendable|terrain|ground)/i.test(name)) return BS.DIRT;
   return 0;
 }
-function bfxKey(x, y, z) { return ((Math.floor(x) + 2048) * 4096 + (Math.floor(z) + 2048)) * 256 + ((Math.floor(y) + 64) & 255); } // 1 m cells (0.5 m cost 1-1.6 M entries / 0.8 s on Icebox)
-function bfxSurfScan(root) { // once per map, before the mesh merge: only the non-default surfaces are sampled (tens of thousands of triangles)
+// two grids: big flat ground classes (dirt / water) in 1 m cells, thin / small classes (metal / wood / glass) in 0.5 m cells so a pole does not tag a 1 m cube
+const BSURF = { g: new Map(), h: new Map(), on: false };
+function bfxKey(x, y, z, s) { return ((Math.floor(x * s) + 4096) * 8192 + (Math.floor(z * s) + 4096)) * 512 + ((Math.floor(y * s) + 128) & 511); }
+function bfxSurfScan(root) { // once per map, before the mesh merge: only the non-default surfaces are sampled
   try {
-    const t0 = performance.now(); BSURF.g.clear(); BSURF.on = false; if (!root) return; root.updateMatrixWorld(true);
+    const t0 = performance.now(); BSURF.g.clear(); BSURF.h.clear(); BSURF.on = false; if (!root) return; root.updateMatrixWorld(true);
     const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); let n = 0;
     root.traverse((o) => {
       if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
@@ -3584,17 +3585,17 @@ function bfxSurfScan(root) { // once per map, before the mesh merge: only the no
         const cl = cls[ci]; if (!cl) continue;
         const i0 = I ? I.getX(t * 3) : t * 3, i1 = I ? I.getX(t * 3 + 1) : t * 3 + 1, i2 = I ? I.getX(t * 3 + 2) : t * 3 + 2;
         A.fromBufferAttribute(P, i0).applyMatrix4(o.matrixWorld); B.fromBufferAttribute(P, i1).applyMatrix4(o.matrixWorld); C.fromBufferAttribute(P, i2).applyMatrix4(o.matrixWorld);
-        const L = Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)), k = Math.min(40, Math.ceil(L / 0.9));
-        if (k <= 1) { BSURF.g.set(bfxKey((A.x + B.x + C.x) / 3, (A.y + B.y + C.y) / 3, (A.z + B.z + C.z) / 3), cl); n++; continue; } // small triangle: its centroid
-        for (let a = 0; a <= k; a++) for (let b = 0; b <= k - a; b++) { const u = a / k, v = b / k, w = 1 - u - v; BSURF.g.set(bfxKey(A.x * w + B.x * u + C.x * v, A.y * w + B.y * u + C.y * v, A.z * w + B.z * u + C.z * v), cl); n++; }
+        const big = cl === BS.DIRT || cl === BS.WATER, M = big ? BSURF.g : BSURF.h, sc = big ? 1 : 2, L = Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)), k = Math.min(big ? 40 : 64, Math.ceil(L / (big ? 0.9 : 0.45)));
+        if (k <= 1) { M.set(bfxKey((A.x + B.x + C.x) / 3, (A.y + B.y + C.y) / 3, (A.z + B.z + C.z) / 3, sc), cl); n++; continue; } // small triangle: its centroid
+        for (let a = 0; a <= k; a++) for (let b = 0; b <= k - a; b++) { const u = a / k, v = b / k, w = 1 - u - v; M.set(bfxKey(A.x * w + B.x * u + C.x * v, A.y * w + B.y * u + C.y * v, A.z * w + B.z * u + C.z * v, sc), cl); n++; }
       }
     });
-    BSURF.on = BSURF.g.size > 0; BSURF.n = n; BSURF.ms = Math.round(performance.now() - t0);
-  } catch (e) { BSURF.g.clear(); BSURF.on = false; }
+    BSURF.on = BSURF.g.size + BSURF.h.size > 0; BSURF.n = n; BSURF.ms = Math.round(performance.now() - t0);
+  } catch (e) { BSURF.g.clear(); BSURF.h.clear(); BSURF.on = false; }
 }
 function bfxSurfAt(x, y, z, nx, ny, nz) {
-  const g = BSURF.g; if (!g.size) return 0;
-  return g.get(bfxKey(x, y, z)) || g.get(bfxKey(x + nx * 0.12, y + ny * 0.12, z + nz * 0.12)) || g.get(bfxKey(x - nx * 0.12, y - ny * 0.12, z - nz * 0.12)) || 0;
+  const g = BSURF.g, h = BSURF.h; if (!g.size && !h.size) return 0;
+  return h.get(bfxKey(x + nx * 0.1, y + ny * 0.1, z + nz * 0.1, 2)) || h.get(bfxKey(x, y, z, 2)) || h.get(bfxKey(x - nx * 0.1, y - ny * 0.1, z - nz * 0.1, 2)) || g.get(bfxKey(x, y, z, 1)) || g.get(bfxKey(x + nx * 0.12, y + ny * 0.12, z + nz * 0.12, 1)) || g.get(bfxKey(x - nx * 0.12, y - ny * 0.12, z - nz * 0.12, 1)) || 0;
 }
 function bfxHitSurf(hit, x, y, z, nx, ny, nz) { // surface class of a world hit (native: grid; legacy: material name; synthesized floor: dirt)
   if (BSURF.on) return bfxSurfAt(x, y, z, nx, ny, nz);
@@ -3607,7 +3608,7 @@ function bfx2Mesh(n, blend, tex) {
   aC.setUsage(THREE.DynamicDrawUsage); aU.setUsage(THREE.DynamicDrawUsage); g.setAttribute("aC", aC); g.setAttribute("aU", aU);
   const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: blend, fog: false });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = "attribute vec4 aC;attribute float aU;varying vec4 vAC;\n" + s.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\nvAC=aC;\n#ifdef USE_MAP\nvMapUv=vMapUv*vec2(.5,1.)+vec2(aU*.5,0.);\n#endif");
+    s.vertexShader = "attribute vec4 aC;attribute float aU;varying vec4 vAC;\n" + s.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\nvAC=aC;\n#ifdef USE_MAP\nvMapUv=vMapUv*vec2(.3333333,1.)+vec2(aU*.3333333,0.);\n#endif");
     s.fragmentShader = "varying vec4 vAC;\n" + s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor*=vAC;");
   };
   m.customProgramCacheKey = () => "bfx2-" + blend;
@@ -3615,15 +3616,19 @@ function bfx2Mesh(n, blend, tex) {
   for (let i = 0; i < n; i++) k.setMatrixAt(i, BFX.z);
   scene.add(k); return { k, n, aC, aU, i: 0, live: 0, f: new Float32Array(n * 20) }; // f per particle: 0-2 pos, 3-5 vel, 6 age, 7 life, 8 s0, 9 s1, 10 rot, 11 rotV, 12 grav, 13 drag, 14-16 rgb, 17 a0, 18 stretch (0 = round), 19 grow-curve
 }
-function bfx2Atlas(kind) { // 2-cell atlas 128x64: soft: [puff | chip]; add: [dot | streak]
-  const c = document.createElement("canvas"); c.width = 128; c.height = 64; const x = c.getContext("2d"); let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+function bfx2Atlas(kind) { // 3-cell atlas 192x64: soft: [wispy puff | chip | glass shard]; add: [dot | streak | glint star]
+  const c = document.createElement("canvas"); c.width = 192; c.height = 64; const x = c.getContext("2d"); let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   if (kind === "soft") {
-    for (let q = 0; q < 14; q++) { const a = rn() * 6.28, r = rn() * 7, cx = 32 + Math.cos(a) * r, cy = 32 + Math.sin(a) * r, rr = 14 + rn() * 9, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, "rgba(255,255,255,0.34)"); g.addColorStop(0.6, "rgba(255,255,255,0.14)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
+    for (let q = 0; q < 26; q++) { const a = rn() * 6.28, r = rn() * rn() * 15, cx = 32 + Math.cos(a) * r, cy = 32 + Math.sin(a) * r, rr = 6 + rn() * 9, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, "rgba(255,255,255," + (0.16 + rn() * 0.2) + ")"); g.addColorStop(0.55, "rgba(255,255,255,0.1)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); } // wispy: many small uneven blobs, denser in the middle
     x.fillStyle = "rgba(255,255,255,1)"; x.beginPath(); x.moveTo(84, 22); x.lineTo(106, 30); x.lineTo(102, 44); x.lineTo(90, 46); x.lineTo(80, 36); x.closePath(); x.fill(); // chip: hard-edged shard
+    const gs = x.createLinearGradient(130, 0, 186, 0); gs.addColorStop(0, "rgba(255,255,255,0.55)"); gs.addColorStop(1, "rgba(255,255,255,1)"); x.fillStyle = gs; x.beginPath(); x.moveTo(132, 30); x.lineTo(186, 26); x.lineTo(150, 38); x.closePath(); x.fill(); // glass shard: long thin triangle
+    x.strokeStyle = "rgba(255,255,255,1)"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(132, 30); x.lineTo(186, 26); x.stroke();
   } else {
     const g = x.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(255,255,255,0.8)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     const l = x.createLinearGradient(66, 0, 126, 0); l.addColorStop(0, "rgba(255,255,255,0)"); l.addColorStop(0.75, "rgba(255,255,255,0.7)"); l.addColorStop(1, "rgba(255,255,255,1)");
     for (let yy = 0; yy < 16; yy++) { const w = 1 - Math.abs(yy - 7.5) / 8; x.globalAlpha = w; x.fillStyle = l; x.fillRect(66, 24 + yy, 60, 1); } x.globalAlpha = 1;
+    const g2 = x.createRadialGradient(160, 32, 0, 160, 32, 10); g2.addColorStop(0, "rgba(255,255,255,1)"); g2.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g2; x.fillRect(128, 0, 64, 64); // glint: soft core + 4 thin rays
+    for (const [dx, dy] of [[1, 0], [0, 1]]) { const lg = x.createLinearGradient(160 - dx * 30, 32 - dy * 30, 160 + dx * 30, 32 + dy * 30); lg.addColorStop(0, "rgba(255,255,255,0)"); lg.addColorStop(0.5, "rgba(255,255,255,1)"); lg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = lg; x.fillRect(130 + (dx ? 0 : 29), 2 + (dy ? 0 : 29), dx ? 60 : 3, dy ? 60 : 3); }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
@@ -3651,31 +3656,42 @@ function bfx2Init() {
 // emit one particle: kind 0 puff, 1 chip, 2 round spark, 3 streak
 function bfx2P(P, px, py, pz, vx, vy, vz, life, s0, s1, r, g, b, a, grav, drag, chip, streak, rv) {
   const i = P.i++ % P.n, f = P.f, o = i * 20; f[o] = px; f[o + 1] = py; f[o + 2] = pz; f[o + 3] = vx; f[o + 4] = vy; f[o + 5] = vz; f[o + 6] = 0; f[o + 7] = life; f[o + 8] = s0; f[o + 9] = s1;
-  f[o + 10] = Math.random() * 6.28; f[o + 11] = rv || 0; f[o + 12] = grav; f[o + 13] = drag; f[o + 14] = r; f[o + 15] = g; f[o + 16] = b; f[o + 17] = a; f[o + 18] = streak || 0; P.aU.array[i] = chip ? 1 : 0; P.live++;
+  f[o + 10] = Math.random() * 6.28; f[o + 11] = rv || 0; f[o + 12] = grav; f[o + 13] = drag; f[o + 14] = r; f[o + 15] = g; f[o + 16] = b; f[o + 17] = a; f[o + 18] = streak || 0; P.aU.array[i] = chip | 0; P.live++;
 }
 const bfx2C = new THREE.Color(), bfx2R = (a, b) => a + Math.random() * (b - a);
 function bfx2Col(hex, j) { bfx2C.set(hex); const k = 1 + (Math.random() - 0.5) * (j || 0.12); return [Math.min(1, bfx2C.r * k), Math.min(1, bfx2C.g * k), Math.min(1, bfx2C.b * k)]; }
+// light at the hit: one ray toward the sun (the page's `sun` light) against the solids; in shade / turned away from the sun the puffs go to 42 % so they are not bright in dark corners
+function bfx2Lit(x, y, z, nx, ny, nz) {
+  try {
+    if (typeof sun === "undefined" || !sun || !sun.position || typeof solids === "undefined") return 0.8;
+    const S = BFX2.sr || (BFX2.sr = { rc: new THREE.Raycaster(), o: new THREE.Vector3(), d: new THREE.Vector3(), hl: [] });
+    S.d.subVectors(sun.position, sun.target ? sun.target.position : S.o.set(0, 0, 0)).normalize();
+    const nd = Math.max(0, nx * S.d.x + ny * S.d.y + nz * S.d.z); let vis = 1;
+    if (nd > 0.02) { S.o.set(x + nx * 0.15, y + ny * 0.15, z + nz * 0.15); S.rc.set(S.o, S.d); S.rc.near = 0; S.rc.far = 60; S.hl.length = 0; if (S.rc.intersectObjects(solids, true, S.hl).length) vis = 0; } else vis = 0;
+    return 0.42 + 0.58 * vis * (0.4 + 0.6 * nd);
+  } catch (e) { return 0.8; }
+}
 // px,py,pz: point; nx..nz: surface normal (unit); cls: BS.*; dx,dy,dz: incoming bullet direction
 function bfx2Hit(cls, px, py, pz, nx, ny, nz, dx, dy, dz) {
   if (!BFX2.ok) bfx2Init(); if (!BFX2.ok) return;
   const S = BFX2.s, A = BFX2.a, rx = dx - 2 * (dx * nx + dy * ny + dz * nz) * nx, ry = dy - 2 * (dx * nx + dy * ny + dz * nz) * ny, rz = dz - 2 * (dx * nx + dy * ny + dz * nz) * nz; // reflected direction (spark cone axis)
-  const e = 0.03, ox = px + nx * e, oy = py + ny * e, oz = pz + nz * e, T = () => bfx2R(-1, 1);
-  const puff = (n, hex, a, life, s0, s1, sp, rise, drag) => { for (let q = 0; q < n; q++) { const c = bfx2Col(hex); bfx2P(S, ox, oy, oz, nx * sp * bfx2R(0.5, 1) + T() * 0.25, ny * sp * bfx2R(0.5, 1) + T() * 0.25 + rise, nz * sp * bfx2R(0.5, 1) + T() * 0.25, life * bfx2R(0.8, 1.2), s0, s1 * bfx2R(0.8, 1.15), c[0], c[1], c[2], a, 0, drag || 2.5, 0, 0, T() * 1.2); } };
-  const chips = (n, hexA, hexB, sz, life, vmin, vmax, grav) => { for (let q = 0; q < n; q++) { const c = bfx2Col(Math.random() < 0.5 ? hexA : hexB, 0.2), v = bfx2R(vmin, vmax); bfx2P(S, ox, oy, oz, nx * v + T() * v * 0.6, ny * v + T() * v * 0.6, nz * v + T() * v * 0.6, life * bfx2R(0.7, 1.2), sz * bfx2R(0.7, 1.3), sz * bfx2R(0.5, 0.9), c[0], c[1], c[2], 0.95, grav, 0.6, 1, 0, T() * 14); } };
-  const sparks = (n, hexA, hexB, vmin, vmax, life, grav, len) => { for (let q = 0; q < n; q++) { const c = bfx2Col(Math.random() < 0.6 ? hexA : hexB, 0.1), v = bfx2R(vmin, vmax), cx = rx * 0.7 + nx * 0.5 + T() * 0.55, cy = ry * 0.7 + ny * 0.5 + T() * 0.55, cz = rz * 0.7 + nz * 0.5 + T() * 0.55, il = 1 / (Math.hypot(cx, cy, cz) || 1); bfx2P(A, ox, oy, oz, cx * il * v, cy * il * v, cz * il * v, life * bfx2R(0.7, 1.2), 0.012, 0.004, c[0], c[1], c[2], 1, grav, 0.4, 0, len, 0); } };
-  const flash = (s, life, hex) => { const c = bfx2Col(hex, 0); bfx2P(A, ox + nx * 0.02, oy + ny * 0.02, oz + nz * 0.02, 0, 0, 0, life, s, s * 0.6, c[0], c[1], c[2], 1, 0, 0, 0, 0, 0); };
+  const lt = bfx2Lit(px, py, pz, nx, ny, nz), e = 0.03, ox = px + nx * e, oy = py + ny * e, oz = pz + nz * e, T = () => bfx2R(-1, 1);
+  const puff = (n, hex, a, life, s0, s1, sp, rise, drag) => { for (let q = 0; q < n; q++) { const c = bfx2Col(hex); c[0] *= lt; c[1] *= lt; c[2] *= lt; bfx2P(S, ox, oy, oz, nx * sp * bfx2R(0.5, 1) + T() * 0.25, ny * sp * bfx2R(0.5, 1) + T() * 0.25 + rise, nz * sp * bfx2R(0.5, 1) + T() * 0.25, life * bfx2R(0.8, 1.2), s0, s1 * bfx2R(0.8, 1.15), c[0], c[1], c[2], a, 0, drag || 2.5, 0, 0, T() * 1.2); } };
+  const chips = (n, hexA, hexB, sz, life, vmin, vmax, grav, cell, spin) => { for (let q = 0; q < n; q++) { const c = bfx2Col(Math.random() < 0.5 ? hexA : hexB, 0.2), v = bfx2R(vmin, vmax), k = cell === 2 ? 1 : lt; bfx2P(S, ox, oy, oz, nx * v + T() * v * 0.6, ny * v + T() * v * 0.6, nz * v + T() * v * 0.6, life * bfx2R(0.7, 1.2), sz * bfx2R(0.7, 1.3), sz * bfx2R(0.5, 0.9), c[0] * k, c[1] * k, c[2] * k, cell === 2 ? 0.85 : 0.95, grav, 0.6, cell || 1, 0, T() * (spin || 14)); } }; // cell 2 = glass shard (not darkened: it is clear)
+  const sparks = (n, hexA, hexB, vmin, vmax, life, grav, len) => { for (let q = 0; q < n; q++) { const c = bfx2Col(Math.random() < 0.6 ? hexA : hexB, 0.1), v = bfx2R(vmin, vmax), cx = rx * 0.7 + nx * 0.5 + T() * 0.55, cy = ry * 0.7 + ny * 0.5 + T() * 0.55, cz = rz * 0.7 + nz * 0.5 + T() * 0.55, il = 1 / (Math.hypot(cx, cy, cz) || 1); bfx2P(A, ox, oy, oz, cx * il * v, cy * il * v, cz * il * v, life * bfx2R(0.7, 1.2), 0.012, 0.004, c[0], c[1], c[2], 1, grav, 0.4, 1, len, 0); } };
+  const flash = (s, life, hex, cell) => { const c = bfx2Col(hex, 0); bfx2P(A, ox + nx * 0.02, oy + ny * 0.02, oz + nz * 0.02, 0, 0, 0, life, s, s * 0.6, c[0], c[1], c[2], 1, 0, 0, cell | 0, 0, 0); };
   if (cls === BS.MET) { flash(0.16, 0.05, 0xffe9b8); sparks(BFX.low ? 5 : 8, 0xffd37a, 0xff8a2a, 3, 5, 0.24, 6, 0.09); puff(1, 0x9aa0a6, 0.25, 0.3, 0.08, 0.2, 0.2, 0.1); }
-  else if (cls === BS.WOOD) { puff(3, 0xa8794a, 0.4, 0.38, 0.07, 0.22, 0.4, 0.15); chips(BFX.low ? 3 : 6, 0xc89a62, 0x7a5530, 0.03, 0.35, 1.5, 2.5, 7); }
-  else if (cls === BS.DIRT) { puff(5, 0x6b5236, 0.55, 0.5, 0.1, 0.3, 0.5, 0.25); chips(BFX.low ? 2 : 4, 0x4a3a28, 0x6b5236, 0.025, 0.4, 1, 2, 9); }
-  else if (cls === BS.GLASS) { chips(BFX.low ? 4 : 8, 0xd7eef5, 0xffffff, 0.026, 0.5, 1, 2.5, 6); puff(1, 0xe8f6fa, 0.25, 0.3, 0.08, 0.22, 0.15, 0.05); }
-  else if (cls === BS.WATER) { chips(5, 0xdff3ff, 0xffffff, 0.022, 0.45, 1.2, 2.5, 8); puff(2, 0xeaf6ff, 0.35, 0.45, 0.08, 0.3, 0.5, 0.3); }
-  else { puff(4, 0xb9b2a5, 0.42, 0.36, 0.08, 0.22, 0.45, 0.15); chips(BFX.low ? 1 : 3, 0x8d867b, 0xb9b2a5, 0.018, 0.3, 0.8, 1.6, 7); }
+  else if (cls === BS.WOOD) { puff(5, 0xa8794a, 0.3, 0.38, 0.06, 0.2, 0.45, 0.15); chips(BFX.low ? 3 : 6, 0xc89a62, 0x7a5530, 0.03, 0.35, 1.5, 2.5, 7); }
+  else if (cls === BS.DIRT) { puff(7, 0x6b5236, 0.4, 0.5, 0.08, 0.28, 0.55, 0.25); chips(BFX.low ? 2 : 4, 0x4a3a28, 0x6b5236, 0.025, 0.4, 1, 2, 9); }
+  else if (cls === BS.GLASS) { flash(0.14, 0.08, 0xffffff, 2); chips(BFX.low ? 5 : 10, 0xd7eef5, 0xffffff, 0.05, 0.55, 0.8, 2.6, 6, 2, 18); puff(1, 0xe8f6fa, 0.18, 0.3, 0.06, 0.18, 0.15, 0.05); } // glint + 10 thin shards falling
+  else if (cls === BS.WATER) { chips(6, 0xdff3ff, 0xffffff, 0.022, 0.45, 1.2, 2.5, 8); puff(2, 0xeaf6ff, 0.35, 0.45, 0.08, 0.3, 0.5, 0.3); }
+  else { puff(6, 0xb9b2a5, 0.3, 0.38, 0.06, 0.2, 0.5, 0.15); chips(BFX.low ? 1 : 3, 0x8d867b, 0xb9b2a5, 0.018, 0.3, 0.8, 1.6, 7); }
 }
 // agent hit (VALORANT: no blood): white-hot starburst card 2 frames + white -> warm sparks + a small white puff; (px,py,pz) the body hit, (dx..) the bullet direction
 function bfx2Flesh(px, py, pz, dx, dy, dz) {
   if (!BFX2.ok) bfx2Init(); if (!BFX2.ok) return; const S = BFX2.s, A = BFX2.a, T = () => bfx2R(-1, 1);
   bfx2P(A, px, py, pz, 0, 0, 0, 0.066, 0.15, 0.1, 1, 1, 1, 1, 0, 0, 0, 0, 0);
-  for (let q = 0; q < (BFX.low ? 3 : 6); q++) { const c = bfx2Col(Math.random() < 0.6 ? 0xffffff : 0xffd9a0, 0.05), v = bfx2R(2, 3.5), cx = -dx * 0.6 + T() * 0.8, cy = -dy * 0.6 + T() * 0.8, cz = -dz * 0.6 + T() * 0.8, il = 1 / (Math.hypot(cx, cy, cz) || 1); bfx2P(A, px, py, pz, cx * il * v, cy * il * v, cz * il * v, bfx2R(0.15, 0.22), 0.012, 0.004, c[0], c[1], c[2], 1, 4, 0.5, 0, 0.08, 0); }
+  for (let q = 0; q < (BFX.low ? 3 : 6); q++) { const c = bfx2Col(Math.random() < 0.6 ? 0xffffff : 0xffd9a0, 0.05), v = bfx2R(2, 3.5), cx = -dx * 0.6 + T() * 0.8, cy = -dy * 0.6 + T() * 0.8, cz = -dz * 0.6 + T() * 0.8, il = 1 / (Math.hypot(cx, cy, cz) || 1); bfx2P(A, px, py, pz, cx * il * v, cy * il * v, cz * il * v, bfx2R(0.15, 0.22), 0.012, 0.004, c[0], c[1], c[2], 1, 4, 0.5, 1, 0.08, 0); }
   bfx2P(S, px, py, pz, -dx * 0.2, 0.15, -dz * 0.2, 0.2, 0.08, 0.2, 1, 1, 1, 0.3, 0, 2, 0, 0, T());
 }
 // footstep / landing dust: only soft ground (dirt / sand / grass) puffs on steps; every surface puffs on a landing (concrete a pale grey, tint = floor class)
@@ -3683,8 +3699,8 @@ function bfx2Dust(x, y, z, landing, y0) {
   try {
     if (!BFX2.ok) return; const cam = camera.position, d2 = (cam.x - x) * (cam.x - x) + (cam.z - z) * (cam.z - z); if (d2 > 900) return; // 30 m
     const cl = bfxSurfAt(x, (y0 === undefined ? y : y0) + 0.05, z, 0, 1, 0); if (!landing && cl !== BS.DIRT) return;
-    const hex = cl === BS.DIRT ? 0x7d6446 : cl === BS.WOOD ? 0x9a7a52 : cl === BS.WATER ? 0xeaf6ff : cl === BS.MET ? 0xaeb4ba : 0xb9b2a5, n = landing ? (BFX.low ? 3 : 6) : 2, S = BFX2.s;
-    for (let q = 0; q < n; q++) { const a = Math.random() * 6.28, sp = landing ? 0.9 : 0.35, c = bfx2Col(hex); bfx2P(S, x + Math.cos(a) * 0.12, y + 0.04, z + Math.sin(a) * 0.12, Math.cos(a) * sp, 0.12 + Math.random() * 0.15, Math.sin(a) * sp, landing ? 0.5 : 0.3, landing ? 0.14 : 0.09, landing ? 0.5 : 0.24, c[0], c[1], c[2], landing ? 0.45 : 0.4, 0, 3, 0, 0, bfx2R(-1, 1)); }
+    const lt = bfx2Lit(x, y + 0.05, z, 0, 1, 0), hex = cl === BS.DIRT ? 0x7d6446 : cl === BS.WOOD ? 0x9a7a52 : cl === BS.WATER ? 0xeaf6ff : cl === BS.MET ? 0xaeb4ba : 0xb9b2a5, n = landing ? (BFX.low ? 3 : 6) : 2, S = BFX2.s;
+    for (let q = 0; q < n; q++) { const a = Math.random() * 6.28, sp = landing ? 0.9 : 0.35, c = bfx2Col(hex); c[0] *= lt; c[1] *= lt; c[2] *= lt; bfx2P(S, x + Math.cos(a) * 0.12, y + 0.04, z + Math.sin(a) * 0.12, Math.cos(a) * sp, 0.12 + Math.random() * 0.15, Math.sin(a) * sp, landing ? 0.5 : 0.3, landing ? 0.14 : 0.09, landing ? 0.5 : 0.24, c[0], c[1], c[2], landing ? 0.45 : 0.4, 0, 3, 0, 0, bfx2R(-1, 1)); }
   } catch (e) {}
 }
 function bfx2Pool(P, dt, cam, streakMode) {
@@ -3708,6 +3724,10 @@ function bfx2Pool(P, dt, cam, streakMode) {
 function bfx2Tick(dt) {
   if (!BFX2.ok) return; const S = BFX2.s, A = BFX2.a; if (S.k.parent !== scene) scene.add(S.k); if (A.k.parent !== scene) scene.add(A.k); // a map switch may have dropped them
   if (S.live || A.live) { const q = camera.quaternion, c = BFX2.cam; c[0].set(1, 0, 0).applyQuaternion(q); c[1].set(0, 1, 0).applyQuaternion(q); c[2].set(0, 0, 1).applyQuaternion(q); bfx2Pool(S, dt, c); bfx2Pool(A, dt, c); }
+  BFX2.ba = (BFX2.ba || 0) + dt; if (BFX2.ba >= 0.1) { // bots / allies landing dust: a fall faster than 3.5 m/s that ends (sampled at 10 Hz; teleports > 25 m/s ignored)
+    const d = BFX2.ba; BFX2.ba = 0;
+    try { for (const L of [typeof bots !== "undefined" ? bots : [], typeof allies !== "undefined" ? allies : []]) for (const u of L) { if (!u || !u.alive || !u.g) continue; const y = u.g.position.y, vy = u._by === undefined ? 0 : (y - u._by) / d; if (u._bv < -3.5 && u._bv > -25 && vy > -1.2) bfx2Dust(u.g.position.x, y, u.g.position.z, true); u._bv = vy; u._by = y; } } catch (e) {}
+  }
   if ((BFX2.w -= dt) > 0 || !BFX.dm) return; BFX2.w = 0.2; // decals: 20 s life, alpha fades over the last 2 s (5 Hz)
   const now = performance.now() / 1000, at = BFX.dm.geometry.attributes.aDc; if (!at) return; let ch = false, zm = false;
   for (let i = 0; i < BFX.d.length; i++) { const q = BFX.d[i]; if (!q.tb) continue; const a = Math.max(0, Math.min(1, (q.tb + 20 - now) / 2)); if (a >= 1) continue; ch = true;
