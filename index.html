@@ -26708,7 +26708,7 @@ function xbuZone(b,x,z,nm,dps,t,fall){const y=xbuFloor(x,z,b),m=jM(zoneGeo,fireM
  XBZONE.push({m,x,y,z,r:3.2,dps,own:b,t:t||8,nm,fall});return true;}
 function xbuZoneTick(dt){if(!XBZONE.length)return;for(let i=XBZONE.length-1;i>=0;i--){const z=XBZONE[i];
  if(!((z.t-=dt)>0)||!running||!z.own||!z.own.alive){try{jRel(z.m);}catch(e){}XBZONE.splice(i,1);continue;}
- try{xAoe(z.own,{x:z.x,y:z.y,z:z.z},z.r,z.dps*Math.min(dt,.2),z.nm,z.fall);}catch(e){}}}
+ try{const k=Math.min(dt,.2);xAoe(z.own,{x:z.x,y:z.y,z:z.z},z.r,z.dps*k,z.nm,z.fall?(d)=>z.fall(d)*k:undefined);}catch(e){}}} /* z.fall(d) is a damage PER SECOND by distance (xAoe uses fall(d) as the whole hit): without the *k a bot molly dealt 8-55 per 60 Hz tick, so the player died in 3 ticks */
 // a reveal (Sova / Fade / Tez / Cypher cameras, a drone): the caster's team learns where the enemies it can see are - a 'seen'
 // memory in every one of its bots, which is what they act on (no omniscience: the same memory a sighting writes)
 function xbuReveal(b,x,z,r){const y=xbuFloor(x,z,b),team=xbuAl(b)?allies:bots;let n=0;
