@@ -33388,7 +33388,7 @@ const P2G = (() => {
   function burst(x, y, z, rad, n, out, life, s0, s1, r, g, b, a0) { for (let i = 0; i < n; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * rad, sp = out * (0.5 + R() * 0.5); emit(false, x + Math.cos(a) * d, y + R() * rad * 0.6, z + Math.sin(a) * d, Math.cos(a) * sp, 0.25 + R() * 0.5, Math.sin(a) * sp, life * (0.8 + R() * 0.4), s0, s1, r, g, b, a0, 0, 1.2); } }
   // gas = a persistent emitter: kind cloud | pit | acid | tox; m = the mesh whose removal ends it (null: timed by life)
   function gas(m, x, y, z, rad, kind, life) { G.push({ m, x, y, z, rad, kind, age: 0, life: life || 1e9, acc: 0, acc2: 0 }); }
-  function endGas(e) { const k = e.kind; if (k === "cloud") burst(e.x, e.y + 0.8, e.z, e.rad * 0.8, 20, 2.4, 1.1, 1.6, 3.4, 0.45, 0.95, 0.55, 0.34); else if (k === "pit") burst(e.x, e.y + 0.8, e.z, e.rad * 0.8, 24, 2.6, 1.2, 1.8, 3.8, 0.3, 0.85, 0.35, 0.3); else if (k === "acid") burst(e.x, e.y + 0.3, e.z, e.rad * 0.8, 14, 1.6, 0.9, 0.9, 2.0, 0.45, 0.88, 0.22, 0.26); else if (k === "tox") burst(e.x, e.y + 1.8, e.z, 1.0, 6, 1.4, 1.0, 1.2, 2.6, 0.31, 0.88, 0.48, 0.3); }
+  function endGas(e) { const k = e.kind; if (k === "cloud") burst(e.x, e.y + 0.8, e.z, e.rad * 0.8, 20, 2.4, 1.1, 1.6, 3.4, 0.45, 0.95, 0.55, 0.34); else if (k === "pit") burst(e.x, e.y + 0.8, e.z, e.rad * 0.8, 24, 2.6, 1.2, 1.8, 3.8, 0.3, 0.85, 0.35, 0.3); else if (k === "fire") burst(e.x, e.y + 0.8, e.z, e.rad * 0.6, 8, 0.6, 1.8, 0.9, 2.6, 0.2, 0.18, 0.17, 0.22); else if (k === "acid") burst(e.x, e.y + 0.3, e.z, e.rad * 0.8, 14, 1.6, 0.9, 0.9, 2.0, 0.45, 0.88, 0.22, 0.26); else if (k === "tox") burst(e.x, e.y + 1.8, e.z, 1.0, 6, 1.4, 1.0, 1.2, 2.6, 0.31, 0.88, 0.48, 0.3); }
   function tick(dt) { if (!(dt > 0)) return; if (dt > 0.05) dt = 0.05; const cx = camera.position.x, cz = camera.position.z;
     for (let gi = G.length - 1; gi >= 0; gi--) { const e = G[gi]; e.age += dt; const gone = (e.m && !e.m.parent) || e.age > e.life;
       if (gone) { G.splice(gi, 1); if (Math.abs(e.x - cx) + Math.abs(e.z - cz) < 60) endGas(e); continue; }
@@ -33397,6 +33397,10 @@ const P2G = (() => {
         e.acc2 += dt * 5; while (e.acc2 >= 1) { e.acc2--; const a = R() * 6.283, d = rr * (0.75 + R() * 0.25); emit(true, e.x + Math.cos(a) * d, e.y + 0.05, e.z + Math.sin(a) * d, 0, 0.5 + R() * 0.5, 0, 0.9, 0.5, 0.2, 0.12, 0.7, 0.9, 0.7, 0.16, 0, 0.5); } }
       else if (k === "acid") { e.acc += dt * 10 * (e.rad / 3); while (e.acc >= 1) { e.acc--; const a = R() * 6.283, d = Math.sqrt(R()) * e.rad * 0.85; emit(true, e.x + Math.cos(a) * d, e.y + 0.1, e.z + Math.sin(a) * d, 0, 0.7 + R() * 0.6, 0, 0.7, 0.34, 0.14, 0.62, 1, 0.35, 0.9, 0, 0.3); }
         e.acc2 += dt * 5 * (e.rad / 3); while (e.acc2 >= 1) { e.acc2--; const a = R() * 6.283, d = Math.sqrt(R()) * e.rad * 0.9; emit(false, e.x + Math.cos(a) * d, e.y + 0.15, e.z + Math.sin(a) * d, 0.1 * (R() - 0.5), 0.8, 0.1 * (R() - 0.5), 1.4, 1.2, 2.6, 0.44, 0.88, 0.23, 0.34, 0, 0.5); } }
+      else if (k === "fire") { /* molly ground fire (Incendiary / Hot Hands; by eye from the Hot Hands + Incendiary showcase sheets in polish/ref/2g): embers #ff8c26 additive, 1 per 0.07 s per 3 m pool, rise 1.2-3 m/s, 1.1-1.8 s, 0.09 -> 0.03 m;
+          dark smoke wisps #2e2a28 alpha .22, 3/s, rise 1 m/s, 2.2 s, 0.9 -> 2.4 m; 8 smoke puffs when the fire dies */
+        const q = e.rad / 3; e.acc += dt * 22 * q; while (e.acc >= 1) { e.acc--; const a = R() * 6.283, d = Math.sqrt(R()) * e.rad * 0.9; emit(true, e.x + Math.cos(a) * d, e.y + 0.2 + R() * 0.4, e.z + Math.sin(a) * d, (R() - 0.5) * 0.8, 1.2 + R() * 1.8, (R() - 0.5) * 0.8, 1.1 + R() * 0.7, 0.18, 0.05, 1, 0.55, 0.15, 0.95, 0, 0.3); }
+        e.acc2 += dt * 3 * q; while (e.acc2 >= 1) { e.acc2--; const a = R() * 6.283, d = Math.sqrt(R()) * e.rad * 0.7; emit(false, e.x + Math.cos(a) * d, e.y + 1.0, e.z + Math.sin(a) * d, (R() - 0.5) * 0.4, 1.0, (R() - 0.5) * 0.4, 2.2, 1.2, 3.2, 0.2, 0.18, 0.17, 0.34, 0, 0.4); } }
       else if (k === "tox") { e.acc += dt * 5; while (e.acc >= 1) { e.acc--; const h = R() * 3.8, o = (R() - 0.5) * 2; emit(false, e.x + o * e.rad * 0.9, e.y + h, e.z + (R() - 0.5) * 0.5, 0, 0.6, 0, 1.3, 0.7, 1.4, 0.31, 0.88, 0.48, 0.26, 0, 0.5); } } }
     for (const key in S) { const p = S[key]; if (!p.live) { if (p.pts.visible) p.pts.visible = false; continue; } let live = 0;
       for (let i = 0; i < N; i++) { const a = p.age[i]; if (a >= p.life[i]) continue; const na = a + dt; p.age[i] = na; const j = i * 3;
@@ -33409,6 +33413,9 @@ const P2G = (() => {
   return { emit, burst, gas, tick, clear };
 })();
 { const t0 = jTick; jTick = function (dt) { t0(dt); try { P2G.tick(dt); } catch (e) { xE(e); } }; }
+{ const bi = brxIncendiary, ph = phxHotHands; /* molly fires: ground embers + smoke wisps (P2G fire) on top of the module's flames */
+  if (typeof bi === "function") brxIncendiary = function (p, r, life) { const h = bi.apply(this, arguments); try { if (h) P2G.gas(null, p.x, (p.y || 0) + 0.05, p.z, r || 4.5, "fire", Math.max(1, life || 7)); } catch (e) {} return h; };
+  if (typeof ph === "function") phxHotHands = function (c, R, life) { const h = ph.apply(this, arguments); try { if (h) P2G.gas(null, c.x, (c.y || 0) + 0.05, c.z, R || 3, "fire", Math.max(1, life || 6)); } catch (e) {} return h; }; }
 const a18TickJ = jTick; jTick = function (dt) { a18TickJ(dt); try { a18Tick(dt); } catch (e) { xE(e); } };
 
 // ---- AGENTS 18 ONLINE ----
