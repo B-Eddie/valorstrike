@@ -3935,10 +3935,12 @@ function xKsmInit() {
   for (let i = 0; i < 16; i++) XKSM.h.push({ t: 0, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0 });
   XKSM.m = M; return true;
 }
-function xKsmTip(o) { // the model's blade tip in its own space: its farthest vertex from the grip (the model origin sits on the hand's weapon bone); once per model
-  let t = XKSM.tip.get(o); if (t) return t; t = new THREE.Vector3(); let best = -1; const inv = XKSM.mi.copy(o.matrixWorld).invert(), v = XKSM.v;
-  o.traverse((m) => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return; const P = m.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 1200));
-    for (let i = 0; i < P.count; i += st) { if (m.isSkinnedMesh) m.getVertexPosition(i, v); else v.fromBufferAttribute(P, i); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); const d = v.lengthSq(); if (d > best) { best = d; t.copy(v); } } });
+function xKsmTip(o) { // the model's blade tip in its own space: its farthest bind-pose vertex from the grip (the model origin sits on the hand's weapon bone); once per model.
+  // Local matrices only (mesh -> o): a skinned mesh's world-space skinning (shared skeleton, attached bind) put the tip ~50 m off in the first cut.
+  let t = XKSM.tip.get(o); if (t) return t; t = new THREE.Vector3(); let best = -1; const rel = XKSM.mi, v = XKSM.v;
+  o.traverse((m) => { if (!m.isMesh || !m.visible || !m.geometry || !m.geometry.attributes.position) return; rel.identity(); for (let q = m; q && q !== o; q = q.parent) rel.premultiply(q.matrix);
+    const P = m.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 1200));
+    for (let i = 0; i < P.count; i += st) { v.fromBufferAttribute(P, i).applyMatrix4(rel); const d = v.lengthSq(); if (d > best && d < 1) { best = d; t.copy(v); } } });
   XKSM.tip.set(o, t); return t;
 }
 function xKsmPush(t, A, B) { const q = XKSM.h[XKSM.n++ % XKSM.h.length]; q.t = t; q.ax = A.x; q.ay = A.y; q.az = A.z; q.bx = B.x; q.by = B.y; q.bz = B.z; }
