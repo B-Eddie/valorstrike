@@ -880,6 +880,8 @@ body.x-cbh #game{--ha:#3d8bff;--he:#ff9f1c}
 #game .x-vb{position:absolute;left:16px;right:16px;bottom:8px;display:flex;flex-direction:column;gap:2px;pointer-events:none}
 #game .x-vb i{display:block;height:3px;background:rgba(236,232,225,.14);overflow:hidden}
 #game .x-vb i+i{height:2px}
+/* 2F damage trail: a lighter ghost bar drains behind the real bar 0.25 s after a hit (0.5 s ease-out), like the VALORANT health/shield loss trail (EST timings). The ghost sits under .x-vb b and follows --w set on the track too. */
+#game .x-vb i{position:relative}#game .x-vb i::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w,100%);background:rgba(255,255,255,.7);transition:width .5s .25s ease-out}#game .x-vb i b{position:relative}
 #game .x-vb b{display:block;height:100%;width:var(--w,100%);background:var(--ha);transition:width .15s linear}
 #game .x-vb i+i b{width:var(--w,0%);background:rgba(236,232,225,.8)}
 #game .x-bl:has(.x-hp.lo) .x-vb b:first-child,#game .x-vb.lo i:first-child b{background:var(--he)}
@@ -2270,9 +2272,14 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
     @media (min-height:561px){body:has(#xObs.on) .x-cbt{right:264px}}
     @media (min-height:561px) and (max-width:1366px){body:has(#xObs.on) .x-cbt{right:248px}}
     @media (min-height:561px) and (max-width:820px){body:has(#xObs.on) .x-cbt{right:168px;width:min(300px,calc(100vw - 336px))}}
+    /* 2F round/highlight banner motion: VALORANT banners open with a line wipe from the centre (EST 0.38 s) with the title settling 1.1 -> 1, the sub line follows 0.15 s later. clip-path/transform/opacity only, once per banner. */
+    .x-ann.on .x-ant{animation:xAnW .38s cubic-bezier(.2,.7,.2,1) both}
+    .x-ann.on .x-ans{animation:xAnS .3s .15s ease-out both}
+    @keyframes xAnW{0%{clip-path:inset(0 50% 0 50%);transform:scale(1.1)}100%{clip-path:inset(0);transform:none}}
+    @keyframes xAnS{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:none}}
     .x-ann.pulse .x-ant{animation:xAnP .6s ease-in-out infinite alternate}
     @keyframes xAnP{to{opacity:.55;text-shadow:0 0 24px #ff4655}}
-    @media (prefers-reduced-motion:reduce){.x-ann{transition:none;transform:none}.x-ann.pulse .x-ant{animation:none}}
+    @media (prefers-reduced-motion:reduce){.x-ann .x-ant,.x-ann .x-ans{animation:none!important}.x-ann{transition:none;transform:none}.x-ann.pulse .x-ant{animation:none}}
     @media (max-height:560px){ /* coordinated bands: ann owns the top band left of the feed strip; feed owns the right strip; toast/card stack below (must come after the .x-ann base rules - the earlier short-screen copy lost the cascade) */
       .x-ann{top:64px;left:128px;right:248px} /* below the scoreboard strip (~59px), right of the minimap (~120px), left of the feed strip */
       .x-ann.rnd{top:70px}
@@ -2295,8 +2302,8 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <script>/* HUD overhaul: thin health / armor bars mirror #xHp / #xArm text (read-only, writes only on change) */
   (function () { var hp = document.getElementById("xHp"), ar = document.getElementById("xArm"), hb = document.getElementById("xHpB"), ab = document.getElementById("xArB"), vb = document.getElementById("xVb"), lh = "", la = "";
     if (!hp || !ar || !hb || !ab) return;
-    setInterval(function () { var h = hp.textContent, a = ar.textContent; if (h !== lh) { lh = h; var n = Math.max(0, Math.min(100, parseFloat(h) || 0)); hb.style.setProperty("--w", n + "%"); if (vb) vb.classList.toggle("lo", n <= 30); }
-      if (a !== la) { la = a; const an = parseFloat(a) || 0; ab.style.setProperty("--w", Math.max(0, Math.min(100, an * 2)) + "%"); ar.classList.toggle("x-z", an <= 0); ar.classList.toggle("x-lt", an > 0 && an <= 25); } }, 100); })();</script>
+    setInterval(function () { var h = hp.textContent, a = ar.textContent; if (h !== lh) { lh = h; var n = Math.max(0, Math.min(100, parseFloat(h) || 0)); hb.style.setProperty("--w", n + "%"); hb.parentNode.style.setProperty("--w", n + "%"); if (vb) vb.classList.toggle("lo", n <= 30); }
+      if (a !== la) { la = a; const an = parseFloat(a) || 0; ab.style.setProperty("--w", Math.max(0, Math.min(100, an * 2)) + "%"); ab.parentNode.style.setProperty("--w", Math.max(0, Math.min(100, an * 2)) + "%"); ar.classList.toggle("x-z", an <= 0); ar.classList.toggle("x-lt", an > 0 && an <= 25); } }, 100); })();</script>
 </div>
 <div id="xBoard" class="x-fr" aria-hidden="true"></div>
 <div id="xPick" class="x-fr" role="dialog" aria-label="Pick your rifle"><p>Round <b id="xPR">1</b> · Pick your rifle · auto in <b id="xPC">3</b></p><div class="x-pw"><button data-w="Vandal"><kbd>1</kbd>Vandal<small>25 rounds · 40 body / 160 head · heavy recoil</small></button><button data-w="Phantom"><kbd>2</kbd>Phantom<small>30 rounds · faster, softer, quieter · falloff past 15 m</small></button></div></div>
