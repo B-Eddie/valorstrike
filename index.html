@@ -21074,7 +21074,11 @@ function xvAgent(M, kit) {
 function xvAttach(M) {
   if (!M || M.valorant) return M; const ag = xvAgentName(M.nm), kit = XVA.kits[ag];
   if (kit) { xvAgent(M, kit); return M; }
-  M.xvWait = 1; if (M.gun) M.gun.visible = false; xvAgentLoad(ag).then((k) => xvAgent(M, k)).catch(() => {}); return M;
+  M.xvWait = 1; if (M.gun) M.gun.visible = false;
+  if ((typeof xLowDev !== 'undefined' && xLowDev) || (typeof nmIOSWebKit === 'function' && nmIOSWebKit())) { /* phones (iPhone 5v5 / online: 'never saw the map', lighter modes fine): the other nine kits parsed at once the moment the match started; they now build one at a time after the loading gate closes, a pause between each */
+    const wait = (n) => new Promise((r) => { const t = () => (!window.xLdOn || n <= 0 ? setTimeout(r, 400) : setTimeout(() => { n -= 300; t(); }, 300)); t(); });
+    const p = (XVA.q || Promise.resolve()).then(() => wait(60000)).then(() => xvAgentLoad(ag)); XVA.q = p.catch(() => {}); p.then((k) => xvAgent(M, k)).catch(() => {}); return M; }
+  xvAgentLoad(ag).then((k) => xvAgent(M, k)).catch(() => {}); return M;
 }
 {const create=xAgent;xAgent=function(){return xvAttach(create.apply(this,arguments));};}
 // Correct the blended support-foot height after the mixer. The retargeted jog has a pronounced flight
