@@ -2290,7 +2290,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
     /* BUY PHASE panel measured from ref/2f/gzvpAFBlPHs.webm 0-0.5 s (20 fps): grey glass panel ~310x75 px centred ~y 100-175, white bold condensed "BUY PHASE" ~40 px, small spaced "PRESS [B] TO BUY" below, thin white edge lines with corner ticks; present for the whole first 0.5 s window. */
     .x-ann.buy{top:13.5%}
     .x-ann.buy .x-ant{display:flex;align-items:center;justify-content:center;width:min(310px,60vw);height:52px;margin:0 auto;padding:0;box-sizing:border-box;font-size:40px;letter-spacing:.03em;color:#fff;text-shadow:none;border-top:1px solid rgba(255,255,255,.85);background:rgba(160,166,182,.38);animation:xAce .4s linear both}
-    .x-ann.buy .x-ans{display:block;width:min(310px,60vw);margin:0 auto;padding:6px 0 8px;box-sizing:border-box;background:rgba(160,166,182,.38);border-bottom:1px solid rgba(255,255,255,.85);color:#fff;font-size:11px;letter-spacing:.2em}
+    .x-ann.buy .x-ans{display:block;white-space:pre-line;width:min(310px,60vw);margin:0 auto;padding:6px 0 8px;box-sizing:border-box;background:rgba(160,166,182,.38);border-bottom:1px solid rgba(255,255,255,.85);color:#fff;font-size:11px;letter-spacing:.2em}
     .x-ann.buy::before,.x-ann.buy::after,.x-ann.buy .x-ant::before,.x-ann.buy .x-ant::after{display:none!important}
     .x-ann.ace{top:13.5%}
     .x-ann.ace::before,.x-ann.ace::after,.x-ann.ace .x-ant::before,.x-ann.ace .x-ant::after{display:none!important}
@@ -2861,7 +2861,7 @@ const SFX = {
   wall() { if (!sOk()) return; sTn(0, 70, 240, 0.7, "sawtooth", 0.12, 0, 0.1); sNz(0, 0.8, "lowpass", 300, 900, 0.35, 0, 1); },
   heal() { if (!sOk()) return; [660, 880, 1320].forEach((f, i) => sTn(i * 0.1, f, f, 0.45, "sine", 0.15, 0, 0.01)); },
   ult() { annc("ULTIMATE READY", 1800); if (!sOk()) return; [880, 1320, 1760, 2640].forEach((f, i) => sTn(i * 0.08, f, f, 0.6, "triangle", 0.12, 0, 0.01)); },
-  buy() { annc("BUY PHASE", 2000, { s: "buy", c: "buy", sub: "PRESS B TO BUY" }); whoosh(); },
+  buy() { /* 2F: caption "ROUND n · ATTACKERS/DEFENDERS" above the hint (round = score total + 1; five-v-five only) */ let cap = ""; try { if (typeof FV !== "undefined" && FV && !FV.dm && FV.sp) cap = "ROUND " + ((FV.you | 0) + (FV.them | 0) + 1) + " \u00b7 " + (FV.atk ? "ATTACKERS" : "DEFENDERS") + "\n"; } catch (e) {} annc("BUY PHASE", 2000, { s: "buy", c: "buy", sub: cap + "PRESS B TO BUY" }); whoosh(); },
   lowT(u) { if (!sOk() || !sCap("lowT", 1, 0.5)) return; const f = u ? 1480 : 1180; sTn(0, f, f, 0.05, "square", 0.06); sTn(0, f * 1.5, f * 1.5, 0.04, "sine", 0.04); }, // last-10-s round clock tick, higher in the last 5 s
   roundStart() { if (!sOk()) return; [392, 523, 784].forEach((f, i) => sTn(i * 0.07, f, f * 1.01, 0.35, "triangle", 0.13, 0, 0.01)); sNz(0, 0.4, "bandpass", 900, 2600, 0.12, 0, 1.5); }, // barrier drop stinger (original)
   defHalf() { if (!sOk()) return; sTn(0, 1320, 1320, 0.08, "sine", 0.14); sTn(0.09, 1760, 1760, 0.12, "sine", 0.12); }, // half-defuse checkpoint chime
