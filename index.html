@@ -30825,7 +30825,7 @@ function xskPvStatus(P) { return P.state === 'loading' ? (P.skin ? 'Loading orig
 // aspect (narrow phone previews included) and never closer than the original 1.65 m framing.
 function xskPvFrame(P) { const vf = P.cam.fov * Math.PI / 360, hf = Math.atan(Math.tan(vf) * (P.cam.aspect || 1)), d = Math.max(1.65, 0.56 / Math.tan(hf));
   P.cam.position.set(0, 0.05 * d / 1.65, d); P.cam.lookAt(0, 0, 0); }
-function xskPvStop() { const P = XSK.pv; if (!P) return; XSK.pv = null; try { cancelAnimationFrame(P.raf); } catch (e) {} try { if (P.env) P.env.dispose(); } catch (e) {} try { P.r.dispose(); if (P.r.forceContextLoss) P.r.forceContextLoss(); } catch (e) {} }
+function xskPvStop() { const P = XSK.pv; if (!P) return; XSK.pv = null; try { cancelAnimationFrame(P.raf); } catch (e) {} try { if (P.env) P.env.dispose(); } catch (e) {} try { P.cv.xCrGone = 1; /* retired on purpose: the crash watcher (XCR.watch) must not read this forced loss as a lost game view (it showed 'ran low on graphics memory' over the skins page) */ P.r.dispose(); if (P.r.forceContextLoss) P.r.forceContextLoss(); } catch (e) {} }
 function xskBuild() {
   let root = document.getElementById('xSk'); if (root) return root; if (!document.body) return null;
   const st = document.createElement('style'); st.id = 'xSkCss'; st.textContent = XSK_CSS; document.head.appendChild(st);
