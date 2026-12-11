@@ -23,7 +23,10 @@ const fails=[];const check=(c,m)=>{if(!c){fails.push(m);console.log('FAIL',m);}}
  xe('(()=>{const b=bots[0];yaw=-Math.PI/2;pitch=0;b.g.position.set(player.x+10,0,player.z);b.x=player.x+10;b.z=player.z;return true;})()');
  const home=xe('({x:player.x,y:player.y,z:player.z})'),bHome=xe('({x:bots[0].g.position.x,y:bots[0].g.position.y,z:bots[0].g.position.z})');
  xe('J.ult=K().u;true');await tap('KeyX');
- let s=xe('({x:player.x,y:player.y,z:player.z,duel:J.a18.duel,bx:bots[0].g.position.x,shell:!!J.a18.duelM,kids:J.a18.duelM?J.a18.duelM.children.length:0,parts:J.a18.duelM?((k)=>({floor:k.filter(c=>c.isMesh&&c.material.isMeshLambertMaterial&&c.material.emissive.getHex()===0).length,walls:k.filter(c=>c.isMesh&&c.geometry.type==="PlaneGeometry").length,cover:k.filter(c=>c.isMesh&&c.material.isMeshLambertMaterial&&c.material.emissive.getHex()!==0).length}))(J.a18.duelM.children):null,onScene:J.a18.duelM?!!J.a18.duelM.parent:false})');
+ // since 59086a9f the shell is the Iso fx module's duel arena (isoxDuelArena: a handle {fx,end} whose fx.objs[0] is the group;
+ // hex floor plane, lightning arcs and dome added), so read the group through the handle and count the 4 m-high wall planes
+ xe('globalThis.__isoG=()=>{const m=J.a18.duelM;return m&&m.fx?m.fx.objs[0]:m;};true');
+ let s=xe('({x:player.x,y:player.y,z:player.z,duel:J.a18.duel,bx:bots[0].g.position.x,shell:!!__isoG(),kids:__isoG()?__isoG().children.length:0,parts:__isoG()?((k)=>({floor:k.filter(c=>c.isMesh&&c.material.isMeshLambertMaterial&&c.material.emissive.getHex()===0).length,walls:k.filter(c=>c.isMesh&&c.geometry.type==="PlaneGeometry"&&c.geometry.parameters.height===4).length,cover:k.filter(c=>c.isMesh&&c.material.isMeshLambertMaterial&&c.material.emissive.getHex()!==0).length}))(__isoG().children):null,onScene:__isoG()?!!__isoG().parent:false})');
  check(s.duel>10&&s.x===10000-4&&Math.abs(s.bx-(10000+4))<0.5,'both combatants are pulled into the pocket cell '+JSON.stringify(s));
  // the merge's restyle (a18ArenaShell: floor rim, wall grids and rails, cover edge lines) adds trim to the group; count the
  // structural pieces, not the children
@@ -38,7 +41,8 @@ const fails=[];const check=(c,m)=>{if(!c){fails.push(m);console.log('FAIL',m);}}
  check(xe('los([0,1.6,0],[10000,1.6,0])')===false,'map sight never crosses into the arena');
  check(xe('blocked(0,0,.45,0)')===xe('(()=>{const f=blocked;blocked=a18Blk0;const r=f(0,0,.45,0);blocked=f;return r;})()'),'map positions still reach the page collision');
  // the duel runs its 13 s, then both return home and the shell goes away
- await adv(14000);s=xe('({x:player.x,y:player.y,z:player.z,duel:J.a18.duel,shell:!!J.a18.duelM,bx:bots[0].g.position.x,bz:bots[0].g.position.z,bd:bots[0].duel||0})');
+ /* sample on the frame the duel ends: afterwards the (non-shooting) bot's AI walks on, ~0.7 m in the extra second the old fixed 14 s wait gave it */
+ for(let t=0;t<14000&&xe('J.a18.duel')>0;t+=50)await adv(50);s=xe('({x:player.x,y:player.y,z:player.z,duel:J.a18.duel,shell:!!J.a18.duelM,bx:bots[0].g.position.x,bz:bots[0].g.position.z,bd:bots[0].duel||0})');
  check(s.duel===0&&!s.shell,'the shell is gone when the duel ends '+JSON.stringify(s));
  check(Math.hypot(s.x-home.x,s.z-home.z)<0.5,'the player returns home '+JSON.stringify([s,home]));
  check(Math.hypot(s.bx-bHome.x,s.bz-bHome.z)<0.5&&s.bd===0,'the target returns home');
