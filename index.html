@@ -5097,7 +5097,8 @@ function xUbAnim(b, M, sp, dt) {
   let mag = 25, rld = 2; try { const W = WEAP[M.w]; if (W) { mag = W.mag || mag; rld = W.rld || rld; } } catch (e) {}
   if (b.xAmRn != null) { if (b.xAmRn !== X.rn) { const fresh = X.rn != null; X.rn = b.xAmRn; X.shots = 0; if (fresh && !X.ut) { xUbOnce(X, "reload", "U", Math.max(0.5, Math.min(5, b.xAmRd || rld))); if (b.xAmEl) { X.rlEl = b.xAmEl; b.xAmEl = 0; } /* online join mid-reload: the gesture starts at the elapsed offset */ } } } // offline bots with a real magazine (BOT AMMO): the clip plays when a reload starts, for its own length
   else if (X.shots >= mag && !X.ut) { X.shots = 0; xUbOnce(X, "reload", "U", Math.max(1, Math.min(3.2, rld))); } // no magazine state (online puppets): a visual reload every magazine's worth of shots
-  if (X.hp != null && b.hp < X.hp) xUbAdd(X, Math.random() < 0.3 ? "hitHead" : "hit", 1); X.hp = b.hp;
+  if (X.hp != null && b.hp < X.hp) { const hs = !!b.xhHs; b.xhHs = false; xUbAdd(X, hs ? "hitHead" : "hit", 1); xhrStart(X, b, hs); } X.hp = b.hp; // 2D: the head clip is for real headshots, plus a directional torso flinch (xhrPost)
+  if (X.mw === undefined) X.mw = M.w; else if (X.mw !== M.w) { X.mw = M.w; if (!X.ut) xUbOnce(X, "knife", "U", 0.28); } // 2D equip: the upper layer raises from the low ready pose (Sword_Idle) into the aim pose, 0.28 s
   if (M.xCast) { xUbOnce(X, M.xCast === "throw" ? "throw" : "cast", "U", M.xCast === "throw" ? 0.9 : 0.5); M.xCast = 0; }
   X.ut = Math.max(0, X.ut - dt); X.lt = Math.max(0, X.lt - dt); if (!X.ut) X.uo = null; if (!X.lt) X.lo = null;
   // locomotion relative to facing: +f forward, +sd toward the agent's left (local +X)
@@ -5172,7 +5173,7 @@ function xUbPost(M) {
 // death: one of two death clips (by name), others fade out over 0.15 s; keeps animating ~2.6 s, then the pose freezes for the corpse fade (XDEAD)
 function xUbDead(M, d) {
   const X = M.sx; if (!X || !X.ub) return false;
-  if (!X.dd) { xUbPre(M); X.dd = 1; X.dt = 0; X.yaw = X.pit = 0; const n = String(M.nm || "").length % 2 ? "death2" : "death1"; X.dn = n; const a = X.a[n]; a.reset(); a.play(); X.w[n] = 0; }
+  if (!X.dd) { xUbPre(M); X.dd = 1; X.dt = 0; X.yaw = X.pit = 0; const Dk = xhrDeathPick(M), n = Dk.n; X.dn = n; const a = X.a[n]; a.reset(); a.timeScale = Dk.r; a.play(); X.w[n] = 0; }
   else xUbPre(M);
   X.dt += d; const T = {}; T[X.dn] = 1; xUbW(X, T, d, 14); X.mx.update(d); xUbCarry(X);
   return X.dt < 2.6;
@@ -32246,6 +32247,24 @@ function xAbaPose(M, dt) {
 if (typeof xUbPost === "function") { const p0 = xUbPost; xUbPost = function (M) { p0.apply(this, arguments); try { if (M && M.xab && M.xab.on) xAbaPose(M, M.sx && M.sx.poseDt); } catch (e) { XABA.err = String(e && e.stack || e); } }; }
 // the weapon grip lets go while the cast pose runs (it fades the arms to the clip pose and resets the gun's hold)
 if (typeof xgTarget === "function") { const g0 = xgTarget; xgTarget = function (M) { if (M && M.xab && M.xab.on) return 0; return g0.apply(this, arguments); }; }
+// ---- 2D HIT / DEATH / POSTURE VARIATION ----
+/* ASSET NOT DOWNLOADED (copyrighted, Riot Games): third-person hit-reaction clips per direction (front / back / left / right), a headshot head-snap, death-by-cause clips (headshot / explosion / fall), a distinct defuse posture, knife swings and per-weapon-class equip clips -> VALORANT's own TP animation set (no public download; fan extract as used by work/build_rocklan_movement.cjs) ; serves gap G20 ; fallback: Hit_Chest / Hit_Head / Death01 / Death02 / Fixing_Kneeling / Sword_Idle clips + the procedural layers below */
+const XHR = { att: 0.05, dec: 0.3, lean: 0.36, roll: 0.28, hs: 0.5, df: 0.24, ex: /blast|grenade|bomb|boom|rocket|explo|orbital|nade|frag|showstopper|molly|incendiary|shock|paint|salvo|armageddon|special delivery/i };
+{ const h0 = hurt; hurt = function (t, n, by) { // remember where the last hit came from (and whether it was the player's headshot) for the flinch + death pick
+    try { if (t && t !== player && t.g && t.alive !== false) { const P = xdpPos(by), g = t.g.position; if (P) { const dx = P.x - g.x, dz = P.z - g.z, l = Math.hypot(dx, dz); if (l > 0.05) { const d = t.xhd || (t.xhd = { x: 0, z: 0 }); d.x = dx / l; d.z = dz / l; t.xhdOn = 1; } } t.xhHs = (by === undefined || by === "You") && !!xHS; } } catch (e) {}
+    return h0.apply(this, arguments); }; }
+{ const k0 = kill; kill = function (b, hs, by, w) { try { if (b && b.alive && b.g) { b.xhEx = XHR.ex.test(String(w || "")); if (hs) b.xhHs = true; } } catch (e) {} return k0.apply(this, arguments); }; }
+{ const d0 = xDie; xDie = function (b) { try { if (b && b.xm && !b.xd && b.g) { const ry = b.g.rotation.y, d = b.xhd; b.xm.xdc = { hs: !!b.xhHs, ex: !!b.xhEx, f: b.xhdOn && d ? d.x * Math.sin(ry) + d.z * Math.cos(ry) : 1 }; b.xhdOn = 0; b.xhHs = false; b.xhEx = false; } } catch (e) {} return d0.apply(this, arguments); }; }
+function xhrLocal(X, b) { const d = b.xhd; if (!b.xhdOn || !d) return [1, 0]; b.xhdOn = 0; const ry = b.g.rotation.y, s = Math.sin(ry), c = Math.cos(ry); return [d.x * s + d.z * c, d.x * c - d.z * s]; } // [front(+) / back(-), left(+) / right(-)] of where the hit came from
+function xhrStart(X, b, hs) { const L = xhrLocal(X, b); X.flF = L[0]; X.flS = L[1]; X.flH = hs ? 1 : 0; X.flT = 0; }
+// death clip + playback rate by cause: from the front the big backward fall (Death01), from behind the shorter stumble (Death02); a headshot / explosion snaps faster
+function xhrDeathPick(M) { const C = M.xdc || { f: 1 }; return { n: C.f < -0.2 ? "death2" : "death1", r: C.ex ? 1.6 : C.hs ? 1.3 : 1 }; }
+if (typeof xUbPost === "function") { const p1 = xUbPost; xUbPost = function (M) { p1.apply(this, arguments); try { const X = M && M.sx; if (!X || !X.ub || X.dd || !X.b) return; const B = X.b, sp = [B.spine_02, B.spine_03, B.spine_04].filter(Boolean), n = sp.length; if (!n) return;
+    const fw = XUB.fw || (XUB.fw = new THREE.Vector3(0, 0, 1)); let pit = 0, roll = 0, snap = 0;
+    if (X.flT >= 0 && X.flT != null) { X.flT += X.poseDt || 0; const t = X.flT; if (t > XHR.att + XHR.dec) X.flT = -1; else { const e = t < XHR.att ? t / XHR.att : 1 - (t - XHR.att) / XHR.dec, A = X.flH ? 1.4 : 1; pit -= X.flF * XHR.lean * A * e; roll += X.flS * XHR.roll * A * e; snap = X.flH ? -X.flF * XHR.hs * e : 0; } }
+    if (!pit && !roll && !snap) return;
+    for (let i = 0; i < n; i++) { if (pit) xUbRot(X, sp[i], XUB.rt, pit / n); if (roll) xUbRot(X, sp[i], fw, roll / n); }
+    if (snap) xUbRot(X, sp[n - 1], XUB.rt, snap); } catch (e) {} }; }
 // the relay path (P2P host / client, trusted-server replay: mpFx -> xEqTpGo): the legacy right-arm swing for non-native rigs, then the typed pose
 function xEqType(k, ag) { const t = xAbaType(ag, k); return t === "throw" || t === "under" ? "throw" : "cast"; } // kept for callers of the old name (removed in f95aa9e)
 if (typeof xEqTpGo === "function") { xEqTpGo = function (u, ag, k) {
@@ -33754,7 +33773,7 @@ function xdpCorpseTick(dt) {
   let buy = false; try { buy = rm && FV.buy > 0; } catch (e) {} if (buy && !XDP.buy) for (let i = XDEAD.length - 1; i >= 0; i--) if (now - (XDEAD[i].c.diedAt || now) > 500) xdpRemove(i); XDP.buy = buy; // a new buy phase: last round's bodies go
   let F = null; try { if (camera) { const X = XDP.fr || (XDP.fr = { f: new THREE.Frustum(), m: new THREE.Matrix4(), s: new THREE.Sphere(new THREE.Vector3(), 1.4) }); X.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); X.f.setFromProjectionMatrix(X.m); F = X; } } catch (e) {}
   for (const e of XDEAD) { const c = e.c, age = (now - (c.diedAt || now)) / 1000;
-    if (!rm && age > XDP.keep && !e.pl) { const k = Math.min(1, (age - XDP.keep) / XDP.sink); if (e.y0 == null) e.y0 = c.m.position.y; c.m.position.y = e.y0 - XDP.sinkD * k * k; if (e.gn) e.gn.visible = e.gn.visible && k < 0.7; }
+    if (!rm && age > XDP.keep && !e.pl) { const k = Math.min(1, (age - XDP.keep) / XDP.sink); if (e.y0 == null) e.y0 = c.m.position.y; c.m.position.y = e.y0 - XDP.sinkD * k * k; c.m.scale.setScalar(Math.max(0.001, 1 - Math.max(0, (k - 0.3) / 0.7))); /* 2D dissolve: the settled body also shrinks away over the sink (scale-fade, no new material / pass) */ if (e.gn) e.gn.visible = e.gn.visible && k < 0.7; }
     if (e.xdpW && now - e.xdpW < 1500) { const d = xdpFloorGun(e.xdpP); if (d) { e.xdpW = 0; const from = e.gn ? e.gn.position.clone() : null; if (e.gn) { e.gn.visible = false; for (let j = XDP.drops.length - 1; j >= 0; j--) if (XDP.drops[j].m === e.gn) XDP.drops.splice(j, 1); } xdpThrowPickup(d, from, e.gn ? e.gn.quaternion : e.xdpHq, e.xdpL, xdpOnline()); } }
     // a settled body left the corpse physics: frustum-cull it ourselves (the skinned meshes stay frustumCulled=false: their bind-pose sphere is not where a lying body is)
     if (F && age > 4 && c.m) { if (!e.cs) { const s = new THREE.Vector3(); try { const pel = c.sx && c.sx.sc && (c.sx.sc.getObjectByName("Pelvis") || c.sx.sc.getObjectByName("Splitter")); if (pel) pel.getWorldPosition(s); else c.m.getWorldPosition(s); } catch (er) { c.m.getWorldPosition(s); } e.cs = s; }
