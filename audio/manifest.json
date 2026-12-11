@@ -13830,6 +13830,72 @@
    "sourcePath": "Valorantek/SFX/UI/Agents/Yoru/Abilities/Ability_X_Ultimate_Dimensional_Drift/Stealth_AbilX_TeleportExit_01 (SFX).mp3",
    "sourceBlobSha1": "c603f9109468173fdff7352154d05b4c64c27f61",
    "conversion": "none; original MP3 bytes"
+  },
+  "standard/Bandit/fire": {
+   "url": "audio/standard-Bandit-fire.8f73d72f6ab4.mp3",
+   "sha256": "8f73d72f6ab48cfb73e7228e8a34e50918e4dd94536fb9d3c19f9ca33c6480a9",
+   "bytes": 4849,
+   "duration": 0.32,
+   "source": "https://valorant.dyn.riotcdn.net/x/videos/release-13.11/cf206f21-47d0-aaf5-e952-2e80d513761a_default_universal.mp4",
+   "cut": [
+    2.0922267573696147,
+    0.32
+   ]
+  },
+  "standard/Bandit/reload": {
+   "url": "audio/standard-Bandit-reload.bcbb0d0dfbc5.mp3",
+   "sha256": "bcbb0d0dfbc55db01b8ec758acb90de79ad66359262676020d1b09fd456bf45f",
+   "bytes": 18955,
+   "duration": 1.5,
+   "source": "https://valorant.dyn.riotcdn.net/x/videos/release-13.11/cf206f21-47d0-aaf5-e952-2e80d513761a_default_universal.mp4",
+   "cut": [
+    5.1,
+    1.5
+   ]
+  },
+  "standard/Bandit/equip": {
+   "url": "audio/standard-Bandit-equip.6f2ef5c8f529.mp3",
+   "sha256": "6f2ef5c8f529c9172a6a5834096081d4bf81c378f47b71de569fab7c43c98d15",
+   "bytes": 7670,
+   "duration": 0.55,
+   "source": "https://valorant.dyn.riotcdn.net/x/videos/release-13.11/cf206f21-47d0-aaf5-e952-2e80d513761a_default_universal.mp4",
+   "cut": [
+    0.1,
+    0.55
+   ]
+  },
+  "standard/Warden/fire": {
+   "url": "audio/standard-Warden-fire.e56d1c015900.mp3",
+   "sha256": "e56d1c015900eb798fbddd72e7a48249fb990c12cce21ee20b5343e4d6e0c479",
+   "bytes": 4849,
+   "duration": 0.32,
+   "source": "https://valorant.dyn.riotcdn.net/x/videos/release-13.11/399e55f7-4dae-b119-8db5-e188c08d9095_default_universal.mp4",
+   "cut": [
+    1.9675102040816326,
+    0.32
+   ]
+  },
+  "standard/Warden/reload": {
+   "url": "audio/standard-Warden-reload.06ebea49fac5.mp3",
+   "sha256": "06ebea49fac564628b471633d52b2300a581a0e978608d92ba4b6969da68726a",
+   "bytes": 30867,
+   "duration": 2.5,
+   "source": "https://valorant.dyn.riotcdn.net/x/videos/release-13.11/399e55f7-4dae-b119-8db5-e188c08d9095_default_universal.mp4",
+   "cut": [
+    12.5,
+    2.5
+   ]
+  },
+  "standard/Warden/equip": {
+   "url": "audio/standard-Warden-equip.be0547e17884.mp3",
+   "sha256": "be0547e17884d51485a476161ecc6e10cf0048b9c9180a64176a697e8e91ac0f",
+   "bytes": 7670,
+   "duration": 0.55,
+   "source": "https://valorant.dyn.riotcdn.net/x/videos/release-13.11/399e55f7-4dae-b119-8db5-e188c08d9095_default_universal.mp4",
+   "cut": [
+    0.1,
+    0.55
+   ]
   }
  },
  "weapons": {
@@ -13928,6 +13994,16 @@
    "equip": "standard/Knife/equip",
    "inspect": "standard/Knife/inspect",
    "knifeHeavy": "standard/Knife/knifeHeavy"
+  },
+  "Bandit": {
+   "fire": "standard/Bandit/fire",
+   "reload": "standard/Bandit/reload",
+   "equip": "standard/Bandit/equip"
+  },
+  "Warden": {
+   "fire": "standard/Warden/fire",
+   "reload": "standard/Warden/reload",
+   "equip": "standard/Warden/equip"
   }
  },
  "skins": {

@@ -277,9 +277,42 @@ if(!o.userData.ggGold){const cv=m=>{const c=m.clone();if(c.color)c.color.setHex(
 o.material=o.userData.ggGold;}
 else if(o.userData.ggOrig)o.material=o.userData.ggOrig;});}
 function srGoldenTintNow(on){if(typeof XV!=='undefined'&&XV.fp&&XV.fp.w==='Sheriff')srGoldenTint(XV.fp,on);}
+// Golden Gun body: the downloaded golden-gun.glb (Kingdom Archives config models/valorant/golden-gun.json) replaces the
+// gold-tinted Sheriff viewmodel while the powerup runs. Its config carries no material colours in the GLB (white base, metallic 0),
+// so the Gold/Tritium materials from the JSON are applied here; the Ghost FP/GN clips it names (FP_Ghost, GN_Ghost) drive the
+// arms and the gun. Any failure keeps the tint, and the tint stays the fallback on every later swap-in.
+var SRGOLD={cfg:null,F:null,ag:null};
+function srGoldenRig(ag){ if(SRGOLD.F&&SRGOLD.ag===ag)return Promise.resolve(SRGOLD.F);
+  if(!SRGOLD.cfg)SRGOLD.cfg=Promise.all([fetch('models/valorant/golden-gun.json').then(function(r){if(!r.ok)throw Error('golden-gun config '+r.status);return r.json();}),Promise.resolve().then(function(){return XV.config.weaponAnimations.ghost.WEAPONS_ANIMS_JSON;})]).then(function(a){return {MODEL_HELD_JSON:a[0],WEAPONS_ANIMS_JSON:a[1]};});
+  return SRGOLD.cfg.then(function(cfg){
+    var entries=cfg.WEAPONS_ANIMS_JSON.Animations,files=[];entries.concat(cfg.MODEL_HELD_JSON.Animations||[]).forEach(function(a){if(a.File&&files.indexOf(a.File)<0)files.push(a.File);});
+    return Promise.all([xvLoad(xvFPArmsOv(ag)||xvaSlug(ag)+'-fp'),xvLoad('golden-gun')].concat(files.map(function(f){return xvLoad('animations/'+f);}))).then(function(all){
+      var arms=all[0],weapon=all[1],anims=all.slice(2),sc=THREE.SkeletonUtils.clone(arms.scene),ws=THREE.SkeletonUtils.clone(weapon.scene),holder=sc.getObjectByName((cfg.MODEL_HELD_JSON.Settings.FP||{}).Bone||'R_WeaponMaster');
+      if(!holder)throw Error('weapon attachment missing');
+      xvConstraints(ws,cfg.MODEL_HELD_JSON,true);xvShareSkeletons(ws);xvShareSkeletons(sc);holder.add(ws);var rot=(cfg.MODEL_HELD_JSON.Settings.FP||{}).Rotation||{X:0,Y:90,Z:0};ws.rotation.set(rot.X*Math.PI/180,rot.Y*Math.PI/180,rot.Z*Math.PI/180);
+      var gold=new THREE.MeshStandardMaterial({name:'GoldenGun',color:new THREE.Color(1,0.760525,0.332452),metalness:1,roughness:0.15});
+      var trit=new THREE.MeshStandardMaterial({name:'Tritium',color:new THREE.Color(1,0.633333,0),emissive:new THREE.Color(1,0.633333,0),emissiveIntensity:1.4,metalness:0.4,roughness:0.3});
+      var root=new THREE.Group();root.name='valorant-viewmodel';root.add(sc);root.rotation.y=Math.PI/2;
+      sc.traverse(function(o){if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=o.receiveShadow=false;o.raycast=XNR;o.renderOrder=10;var weaponMesh=false;for(var p=o;p;p=p.parent)if(p===ws)weaponMesh=true;
+        var conv=function(m){if(!weaponMesh)return new THREE.MeshLambertMaterial({name:m.name,color:m.color,map:m.map,side:THREE.DoubleSide});if(m.name==='Luger_S0_MI')return xvFPEnvMat(gold.clone());if(m.name==='Tritium_MI')return xvFPEnvMat(trit.clone());return xvFPEnvMat(m.clone());};
+        o.material=Array.isArray(o.material)?o.material.map(conv):conv(o.material);});
+      var am=new THREE.AnimationMixer(sc),gm=new THREE.AnimationMixer(ws),ac={},gc={};
+      var fclips=anims.filter(function(g,i){return /^FP_/.test(files[i]);}).reduce(function(a,g){return a.concat(g.animations);},[]),gclips=weapon.animations.concat(anims.filter(function(g,i){return /^GN_/.test(files[i]);}).reduce(function(a,g){return a.concat(g.animations);},[]));
+      fclips.forEach(function(c){ac[c.name]=am.clipAction(c);});gclips.forEach(function(c){gc[c.name]=gm.clipAction(c);});
+      var F={root:root,sc:sc,ws:ws,am:am,gm:gm,ac:ac,gc:gc,entries:entries,ag:ag,w:'Sheriff',skin:'standard',ov:xvFPArmsOv(ag),kind:null,age:0};
+      xvFPPlay(F,'idle');am.update(0);gm.update(0);sc.updateMatrixWorld(true);
+      var cam=sc.getObjectByName('Camera'),pos=cam?cam.getWorldPosition(new THREE.Vector3()):new THREE.Vector3(0,1.67,0);root.position.copy(pos).negate();F.origin=root.position.clone();xvFPPlay(F,'equip');
+      SRGOLD.F=F;SRGOLD.ag=ag;return F;
+    });
+  });
+}
+function srGoldenBuild(on){ if(typeof xvFPPlay!=='function'||typeof xvaSlug!=='function')return;
+  if(!on){ if(SRGOLD.F&&XV.fp===SRGOLD.F){try{if(SRGOLD.F.root.parent)SRGOLD.F.root.parent.remove(SRGOLD.F.root);}catch(e){}XV.fp=null;var ag=(typeof J!=='undefined'&&J.pick)||'Jett';if(typeof xvFPGet==='function')xvFPGet(ag,'Sheriff').then(function(F){if(!SRPW.golden)xvFPSwap(F);}).catch(function(){});} return; }
+  var me=(typeof J!=='undefined'&&J.pick)||'Jett';srGoldenRig(me).then(function(F){if(SRPW.golden&&typeof xvFPSwap==='function')xvFPSwap(F);}).catch(function(e){if(typeof XV!=='undefined')XV.failures['golden-gun']=String(e);}); }
+if(typeof xvFPSwap==='function'){var srgSwap=xvFPSwap;xvFPSwap=function(F){if(SRPW.golden&&F&&F.w==='Sheriff'&&SRGOLD.F&&F!==SRGOLD.F){srgSwap.call(this,SRGOLD.F);return;}return srgSwap.apply(this,arguments);};}
 if(typeof xvFPSwap==='function'){const sw0=xvFPSwap;xvFPSwap=function(F){const r=sw0.apply(this,arguments);if(srGoldenOn()&&F&&F.w==='Sheriff')srGoldenTint(F,true);return r;};}
 
-function srGoldenSet(on){on=!!on;if(on===!!SRPW.golden)return;SRPW.golden=on;srGoldenTintNow(on);const W=WEAP.Sheriff;if(on){SRPW.sheriff={mag:W.mag,rate:W.rate,rld:W.rld};W.mag=1;W.rate=1;W.rld=1;}else if(SRPW.sheriff){Object.assign(W,SRPW.sheriff);SRPW.sheriff=null;}}
+function srGoldenSet(on){on=!!on;if(on===!!SRPW.golden)return;SRPW.golden=on;srGoldenTintNow(on);const W=WEAP.Sheriff;if(on){SRPW.sheriff={mag:W.mag,rate:W.rate,rld:W.rld};W.mag=1;W.rate=1;W.rld=1;}else if(SRPW.sheriff){Object.assign(W,SRPW.sheriff);SRPW.sheriff=null;}try{srGoldenBuild(on);}catch(e){}}
 if(typeof vfProfile==='function'){const p0=vfProfile;vfProfile=function(w){const p=p0.apply(this,arguments);return w==='Sheriff'&&srGoldenOn()?{...p,magazineSize:1,fireRate:1,reloadTimeSeconds:1,firstBulletAccuracy:0,ignoreMovementSpread:true,adsStats:null}:p;};}
 if(typeof wDmg==='function'){const d0=wDmg;wDmg=function(){if(SRPW.mine>0&&srGoldenOn())return 800;return d0.apply(this,arguments);};}
 if(typeof gSpread==='function'&&typeof gFire==='function'){const s0=gSpread;gSpread=function(w,W,B){if(!B&&srGoldenOn())return 0;return s0.apply(this,arguments);};const f0=gFire;gFire=function(d){if(srGoldenOn())return d;return f0.apply(this,arguments);};}
