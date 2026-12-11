@@ -3170,9 +3170,9 @@ const xAA0 = xAAGet(); // saved AA, read before the first renderer
 // perf: three's renderer.debug.checkShaderErrors reads every program/shader info log after linking, which forces each
 // compile to finish synchronously (hark-perf measured it at 79 % of the first frames). Off unless ?shaderdebug is set.
 function xShChk(r) { try { if (r && r.debug) r.debug.checkShaderErrors = /[?&]shaderdebug\b/.test(location.search || ""); } catch (e) {} return r; }
-try { renderer = xShChk(new THREE.WebGLRenderer({ antialias: xAA0, powerPreference: "high-performance", stencil: false })); }
+try { renderer = xShChk(new THREE.WebGLRenderer({ antialias: xAA0, powerPreference: "high-performance", stencil: true })); }
 catch (e) { xGlErr = String((e && e.message) || e); // second try with the lowest settings before giving up
-  try { renderer = xShChk(new THREE.WebGLRenderer({ antialias: false, powerPreference: "default", failIfMajorPerformanceCaveat: false, precision: "mediump", stencil: false })); xGlErr = ""; }
+  try { renderer = xShChk(new THREE.WebGLRenderer({ antialias: false, powerPreference: "default", failIfMajorPerformanceCaveat: false, precision: "mediump", stencil: true })); xGlErr = ""; }
   catch (e2) { xGlErr = String((e2 && e2.message) || e2 || xGlErr); failWith("Your browser couldn't start WebGL. Try another browser or enable hardware acceleration."); return; } }
 renderer.outputEncoding = THREE.sRGBEncoding;
 // look pass 2 (7 Dec 2026, "maps look fake next to real VALORANT"; real Haven frames vs ours, ~/valorstrike-wip/look/): the reference
@@ -3324,6 +3324,74 @@ const XEC = { hex: "#ff4655", u: null, cbh: false, cb: "#ff9f1c", cols: { red: "
 function xEnW(v) { let h = 1080, p = 1.4; try { h = renderer.domElement.height || h; p = camera.projectionMatrix.elements[5] || p; } catch (e) {} return (v || new THREE.Vector2()).set(0.0085 * 0.9 * p * h, 3 * h / 1080); }
 // shared ally colour: XAC.hex for minimap/DOM, XAC.u uniform for every ally rim, --x-ally in CSS; blue under Colourblind HUD
 const XAC = { hex: "#3fe8ff", def: null, u: null, on: false, cb: "#3d8bff" };
+// polish-outlines (11 Dec 2026, Jeff: "add silhouette/outline of things, eg teammates through walls"). VALORANT refs
+// (qa/outlines/ref): a teammate behind a wall reads as a flat mint-teal figure with a lighter rim (General > Other "show
+// outlines"); visible teammates get none. A dropped Spike shows to attackers in yellow. Technique, no post pass:
+//  - teammates: one extra skinned draw per body part (same geometry + skeleton, bone texture shared), transparent queue so it
+//    runs after every opaque wall, depthFunc GREATER (only the hidden pixels) and a stencil test: teammate materials write
+//    stencil 1 where they are seen, the silhouette draws only where stencil is 0 and bumps it, so a teammate's own arm behind
+//    its torso never shows and overlapping parts blend once. No stencil buffer (old context): the pass is pushed 0.35 m toward
+//    the eye along the view ray instead (screen position unchanged), which hides self-overlap within a body's thickness.
+//  - the pass is only switched on for a teammate the eye cannot fully see (los to head / chest / feet, staggered, ~5 Hz),
+//    so a team in view costs nothing on the GPU.
+//  - dropped Spike: the same GREATER pass on the device meshes, attackers only.
+//  - floor gun under the crosshair: a faint additive pale-blue fresnel coat on the gun model (pickup highlight).
+// ?nosil turns the silhouettes off (A/B); ?teamring brings back the old team-colour ground ring under agents.
+const XSIL = { on: !/[?&]nosil\b/.test(location.search || ""), ring: /[?&]teamring\b/.test(location.search || ""), st: null, L: [], k: 0, t: 0,
+  uA: { value: new THREE.Color(0x4fe0c0) }, uS: { value: new THREE.Color(0xffd84a) }, uH: { value: new THREE.Color(0x9fdcff) }, m: {}, v: [] };
+function xSilSt() { if (XSIL.st == null) { try { const a = renderer.getContext().getContextAttributes(); XSIL.st = !!(a && a.stencil); } catch (e) { XSIL.st = false; } } return XSIL.st; }
+function xSilAllyRim(rim) { return rim != null && rim !== 0xff4655 && rim !== 0xffd34d; }
+function xSilMat(k, uC, a) { if (XSIL.m[k]) return XSIL.m[k]; const st = xSilSt();
+  const m = new THREE.ShaderMaterial({ uniforms: { uC, uA: { value: a } }, transparent: true, depthWrite: false, depthTest: true, depthFunc: THREE.GreaterDepth, side: THREE.FrontSide, fog: false, toneMapped: false,
+    defines: st ? {} : { XSIL_PUSH: 1 },
+    vertexShader: "#include <common>\n#include <skinning_pars_vertex>\nvarying float vF;\nvoid main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <defaultnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <project_vertex>\nvF = 1.0 - abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz)));\n#ifdef XSIL_PUSH\n{ vec4 q = mvPosition; q.xyz *= max(0.05, 1.0 - 0.35 / max(length(q.xyz), 0.4)); gl_Position = projectionMatrix * q; }\n#endif\n}",
+    fragmentShader: "uniform vec3 uC;\nuniform float uA;\nvarying float vF;\nvoid main(){ float e = smoothstep(0.55, 0.95, vF); gl_FragColor = vec4(mix(uC * 0.78, mix(uC, vec3(1.0), 0.45), e), mix(uA, 0.95, e));\n#include <colorspace_fragment>\n}" });
+  if (st) { m.stencilWrite = true; m.stencilRef = 0; m.stencilFunc = THREE.EqualStencilFunc; m.stencilFail = THREE.KeepStencilOp; m.stencilZFail = THREE.KeepStencilOp; m.stencilZPass = THREE.IncrementStencilOp; }
+  m.userData.xSil = 1; return XSIL.m[k] = m; }
+function xSilHlMat() { if (XSIL.m.hl) return XSIL.m.hl;
+  return XSIL.m.hl = new THREE.ShaderMaterial({ uniforms: { uC: XSIL.uH, uT: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: false, toneMapped: false,
+    vertexShader: "varying float vF;\nvoid main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); vF = 1.0 - abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "uniform vec3 uC;\nuniform float uT;\nvarying float vF;\nvoid main(){ float e = 0.16 + 0.7 * smoothstep(0.35, 0.95, vF); gl_FragColor = vec4(uC * e * (0.85 + 0.15 * uT), 1.0);\n#include <colorspace_fragment>\n}" }); }
+// teammate rig (xvRig): silhouette siblings for every base body part, its materials write stencil 1 where they are seen
+function xSilRig(P, rim) {
+  if (!xSilAllyRim(rim) || P.sil) return; const st = xSilSt(), mat = xSilMat("ally", XSIL.uA, 0.62), out = [];
+  if (st) for (const m of P.mats) { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilFail = THREE.KeepStencilOp; m.stencilZFail = THREE.KeepStencilOp; m.stencilZPass = THREE.ReplaceStencilOp; }
+  for (const o of P.list) { if (!o.isSkinnedMesh || !o.skeleton || (P.X.sym && P.X.sym.indexOf(o) >= 0) || !o.parent) continue;
+    const s = new THREE.SkinnedMesh(o.geometry, mat); s.name = "ally-sil"; s.userData.xSil = 1; s.bind(o.skeleton, o.bindMatrix);
+    s.position.copy(o.position); s.quaternion.copy(o.quaternion); s.scale.copy(o.scale); s.castShadow = s.receiveShadow = false; s.renderOrder = 998; s.raycast = XNR; s.frustumCulled = false; s.visible = false; s.userData.src = o;
+    o.parent.add(s); out.push(s); }
+  P.sil = out; }
+function xSilOn(P, on) { const S = P && P.sil; if (!S) return; for (let i = 0; i < S.length; i++) { const s = S[i], v = on && s.userData.src.visible; if (s.visible !== v) s.visible = v; } }
+function xSilAttach(M, P) { if (!P || !P.sil || !P.sil.length) return; for (let i = XSIL.L.length - 1; i >= 0; i--) if (XSIL.L[i].M === M || XSIL.L[i].P === P) XSIL.L.splice(i, 1); XSIL.L.push({ M, P, hid: false, t: 0 }); xSilOn(P, false); }
+// warm the three silhouette programs (skinned / static / gun coat) with the agent prep, never on the frame one first shows
+function xSilWarm(root) { if (XSIL.w) return; XSIL.w = 1; try { const sc = new THREE.Scene(), g = new THREE.BoxGeometry(0.1, 0.1, 0.1); sc.add(new THREE.Mesh(g, xSilMat("spike", XSIL.uS, 0.55)), new THREE.Mesh(g, xSilHlMat())); renderer.compile(sc, camera); } catch (e) {} }
+const XSIL_V = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+// per frame before the world render: which teammates are hidden from the eye (staggered los, ~5 Hz each), the dropped Spike, the floor gun
+function xSilTick() {
+  const L = XSIL.L, now = performance.now(); let eye = null;
+  for (let i = L.length - 1; i >= 0; i--) { const e = L[i], M = e.M, P = e.P;
+    if (!M || !M.m || !M.m.parent || !P.wr || P.wr.parent !== M.m) { xSilOn(P, false); L.splice(i, 1); continue; }
+    let want = XSIL.on && !M.dead && M.m.visible !== false;
+    if (want) { try { if (typeof player !== "undefined" && player && (M === player.xm || (player.hp <= 0 && typeof XDP !== "undefined" && XDP && XDP.pc && XDP.pc.xm === M))) want = false; } catch (er) {} }
+    if (want) { for (let p = M.m; p; p = p.parent) if (!p.visible) { want = false; break; } }
+    if (want && now >= e.t) { e.t = now + 180 + (i % 4) * 15; if (!eye) eye = camera.getWorldPosition(XSIL_V[0]); const q = M.m.getWorldPosition(XSIL_V[1]);
+      if (eye.distanceTo(q) > 120) e.hid = false; else { const b = XSIL_V[2]; let h = false; for (const y of [1.7, 1.15, 0.3]) { b.set(q.x, q.y + y, q.z); if (!los(eye, b)) { h = true; break; } } e.hid = h; } }
+    xSilOn(P, want && e.hid); }
+  xSilSpike(); if (XSIL.hl) xSilPick();
+}
+// dropped Spike: attackers see it through walls in yellow (VALORANT: the dropped Spike is marked yellow for the attackers)
+function xSilSpike() { let m = null, want = false; try { m = fsM; want = XSIL.on && mode === "five" && FV && FV.sp && FV.sp.st === "drop" && !!FV.atk && m.visible; } catch (e) { return; }
+  if (!m) return; const k = m.children.find((c) => c.name === "valorant-device") || null;
+  if (XSIL.spR !== k || XSIL.spM !== m) { (XSIL.sp || []).forEach((s) => s.parent && s.parent.remove(s)); XSIL.sp = []; XSIL.spR = k; XSIL.spM = m; const mat = xSilMat("spike", XSIL.uS, 0.55);
+    const add = (o) => { if (!o.isMesh || o.userData.xSil || !o.geometry || !o.geometry.attributes.normal) return; const s = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, mat) : new THREE.Mesh(o.geometry, mat); if (o.isSkinnedMesh) s.bind(o.skeleton, o.bindMatrix); s.userData.xSil = 1; s.userData.src = o; s.raycast = XNR; s.renderOrder = 998; s.castShadow = false; s.visible = false; XSIL.sp.push([s, o]); };
+    if (k) k.traverse(add); else add(m); XSIL.sp = XSIL.sp.map(([s, o]) => { o.add(s); return s; }); }
+  for (const s of XSIL.sp) { const v = want && (s.userData.src === m || s.userData.src.visible); if (s.visible !== v) s.visible = v; } }
+// floor gun under the crosshair (xdPrompt's pick): faint pale-blue fresnel coat on its model, gently pulsing
+function xSilPick(d) { if (d === undefined) d = XSIL.pk; else XSIL.pk = d; const g = XSIL.on && d && d.m && d.m.userData && d.m.userData.xdg;
+  if (XSIL.hl && XSIL.hl.g !== g) { XSIL.hl.c.forEach((s) => (s.visible = false)); XSIL.hl = null; }
+  if (!g) return; if (!XSIL.hl) { let c = g.userData.xHl; if (!c) { c = []; const mat = xSilHlMat(); g.traverse((o) => { if (o.isMesh && !o.userData.xSil && o.geometry && o.geometry.attributes.normal) c.push(o); }); c = g.userData.xHl = c.map((o) => { const s = new THREE.Mesh(o.geometry, mat); s.userData.xSil = 1; s.raycast = XNR; s.renderOrder = 997; s.castShadow = false; o.add(s); return s; }); }
+    c.forEach((s) => (s.visible = true)); XSIL.hl = { g, c }; }
+  XSIL.m.hl.uniforms.uT.value = 0.5 + 0.5 * Math.sin(performance.now() / 260); }
 function xEnemyCol(k, save) {
   if (!XEC.cols[k]) k = "red"; XEC.k = k; XEC.hex = XEC.cbh ? XEC.cb : XEC.cols[k];
   try { if (XEC.u) XEC.u.value.set(XEC.hex); } catch (e) {} // live: every enemy rim shares this uniform, no material rebuild
@@ -3335,6 +3403,7 @@ function xCbHud(on, save) {
   document.body.classList.toggle("x-cbh", !!on);
   XEC.cbh = XAC.on = !!on; XAC.hex = on ? XAC.cb : "#3fe8ff";
   try { if (XAC.u) XAC.u.value.set(on ? XAC.cb : XAC.def); } catch (e) {}
+  try { XSIL.uA.value.set(on ? XAC.cb : 0x4fe0c0); } catch (e) {} // teammate silhouette: blue under Colourblind HUD
   document.documentElement.style.setProperty("--x-ally", XAC.hex);
   if (XEC.k) xEnemyCol(XEC.k); // re-derive the enemy colour (orange while colourblind HUD is on)
   if (save) { xAAMem.cbh = on ? "1" : "0"; try { localStorage.setItem("vs.cbh", xAAMem.cbh); } catch (e) {} }
@@ -5335,7 +5404,7 @@ function xAgent(name, rim, w) {
   const lL = hip(0.12), lR = hip(-0.12);
   const arm = (x) => { const a = new THREE.Group(); a.position.set(x, 1.47, 0); bd.add(a); return a; };
   const aL = arm(0.31), aR = arm(-0.31);
-  const ring = new THREE.Mesh(xG("Ring", 0.42, 0.48, 24), rimM); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ring.raycast = XNR; m.add(ring); // shared geometry: a fresh ring per unit per round was orphaned on the GPU when the unit's model was dropped
+  const ring = new THREE.Mesh(xG("Ring", 0.42, 0.48, 24), rimM); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ring.raycast = XNR; ring.visible = XSIL.ring; m.add(ring); // shared geometry: a fresh ring per unit per round was orphaned on the GPU when the unit's model was dropped
   const g = xGun(w); g.rotation.y = Math.PI; g.position.set(-0.1, 1.22, 0.32); bd.add(g);
   aR.rotation.set(-1.35, 0, 0.15); aL.rotation.set(-1.25, 0, -0.55);
   const hd = new THREE.Group(); hd.position.set(0, 1.55, 0); bd.add(hd); // head pivot at the neck so the head can pitch with the aim
@@ -5895,6 +5964,7 @@ function loop(ts) {
   try { xVis(rt); } catch (e) { xE(e); }
   try { xSolTick(rt); } catch (e) { xE(e); }
   try { if (xBmHold()) return; } catch (e) { xE(e); } // gpu lane step 5: buy menu open in the offline buy phase -> the world behind it redraws at most 10 fps
+  try { xSilTick(); } catch (e) { xE(e); } // teammate / dropped Spike silhouettes (polish-outlines)
   if (XEC.w) xEnW(XEC.w.value); // enemy edge width follows the zoom (ADS / scope)
   try { xGpuBegin(); } catch (e) {}
   const xcVm = xCOn && xCU > performance.now() ? camera.children.filter((o) => o.visible).concat(typeof VF_VIEW !== "undefined" && VF_VIEW ? VF_VIEW.scene.children.filter((o) => o.visible) : []) : null; if (xcVm) for (const o of xcVm) o.visible = false; /* concussed: no first-person weapon (reference frames); the gun rig lives in the viewmodel scene (feel_runtime VF_VIEW), not under the camera */
@@ -9938,7 +10008,7 @@ function xRevealShell(source,mat){const m=new THREE.Mesh(source.geometry,mat);m.
  (source.parent||scene).add(m);return m;}
 // Share the live rig skeleton/geometry, never clone bones or take ownership of their resources.
 // Each visible native skin gets one sibling overlay; detached binding retains the source's inverse.
-function xRevealSources(b){const sc=b.xm&&b.xm.valorant&&b.xm.sx&&b.xm.sx.sc,src=[];if(sc)sc.traverse(o=>{if(o.isSkinnedMesh&&o.visible&&o.skeleton&&o.name!=='reveal-native')src.push(o);});return src;}
+function xRevealSources(b){const sc=b.xm&&b.xm.valorant&&b.xm.sx&&b.xm.sx.sc,src=[];if(sc)sc.traverse(o=>{if(o.isSkinnedMesh&&o.visible&&o.skeleton&&o.name!=='reveal-native'&&!o.userData.xSil)src.push(o);});return src;}
 function xRevealUnit(b,mat){const src=xRevealSources(b);
  const meshes=!src.length?[b.body,b.head].filter(Boolean).map(o=>xRevealShell(o,mat)):src.map(o=>{const m=new THREE.SkinnedMesh(o.geometry,mat);m.name='reveal-native';m.bindMode='detached';m.bind(o.skeleton,o.bindMatrix);m.matrixAutoUpdate=false;m.frustumCulled=false;m.renderOrder=999;m.raycast=()=>{};
  m.onBeforeRender=function(r,sc,cam){o.updateWorldMatrix(true,false);this.matrixWorld.copy(o.matrixWorld);this.bindMatrix.copy(o.bindMatrix);this.bindMatrixInverse.copy(o.bindMatrixInverse);this.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,this.matrixWorld);this.normalMatrix.getNormalMatrix(this.modelViewMatrix);};
@@ -11951,7 +12021,7 @@ function xdPrompt() { // "[F] Pick up Vandal" under the crosshair while a floor 
   if (!el) { el = document.createElement("div"); el.id = "xdPrompt"; el.setAttribute("role", "status"); el.className = "x-int"; el.style.display = "none"; el.innerHTML = '<b class="x-key">F</b><span></span>'; document.body.append(el); xdPrompt.el = el; } // VALORANT interaction prompt look: <style id="xHudParity">
   const text = "Pick up " + d.w; if (el.lastChild.textContent !== text) el.lastChild.textContent = text; if (el.style.display !== "flex") el.style.display = "flex"; return d;
 }
-(function xdPromptLoop() { (window.XHK || (window.XHK = [])).push(() => { try { xdPrompt(); } catch (e) {} }); })(); // per-frame perf: ticked from the main loop's screen hooks (was a second, always-on rAF chain)
+(function xdPromptLoop() { (window.XHK || (window.XHK = [])).push(() => { let d = null; try { d = xdPrompt(); } catch (e) {} try { xSilPick(d || null); } catch (e) {} }); })(); // per-frame perf: ticked from the main loop's screen hooks (was a second, always-on rAF chain)
 function xdUse() { // F: swap the looked-at gun with the one in that slot; yours drops where it lay
   if (!xdOn() || !player || player.hp <= 0) return false; const d = xdLook(); if (!d) return false;
   const side = !!XD.SIDE[d.w], old = side ? FV.sec : FV.pri, sl = side ? "pis" : "pri", am = rw === sl ? { ammo, rsv } : slots[sl];
@@ -13675,7 +13745,7 @@ setInterval(() => { if (XS.shd === "all") xCastAll(); }, 1000);
 setInterval(() => { if (XS.shd === "all" && running && !paused && renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true; }, 100);
 function xRemake() { // anti-aliasing can only be set when a renderer is made, so swap in a new one
   const old = renderer; let r;
-  try { r = xShChk(new THREE.WebGLRenderer({ antialias: XS.aa, powerPreference: "high-performance", stencil: false })); } catch (e) { say("Couldn't switch anti-aliasing"); return; }
+  try { r = xShChk(new THREE.WebGLRenderer({ antialias: XS.aa, powerPreference: "high-performance", stencil: true })); } catch (e) { say("Couldn't switch anti-aliasing"); return; }
   r.outputEncoding = old.outputEncoding; r.physicallyCorrectLights = old.physicallyCorrectLights; r.toneMapping = old.toneMapping; r.toneMappingExposure = old.toneMappingExposure;
   const cc = new THREE.Color(); old.getClearColor(cc); r.setClearColor(cc, old.getClearAlpha());
   old.domElement.replaceWith(r.domElement); old.dispose(); old.domElement.xCrGone = 1; try { old.forceContextLoss(); } catch (e) {}
@@ -21039,9 +21109,9 @@ function xvRig(kit, rim, prep) {
   [['fire','Pistol_Shoot'],['hit','Hit_Chest'],['hitHead','Hit_Head']].forEach(([n,c]) => { const a=mx.clipAction(kit.A[c]); a.blendMode=THREE.AdditiveAnimationBlendMode; a.setLoop(THREE.LoopOnce,1); X.ad[n]=a; });
   X.a.idle.play(); X.a.aim.play(); X.w.idle = X.w.aim = 1; mx.update(.01); xUbCarry(X);
   X.sym = syms; X.baseM = list.filter((o) => syms.indexOf(o) < 0);
-  const P = { sc, wr, bx, X, mats: order, list, cull: null };
+  const P = { sc, wr, bx, X, mats: order, list, cull: null }; try { xSilRig(P, rim); } catch (e) {}
   if (prep) { wr.updateMatrixWorld(true); P.cull = xvCull(list); // = the fresh unit root (identity, no parent) a build at the round start sits in
-    try { renderer.compile(wr, camera, scene); } catch (e) {} } // programs looked up now, not on the round-start frame (same materials, same scene lights / fog)
+    if (P.sil) P.sil.forEach((s) => (s.visible = true)); try { renderer.compile(wr, camera, scene); } catch (e) {} if (P.sil) { P.sil.forEach((s) => (s.visible = false)); xSilWarm(); } } // programs looked up now, not on the round-start frame (same materials, same scene lights / fog)
   return P;
 }
 // Veto Evolution (ult, wiki Evolution): his body becomes the symbiote form for the duration. Visibility rule: the symbiote meshes show
@@ -21067,7 +21137,7 @@ function xvAgent(M, kit) {
   const P = (!M.m.parent && xvTake(kit, M.rim)) || xvRig(kit, M.rim, false), sc = P.sc, wr = P.wr, bx = P.bx, X = P.X, bone = (n) => sc.getObjectByName(n);
   const inGun = (o) => { for (let p = o; p; p = p.parent) if (p === M.gun) return true; return false; };
   M.m.traverse((o) => { if (o.isMesh && o !== M.ring && !inGun(o)) o.visible = false; });
-  for (const m of P.mats) M.mats.push(m); M.m.add(wr);
+  for (const m of P.mats) M.mats.push(m); M.m.add(wr); try { xSilAttach(M, P); } catch (e) {}
   M.m.updateMatrixWorld(true); X.cull = P.cull || xvCull(P.list);
   const hand = bone('R_Hand'); if (hand && M.gun) { const hold = new THREE.Group(), p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(); new THREE.Matrix4().copy(M.m.matrixWorld).invert().multiply(hand.matrixWorld).decompose(p,q,s); hold.quaternion.copy(q.invert()); hold.scale.set(1/s.x,1/s.y,1/s.z); hand.add(hold); hold.add(M.gun); M.gun.position.set(0,0,.03); M.gun.rotation.set(0,Math.PI,0); M.weaponHolder=hold; } // gun models are authored muzzle -Z: PI faces the muzzle the way the character looks
   X.contactRoot=wr;X.contactLift=kit.contactLift;X.contactProbes=kit.contactProbes.map(p=>({o:sc.getObjectByName(p.mesh),indices:p.indices})).filter(p=>p.o&&p.o.isSkinnedMesh);X.contactV=new THREE.Vector3();X.contactInv=new THREE.Matrix4();X.contactShift=new THREE.Vector3();X.contactScale=new THREE.Vector3();X.contactFloor=bx.min.y;X.acts=X.a; M.ub=1; M.sx=X; M.valorant=1; M.xAt=[]; M.solOwn=()=>{M.solOwn=null;}; XSOL.mx.push(M);
