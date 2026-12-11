@@ -21068,7 +21068,7 @@ function xvaClips(L, slug, root) {
     while (p && p !== root && !(p.name in idx && nodes[p.name] === p)) { chain.unshift(p); p = p.parent; }
     chain.forEach((c) => rest.multiply(c.quaternion));
     let depth = 0; for (let q = o.parent; q && q !== root; q = q.parent) depth++;
-    return { k, anc: p && p !== root ? idx[p.name] : -1, rest, off: new Q().fromArray(A.offset[k]), depth };
+    return { k, anc: p && p !== root ? idx[p.name] : -1, rest, off: slug === 'gekko' ? new Q() : new Q().fromArray(A.offset[k]) /* Gekko: the stored offsets are its node-rest pose minus Jett's (7-40 deg on the spine / neck / legs), but its skin bind equals Jett's (inverse bind worlds differ <0.2 deg), so those offsets twisted the chest ~20 deg, rolled it 6-16 deg and pitched the head 7 deg; identity plays Jett's retargeted world rotations through the identical bind */, depth };
   }).sort((x, y) => x.depth - y.depth);
   const W = H.bones.map(() => new Q()), pw = new Q(), loc = new Q(), I = new Q();
   return H.clips.map((c, i) => {
