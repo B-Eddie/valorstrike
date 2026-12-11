@@ -1082,6 +1082,11 @@ body.x-cbh #game{--ha:#3d8bff;--he:#ff9f1c}
 #game .x-ab .x-as .x-pp s.on{background:var(--ha);box-shadow:none}
 #game .x-ab .x-as i{left:50%!important;right:auto!important;border-radius:50%}
 #game .x-ab .x-as.x-empty .x-ai{opacity:.35}
+/* 2F ability charge bars, measured from ref/2f/gzvpAFBlPHs.webm bottom HUD (1280x720): one wide trapezoid per ability ~65 x 7 px under the icon (mint #4de0b0 when charged, grey ~rgba(255,255,255,.35) when empty), several charges split it with 3 px gaps; low health number turns pale yellow-green (#e7f08a, 45 HP in the clip). */
+#game .x-ab .x-as .x-pp{display:flex!important;left:1px!important;right:1px!important;gap:3px!important}
+#game .x-ab .x-as .x-pp s{flex:1!important;width:auto!important;height:6px!important;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,5px 100%)!important;background:rgba(255,255,255,.35)!important}
+#game .x-ab .x-as .x-pp s.on{background:#4de0b0!important}
+#game .x-bl .x-hp.mid{color:#e7f08a}
 #game .x-ab #jX,#game .x-ab #jX.rdy{background:none!important;box-shadow:none!important}
 #game .x-ab #jX.rdy .x-ai{filter:drop-shadow(0 0 5px var(--ha)) drop-shadow(0 0 2px #fff)}
 #game .x-ab .x-as.x-eq,#game .x-ab #jX.x-eq{box-shadow:inset 0 0 0 2px rgba(255,255,255,.92)!important;background:rgba(255,255,255,.08)!important} /* hark-abil equipped slot (J.eq) stays outlined */
@@ -2313,7 +2318,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <script>/* HUD overhaul: thin health / armor bars mirror #xHp / #xArm text (read-only, writes only on change) */
   (function () { var hp = document.getElementById("xHp"), ar = document.getElementById("xArm"), hb = document.getElementById("xHpB"), ab = document.getElementById("xArB"), vb = document.getElementById("xVb"), lh = "", la = "";
     if (!hp || !ar || !hb || !ab) return;
-    setInterval(function () { var h = hp.textContent, a = ar.textContent; if (h !== lh) { lh = h; var n = Math.max(0, Math.min(100, parseFloat(h) || 0)); hb.style.setProperty("--w", n + "%"); hb.parentNode.style.setProperty("--w", n + "%"); if (vb) vb.classList.toggle("lo", n <= 30); }
+    setInterval(function () { var h = hp.textContent, a = ar.textContent; if (h !== lh) { lh = h; var n = Math.max(0, Math.min(100, parseFloat(h) || 0)); hb.style.setProperty("--w", n + "%"); hb.parentNode.style.setProperty("--w", n + "%"); if (vb) vb.classList.toggle("lo", n <= 30); hp.classList.toggle("mid", n > 30 && n <= 60); }
       if (a !== la) { la = a; const an = parseFloat(a) || 0; ab.style.setProperty("--w", Math.max(0, Math.min(100, an * 2)) + "%"); ab.parentNode.style.setProperty("--w", Math.max(0, Math.min(100, an * 2)) + "%"); ar.classList.toggle("x-z", an <= 0); ar.classList.toggle("x-lt", an > 0 && an <= 25); } }, 100); })();</script>
 </div>
 <div id="xBoard" class="x-fr" aria-hidden="true"></div>
