@@ -3544,7 +3544,7 @@ function bfxInit() {
 }
 // ---- BFX2 (polish 2B, G04 + G06): per-surface impact particles, atlas decals that fade, agent hit sparks, footstep / landing dust ----
 // Surface type = the source material NAME of the map mesh (the only surface tag the page has): bfxSurfScan() reads it from the visual scene BEFORE
-// nmOptimizeScene merges meshes (merged meshes lose it) and stores every non-default surface in a 0.5 m hash grid; concrete / stone / brick / plaster /
+// nmOptimizeScene merges meshes (merged meshes lose it) and stores every non-default surface in a 1 m hash grid; concrete / stone / brick / plaster /
 // tile / asphalt = the default (no entry). Hits on legacy maps use the hit mesh's material name; the synthesized floor hit (y = 0) = dirt.
 // TARGET NUMBERS (reference footage: Valorant Range, ref/2b/CSHhXcZi_8E.mp4 sheet_shoot.jpg: a wall hit at 10-20 m is a ~10 cm pale-grey dust puff that
 // dissolves in ~0.3-0.4 s + a dark pin hole ~5-7 cm with a lighter chipped halo; the flash is NOT visible on stone; metal = short orange-white sparks) -
@@ -3569,7 +3569,7 @@ function bfxClass(name) {
   if (/^(grass|dirt|mud|sand|gravel|soil|moss|blendable|rubble|terrain|ground|snow|ice)/i.test(name)) return BS.DIRT;
   return 0;
 }
-function bfxKey(x, y, z) { return ((Math.floor(x * 2) + 2048) * 4096 + (Math.floor(z * 2) + 2048)) * 256 + ((Math.floor(y * 2) + 64) & 255); }
+function bfxKey(x, y, z) { return ((Math.floor(x) + 2048) * 4096 + (Math.floor(z) + 2048)) * 256 + ((Math.floor(y) + 64) & 255); } // 1 m cells (0.5 m cost 1-1.6 M entries / 0.8 s on Icebox)
 function bfxSurfScan(root) { // once per map, before the mesh merge: only the non-default surfaces are sampled (tens of thousands of triangles)
   try {
     const t0 = performance.now(); BSURF.g.clear(); BSURF.on = false; if (!root) return; root.updateMatrixWorld(true);
@@ -3584,7 +3584,7 @@ function bfxSurfScan(root) { // once per map, before the mesh merge: only the no
         const cl = cls[ci]; if (!cl) continue;
         const i0 = I ? I.getX(t * 3) : t * 3, i1 = I ? I.getX(t * 3 + 1) : t * 3 + 1, i2 = I ? I.getX(t * 3 + 2) : t * 3 + 2;
         A.fromBufferAttribute(P, i0).applyMatrix4(o.matrixWorld); B.fromBufferAttribute(P, i1).applyMatrix4(o.matrixWorld); C.fromBufferAttribute(P, i2).applyMatrix4(o.matrixWorld);
-        const L = Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)), k = Math.min(48, Math.ceil(L / 0.4));
+        const L = Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)), k = Math.min(40, Math.ceil(L / 0.9));
         if (k <= 1) { BSURF.g.set(bfxKey((A.x + B.x + C.x) / 3, (A.y + B.y + C.y) / 3, (A.z + B.z + C.z) / 3), cl); n++; continue; } // small triangle: its centroid
         for (let a = 0; a <= k; a++) for (let b = 0; b <= k - a; b++) { const u = a / k, v = b / k, w = 1 - u - v; BSURF.g.set(bfxKey(A.x * w + B.x * u + C.x * v, A.y * w + B.y * u + C.y * v, A.z * w + B.z * u + C.z * v), cl); n++; }
       }
