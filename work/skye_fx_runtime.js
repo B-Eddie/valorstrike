@@ -82,13 +82,12 @@ function skxBird() { const G = skxGeos(), g = new THREE.Group(), body = skxMat("
   const trails = []; [-1, 1].forEach((s) => { const tm = skxMat("wisp", skxWISP, s * 2.7); [Math.PI / 2, 0].forEach((rx, pi) => { const t = new THREE.Mesh(G.plane, pi ? tm : tm.clone()); t.material.uniforms.uT = skxU; t.scale.set(1.5, pi ? 0.16 : 0.22, 1); t.position.set(s * 0.55, 0.04, 0.85); t.rotation.x = rx; if (!pi) t.rotation.y = Math.PI / 2; g.add(t); trails.push(t); }); });
   const glow = skxGlow(0x63ff9a, 0.6, 0.9); g.add(glow);
   return { g, wings, trails, glow }; }
-function skxWisp() { const G = skxGeos(), g = new THREE.Group();
-  const core = new THREE.Mesh(G.sph, skxMat("spiritW", skxSPIRIT, 9.4)); core.scale.set(0.16, 0.14, 0.22); g.add(core);
-  const nose = new THREE.Mesh(G.cone, core.material); nose.scale.set(0.08, 0.2, 0.08); nose.rotation.x = -Math.PI / 2; nose.position.set(0, 0, -0.22); g.add(nose);
-  [-1, 1].forEach((s) => { const fin = new THREE.Mesh(G.plane, skxMat("wingF", skxWING, s * 1.9)); fin.scale.set(0.3, 0.16, 1); fin.position.set(s * 0.16, 0.04, 0.02); fin.rotation.z = s * 0.5; g.add(fin); });
+function skxWisp() { const G = skxGeos(), g = new THREE.Group(); // Seekers_Activation frame: a cream-white core (#fefffa .. #eafdd0) in a three-petal green star (petals #68f078, light edges #a8f890), ribbon trail
+  const core = new THREE.Mesh(G.sph, skxBasic(0xf4ffe0, 0.95, true)); core.scale.setScalar(0.085); g.add(core);
+  const star = new THREE.Group(), pm = skxBasic(0x68f078, 0.82, false); for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.35, pt = new THREE.Mesh(G.cone, pm); pt.scale.set(0.17, 0.38, 0.05); pt.position.set(Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0); pt.rotation.z = a - Math.PI / 2; star.add(pt); } g.add(star); /* 4 draws, as the old core + nose + 2 fins */
   const tmm = skxMat("wispT", skxWISP, 4.4), trail = new THREE.Group(); [Math.PI / 2, 0].forEach((rx, pi) => { const t = new THREE.Mesh(G.plane, pi ? tmm : tmm.clone()); t.material.uniforms.uT = skxU; t.scale.set(1.2, pi ? 0.12 : 0.16, 1); t.position.set(0, 0, 0.7); t.rotation.x = rx; if (!pi) t.rotation.y = Math.PI / 2; trail.add(t); }); g.add(trail);
-  const glow = skxGlow(0x63ff9a, 0.7, 0.65); g.add(glow);
-  return { g, trail, glow }; }
+  const glow = skxGlow(0xa8f890, 0.8, 0.7); g.add(glow);
+  return { g, trail, glow, star }; }
 // ---- entries ----
 // Trailblazer: the steered tiger. move(x, y, z, yaw) each frame; end() dissolves it.
 function skxTrailblazer(x, y, z, yaw) { try { const c = skxTiger(); c.g.position.set(x, y, z); c.g.rotation.y = yaw || 0;
@@ -147,13 +146,13 @@ function skxDissolve(p, s, col) { try { const N = 16, pos = new Float32Array(N *
   return skxFx(0.7, [pts], (dt, age, k) => { const a3 = pg.attributes.position.array; for (let i = 0; i < N; i++) { a3[i * 3] += vel[i][0] * dt; a3[i * 3 + 1] += vel[i][1] * dt; a3[i * 3 + 2] += vel[i][2] * dt; } pg.attributes.position.needsUpdate = true; pts.material.opacity = 0.95 * (1 - k); });
  } catch (e) { return skxErr(e); } }
 // Regrowth: channel aura - rising green motes + amber glints around the caster, a soft ground ring. move() follows the caster.
-function skxRegrowth(x, y, z, radius) { try { const G = skxGeos(), grp = new THREE.Group(), R = radius || 18;
+function skxRegrowth(x, y, z, radius, own) { try { const G = skxGeos(), grp = new THREE.Group(), R = radius || 18; // own: the caster's own first-person view - no motes inside 1.4 m (they rose through the camera as screen-filling blobs) and smaller
   const N = 70, pos = new Float32Array(N * 3), seed = [];
-  for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * Math.min(R, 5.5); seed.push([Math.cos(a) * r, Math.sin(a) * r, Math.random(), 0.5 + Math.random()]); }
+  for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, r0 = own ? 1.4 : 0, r = r0 + Math.sqrt(Math.random()) * (Math.min(R, 5.5) - r0); seed.push([Math.cos(a) * r, Math.sin(a) * r, Math.random(), 0.5 + Math.random()]); }
   const pg = new THREE.BufferGeometry(); pg.userData.own = 1; pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   const cols = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const amber = i % 4 === 0; cols[i * 3] = amber ? 1 : 0.45; cols[i * 3 + 1] = amber ? 0.82 : 1; cols[i * 3 + 2] = amber ? 0.3 : 0.6; }
   pg.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), size: 0.55, transparent: true, vertexColors: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), size: own ? 0.32 : 0.55, transparent: true, vertexColors: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
   grp.add(pts);
   const ring = new THREE.Mesh(G.ring, skxBasic(0x63ff9a, 0.22, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.scale.setScalar(Math.min(R, 5.5)); grp.add(ring);
   const glow = skxGlow(0x63ff9a, 0.3, 4.5); glow.position.y = 1.1; grp.add(glow);
@@ -170,7 +169,7 @@ function skxSeeker(x, y, z) { try { const w = skxWisp(); w.g.position.set(x, y, 
   let lx = x, ly = y, lz = z;
   const h = skxFx(1e9, [w.g], () => { const dx = w.g.position.x - lx, dy = w.g.position.y - ly, dz = w.g.position.z - lz; lx = w.g.position.x; ly = w.g.position.y; lz = w.g.position.z;
     if (Math.hypot(dx, dy, dz) > 1e-4) { const tgt = Math.atan2(dx, dz); let d = tgt - w.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); w.g.rotation.y += d * 0.35; }
-    w.g.position.y = w.g.position.y; w.glow.material.opacity = 0.55 + 0.2 * Math.sin(skxU.value * 9); });
+    w.g.position.y = w.g.position.y; w.glow.material.opacity = 0.6 + 0.2 * Math.sin(skxU.value * 9); if (w.star) w.star.rotation.z = skxU.value * 2.6; });
   h.move = function (nx, ny, nz) { w.g.position.set(nx, ny, nz); };
   const done0 = h.fx.done; h.fx.done = function () { const p = w.g.position.clone(); done0(); };
   return h; } catch (e) { return skxErr(e); } }
