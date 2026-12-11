@@ -13735,7 +13735,8 @@ const xBlob = (() => {
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   return { geo, mat, pool: [] };
 })();
-const xBV = new THREE.Vector3();
+const xBV = new THREE.Vector3(), xBD = new THREE.Vector3(), xBT = new THREE.Vector3();
+function xBlobHid(a) { try { if (typeof allies !== "undefined" && allies.indexOf(a) >= 0) return false; xBT.set(a.g.position.x, a.g.position.y + 0.03, a.g.position.z); xBD.copy(xBT).sub(xBV); const d = xBD.length(); return d > 0.01 && jBlock(xBV, xBD.multiplyScalar(1 / d), d); } catch (e) { return false; } }
 function xBlobs() { // perf pass 37: ticked by loop(), no own rAF chain
   if (!running && !xBlob.pool.length) return; // nothing to ground or hide outside a match
   const on = XS.shd === "map", P = xBlob.pool; let n = 0;
@@ -13745,6 +13746,8 @@ function xBlobs() { // perf pass 37: ticked by loop(), no own rAF chain
     camera.getWorldPosition(xBV);
     for (const a of ag) {
       if (!a || !a.g || a.alive === false || !a.g.parent || a.g.position.distanceTo(xBV) > (XS.lod || 40)) continue;
+      // smoke / wall hides an enemy's blob: it is a transparent decal (renderOrder 1, no depth write) drawn AFTER the smoke dome / fire wall (also transparent), so it showed as a dark smudge through them
+      if (typeof jBlock === "function" && typeof J !== "undefined" && J && ((J.smokes && J.smokes.length) || (J.walls && J.walls.length)) && xBlobHid(a)) continue;
       let b = P[n]; if (!b) { b = P[n] = new THREE.Mesh(xBlob.geo, xBlob.mat); b.raycast = () => {}; b.castShadow = b.receiveShadow = false; b.renderOrder = 1; b.userData.xSm = true; scene.add(b); }
       b.position.set(a.g.position.x, a.g.position.y + 0.03, a.g.position.z); b.visible = true; n++;
     }
@@ -13752,6 +13755,26 @@ function xBlobs() { // perf pass 37: ticked by loop(), no own rAF chain
   for (let i = n; i < P.length; i++) P[i].visible = false;
 }
 (window.XHK || (window.XHK = [])).push(xBlobs);
+// smoke / wall veil (11 Dec 2026, "you can see a kind of shadow of enemies through smokes / walls"): the Omen / Brimstone / Astra / Harbor / Clove domes and the Phoenix fire wall are
+// translucent and write no depth, so an enemy's dark body still showed through them as a ghost. Same sight test the bots use (jBlock): an enemy whose feet, chest and head are ALL behind (or
+// inside) a smoke or wall as seen from the camera is not drawn. Revealed enemies (J.rv, depth-test-off outlines) stay; anything within 2.2 m stays; hit tests ignore visibility; allies untouched.
+const xSV = { v: new THREE.Vector3(), d: new THREE.Vector3(), t: new THREE.Vector3(), on: false };
+function xSmkVeil() {
+  if (typeof bots === "undefined" || typeof J === "undefined" || !J || typeof jBlock !== "function") return;
+  const act = !!(running && ((J.smokes && J.smokes.length) || (J.walls && J.walls.length)));
+  if (!act && !xSV.on) return;
+  camera.getWorldPosition(xSV.v); let any = false;
+  for (const b of bots) {
+    if (!b || !b.g) continue; const u = b.g.userData; let hide = false;
+    if (act && b.alive !== false && b.g.parent && !(J.rv && J.rv.indexOf(b) >= 0)) {
+      hide = true; const p = b.g.position;
+      for (const h of [0.25, 1, 1.75]) { xSV.t.set(p.x, p.y + h, p.z); xSV.d.copy(xSV.t).sub(xSV.v); const L = xSV.d.length(); if (L < 2.2 || !jBlock(xSV.v, xSV.d.multiplyScalar(1 / L), L)) { hide = false; break; } }
+    }
+    if (hide) { if (!u.xSmH) { u.xSmH = 1; b.g.visible = false; } any = true; } else if (u.xSmH) { u.xSmH = 0; b.g.visible = true; }
+  }
+  xSV.on = any;
+}
+(window.XHK || (window.XHK = [])).push(xSmkVeil);
 // static sun shadow on agents (8 Dec 2026): an agent standing in a native map's baked sun shade (nmSunBake) loses the sun on its body
 // too. Two collision-BVH rays toward the sun (chest, knees) per agent at ~1/8 of frames, eased; one uniform per agent material
 // (xRimM: xSunV scales only the directional light). No bake (legacy maps, LOW, ?nosun): stays 1.
