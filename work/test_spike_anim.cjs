@@ -59,8 +59,9 @@ ok(/typeof xsaTpAct === "function" && xsaTpAct\(b\)/.test(html),'xUbAnim kneels 
   const L=at('L_Hand'),R=at('R_Hand'),mid=L.clone().add(R).multiplyScalar(.5),pel=at('Pelvis'),prop=X.xsa&&X.xsa.prop;
   ok(X.w.plant>.9,'planting: the kneel layer is on ('+(X.w.plant||0).toFixed(2)+')');ok(at('Head').y<1.15,'planting: kneeling, head at '+at('Head').y.toFixed(2)+' m');
   ok(M.gun.visible===false,'planting: the gun is holstered');ok(prop&&prop.visible,'planting: the Spike is drawn with the planter');
-  ok(mid.z-pel.z>.25&&mid.y<.75,'planting: arms extended down and forward (hands '+mid.toArray().map(v=>v.toFixed(2))+')');
-  const pw=prop.getWorldPosition(new T.Vector3()),dz=pw.z-mid.z,dx=Math.abs(pw.x-mid.x);ok(dx<.12&&dz>.1&&dz<.3,'planting: the Spike right in front of the hands, its near face at them (dx '+dx.toFixed(3)+', dz '+dz.toFixed(3)+' m)');
+  const pw=prop.getWorldPosition(new T.Vector3());ok(mid.z-pel.z>.25,'planting: arms forward (hands '+mid.toArray().map(v=>v.toFixed(2))+')');
+  ok(pw.z-pel.z>.35&&pw.z-pel.z<.75&&Math.abs(pw.x-pel.x)<.15,'planting: the Spike set down in front of the planter ('+(pw.z-pel.z).toFixed(2)+' m)');
+  {const top=pw.y+.4;ok(Math.abs(L.y-top)<.1&&Math.abs(R.y-top)<.1&&Math.abs(L.z-pw.z)<.15&&Math.abs(R.z-pw.z)<.15&&L.distanceTo(R)>.2,'planting: both hands on the Spike top (L '+L.toArray().map(v=>v.toFixed(2))+', R '+R.toArray().map(v=>v.toFixed(2))+')');}
   ok(Math.abs(pw.y-.4)<.02,'after ~1 s the Spike rests on the floor (centre '+pw.y.toFixed(3)+')');
   // carried early in the plant: higher, in the hands
   {const S2=await tp(true);S2.run(.3);S2.c.FV.sp={st:'carry',c:S2.b,pt:0};S2.run(.12,()=>{S2.c.FV.sp.pt+=1/60;});const p2=S2.X.xsa.prop.getWorldPosition(new T.Vector3());ok(p2.y>.45,'early in the plant the Spike is still held up in the hands ('+p2.y.toFixed(2)+')');}
@@ -71,8 +72,10 @@ ok(/typeof xsaTpAct === "function" && xsaTpAct\(b\)/.test(html),'xUbAnim kneels 
   c.FV.sp={st:'plant',x:1.0,z:.6,y:0,du:null};b.xsa=2;run(1);
   const wr=X.contactRoot,want=Math.atan2(1.0,.6);ok(X.w.plant>.9&&at('Head').y<1.15,'online defuser (row [26] = 2) kneels');ok(M.gun.visible===false,'online defuser: gun holstered');
   ok(Math.abs(wr.rotation.y-want)<.05,'defuser turns to face the Spike (rig yaw '+wr.rotation.y.toFixed(2)+' vs '+want.toFixed(2)+')');
+  {const D=X.xsa.dev,Bm=X.xsa.beam;ok(D&&D.visible&&D.getWorldPosition(new T.Vector3()).distanceTo(at('L_Hand'))<.12,'defuser: the defuser device in the left hand');ok(Bm&&Bm.visible,'defuser: its beam is on');const far=new T.Vector3(0,0,-1).applyMatrix4(Bm.matrixWorld);ok(far.distanceTo(new T.Vector3(1.0,.35,.6))<.05,'defuser: the beam ends on the Spike ('+far.toArray().map(v=>v.toFixed(2))+')');
+   const hy=at('Head').y,ly=at('L_Hand').y;ok(ly>.55&&ly<hy,'defuser: the defuser held at chest height (hand '+ly.toFixed(2)+', head '+hy.toFixed(2)+')');}
   {const m2=at('L_Hand').add(at('R_Hand')).multiplyScalar(.5),p=at('Pelvis'),d=new T.Vector2(m2.x-p.x,m2.z-p.z).normalize(),s=new T.Vector2(1.0-p.x,.6-p.z).normalize();ok(d.dot(s)>.85,'defuser: arms forward toward the Spike (cos '+d.dot(s).toFixed(2)+')');}
-  b.xsa=0;run(.7);ok(wr.rotation.y===0,'defuse over: rig yaw handed back exactly (0)');ok(M.gun.visible&&!(X.w.plant>0),'defuse over: gun back, kneel off');
+  b.xsa=0;run(.7);ok(wr.rotation.y===0,'defuse over: rig yaw handed back exactly (0)');ok(!X.xsa.dev.visible&&!X.xsa.beam.visible,'defuse over: defuser and beam gone');ok(M.gun.visible&&!(X.w.plant>0),'defuse over: gun back, kneel off');
   // online enemy planter: row [26] = 1 (the defenders' spike row shows no carrier)
   c.FV.sp={st:'carry',c:null,pt:0};b.xsa=1;run(.8);ok(X.w.plant>.9&&M.gun.visible===false&&X.xsa.prop.visible,'online enemy planter (row [26] = 1): kneels, gun holstered, Spike in hand');
   b.xsa=0;run(.7);ok(!(X.w.plant>0)&&M.gun.visible,'enemy planter released: handed back');
