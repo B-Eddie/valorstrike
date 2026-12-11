@@ -668,6 +668,30 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 .x-dn{position:absolute;transform:translate(-50%,-50%);color:#fff;font-weight:700;font-size:16px;text-shadow:0 1px 3px #000;animation:xDn .8s ease-out forwards}
 .x-dn.hs{color:#ffd34d;font-size:19px}
 @keyframes xDn{from{opacity:1;transform:translate(-50%,-50%)}to{opacity:0;transform:translate(-50%,calc(-50% - 44px))}}
+/* 2F kill banner stack (G17). Reference: ~/valorstrike-wip/polish/ref/sheet_game1.jpg tile 4 (real VALORANT, 1280x720 crop): own-kill banners are rows 620x58 px centred, bottom row ends 92 px above the screen bottom, rows stacked with no gap (newest at the bottom); left yellow (#f0e23c) chevron strip 18 px, attacker block teal (#5be0c4 right, darker #4aa89c left) with 100 px portrait + 26 px name + ability icon, victim block red (#f2505e) with name + portrait on the right, slanted join ~14 px. Entry scale 1.2 -> 1 over 120 ms + yellow line wipe (GAPS.md estimate, not re-measured: no HUD footage with a clean 60 fps own-kill was found), rows hold 2.4 s then fade 0.3 s. Transform/opacity only; 5 pooled rows built once. */
+.x-fl{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(closest-side,rgba(255,255,255,.55),rgba(255,255,255,0) 90%);border:2px solid #fff;box-sizing:border-box}
+.x-ur{position:absolute;left:50%;top:170px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:3px;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.x-ur.on{display:flex}.x-ur b{font-size:17px;font-weight:600;color:#fff;letter-spacing:.04em;text-transform:none}.x-ur small{font-size:11px;letter-spacing:.2em;color:#9fe0d4}
+.x-ur::before{content:"";width:12px;height:12px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg) translate(-3px,-3px);opacity:.85}
+#xKbn{display:none!important}
+.x-ks{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(620px,94vw);display:flex;flex-direction:column;pointer-events:none;z-index:6}
+.x-kr{position:relative;display:none;height:58px;color:#fff;font-weight:600;letter-spacing:.02em;will-change:transform,opacity;transition:opacity .3s}
+.x-kr.on{display:flex}.x-kr.out{opacity:0}
+.x-kr>i{flex:none;width:16px;background:#f0e23c;clip-path:polygon(100% 0,100% 100%,0 50%)}
+.x-kr>span{display:flex;align-items:center;gap:10px;min-width:0;padding:0 10px;font-size:26px;font-weight:600}
+.x-kr .a{box-shadow:inset 0 2px #f0e23c,inset 0 -2px #f0e23c;flex:1 1 52%;background:linear-gradient(90deg,#43a597,#5be0c4);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);margin-right:-14px;padding-right:22px}
+.x-kr .v{box-shadow:inset 0 2px #f0e23c,inset 0 -2px #f0e23c;flex:1 1 48%;justify-content:flex-end;background:linear-gradient(90deg,#f2505e,#e8424f);padding-left:22px}
+.x-kr .a b,.x-kr .v b{text-transform:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x-kr .a b{flex:1;text-align:center;padding-left:6px}.x-kr .v b{text-align:center;flex:1;padding-right:6px}
+.x-kr u{flex:none;width:100px;height:58px;margin:0 -10px;background:#1b2a30 var(--pt) center/cover;text-decoration:none}
+.x-kr .a u{margin-left:-10px}.x-kr .v u{margin-right:-10px;margin-left:0}
+.x-kr .w{flex:none;display:flex;align-items:center;font-style:normal;width:56px;height:20px;color:rgba(255,255,255,.85);margin-right:6px}
+.x-kr .w b{display:none}.x-kr .w svg{width:48px;height:16px}.x-kr .w .kf__hs{width:16px;height:16px;color:#ffd34d}
+.x-kr:after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#fff;transform:scaleX(0);transform-origin:0 50%;opacity:0}
+.x-kr.in:after{animation:xKrW .3s ease-out}
+@keyframes xKrW{0%{transform:scaleX(0);opacity:.9}60%{transform:scaleX(1);opacity:.9}100%{transform:scaleX(1);opacity:0}}
+.x-kmk{position:absolute;left:50%;bottom:100%;margin-bottom:6px;transform:translateX(-50%);font-weight:800;font-size:15px;letter-spacing:.2em;color:#ffd34d;text-shadow:0 1px 4px rgba(0,0,0,.6);white-space:nowrap;opacity:0;transition:opacity .3s}
+.x-kmk.on{opacity:1}
 .x-kb{position:absolute;left:50%;bottom:110px;transform:translate(-50%,12px);display:flex;align-items:center;gap:12px;padding:10px 24px 10px 18px;background:linear-gradient(90deg,rgba(255,70,85,.95),rgba(190,30,45,.92));color:#fff;opacity:0;transition:opacity .2s,transform .2s;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 .x-kb.on{opacity:1;transform:translate(-50%,0)}
 .x-kb small{display:block;font-size:12px;letter-spacing:.22em;opacity:.9}
@@ -4641,7 +4665,7 @@ function vmTick(dt) {
 }
 // hit feedback: marker, damage numbers, kill banner, multi-kill
 const xo = document.createElement("div"); xo.className = "x-fx";
-xo.innerHTML = '<div class="x-hm" id="xHm"><i></i><i></i><i></i><i></i></div><div class="x-kb" id="xKbn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-label="Headshot"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="#fff"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><div><small>ELIMINATED</small><b id="xKn"></b></div><span class="x-kc" id="xKc"></span></div>';
+xo.innerHTML = '<div class="x-hm" id="xHm"><i></i><i></i><i></i><i></i></div><div class="x-kb" id="xKbn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-label="Headshot"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="#fff"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><div><small>ELIMINATED</small><b id="xKn"></b></div><span class="x-kc" id="xKc"></span></div><div class="x-ur" id="xUr"><b></b><small>ULT READY</small></div><div class="x-ks" id="xKbs"><div class="x-kmk" id="xKmk"></div></div>';
 $("game").appendChild(xo);
 const XDN = []; // pooled damage-number spans (up to 40)
 // perf: hit feedback must not force a synchronous style/layout pass (offsetWidth / getBoundingClientRect) on every bullet.
@@ -4701,12 +4725,37 @@ function xDmgArc(ax, az) { // screen angle toward the attacker; camera forward (
 }
 { const s0 = start; start = function () { xKiReset(); return s0.apply(this, arguments); }; }
 { const r0 = fRound; fRound = function () { xKiReset(); return r0.apply(this, arguments); }; }
+/* 2F ability ready feedback. Reference: sheet_game1 tile (row 3, col 3): when the ult fills a card appears centre-screen ~170-196 px from the top: ability name (white, ~17 px) over "ULT READY" (small, letter-spaced, grey-teal) with a chevron above, ~3 s. Ability slots flash white on ready (0.35 s; ult: 2 expanding rings 0.6 s). Timings estimated, not frame-measured (no clean HUD footage). One overlay <u> per slot, created once; opacity/transform only. */
+const XAR_K = [{ opacity: 0.8, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.5)" }];
+function xAbReady(el, ult) {
+  let f = el.xFl; if (!f) { f = el.xFl = document.createElement("u"); f.className = "x-fl"; f.setAttribute("aria-hidden", "true"); el.appendChild(f); }
+  if (f.animate) f.animate(ult ? XAR_K : [{ opacity: 0.7 }, { opacity: 0 }], { duration: ult ? 600 : 350, iterations: ult ? 2 : 1, easing: "ease-out" });
+  if (!ult) return; const c = $("xUr"); if (!c) return; const sp = el.querySelector("span"); c.firstElementChild.textContent = sp ? sp.textContent : ""; c.classList.add("on"); clearTimeout(c.xT); c.xT = setTimeout(() => c.classList.remove("on"), 3000);
+  if (c.animate) c.animate([{ opacity: 0, transform: "translate(-50%,10px)" }, { opacity: 1, transform: "translate(-50%,0)" }], { duration: 220, easing: "ease-out" });
+}
+const XKS = { rows: null, n: 0, tk: 0 };
+function xKsInit() { // 5 pooled banner rows, built once
+  if (XKS.rows) return XKS.rows; const c = $("xKbs"); if (!c) return null; XKS.rows = [];
+  for (let i = 0; i < 5; i++) { const r = document.createElement("div"); r.className = "x-kr"; r.innerHTML = '<i></i><span class="a"><u></u><b>You</b><em class="w"></em></span><span class="v"><b></b><u></u></span>'; r.xN = r.querySelector(".v b"); r.xA = r.querySelector(".a u"); r.xV = r.querySelector(".v u"); r.xW = r.querySelector(".w"); r.xT = 0; XKS.rows.push(r); c.appendChild(r); }
+  return XKS.rows;
+}
+function xKsPush(name, hs, n) { // one banner row per own kill: newest at the bottom, older rows slide up one row height
+  const rows = xKsInit(); if (!rows) return; const c = $("xKbs"), live = rows.filter((x) => x.classList.contains("on") && !x.classList.contains("out")), r = rows[XKS.n++ % 5], f = $("feed").firstElementChild; // vmKill runs after kfeed: its row is the newest
+  const mine = f && f.classList.contains("kf--mine") ? f : null; if (r.xT) clearTimeout(r.xT);
+  r.xN.textContent = name || "Enemy"; r.querySelector(".a b").textContent = (typeof J !== "undefined" && J && J.pick) || "You"; const pv = mine && mine.xB ? mine.xB.style.getPropertyValue("--portrait") : "", pa = mine && mine.xA ? mine.xA.style.getPropertyValue("--portrait") : "";
+  r.xV.style.setProperty("--pt", pv || "none"); r.xA.style.setProperty("--pt", pa || (typeof J !== "undefined" && J && J.pick && hudPortrait(J.pick) ? "url(" + hudPortrait(J.pick) + ")" : "none"));
+  r.xW.innerHTML = (mine && mine.xW ? mine.xW.innerHTML : "") || ""; if (hs && !r.xW.querySelector(".kf__hs")) r.xW.insertAdjacentHTML("beforeend", KF_HS);
+  r.classList.remove("out", "in"); r.classList.add("on"); c.appendChild(r); void r.offsetWidth; r.classList.add("in");
+  if (r.animate) { r.animate([{ transform: "scale(1.2)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 120, easing: "ease-out" }); for (const o of live) if (o !== r) o.animate([{ transform: "translateY(58px)" }, { transform: "none" }], { duration: 140, easing: "ease-out" }); }
+  const t = ++XKS.tk; r.xT = setTimeout(() => { r.classList.add("out"); r.xT = setTimeout(() => { r.classList.remove("on", "out", "in"); }, 320); }, 2400);
+  const k = $("xKmk"); if (k) { k.textContent = n > 1 ? ["", "", "DOUBLE KILL", "TRIPLE KILL", "QUADRA KILL", "ACE"][Math.min(n, 5)] : ""; k.classList.toggle("on", n > 1); if (n > 1 && k.animate) k.animate([{ transform: "translateX(-50%) scale(1.4)" }, { transform: "translateX(-50%)" }], { duration: 140, easing: "ease-out" }); clearTimeout(k.xT); k.xT = setTimeout(() => k.classList.remove("on"), 2700); }
+}
 function vmKill(name, hs) {
   const now = performance.now(); VM.streak = now - VM.lastK < 4500 ? VM.streak + 1 : 1; VM.lastK = now;
   const kb = $("xKbn"), n = VM.streak, kn = $("xKn"), kc = $("xKc"); if (kn) kn.textContent = name || (mode === "duel" ? "Chamber" : "Enemy");
   if (kc) kc.textContent = n > 1 ? ["", "", "DOUBLE", "TRIPLE", "QUADRA", "ACE"][Math.min(n, 5)] + " ×" + n : "";
   if (!kb) return; if (typeof xKL !== "undefined" && xKL.on) return; if (typeof player !== "undefined" && player && player.hp <= 0) return;
-  kb.classList.toggle("hs", !!hs); kb.classList.add("on"); clearTimeout(VM.kt); VM.kt = setTimeout(() => kb.classList.remove("on"), 2200);
+  kb.classList.toggle("hs", !!hs); kb.classList.add("on"); clearTimeout(VM.kt); VM.kt = setTimeout(() => kb.classList.remove("on"), 2200); try { xKsPush(kn ? kn.textContent : name, hs, n); } catch (e) {}
 }
 { const k0 = kill; kill = function (b, hs, by, w) { const was = b.alive; k0(b, hs, by, w); if (was && !b.alive) xDeathFlash(b); if (was && !b.alive && (!by || by === "You")) { vmKill(b.name, hs); xKiAdd(hs); } }; }
 // agent voice lines as text under the kill feed: 2.5 s each, at most one per 1.5 s
@@ -11773,6 +11822,7 @@ function jTick(dt) {
     // differs from what the DOM holds now (was: three querySelector + every slot's text, --p and pip classes rewritten on any
     // change of any slot, i.e. every frame of a cooldown: same-value textContent writes replace the text node and dirty layout)
     const el = $(id); if (!el) return; el.classList.toggle("off", !ok); el.classList.toggle("rdy", id === "jX" && !!ok); const Q = el.xAbQ || (el.xAbQ = {}); let em = Q.em, ei = Q.ei;
+    if (Q.ok === false && ok) { try { xAbReady(el, id === "jX"); } catch (e) {} } Q.ok = !!ok; // 2F: cooldown over / charge back -> ready flash (ult: pulse + card)
     if (!em || em.parentNode !== el) em = Q.em = el.querySelector("em"); if (!ei || ei.parentNode !== el) ei = Q.ei = el.querySelector("i");
     if (em && em.textContent !== String(txt)) em.textContent = txt; if (ei) { const pv = Math.max(0, Math.min(1, cd)).toFixed(3); if (ei.style.getPropertyValue("--p") !== pv) ei.style.setProperty("--p", pv); }
     if (!PK[id]) return; // charge pips under C / Q / E
