@@ -20951,14 +20951,14 @@ function xvAgentProgress(ags) {
 }
 // Resolves once every listed agent (default: all twelve) has its real model; onProgress gets xvAgentProgress().
 function xvAgentsReady(ags, onProgress) {
-  ags = (ags && ags.length ? ags : xvaAll()).map((a) => xvAgentName(a)).filter((a, i, l) => l.indexOf(a) === i);
+  ags = (ags && ags.length ? ags : ((typeof xLowDev !== 'undefined' && xLowDev) || (typeof nmIOSWebKit === 'function' && nmIOSWebKit())) ? [(window.J && J.pick) || 'Jett'] : xvaAll()).map((a) => xvAgentName(a)) /* phones with no known roster (online / untagged start): wait for the player's own kit only - building all 30 kits (~260 MB) at the map-prepare peak got the page killed by iOS; any other agent attaches when its kit arrives (xvAttach loads it on demand) */.filter((a, i, l) => l.indexOf(a) === i);
   const tick = () => { if (onProgress) onProgress(xvAgentProgress(ags)); }; XVA.subs.push(tick); tick();
   return Promise.all(ags.map(xvAgentLoad)).then(() => { tick(); return ags.map((a) => XVA.kits[a]); }).finally(() => { const i = XVA.subs.indexOf(tick); if (i >= 0) XVA.subs.splice(i, 1); });
 }
 // Lobby boot: every agent file downloads in parallel right away; kits are then built one at a time, the last pick first.
 function xvPreloadAgents(first) {
   if (XVA.started) return; XVA.started = true;
-  const all = xvaAll(), lead = first && all.indexOf(first) >= 0 ? first : 'Jett', order = [lead].concat(all.filter((a) => a !== lead));
+  const all = xvaAll(), lead = first && all.indexOf(first) >= 0 ? first : 'Jett', phone = (typeof xLowDev !== 'undefined' && xLowDev) || (typeof nmIOSWebKit === 'function' && nmIOSWebKit()), order = [lead].concat(phone ? [] : all.filter((a) => a !== lead)); /* phones: only the lobby's agent is built at boot (all 30 kits were ~260 MB of animation + geometry buffers before any match; iOS killed the page during map-prepare); a match builds its roster through xvAgentsReady */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
   const head = xvaFilesOf([lead]), rest = xvaFilesOf(order.slice(1)).filter((f) => head.indexOf(f) < 0);
   // The lobby's agent gets the whole pipe first; the other eleven then download in parallel while it is built.
