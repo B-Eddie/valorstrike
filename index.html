@@ -32711,6 +32711,13 @@ function xhrKnife(X) { const t = X.ksT / XHR_KS, e = Math.sin(Math.PI * Math.min
 function xhrLocal(X, b) { const d = b.xhd; if (!b.xhdOn || !d) return [1, 0]; b.xhdOn = 0; const ry = b.g.rotation.y, s = Math.sin(ry), c = Math.cos(ry); return [d.x * s + d.z * c, d.x * c - d.z * s]; } // [front(+) / back(-), left(+) / right(-)] of where the hit came from
 function xhrStart(X, b, hs) { const L = xhrLocal(X, b); X.flF = L[0]; X.flS = L[1]; X.flH = hs ? 1 : 0; X.flT = 0; }
 // death clip + playback rate by cause: from the front the big backward fall (Death01), from behind the shorter stumble (Death02); a headshot / explosion snaps faster
+// polish-2d-deathdir (2026-12-11, measured: FK of jett-locomotion.json over agents/jett.glb, model front = +Z): BOTH clips fall BACKWARD -
+//   Death01 2.40 s: head z +0.12 -> -0.58 m, y 1.91 -> 1.31; feet end z +1.15; pelvis y 1.14 -> 0.08 (down by 1.2 s).
+//   Death02 1.53 s: sways +x (head x +0.38 at 0.77 s), then head z -0.59, feet z +1.17; pelvis down by 1.5 s.
+//   So a clip can never fall away from a shooter BEHIND the body. In play this pick is moot: the repair pass wraps xUbDead (search
+//   "XR_ACT.max") so every native rig (M.sx.sc) goes straight to the corpse physics, which stops all clips on its first frame and
+//   pushes along M.ragHit = killer -> victim (away from the shooter whatever the facing; test_death_parity part C, real page: head
+//   0.75 m / pelvis 0.43 m along the shot 1.2 s after a front kill). The clip is only the fallback for a rig with no skeleton scene.
 function xhrDeathPick(M) { const C = M.xdc || { f: 1 }; return { n: C.f < -0.2 ? "death2" : "death1", r: C.ex ? 1.6 : C.hs ? 1.3 : 1 }; }
 if (typeof xUbPost === "function") { const p1 = xUbPost; xUbPost = function (M) { p1.apply(this, arguments); try { const X = M && M.sx; if (!X || !X.ub || X.dd || !X.b) return; const B = X.b, sp = [B.spine_02, B.spine_03, B.spine_04].filter(Boolean), n = sp.length; if (!n) return;
     const fw = XUB.fw || (XUB.fw = new THREE.Vector3(0, 0, 1)); let pit = 0, roll = 0, snap = 0;
