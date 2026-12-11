@@ -42,7 +42,7 @@ const dir=new T.Vector3(0,0,-1);
 X.bFx(null,dir,ray(0,1.6,0,0,0,-1),5,0);let i=(X.BFX.di-1)%X.BFX.d.length;assert.deepEqual(cell(i),[0,0,1],'penetrated (mk 0) on concrete = the dark hole');
 const s0=new T.Vector3().setFromMatrixColumn(mat(i),0).length();
 X.bFx(null,dir,ray(0.3,1.6,0,0,0,-1),5,1);i=(X.BFX.di-1)%X.BFX.d.length;assert.deepEqual(cell(i),[2,1,1],'not penetrated (mk 1) = closed fracture cell');
-const s1=new T.Vector3().setFromMatrixColumn(mat(i),0).length();assert(Math.abs(s1/s0-1.2)<0.01,'fracture is 1.2x the concrete hole');
+const s1=new T.Vector3().setFromMatrixColumn(mat(i),0).length();assert(Math.abs(s1/s0-1)<0.01,'crack star (not penetrated) is the same size as the concrete hole (Haven range ref)');assert(Math.abs(s0*0.1-0.18)<0.002,'concrete hole decal 0.18 m (0.1 m plane x 1.8; crack ring ~13 cm)');
 X.bFx(null,dir,ray(20,1.6,0,0,0,-1),5,1);i=(X.BFX.di-1)%X.BFX.d.length;assert.deepEqual(cell(i),[0,1,1],'glass keeps its crack decal');
 assert.equal(X.BFX.dm.material.onBeforeCompile.toString().includes('vec2(.25,.5)'),true,'decal atlas is 4x2');
 
