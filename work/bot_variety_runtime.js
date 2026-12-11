@@ -432,7 +432,15 @@ if(typeof xBUse==='function'){const f=xBUse;xBUse=function(b,k){let kind=null;tr
 function xbvCast(p){if(!p||typeof xHear!=='function')return;const k0=XBH.k,w0=XBH.w;XBH.k='cast';XBH.w=null;try{xHear({x:p.x,y:p.y||0,z:p.z});}finally{XBH.k=k0;XBH.w=w0;}}
 function xbvPCast(){if(typeof J==='undefined'||!J||typeof player==='undefined'||!player)return;const n=(+J.c||0)+(+J.q||0)+(+J.e||0),u=+J.ult||0,was=XBH.pc;XBH.pc={n,u,live:running&&player.hp>0&&!(mode==='five'&&(FV.buy>0||FV.esc))};
  if(was&&was.live&&XBH.pc.live&&(n<was.n||u<was.u))xbvCast({x:player.x,y:player.y||0,z:player.z});}
-if(typeof tick==='function'){const t0=tick;tick=function(){const r=t0.apply(this,arguments);try{xbvPCast();}catch(e){}try{xbuZoneTick(1/60);xbuTrapTick(1/60);}catch(e){}return r;};}
+// Death safety net: hurt() only lowers hp, and most bot ability paths (xAoe molly / frag / shock, Boom Bot, Nanoswarm, Alarmbot trap, Trapwire,
+// Hunter's Fury, Showstopper ...) call it without pDie, so a player taken to 0 by one stayed 'alive' for the kill feed, stats, round bookkeeping,
+// the gun drop, DM respawn and the killer credit. The last damage source is remembered; a tick that finds hp <= 0 with no pDie since hp was last
+// positive runs pDie once (offline only: online the server owns deaths).
+const XPDW={by:null,t:0,done:0};
+if(typeof hurt==='function'){const h0=hurt;hurt=function(t,n,by){const r=h0.apply(this,arguments);try{if(t===player&&n>0){XPDW.by=by===undefined?null:by;XPDW.t=performance.now();}}catch(e){}return r;};}
+if(typeof pDie==='function'){const p0=pDie;pDie=function(){XPDW.done=1;return p0.apply(this,arguments);};}
+function xpdWatch(){if(!running||!player)return;if(player.hp>0){XPDW.done=0;return;}if(XPDW.done||(typeof MP!=='undefined'&&MP.on)||mode==='duel'||mode==='aim')return;const rec=XPDW.by!=null&&performance.now()-XPDW.t<2000;pDie(rec?XPDW.by:'Ability','Ability');}
+if(typeof tick==='function'){const t0=tick;tick=function(){const r=t0.apply(this,arguments);try{xbvPCast();}catch(e){}try{xbuZoneTick(1/60);xbuTrapTick(1/60);}catch(e){}try{xpdWatch();}catch(e){}return r;};}
 if(typeof xHear==='function'){const h0=xHear;xHear=function(p){const r=h0.apply(this,arguments);try{xbvHearMem(p,XBH.k||'shot',xbEarW());}catch(e){}try{xbvSound(p,XBH.k||'shot');}catch(e){}return r;};}
 // holding: stand still (goal = where it stands) while it faces the sound; a fight or a trade ends it
 {const g0=xGoal;xGoal=function(u,team,atk,out){if(u&&u.xHold&&u.g&&!(u.see>0)&&mode==='five'){if(performance.now()<u.xHold.until){const p=u.g.position;if(u.hearT>0){u.hear=u.hear||[0,0];u.hear[0]=u.xHold.x;u.hear[1]=u.xHold.z;}return x2(out,p.x,p.z);}u.xHold=null;}return g0.apply(this,arguments);};}
