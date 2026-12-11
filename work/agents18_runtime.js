@@ -94,7 +94,7 @@ function xOdShoot() { // Neon Overdrive: hitscan lightning beam (wiki: 40 rounds
     for (const h of hs) { const b = h.object.userData.bot; if (!b || seen.has(b)) continue; seen.add(b); const hd = !!h.object.userData.head, leg = !hd && b.g && h.point.y - b.g.position.y < 0.9;
       const base = h.distance <= 20 ? 18 : h.distance >= 43 ? 10 : 18 - 8 * (h.distance - 20) / 23, dmg = Math.round(base * (hd ? 3 : leg ? 0.85 : 1));
       xHS = hd; xHLeg = leg; hurt(b, dmg); vmHit(h.point, dmg, hd, b.hp <= 0.001, b, hd ? "head" : leg ? "legs" : "body"); if (b.hp <= 0.001) { A.fuel = C_FUEL_MAX(); kill(b, hd); } else flash(b); }
-    try { const e0 = pEye(); neoxOverdriveBeam({ x: e0.x + dir.x * 0.6, y: e0.y - 0.25 + dir.y * 0.6, z: e0.z + dir.z * 0.6 }, dir, Math.min(wall, 60)); } catch (e) {}
+    try { let o = null, hf = false; try { if (typeof xOdBeamFrom === "function") o = xOdBeamFrom(dir); } catch (e) {} if (o) hf = true; else { const e0 = pEye(); o = { x: e0.x + dir.x * 0.6, y: e0.y - 0.25 + dir.y * 0.6, z: e0.z + dir.z * 0.6 }; } neoxOverdriveBeam(o, dir, Math.min(wall, 60), hf); } catch (e) {} // the beam leaves the Overdrive hand (xOdBeamFrom), not the gun muzzle
     updHud(); } catch (e) { try { xE(e); } catch (e2) {} } }
 function C_FUEL_MAX() { return A18C.fuel.max; }
 // ---- Device recall (offline; wiki Turret / Alarmbot / Spycam / Trademark / Rendezvous / Trapwire): pressing a spent ability's key picks the placed device up.
