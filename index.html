@@ -3584,7 +3584,7 @@ function bfxInit() {
   BFX.ok = true; const nD = BFX.low ? 24 : 64, nP = BFX.low ? 6 : 12;
   BFX.z = new THREE.Matrix4().makeScale(0, 0, 0); BFX.h = new THREE.Object3D(); BFX.q = new THREE.Quaternion(); BFX.c = new THREE.Color();
   const dM = new THREE.MeshBasicMaterial({ map: bfx2DecalAtlas(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), dG = new THREE.PlaneGeometry(0.1, 0.1);
-  { const aD = new Float32Array(nD * 3); for (let i = 0; i < nD; i++) aD[i * 3 + 2] = 1; const at = new THREE.InstancedBufferAttribute(aD, 3); at.setUsage(THREE.DynamicDrawUsage); dG.setAttribute("aDc", at); dM.onBeforeCompile = (s) => { s.vertexShader = "attribute vec3 aDc;varying float vDa;\n" + s.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\nvDa=aDc.z;\n#ifdef USE_MAP\nvMapUv=(vMapUv+vec2(aDc.x,1.-aDc.y))*vec2(.3333333,.5);\n#endif"); s.fragmentShader = "varying float vDa;\n" + s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a*=vDa;"); }; dM.customProgramCacheKey = () => "bfx2-decal"; } // polish 2B: 3x2 atlas (concrete | metal | wood | glass | dirt), per-decal cell + fade alpha
+  { const aD = new Float32Array(nD * 3); for (let i = 0; i < nD; i++) aD[i * 3 + 2] = 1; const at = new THREE.InstancedBufferAttribute(aD, 3); at.setUsage(THREE.DynamicDrawUsage); dG.setAttribute("aDc", at); dM.onBeforeCompile = (s) => { s.vertexShader = "attribute vec3 aDc;varying float vDa;\n" + s.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\nvDa=aDc.z;\n#ifdef USE_MAP\nvMapUv=(vMapUv+vec2(aDc.x,1.-aDc.y))*vec2(.25,.5);\n#endif"); s.fragmentShader = "varying float vDa;\n" + s.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a*=vDa;"); }; dM.customProgramCacheKey = () => "bfx2-decal"; } // polish 2B: 4x2 atlas (concrete | metal | wood | slash / glass | dirt | fracture | stab), per-decal cell + fade alpha
   const im = (g, m, n) => { const k = new THREE.InstancedMesh(g, m, n); k.instanceMatrix.setUsage(THREE.DynamicDrawUsage); k.frustumCulled = false; k.raycast = () => {}; for (let i = 0; i < n; i++) k.setMatrixAt(i, BFX.z); scene.add(k); return k; };
   BFX.dm = im(dG, dM, nD); for (let i = 0; i < nD; i++) BFX.d.push({ o: null }); // one draw call, ring buffer of instance matrices
   const sT = bfxTex([[0, "rgba(255,236,190,1)"], [0.35, "rgba(220,190,150,0.6)"], [1, "rgba(160,140,120,0)"]], 32);
@@ -3690,9 +3690,9 @@ function bfx2Atlas(kind) { // 3-cell atlas 192x64: soft: [wispy puff | chip | gl
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// decal atlas 3x2 cells of 128 px: concrete | metal | wood | glass | dirt | (spare)
+// decal atlas 4x2 cells of 128 px: concrete | metal | wood | knife slash (G1) / glass | dirt | closed fracture (G2) | knife stab (G1)
 function bfx2DecalAtlas() {
-  const S = 128, c = document.createElement("canvas"); c.width = S * 3; c.height = S * 2; const x = c.getContext("2d"); let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const S = 128, c = document.createElement("canvas"); c.width = S * 4; c.height = S * 2; const x = c.getContext("2d"); let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const blob = (r, j, n) => { x.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, q = r * (1 - j + rn() * j * 2); i ? x.lineTo(Math.cos(a) * q, Math.sin(a) * q) : x.moveTo(Math.cos(a) * q, Math.sin(a) * q); } x.closePath(); };
   const halo = (a, r) => { const g = x.createRadialGradient(0, 0, 8, 0, 0, r); g.addColorStop(0, "rgba(60,55,50," + a + ")"); g.addColorStop(1, "rgba(60,55,50,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 6.2832); x.fill(); };
   const cracks = (n, col, w, l0, l1) => { x.strokeStyle = col; x.lineWidth = w; for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + rn() * 0.5, l = l0 + rn() * (l1 - l0); x.beginPath(); x.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); x.lineTo(Math.cos(a + 0.12) * l * 0.55, Math.sin(a + 0.12) * l * 0.55); x.lineTo(Math.cos(a - 0.05) * l, Math.sin(a - 0.05) * l); x.stroke(); } };
@@ -3703,6 +3703,13 @@ function bfx2DecalAtlas() {
   cell(0, 1, () => { // glass cell at x1.0
     x.strokeStyle = "rgba(235,248,252,0.75)"; x.lineWidth = 1.2; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.2832 + rn() * 0.3, l = 40 + rn() * 22; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * l * 0.5, Math.sin(a) * l * 0.5); x.lineTo(Math.cos(a + 0.1) * l, Math.sin(a + 0.1) * l); x.stroke(); } for (const r of [16, 30, 46]) { x.beginPath(); const a0 = rn() * 6; x.arc(0, 0, r, a0, a0 + 3 + rn() * 2.5); x.stroke(); } blob(5, 0.3, 8); x.fillStyle = "rgba(20,30,34,0.85)"; x.fill(); }, 1.0); // glass: spider-web crack
   cell(1, 1, () => { halo(0.45, 38); blob(20, 0.35, 16); x.fillStyle = "rgba(34,24,16,0.7)"; x.fill(); blob(10, 0.3, 11); x.fillStyle = "rgba(12,8,5,0.95)"; x.fill(); }); // dirt: dark scuffed dent
+  // G2 (AUDIT-knife-guns-fx, R7): the round did NOT go through = a lighter closed fracture, pale #c9c3b8 with hairline cracks and no dark core (drawn 1.2x the concrete hole)
+  cell(2, 1, () => { const g = x.createRadialGradient(0, 0, 0, 0, 0, 30); g.addColorStop(0, "rgba(226,221,212,0.8)"); g.addColorStop(0.5, "rgba(201,195,184,0.5)"); g.addColorStop(1, "rgba(201,195,184,0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 30, 0, 6.2832); x.fill(); cracks(7, "rgba(130,123,112,0.6)", 0.9, 12, 30); x.filter = "blur(0.6px)"; blob(9, 0.3, 11); x.fillStyle = "rgba(236,232,224,0.85)"; x.fill(); x.filter = "none"; });
+  // G1 knife slash (R5 patch 4.01 wall slash): three parallel gouges across the cell, dark cut + pale lower lip; the decal is scaled to ~0.25 x 0.06 m and laid along the swing
+  cell(3, 0, () => { const g = x.createLinearGradient(0, -22, 0, 22); g.addColorStop(0, "rgba(60,55,50,0)"); g.addColorStop(0.5, "rgba(60,55,50,0.22)"); g.addColorStop(1, "rgba(60,55,50,0)"); x.fillStyle = g; x.fillRect(-60, -22, 120, 44);
+    [[-9, 2.2, 0.8], [0, 3.4, 1], [9, 2.4, 0.86]].forEach(([y, th, l]) => { const L = 58 * l, bw = (yy, col, t) => { x.beginPath(); x.moveTo(-L, yy); x.quadraticCurveTo(0, yy - 2 - t, L, yy + 1.5); x.quadraticCurveTo(0, yy + t * 0.6, -L, yy); x.closePath(); x.fillStyle = col; x.fill(); }; bw(y + 1.6, "rgba(214,208,198,0.55)", th * 0.9); bw(y, "rgba(28,24,21,0.88)", th); }); }, 1.0);
+  // G1 knife stab (alt fire): one deeper wedge with a chipped pale rim
+  cell(3, 1, () => { halo(0.32, 30); x.save(); x.scale(1, 0.38); x.filter = "blur(0.8px)"; blob(26, 0.2, 18); x.fillStyle = "rgba(205,199,189,0.5)"; x.fill(); x.filter = "none"; blob(20, 0.18, 16); x.fillStyle = "rgba(30,26,22,0.9)"; x.fill(); blob(11, 0.2, 12); x.fillStyle = "#050404"; x.fill(); x.restore(); cracks(5, "rgba(20,17,15,0.45)", 0.9, 14, 30); }, 1.0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (renderer && renderer.capabilities) t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
 }
 function bfx2Init() {
@@ -3829,7 +3836,7 @@ function xSurfHit(hit, dir, far, from) {
     let ob = XSH.o.get(par); if (!ob) { ob = { userData: {}, visible: true, parent: par }; XSH.o.set(par, ob); } H.object = ob; return H;
   } catch (e) { return hit; }
 }
-function bFx(from, dir, hit, far) { // from: muzzle (or null = player muzzle); hit: raycast hit or undefined
+function bFx(from, dir, hit, far, mk) { // from: muzzle (or null = player muzzle); hit: raycast hit or undefined; mk: decal kind (bfxMark), 1 = G2 closed fracture
   try {
     if (!BFX.ok) bfxInit();
     if (typeof scene !== "undefined") { [BFX.dm, BFX.pm].forEach((k) => { if (k && !k.parent) scene.add(k); }); BFX.t.forEach((q) => { if (!q.l.parent) scene.add(q.l); }); } // a map switch/dispose may have removed them
@@ -3839,25 +3846,36 @@ function bFx(from, dir, hit, far) { // from: muzzle (or null = player muzzle); h
     tr.st = from === BFX.fv ? Math.min(0.6, tr.len * 0.5) : 0; tr.sp = Math.max(200, (tr.len + 4) / 0.1); tr.a = 0; tr.t = (tr.len + 4 - tr.st) / tr.sp + 0.005; tr.l.visible = false; bfxTr(tr, 0);
     if (hit && !hit.face && !(hit.object && hit.object.userData && (hit.object.userData.bot || hit.object.userData.aim))) hit = xSurfHit(hit, dir, far || 200, from);
     if (hit && hit.face && hit.object.userData && hit.object.userData.bot && hit.point && dir) { bfx2Flesh(hit.point.x, hit.point.y, hit.point.z, dir.x, dir.y, dir.z); return; } // agents: white spark puff (no blood)
-    if (!hit || !hit.face || (hit.object.userData && (hit.object.userData.bot || hit.object.userData.aim))) return;
-    if (hit.w) bfxN.set(hit.n[0], hit.n[1], hit.n[2]); else bfxN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
-    if (!hit.w && bfxN.dot(dir) > 0) bfxN.negate();
-    const bsx = hit.w ? hit.p[0] : hit.point.x, bsy = hit.w ? hit.p[1] : hit.point.y, bsz = hit.w ? hit.p[2] : hit.point.z, bcl = bfxHitSurf(hit, bsx, bsy, bsz, bfxN.x, bfxN.y, bfxN.z); // surface class (BFX2)
-    if (!(hit.object.userData && hit.object.userData.sw) && bcl !== BS.WATER) {
-      const i = BFX.di++ % BFX.d.length; BFX.d[i].o = hit.object;
-      // decal matrix in plain math: plane faces the surface normal, random spin, unit scale, nudged 2 mm off the surface
-      const nx = hit.w ? hit.n[0] : bfxN.x, ny = hit.w ? hit.n[1] : bfxN.y, nz = hit.w ? hit.n[2] : bfxN.z;
-      const px = (hit.w ? hit.p[0] : hit.point.x) + nx * 0.002, py = (hit.w ? hit.p[1] : hit.point.y) + ny * 0.002, pz = (hit.w ? hit.p[2] : hit.point.z) + nz * 0.002;
-      const ux = Math.abs(ny) < 0.99 ? 0 : 1, uy = Math.abs(ny) < 0.99 ? 1 : 0;
-      let ax = uy * nz, ay = -ux * nz, az = ux * ny - uy * nx; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
-      const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax, r = Math.random() * 6.28, c = Math.cos(r), s = Math.sin(r);
-      const e = [ax * c + bx * s, ay * c + by * s, az * c + bz * s, 0, bx * c - ax * s, by * c - ay * s, bz * c - az * s, 0, nx, ny, nz, 0, px, py, pz, 1];
-      { const sc = bcl === BS.GLASS ? 1.6 : bcl === BS.MET ? 0.7 : bcl === BS.DIRT ? 0.9 : 0.8, ca = bcl === BS.MET ? 1 : bcl === BS.WOOD ? 2 : bcl === BS.GLASS || bcl === BS.DIRT ? bcl - 3 : 0, at = BFX.dm.geometry.attributes.aDc; e[0] *= sc; e[1] *= sc; e[2] *= sc; e[4] *= sc; e[5] *= sc; e[6] *= sc; at.array[i * 3] = bcl === BS.DIRT || bcl === BS.GLASS ? (bcl === BS.GLASS ? 0 : 1) : ca; at.array[i * 3 + 1] = bcl === BS.GLASS || bcl === BS.DIRT ? 1 : 0; at.array[i * 3 + 2] = 1; at.needsUpdate = true; BFX.d[i].tb = performance.now() / 1000; } // decal cell + 20 s life (fades over the last 2 s: bfx2Tick)
-      (BFX.dmx || (BFX.dmx = []))[i] = e;
-      BFX.h.matrix.fromArray(e); BFX.dm.setMatrixAt(i, BFX.h.matrix); BFX.dm.instanceMatrix.needsUpdate = true;
-    }
-    if (dir) bfx2Hit(bcl, bsx, bsy, bsz, bfxN.x, bfxN.y, bfxN.z, dir.x, dir.y, dir.z); // per-surface impact particles (was one beige puff)
+    bfxMark(hit, dir, mk | 0); // decal + per-surface particles
   } catch (e) {}
+}
+// One world hit's decal + per-surface particles (was inline in bFx). mk: 0 = the surface's own hole; 1 = G2 closed fracture: the round did not go through
+// (AUDIT-knife-guns-fx G2, R7 pcgamer: "a bullet hole means it penetrated; a lighter closed fracture decal means it did not") on concrete / metal / wood
+// (glass and dirt keep their own marks); 2 = G1 knife slash, long axis along BFX.ks (the swing's direction, laid flat on the wall), 3 = G1 knife stab.
+// Returns the surface class, -1 when there is nothing to mark (agents, range targets, no face).
+function bfxMark(hit, dir, mk) {
+  if (!hit || !hit.face || (hit.object.userData && (hit.object.userData.bot || hit.object.userData.aim))) return -1;
+  if (hit.w) bfxN.set(hit.n[0], hit.n[1], hit.n[2]); else bfxN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+  if (!hit.w && bfxN.dot(dir) > 0) bfxN.negate();
+  const bsx = hit.w ? hit.p[0] : hit.point.x, bsy = hit.w ? hit.p[1] : hit.point.y, bsz = hit.w ? hit.p[2] : hit.point.z, bcl = bfxHitSurf(hit, bsx, bsy, bsz, bfxN.x, bfxN.y, bfxN.z); // surface class (BFX2)
+  if (!(hit.object.userData && hit.object.userData.sw) && bcl !== BS.WATER) {
+    const i = BFX.di++ % BFX.d.length; BFX.d[i].o = hit.object;
+    // decal matrix in plain math: plane faces the surface normal, random spin (knife: along the swing), nudged 2 mm off the surface
+    const nx = hit.w ? hit.n[0] : bfxN.x, ny = hit.w ? hit.n[1] : bfxN.y, nz = hit.w ? hit.n[2] : bfxN.z;
+    const px = (hit.w ? hit.p[0] : hit.point.x) + nx * 0.002, py = (hit.w ? hit.p[1] : hit.point.y) + ny * 0.002, pz = (hit.w ? hit.p[2] : hit.point.z) + nz * 0.002;
+    const ux = Math.abs(ny) < 0.99 ? 0 : 1, uy = Math.abs(ny) < 0.99 ? 1 : 0;
+    let ax = uy * nz, ay = -ux * nz, az = ux * ny - uy * nx; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+    const S = mk >= 2 ? BFX.ks : null; if (S) { const k = S.x * nx + S.y * ny + S.z * nz, sx = S.x - k * nx, sy = S.y - k * ny, sz = S.z - k * nz, sl = Math.hypot(sx, sy, sz); if (sl > 0.2) { ax = sx / sl; ay = sy / sl; az = sz / sl; } } // slash long axis = the swing direction on the wall
+    const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax, r = S ? (Math.random() - 0.5) * 0.12 : Math.random() * 6.28, c = Math.cos(r), s = Math.sin(r);
+    const e = [ax * c + bx * s, ay * c + by * s, az * c + bz * s, 0, bx * c - ax * s, by * c - ay * s, bz * c - az * s, 0, nx, ny, nz, 0, px, py, pz, 1];
+    { const fr = mk === 1 && bcl !== BS.GLASS && bcl !== BS.DIRT, sc = mk === 2 ? 2.75 : mk === 3 ? 1.2 : fr ? 0.96 : bcl === BS.GLASS ? 1.6 : bcl === BS.MET ? 0.7 : bcl === BS.DIRT ? 0.9 : 0.8;
+      const cx = mk >= 2 ? 3 : fr ? 2 : bcl === BS.MET || bcl === BS.DIRT ? 1 : bcl === BS.WOOD ? 2 : 0, cy = mk === 3 || (mk !== 2 && (fr || bcl === BS.GLASS || bcl === BS.DIRT)) ? 1 : 0, at = BFX.dm.geometry.attributes.aDc;
+      e[0] *= sc; e[1] *= sc; e[2] *= sc; e[4] *= sc; e[5] *= sc; e[6] *= sc; at.array[i * 3] = cx; at.array[i * 3 + 1] = cy; at.array[i * 3 + 2] = 1; at.needsUpdate = true; BFX.d[i].tb = performance.now() / 1000; } // decal cell + 20 s life (fades over the last 2 s: bfx2Tick)
+    (BFX.dmx || (BFX.dmx = []))[i] = e;
+    BFX.h.matrix.fromArray(e); BFX.dm.setMatrixAt(i, BFX.h.matrix); BFX.dm.instanceMatrix.needsUpdate = true;
+  }
+  if (dir) bfx2Hit(bcl, bsx, bsy, bsz, bfxN.x, bfxN.y, bfxN.z, dir.x, dir.y, dir.z); // per-surface impact particles (was one beige puff)
+  return bcl;
 }
 function bfxTr(q, dt) { // advance a tracer streak: head = start + speed * age (clamped to the hit), tail 4 m behind, quad faces the camera around the shot axis
   q.a += dt; const h = Math.min(q.len, q.st + q.sp * q.a), tl = Math.max(0, h - 4), L = h - tl; if (L < 0.05) { q.l.visible = false; return; }
@@ -4482,8 +4500,9 @@ function shoot(hv) {
   }
   const rf0 = ray.far, sf = ray.far = xSbShotD(ray.ray.origin, ray.ray.direction, rf0); // buy phase: the spawn walls stop the shot
   XWH.length = 0; ray.intersectObjects(xShotTgts(targets), true, XWH); ray.far = rf0; let hit = XWH[0], wk = 1;
-  if (!kn) bFx(null, ray.ray.direction, xSurfHit(hit, ray.ray.direction, sf), sf);
+  const h0 = hit; XPEN.p = false;
   if (!kn && hit) { const wb = xWall(hit, ray.ray.direction, w); if (wb) { hit = wb; wk = xPen(w).k; } } // wallbang: first hitbox past a thin wall
+  if (!kn) bFx(null, ray.ray.direction, xSurfHit(h0, ray.ray.direction, sf), sf, XPEN.p ? 0 : 1); // G2: the entry decal is picked after xWall: dark hole = went through, pale closed fracture = did not
   if (hit && hit.object.userData.sw) sgDmg(body, hit.object.userData.sw, hit.object.userData.si);
   if (hit && hit.object.userData.ld) { const o = hit.object.userData.ld, n = kn ? body : wDmg(W, "body", hit.distance); o.hp -= n; vmHit(hit.point, n, false, o.hp <= 0); }
   if (hit && hit.object.userData.bot) {
@@ -4505,6 +4524,7 @@ function xLdh() { for (let i = XLDH.length - 1; i >= 0; i--) { const m = XLDH[i]
 // recycled hit objects instead of a hit + face + two Vector3 per wall triangle crossed (GC in long sprays). Contract: empty the array before each fill and
 // never keep a hit past the next fill of the same array (both are read within one shot: bFx / xSurfHit copy the point, decals keep only .object).
 function xRayPool(a) { Object.defineProperty(a, 'xPool', { value: { h: [], m: new WeakMap(), st: [], g: 0, k: 0 } }); return a; }
+const XPEN = { p: false }; // G2: set by xWall when the player's round penetrated the wall it hit
 const XPN = { H: { t: 0.6, k: 0.75 }, M: { t: 0.35, k: 0.5 }, L: { t: 0.15, k: 0.5 } }, XWR = new THREE.Raycaster(), XWV = new THREE.Vector3(), XWD = new THREE.Vector3(), XWA = [], XWH = [];
 function xPen(n) { return /^(Odin|Ares|Sheriff|Operator|Guardian|Outlaw)$/.test(n) ? XPN.H : /^(Vandal|Phantom|Bulldog|Ghost|Marshal|Bandit|Warden)$/.test(n) ? XPN.M : XPN.L; } // official tiers, as the server (weapons.json wallPenetration)
 function xWkDmg(W, part, dist, k) { return Math.round(wDmg(W, part, dist) * k); } // one bullet, k = wallbang multiplier (the feel layer floors raw x k, as the server)
@@ -4514,7 +4534,7 @@ function xThin(o, pt, dir, t) { // exit hit if the wall along dir is thinner tha
 xRayPool(XWA); xRayPool(XWH); // repath: pooled hit lists (see xRayPool)
 function xWall(hit, dir, w) {
   const u = hit.object.userData || {}; if (u.bot || u.sw || u.ld || u.aim || solids.indexOf(hit.object) < 0) return null; // static map mesh only
-  const ex = xThin(hit.object, hit.point, dir, xPen(w).t); if (!ex) return null;
+  const ex = xThin(hit.object, hit.point, dir, xPen(w).t); if (!ex) return null; XPEN.p = true; // G2: this round went through (entry decal = dark hole)
   bFx(ex.point, XWD, ex); // exit hole + spark
   const lim = hit.distance + (xPen(w).t - ex.distance) + 0.01;
   for (let i = 1; i < XWH.length; i++) { const h = XWH[i]; if (h.distance <= lim) continue; bFx(ex.point, dir, h, 200); return h.object.userData && h.object.userData.bot ? h : null; }
