@@ -628,7 +628,11 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 #game #xWh{position:fixed;inset:0;background:radial-gradient(circle,#fff 0,#fff 45%,#f2f6ff 100%);opacity:0;pointer-events:none;z-index:6}
 #game #xDr{position:fixed;inset:0;background:rgba(69,208,255,.16);box-shadow:inset 0 0 160px rgba(69,208,255,.6);opacity:0;pointer-events:none;z-index:5;transition:opacity .2s}
 #game #xDr.on{opacity:1}
-#game #xDr.tb{background:rgba(127,216,74,.14);box-shadow:inset 0 0 160px rgba(127,216,74,.6)}
+#game #xDr.tb{background:radial-gradient(75% 75% at 50% 50%,#5ccf6c 55%,#2fb653 100%);mix-blend-mode:multiply;box-shadow:none} /* Trailblazer POV (wiki Trailblazer POV frame: the whole view graded green, ground #2a602d, walls #20521c, edges #0d7d39): a multiply grade (grey ground ~#808080 -> ~#2e6838), deeper green toward the edges; was a 14 % lime wash that left the view its own colours */
+#game #xDr.owl{background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,.75)) calc(50% - 25.5vh) 50%/19vh 1px no-repeat,linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,.75)) calc(50% + 21.5vh) 50%/13vh 1px no-repeat;box-shadow:none} /* Owl Drone view (wiki Owl_Drone POV): no tint, a white bracket circle r 28 vh (sides +-45 deg), a thick white arc lower-left and a cyan #a0f0f8 arc lower-right, centre-height ticks; CSS only, no draw calls */
+#game #xDr.owl::before,#game #xDr.owl::after{content:"";position:absolute;left:50%;top:50%;border-radius:50%;box-sizing:border-box;pointer-events:none}
+#game #xDr.owl::before{width:56vh;height:56vh;margin:-28vh 0 0 -28vh;border:2px solid transparent;border-left-color:rgba(255,255,255,.85);border-right-color:rgba(255,255,255,.85)}
+#game #xDr.owl::after{width:53vh;height:53vh;margin:-26.5vh 0 0 -26.5vh;border:6px solid transparent;border-bottom-color:rgba(255,255,255,.9);border-right-color:#a0f0f8;transform:rotate(45deg);filter:drop-shadow(0 0 5px rgba(120,220,255,.55))}
 #game #xDr.tj{background:rgba(214,184,112,.22);box-shadow:inset 0 0 170px rgba(244,206,110,.55)} /* Tejo Stealth Drone: tan wash (wiki Stealth_Drone_Showcase) */
 #game #xNs{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s linear .35s;background:radial-gradient(circle at 50% 50%,rgba(8,4,16,0) 8%,rgba(8,4,16,.16) 16%,rgba(8,4,16,.57) 24%,rgba(8,4,16,.78) 30%,rgba(4,2,10,.97) 60%)} /* bug 5 (Leer lag): was a full-screen backdrop-filter blur(7px) + mask-image over the WebGL canvas, re-blurred every frame while nearsighted (headless: frame interval 17 -> 83 ms); the blur sat under 78-97 % black, so the mask is folded into the gradient stops (same alpha curve) and the blur dropped */
 #game #xNs.on{opacity:1;visibility:visible;transition:opacity .35s,visibility 0s}
@@ -10526,7 +10530,8 @@ function rsKey(code) {
     if (RS.rg) return rgEnd("Regrowth stopped");
     if (J.c < 1 || J.cd.c > 0) return no(); J.c--; J.cd.c = 0.6;
     const m = jM(zoneGeo, fireMat(0x7fd84a, 0.12)); m.rotation.x = -Math.PI / 2; m.scale.setScalar(18 / 2.5); m.position.set(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5) + 0.05, P.z); scene.add(m);
-    RS.rg = { pool: 100, m }; say("Regrowth · healing teammates in 18 m · C to stop", 1100); SFX.heal();
+    let rgx = null; try { rgx = skxRegrowth(m.position.x, m.position.y - 0.05, m.position.z, 18, true); if (rgx) jxBind(m, rgx, 1); } catch (er) {} /* the Skye FX aura (motes + ring + glow) replaces the flat 18 m disc; rgEnd removes m, jxBindTick ends it */
+    RS.rg = { pool: 100, m, jx: rgx }; say("Regrowth · healing teammates in 18 m · C to stop", 1100); SFX.heal();
   }
   if (code === "KeyQ") {
     if (J.q < 1 || J.cd.q > 0) return no(); J.q--; J.cd.q = 0.6; const ok = !blocked(P.x + fx * 0.8, P.z + fz * 0.8, 0.25, 0);
@@ -10582,7 +10587,7 @@ function rsTick(dt) {
   if (RS.ss && (RS.sst -= dt) <= 0) { RS.ss = 0; say("Showstopper holstered", 700); }
   if (RS.rg) {
     if (P.hp <= 0) rgEnd(); else {
-      RS.rg.m.position.set(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5) + 0.05, P.z);
+      RS.rg.m.position.set(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5) + 0.05, P.z); if (RS.rg.jx && RS.rg.jx.move) RS.rg.jx.move(P.x, RS.rg.m.position.y - 0.05, P.z);
       allies.filter((a) => a.alive && a.hp < 100 && Math.hypot(a.g.position.x - P.x, a.g.position.z - P.z) < 18).forEach((a) => { const h = Math.min(20 * dt, 100 - a.hp, RS.rg.pool); a.hp += h; RS.rg.pool -= h; });
       if (RS.rg.pool <= 0.01) rgEnd("Regrowth spent");
     }
@@ -10890,7 +10895,7 @@ function bcTick(dt) {
   });
   BC.sf = BC.sf.filter((f) => { f.t -= dt; if (f.tm && player.hp > 0 && Math.hypot(player.x - f.p.x, player.z - f.p.z) < f.r) BC.pst = Math.max(BC.pst || 0, performance.now() + 200); /* Trademark field: the player too */ f.m.material.opacity = 0.35 * Math.min(1, f.t); if (f.t > 0) return true; jRel(f.m); return false; });
   bots.concat(allies.filter(Boolean)).forEach((b) => { if (b.chs > 0) b.chs -= dt; if (b.sks > 0) b.sks -= dt; if (b.ku > 0) { b.ku -= dt; b.kg = b.kg != null ? b.kg : b.g.position.y; b.g.position.y = b.ku > 0 ? b.kg + Math.sin((1 - b.ku / 0.7) * Math.PI) * 1.5 : b.kg; if (b.ku <= 0) b.kg = null; } else if (b.g && b.xk == null && b.xj == null && !b.xup) { const q = b.g.position, C5 = typeof nmActive === "function" && nmActive(); q.y = C5 ? nmUnitFloor(C5, q.x, q.z, q.y) : groundAt(q.x, q.z, 0.3, q.y + 0.01); } }); // bots stand on box tops / ledges like the player (same floor lookup; native maps: the motor's footprint support, nmUnitFloor - no snapping through a floor crack)
-  const tb = !!(J.dr && J.dr.tb); TB.visible = tb && !J._skT; $("xDr").classList.toggle("tb", tb); $("xDr").classList.toggle("tj", !!(J.dr && J.dr.a18 === "sdrone"));
+  const tb = !!(J.dr && J.dr.tb); TB.visible = tb && !J._skT; $("xDr").classList.toggle("tb", tb); $("xDr").classList.toggle("tj", !!(J.dr && J.dr.a18 === "sdrone")); $("xDr").classList.toggle("owl", !!(J.dr && !J.dr.tb && !J.dr.a18)); /* Sova Owl Drone: bracket HUD instead of the cyan wash */
   if (tb) { TB.position.set(J.dr.x, J.dr.y - 0.6, J.dr.z); TB.rotation.y = yaw; const s = performance.now() / 70; TB.userData.legs.forEach((l, i) => l.rotation.x = Math.sin(s + (i % 3 ? Math.PI : 0)) * 0.6); }
   bcVm();
 }
@@ -19975,13 +19980,12 @@ function skxBird() { const G = skxGeos(), g = new THREE.Group(), body = skxMat("
   const trails = []; [-1, 1].forEach((s) => { const tm = skxMat("wisp", skxWISP, s * 2.7); [Math.PI / 2, 0].forEach((rx, pi) => { const t = new THREE.Mesh(G.plane, pi ? tm : tm.clone()); t.material.uniforms.uT = skxU; t.scale.set(1.5, pi ? 0.16 : 0.22, 1); t.position.set(s * 0.55, 0.04, 0.85); t.rotation.x = rx; if (!pi) t.rotation.y = Math.PI / 2; g.add(t); trails.push(t); }); });
   const glow = skxGlow(0x63ff9a, 0.6, 0.9); g.add(glow);
   return { g, wings, trails, glow }; }
-function skxWisp() { const G = skxGeos(), g = new THREE.Group();
-  const core = new THREE.Mesh(G.sph, skxMat("spiritW", skxSPIRIT, 9.4)); core.scale.set(0.16, 0.14, 0.22); g.add(core);
-  const nose = new THREE.Mesh(G.cone, core.material); nose.scale.set(0.08, 0.2, 0.08); nose.rotation.x = -Math.PI / 2; nose.position.set(0, 0, -0.22); g.add(nose);
-  [-1, 1].forEach((s) => { const fin = new THREE.Mesh(G.plane, skxMat("wingF", skxWING, s * 1.9)); fin.scale.set(0.3, 0.16, 1); fin.position.set(s * 0.16, 0.04, 0.02); fin.rotation.z = s * 0.5; g.add(fin); });
+function skxWisp() { const G = skxGeos(), g = new THREE.Group(); // Seekers_Activation frame: a cream-white core (#fefffa .. #eafdd0) in a three-petal green star (petals #68f078, light edges #a8f890), ribbon trail
+  const core = new THREE.Mesh(G.sph, skxBasic(0xf4ffe0, 0.95, true)); core.scale.setScalar(0.085); g.add(core);
+  const star = new THREE.Group(), pm = skxBasic(0x68f078, 0.82, false); for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.35, pt = new THREE.Mesh(G.cone, pm); pt.scale.set(0.17, 0.38, 0.05); pt.position.set(Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0); pt.rotation.z = a - Math.PI / 2; star.add(pt); } g.add(star); /* 4 draws, as the old core + nose + 2 fins */
   const tmm = skxMat("wispT", skxWISP, 4.4), trail = new THREE.Group(); [Math.PI / 2, 0].forEach((rx, pi) => { const t = new THREE.Mesh(G.plane, pi ? tmm : tmm.clone()); t.material.uniforms.uT = skxU; t.scale.set(1.2, pi ? 0.12 : 0.16, 1); t.position.set(0, 0, 0.7); t.rotation.x = rx; if (!pi) t.rotation.y = Math.PI / 2; trail.add(t); }); g.add(trail);
-  const glow = skxGlow(0x63ff9a, 0.7, 0.65); g.add(glow);
-  return { g, trail, glow }; }
+  const glow = skxGlow(0xa8f890, 0.8, 0.7); g.add(glow);
+  return { g, trail, glow, star }; }
 // ---- entries ----
 // Trailblazer: the steered tiger. move(x, y, z, yaw) each frame; end() dissolves it.
 function skxTrailblazer(x, y, z, yaw) { try { const c = skxTiger(); c.g.position.set(x, y, z); c.g.rotation.y = yaw || 0;
@@ -20040,13 +20044,13 @@ function skxDissolve(p, s, col) { try { const N = 16, pos = new Float32Array(N *
   return skxFx(0.7, [pts], (dt, age, k) => { const a3 = pg.attributes.position.array; for (let i = 0; i < N; i++) { a3[i * 3] += vel[i][0] * dt; a3[i * 3 + 1] += vel[i][1] * dt; a3[i * 3 + 2] += vel[i][2] * dt; } pg.attributes.position.needsUpdate = true; pts.material.opacity = 0.95 * (1 - k); });
  } catch (e) { return skxErr(e); } }
 // Regrowth: channel aura - rising green motes + amber glints around the caster, a soft ground ring. move() follows the caster.
-function skxRegrowth(x, y, z, radius) { try { const G = skxGeos(), grp = new THREE.Group(), R = radius || 18;
+function skxRegrowth(x, y, z, radius, own) { try { const G = skxGeos(), grp = new THREE.Group(), R = radius || 18; // own: the caster's own first-person view - no motes inside 1.4 m (they rose through the camera as screen-filling blobs) and smaller
   const N = 70, pos = new Float32Array(N * 3), seed = [];
-  for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * Math.min(R, 5.5); seed.push([Math.cos(a) * r, Math.sin(a) * r, Math.random(), 0.5 + Math.random()]); }
+  for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, r0 = own ? 1.4 : 0, r = r0 + Math.sqrt(Math.random()) * (Math.min(R, 5.5) - r0); seed.push([Math.cos(a) * r, Math.sin(a) * r, Math.random(), 0.5 + Math.random()]); }
   const pg = new THREE.BufferGeometry(); pg.userData.own = 1; pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   const cols = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const amber = i % 4 === 0; cols[i * 3] = amber ? 1 : 0.45; cols[i * 3 + 1] = amber ? 0.82 : 1; cols[i * 3 + 2] = amber ? 0.3 : 0.6; }
   pg.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), size: 0.55, transparent: true, vertexColors: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), size: own ? 0.32 : 0.55, transparent: true, vertexColors: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
   grp.add(pts);
   const ring = new THREE.Mesh(G.ring, skxBasic(0x63ff9a, 0.22, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.scale.setScalar(Math.min(R, 5.5)); grp.add(ring);
   const glow = skxGlow(0x63ff9a, 0.3, 4.5); glow.position.y = 1.1; grp.add(glow);
@@ -20063,7 +20067,7 @@ function skxSeeker(x, y, z) { try { const w = skxWisp(); w.g.position.set(x, y, 
   let lx = x, ly = y, lz = z;
   const h = skxFx(1e9, [w.g], () => { const dx = w.g.position.x - lx, dy = w.g.position.y - ly, dz = w.g.position.z - lz; lx = w.g.position.x; ly = w.g.position.y; lz = w.g.position.z;
     if (Math.hypot(dx, dy, dz) > 1e-4) { const tgt = Math.atan2(dx, dz); let d = tgt - w.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); w.g.rotation.y += d * 0.35; }
-    w.g.position.y = w.g.position.y; w.glow.material.opacity = 0.55 + 0.2 * Math.sin(skxU.value * 9); });
+    w.g.position.y = w.g.position.y; w.glow.material.opacity = 0.6 + 0.2 * Math.sin(skxU.value * 9); if (w.star) w.star.rotation.z = skxU.value * 2.6; });
   h.move = function (nx, ny, nz) { w.g.position.set(nx, ny, nz); };
   const done0 = h.fx.done; h.fx.done = function () { const p = w.g.position.clone(); done0(); };
   return h; } catch (e) { return skxErr(e); } }
