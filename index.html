@@ -32174,6 +32174,7 @@ window.xCollide = { xcPlayer, xcBots, xcBody, xcAt, xcUnits, xcLive, xcLiveP };
 //    other hand stays out of view; small hand drift. View dip 12 cm (was 55).
 //  PLANTED SPIKE: lights go RED while anyone defuses (teal again when they stop), an outer casing band rises floor -> top
 //    with the defuse progress (stays at half after a cancel past 3.5 s); a defused Spike stays on the floor, lights off.
+//  PLANT LANDING: the world Spike settles up from 72 % height in 0.35 s (its lights come on via the Phase 2C pass).
 //  TP: unchanged clip layer (Fixing_Kneeling) + a procedural upper-body layer on top: torso raised, head up toward the Spike,
 //    defusers hold the defuser out at chest height toward the Spike (beam), planters keep both hands on the Spike.
 var XSPK = { rig: {}, fp: { w: 0, k: '', t: 0, kind: '', u: null, held: 0 }, off: null, prevSt: '', lastPl: null, err: null,
@@ -32227,23 +32228,25 @@ function xsaRig(ag) {
   }).catch((e) => { XSPK.err = String(e); XSPK.rig[ag] = { failed: String(e) }; });
   return null;
 }
-function xsaWorldQ(o, q) { o.updateWorldMatrix(true, false); const p = XSPK.wp || (XSPK.wp = new THREE.Vector3()), s = XSPK.ws || (XSPK.ws = new THREE.Vector3()); o.matrixWorld.decompose(p, q, s); return q; }
-function xsaRotW(bone, q) { // premultiply a world-space rotation onto a bone
-  const R = XSPK.tq || (XSPK.tq = [new THREE.Quaternion(), new THREE.Quaternion()]); xsaWorldQ(bone, R[0]).premultiply(q); xsaWorldQ(bone.parent, R[1]);
-  bone.quaternion.copy(R[1].invert().multiply(R[0])); bone.updateMatrixWorld(true);
+function xsaWorldQ(o, q, fast) { if (!fast) o.updateWorldMatrix(true, false); const p = XSPK.wp || (XSPK.wp = new THREE.Vector3()), s = XSPK.ws || (XSPK.ws = new THREE.Vector3()); o.matrixWorld.decompose(p, q, s); return q; }
+function xsaRotW(bone, q, fast) { // premultiply a world-space rotation onto a bone (fast: the caller keeps bone + parent matrices fresh)
+  const R = XSPK.tq || (XSPK.tq = [new THREE.Quaternion(), new THREE.Quaternion()]); xsaWorldQ(bone, R[0], fast).premultiply(q); xsaWorldQ(bone.parent, R[1], fast);
+  bone.quaternion.copy(R[1].invert().multiply(R[0])); bone.updateWorldMatrix(false, false); // itself only: readers of its children go through getWorldPosition (parents refreshed), the renderer redoes the subtrees (perf: a whole-subtree update per rotation was ~1.5 ms per TP unit)
 }
+function xsaUpd(L) { for (let i = 0; i < L.length; i++) L[i].updateWorldMatrix(false, false); } // a parent-first bone list, matrices only
+function xsaPath(top, o) { const P = []; for (let q = o; q && q !== top; q = q.parent) P.push(q); return P.reverse(); } // bones below top down to o
 // two-bone IK (minimal swing), world-space target and pole
 function xsaIK(R, A, target, pole) {
   const [a, b, c, d, e, el, u1, u2] = R.v, q = R.q; if (!A.up || !A.lo || !A.hand) return;
-  A.up.getWorldPosition(a); A.lo.getWorldPosition(b); A.hand.getWorldPosition(c);
+  const f = R.fast; if (f) { a.setFromMatrixPosition(A.up.matrixWorld); b.setFromMatrixPosition(A.lo.matrixWorld); c.setFromMatrixPosition(A.hand.matrixWorld); } else { A.up.getWorldPosition(a); A.lo.getWorldPosition(b); A.hand.getWorldPosition(c); }
   const L1 = a.distanceTo(b), L2 = b.distanceTo(c); d.subVectors(target, a); let dist = d.length(); if (dist < 1e-5) return; d.divideScalar(dist);
   dist = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min((L1 + L2) * 0.999, dist));
   e.copy(pole).addScaledVector(d, -pole.dot(d)); if (e.lengthSq() < 1e-8) e.set(0, -1, 0); e.normalize();
   const cosA = Math.max(-1, Math.min(1, (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist))), sinA = Math.sqrt(1 - cosA * cosA);
   el.copy(a).addScaledVector(d, L1 * cosA).addScaledVector(e, L1 * sinA);
-  q.setFromUnitVectors(u1.subVectors(b, a).normalize(), u2.subVectors(el, a).normalize()); xsaRotW(A.up, q);
-  A.lo.getWorldPosition(b); A.hand.getWorldPosition(c); const t = u1.copy(a).addScaledVector(d, dist);
-  q.setFromUnitVectors(u2.subVectors(c, b).normalize(), t.sub(b).normalize()); xsaRotW(A.lo, q);
+  q.setFromUnitVectors(u1.subVectors(b, a).normalize(), u2.subVectors(el, a).normalize()); xsaRotW(A.up, q, f);
+  if (f) { xsaUpd(A.c1); b.setFromMatrixPosition(A.lo.matrixWorld); c.setFromMatrixPosition(A.hand.matrixWorld); } else { A.lo.getWorldPosition(b); A.hand.getWorldPosition(c); } const t = u1.copy(a).addScaledVector(d, dist);
+  q.setFromUnitVectors(u2.subVectors(c, b).normalize(), t.sub(b).normalize()); xsaRotW(A.lo, q, f); if (f) xsaUpd(A.c2);
 }
 function xsaAim(R, A, k, roll) { // knuckles of the hand toward world direction k, then roll about it
   if (!A.hand || !A.mid) return; const u1 = R.v[6], a = R.v[8]; A.hand.getWorldPosition(a); A.mid.getWorldPosition(u1); u1.sub(a).normalize();
@@ -32336,7 +32339,7 @@ function xsaFpTick(dt) {
   if (running && player && player.hp > 0) { u = player; kind = xsaPlayerKind(); }
   else { let a = null; try { a = typeof xspvTarget === 'function' ? xspvTarget() : null; } catch (e) {} if (a) { u = a; spec = true; kind = xsaTpKind(a); } }
   if (u !== F.u) { if (F.rig) xsaRigHide(F.rig); F.w = 0; F.t = 0; F.kind = ''; F.u = u; }
-  if (kind) { if (F.kind !== kind) { F.t = 0; F.kind = kind; } F.t += dt; F.w = Math.min(1, F.w + dt / XSPK.IN); }
+  if (kind) { if (F.kind !== kind) { F.t = 0; F.kind = kind; } F.t += dt; F.w = Math.min(1, F.w + dt / XSPK.IN); if (kind === 'defuse') XSPK.defAt = performance.now(); }
   else if (F.w > 0) { F.t += dt; F.w = Math.max(0, F.w - dt / XSPK.OUT); }
   F.spec = spec; F.on = F.w > 0;
   if (!F.on) { if (F.rig) xsaRigHide(F.rig); F.kind = ''; F.cam = 0;
@@ -32356,7 +32359,7 @@ function xsaFpTick(dt) {
 function xsaTpPre(b, M, dt) { // before the stock layer pass: rig yaw toward the Spike while defusing (blend in / out)
   const X = M.sx; if (!X || !X.ub) return; const kind = xsaTpKind(b), S = X.xsa || (X.xsa = { w: 0, t: 0, k: '', yaw: 0, yt: 0, gun0: null, r0: null });
   if (kind) { if (S.k !== kind) { S.k = kind; S.t = 0; } S.t += dt; S.w = Math.min(1, S.w + dt / XSPK.IN); } else if (S.w > 0) { S.t += dt; S.w = Math.max(0, S.w - dt / XSPK.OUT); if (!S.w) S.k = ''; }
-  S.kind = kind; S.b = b;
+  S.kind = kind; S.b = b; if (kind === 'defuse') XSPK.defAt = performance.now();
   const wr = X.contactRoot; if (!wr) return;
   if (S.w > 0 || S.r0 != null) { if (S.r0 == null) S.r0 = wr.rotation.y;
     if (kind === 'defuse') { const P = xsaSpikeAt(XSPK.tv || (XSPK.tv = new THREE.Vector3())); S.yt = 0; if (P && M.m) { M.m.updateWorldMatrix(true, false); const l = M.m.worldToLocal(P.clone()); if (Math.hypot(l.x, l.z) > 0.05) S.yt = Math.atan2(l.x, l.z); } }
@@ -32365,7 +32368,10 @@ function xsaTpPre(b, M, dt) { // before the stock layer pass: rig yaw toward the
 }
 function xsaTpRig(X) { // arm chains + spine / head of a native third-person rig (same bone names as the FP arms)
   const b = (n) => X.sc.getObjectByName(n), arm = (s) => ({ up: b(s + '_Shoulder'), lo: b(s + '_Elbow'), hand: b(s + '_Hand'), mid: b(s + '_Middle1') });
-  return { L: arm('L'), R: arm('R'), sp: b('Spine2'), sp4: b('Spine4'), head: b('Head'), pel: b('Pelvis'), v: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(() => new THREE.Vector3()), q: new THREE.Quaternion(), w: [0, 1, 2, 3, 4, 5, 6].map(() => new THREE.Vector3()) };
+  const R = { L: arm('L'), R: arm('R'), sp: b('Spine2'), head: b('Head'), v: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(() => new THREE.Vector3()), q: new THREE.Quaternion(), w: [0, 1, 2, 3, 4, 5, 6].map(() => new THREE.Vector3()) };
+  if (R.sp && R.L.hand && R.R.hand && R.head) { R.fast = true; R.pre = []; const seen = new Set(); // matrices refreshed once after the spine turn: spine -> both arm chains (parent first)
+    for (const A of [R.L, R.R]) { for (const o of xsaPath(R.sp, A.up)) if (!seen.has(o)) { seen.add(o); R.pre.push(o); } A.c1 = xsaPath(A.up, A.hand); A.c2 = xsaPath(A.lo, A.hand); if (A.mid) { A.c1 = A.c1.concat(xsaPath(A.hand, A.mid)); A.c2 = A.c2.concat(xsaPath(A.hand, A.mid)); } R.pre.push(...A.c1); } }
+  return R;
 }
 function xsaTpPost(M) { // after the stock post pass: holster the gun; upper body over the kneel clip; the Spike / the defuser in the hands
   const X = M.sx, S = X && X.xsa; if (!S) return;
@@ -32375,19 +32381,20 @@ function xsaTpPost(M) { // after the stock post pass: holster the gun; upper bod
   if (!plant && S.prop) S.prop.visible = false; if (!def) { if (S.dev) S.dev.visible = false; if (S.beam) S.beam.visible = false; }
   if (!on) return;
   const R = S.rg || (S.rg = xsaTpRig(X)); if (!R.L.hand || !R.R.hand) return;
-  const e = xsaEase(S.w), W = R.w, wr = X.contactRoot || M.m; M.m.updateMatrixWorld(true); wr.updateWorldMatrix(true, false);
+  const e = xsaEase(S.w), W = R.w, wr = X.contactRoot || M.m; wr.updateWorldMatrix(true, false);
   const fwd = W[0].set(0, 0, 1).transformDirection(wr.matrixWorld).setY(0).normalize(), side = W[1].set(fwd.z, 0, -fwd.x), up = W[2].set(0, 1, 0); // side = the unit's left
   // torso raised out of the clip's forward hunch, head lifted toward the Spike (VALORANT TP refs: upright kneel, looking at it)
   if (R.sp) { R.q.setFromAxisAngle(side, (XSPK.SPA != null ? XSPK.SPA : S.k === 'plant' ? -0.42 : -0.56) * e); xsaRotW(R.sp, R.q); }
   if (R.head) { R.q.setFromAxisAngle(side, (XSPK.HDA != null ? XSPK.HDA : S.k === 'plant' ? 0.12 : 0.06) * e); xsaRotW(R.head, R.q); }
-  const shL = R.L.up.getWorldPosition(W[3]), shR = R.R.up.getWorldPosition(W[4]), chest = W[5].addVectors(shL, shR).multiplyScalar(0.5), pole = W[6];
+  if (R.fast) xsaUpd(R.pre);
+  const shL = W[3].setFromMatrixPosition(R.L.up.matrixWorld), shR = W[4].setFromMatrixPosition(R.R.up.matrixWorld), chest = W[5].addVectors(shL, shR).multiplyScalar(0.5), pole = W[6];
   const reach = (A, tgt, pl) => { pole.copy(pl); xsaIK(R, A, tgt, pole); };
   if (plant) {
     if (!S.prop) { S.prop = new THREE.Mesh(spike.geometry, spike.material.clone()); S.prop.name = 'xsa-tp-spike'; S.prop.castShadow = true; if (typeof XNR !== 'undefined') S.prop.raycast = XNR; }
     if (S.prop.parent !== M.m) M.m.add(S.prop); if (typeof xvDevice === 'function' && !S.prop.userData.xvDevice) { try { xvDevice(S.prop, 'spike', 0.8); } catch (er) {} }
     const hold = 1 - xsaEase((S.t / XSPK.PLANT - 0.05) / 0.2); // first ~0.8 s carried in the hands at the chest, then set on the floor in front
     const loc = W[3].copy(fwd).multiplyScalar(0.5 + 0.05 * (1 - hold)).add(M.m.getWorldPosition(W[4])); M.m.worldToLocal(loc);
-    S.prop.position.set(loc.x, 0.4 + 0.42 * hold, loc.z); S.prop.rotation.set(0, Math.atan2(fwd.x, fwd.z), 0); S.prop.visible = true; M.m.updateMatrixWorld(true);
+    S.prop.position.set(loc.x, 0.4 + 0.42 * hold, loc.z); S.prop.rotation.set(0, Math.atan2(fwd.x, fwd.z), 0); S.prop.visible = true; S.prop.updateWorldMatrix(true, false);
     const c = S.prop.getWorldPosition(W[5]), top = c.y + 0.4 * (1 - hold) + 0.05 * hold, tap = 0.025 * Math.max(0, Math.sin(S.t * 2 * Math.PI * 1.4)) * (1 - hold);
     const tL = W[3].copy(c).addScaledVector(side, 0.16 + 0.06 * hold).addScaledVector(fwd, -0.06); tL.y = top - tap; reach(R.L, tL, W[6].copy(side).multiplyScalar(0.6).addScaledVector(up, -1));
     const tR = W[4].copy(c).addScaledVector(side, -0.16 - 0.06 * hold).addScaledVector(fwd, -0.06); tR.y = top; reach(R.R, tR, W[6].copy(side).multiplyScalar(-0.6).addScaledVector(up, -1));
@@ -32400,7 +32407,7 @@ function xsaTpPost(M) { // after the stock post pass: holster the gun; upper bod
     const tR = W[4].copy(R.L.hand.getWorldPosition(W[4])).addScaledVector(fwd, -0.07).addScaledVector(up, -0.07).addScaledVector(side, -0.07); reach(R.R, tR, W[6].copy(side).multiplyScalar(-0.7).addScaledVector(up, -1)); // the other hand steadies it from below
     const hp = R.L.hand.getWorldPosition(W[4]), dp = W[5].copy(hp).addScaledVector(fwd, 0.04).addScaledVector(up, 0.02); M.m.worldToLocal(dp); S.dev.position.copy(dp); S.dev.visible = true;
     const aim = W[6]; if (sp) aim.set(sp.x, sp.y + 0.35, sp.z); else aim.copy(hp).addScaledVector(fwd, 1).addScaledVector(up, -0.5);
-    M.m.updateMatrixWorld(true); const dw = S.dev.getWorldPosition(W[0].set(0, 0, 0)); S.dev.lookAt(W[2].copy(dw).multiplyScalar(2).sub(aim).setY(dw.y + 0.25 * (dw.y - aim.y))); // -z (the lens) toward the Spike, grip kept fairly upright
+    const dw = S.dev.getWorldPosition(W[0].set(0, 0, 0)); S.dev.lookAt(W[2].copy(dw).multiplyScalar(2).sub(aim).setY(dw.y + 0.25 * (dw.y - aim.y))); // -z (the lens) toward the Spike, grip kept fairly upright
     S.dev.updateMatrixWorld(true); xsaBeamTo(S.beam, S.dev.localToWorld(W[1].copy(S.dev.userData.lens)), aim, sp ? 0.18 * xsaEase((S.t - 0.3) / 0.25) * e : 0);
   }
 }
@@ -32413,13 +32420,50 @@ function xsaWorldTick() {
     else if (L && now - L.at < 600) XSPK.off = { x: L.x, z: L.z };
     if (XSPK.off && !(Math.hypot(XSPK.off.x - s.x, XSPK.off.z - s.z) <= 0.9)) XSPK.off = null; if (XSPK.off) { XSPK.off.sx = s.x; XSPK.off.sz = s.z; }
   }
+  if (st === 'plant' && XSPK.prevSt === 'carry') XSPK.popT = 0;
   if (st !== 'plant' || (XSPK.off && (FV.sp.x !== XSPK.off.sx || FV.sp.z !== XSPK.off.sz))) XSPK.off = null; /* a new plant (another round) starts clean */ XSPK.prevSt = st;
-  try { if (typeof fsM !== 'undefined' && fsM) for (const c of fsM.children) { c.position.x = XSPK.off ? XSPK.off.x - fsM.position.x : 0; c.position.z = XSPK.off ? XSPK.off.z - fsM.position.z : 0; } } catch (e) {}
+  try { if (typeof fsM !== 'undefined' && fsM) { const pt = XSPK.popT; if (pt != null) XSPK.popT = pt + (XSPK.wdt || 0.016); const pe = pt == null ? 1 : xsaEase(pt / 0.35), pop = pt == null || pe >= 1 ? 1 : 0.72 + 0.28 * pe + 0.05 * Math.sin(Math.PI * pe); if (pe >= 1) XSPK.popT = null;
+    for (const c of fsM.children) { c.position.x = XSPK.off ? XSPK.off.x - fsM.position.x : 0; c.position.z = XSPK.off ? XSPK.off.z - fsM.position.z : 0;
+      if (c.name === 'valorant-device') { const s0 = c.userData.xsaS0 || (c.userData.xsaS0 = c.scale.y); c.scale.y = s0 * pop; } } } } catch (e) {}
 }
+// ---- the planted Spike while defused / after a defuse (wraps xSpkTick, the Phase 2C tint / halo pass) -------------------
+// fandom Spike page: "The spike's lights, usually light blue during countdown, turn red and the spike's outer casing begins to
+// rise up from the floor to the top of the spike ... cancel: lights back to blue, casing falls back down; past 3.5 s the
+// casing only falls to halfway". Our casing is our own band (dark open ring + a thin red-lit lip) moved along the native Spike.
+function xsaCasing() {
+  if (XSPK.cas) return XSPK.cas;
+  const g = new THREE.Group(); g.name = 'xsa-casing';
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, 0.055, 28, 1, true), new THREE.MeshLambertMaterial({ color: 0x1c1e23, side: THREE.DoubleSide }));
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(1, 0.014, 4, 36), new THREE.MeshBasicMaterial({ color: 0xff3a44 })); lip.rotation.x = Math.PI / 2; lip.position.y = 0.03;
+  g.add(band, lip); g.traverse((o) => { if (o.isMesh) { o.castShadow = false; if (typeof XNR !== 'undefined') o.raycast = XNR; } }); g.visible = false; XSPK.cas = g; XSPK.lipM = lip.material; return g;
+}
+function xsaDefTick(dt) { // -> XSPK.dst = { on: a defuse is running now, p: 0..1 progress, done: the Spike was defused }
+  const D = XSPK.dst || (XSPK.dst = { on: false, p: 0, done: false, loc: 0, x: 0, y: 0, z: 0 }); let s = null; try { s = mode === 'five' && xFvOK && FV.sp ? FV.sp : null; } catch (e) {}
+  const st = s ? s.st : '', now = performance.now(); D.on = st === 'plant' && now - (XSPK.defAt || -1e9) < 160;
+  if (st === 'plant') { D.done = false; if (D.on) D.loc = Math.min(XSPK.DEFUSE, D.loc + dt); else D.loc = D.loc >= XSPK.DEFUSE / 2 ? XSPK.DEFUSE / 2 : 0; // online clients: no server dt -> mirror the rule
+    const sd = +s.dt || 0; D.p = Math.min(1, (sd > 0 || !xsaClient() ? sd : D.loc) / XSPK.DEFUSE); D.x = s.x; D.y = s.y || 0; D.z = s.z; if (XSPK.off) { D.x = XSPK.off.x; D.z = XSPK.off.z; } }
+  else if (st === 'done' && XSPK.prevDef === 'plant' && (D.p > 0.9 || (+s.dt || 0) >= XSPK.DEFUSE - 0.05)) { D.done = true; D.p = 1; D.on = false; }
+  else if (st !== 'done') { D.done = false; D.p = 0; D.loc = 0; D.on = false; }
+  XSPK.prevDef = st; return D;
+}
+function xsaDeadSpike(D) { // a defused Spike stays where it was (fsM is hidden by the round code): a lights-off copy of the native device
+  let g = XSPK.dead; if (!D.done) { if (g) g.visible = false; return; }
+  if (!g) { let src = null; try { for (const c of fsM.children) if (c.name === 'valorant-device') src = c; } catch (e) {} if (!src) return; g = XSPK.dead = new THREE.Group(); g.name = 'xsa-defused-spike'; const cl = src.clone(true); cl.position.set(src.position.x - (src.parent === fsM ? 0 : 0), src.position.y, src.position.z); g.add(cl); g.userData.cl = cl; scene.add(g); }
+  if (g.parent !== scene) scene.add(g); g.position.set(D.x, D.y + 0.4, D.z); g.userData.cl.position.x = 0; g.userData.cl.position.z = 0; g.visible = true;
+}
+if (typeof xSpkTick === 'function') { const k0 = xSpkTick; xSpkTick = function (fuse, planted, v, dt) {
+  const r = k0.apply(this, arguments);
+  try { const D = xsaDefTick(dt || 0), C = xsaCasing(); const show = (planted && fuse > 0 && D.p > 0.001) || D.done;
+    if (show) { if (C.parent !== scene) scene.add(C); const h = 0.07 + 0.56 * D.p, r0 = 0.25 - 0.1 * D.p; C.position.set(D.x, D.y + h - 0.03, D.z); C.scale.set(r0, 1, r0); C.visible = true; XSPK.lipM.color.setHex(D.on ? 0xff3a44 : D.done ? 0x2a2c31 : 0x7fe9e0); }
+    else C.visible = false;
+    if (planted && fuse > 0 && D.on && !(typeof XS2C !== 'undefined' && XS2C.b)) { const k = 0.78 + 0.22 * Math.sin(performance.now() / 1000 * 2 * Math.PI * 2.2); xs2cTint(1.0 * k, 0.1 * k, 0.12 * k, 1.5); if (XS2C.hm) XS2C.hm.color.setRGB(1, 0.18, 0.2); }
+    xsaDeadSpike(D);
+  } catch (e) { if (!XSPK.err) XSPK.err = String(e); }
+  return r; }; }
 // ---- hooks --------------------------------------------------------------------------------------------------------------
 { const a0 = xUbAnim; xUbAnim = function (b, M, sp, dt) { try { if (dt) xsaTpPre(b, M, dt); } catch (e) { if (!XSPK.err) XSPK.err = String(e); } return a0.apply(this, arguments); }; }
 { const p0 = xUbPost; xUbPost = function (M) { const r = p0.apply(this, arguments); try { xsaTpPost(M); } catch (e) { if (!XSPK.err) XSPK.err = String(e); } return r; }; }
-{ const v0 = vmTick; vmTick = function (dt) { const r = v0.apply(this, arguments); try { xsaWorldTick(); xsaFpTick(dt); } catch (e) { if (!XSPK.err) { XSPK.err = String(e); console.warn('spike anim', e); } } return r; }; }
+{ const v0 = vmTick; vmTick = function (dt) { const r = v0.apply(this, arguments); try { XSPK.wdt = Math.max(0, Math.min(0.1, dt || 0)); xsaWorldTick(); xsaFpTick(dt); } catch (e) { if (!XSPK.err) { XSPK.err = String(e); console.warn('spike anim', e); } } return r; }; }
 if (typeof vfCamDip === 'function') { const c0 = vfCamDip; vfCamDip = function (dt) { const y = c0.apply(this, arguments); try { const F = XSPK.fp; if (F.on && !F.spec && F.u === player) return y - Math.max(0, (F.cam || 0) - (player.ch || 0)); } catch (e) {} return y; }; }
 if (typeof xObsEye === 'function') { const o0 = xObsEye; xObsEye = function (a) { const e = o0.apply(this, arguments); try { const F = XSPK.fp; if (F.on && F.spec && F.u === a) e.y -= xsaEase(F.w) * XSPK.SPEC_DROP; } catch (er) {} return e; }; }
 // online: snapshot row [26] -> u.xsa (a fogged row: 0); P2P host rows carry [26] (neutral fill for the server-only fields)
