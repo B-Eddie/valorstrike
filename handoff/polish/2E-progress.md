@@ -1,0 +1,4 @@
+# 2E progress (window 2, usage ~36%)
+DONE: E1 ambient particles c1e1dfac + tune 54cdab72 (240 pts, 30x12x30; ?noamb). Footage (ref/2e/*_sheet.jpg, Icebox/Ascent/Bind/Sunset 720p): no ambient particles clearly visible at 720p, so kept faint.
+DONE: E2 sway 61c582bb (nmSwayApply in nmPrepareScene; _Wind materials, Flag_, hanging cloth, Awning_, Banner, Ivy; ?nosway). Ascent 12 meshes, Bind 1 mesh. Not done: legacy builder banners (L7380/7479, merged meshes, no local height), non-_Wind foliage cards (trees/grass), per-height weighting (cloth moves its anchor 4.5 cm).
+E3 water caustics: tried (fragment ripple on EnvOceanCaustic_MAT / Water_M3_MI), reverted: Breeze EnvOceanCaustic already carries a baked caustic web texture (see ours2e/breeze_water1.png), a second layer is redundant; GPU water on/off diff was within noise (<0.1 ms). Lens flare skipped (VALORANT sun glare is faint; no CC-BY sprite used). Emissive halos (G15) and lobby DOF untouched.
