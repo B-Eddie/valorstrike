@@ -259,31 +259,31 @@ function svxFuryBeam(o, d, hitPoint) {
     base.position.copy(o).addScaledVector(dir, 2.5 + (L - 2.5) / 2);
     base.lookAt(end);
     base.raycast = () => {}; base.renderOrder = 2;
-    svxFxShader(base, base.material, 1.1, 0.3, { fade: 1 });
+    svxFxShader(base, base.material, 1.1, 0.55, { fade: 1 });
     const cone = new THREE.Mesh(svxC.cone, svxMatPlasmaCone(0x2f9df0, 0x9fe4ff)); // additive flowing plasma glow on top
     cone.scale.set(0.92, 0.92, L - 2.5);
     cone.position.copy(o).addScaledVector(dir, 2.5 + (L - 2.5) / 2);
     cone.lookAt(end);
     cone.raycast = () => {}; cone.renderOrder = 3;
-    svxFxShader(cone, cone.material, 1.1, 0.45, { fade: 1 });
-    const hot = svxPart(svxC.beam, xAdd("svxFuryHot", 0x9fdcff, 0.45), o, 0.5, 0); // hot thin core inside the cone
-    hot.scale.set(0.3, 0.3, L - 4);
+    svxFxShader(cone, cone.material, 1.1, 0.62, { fade: 1 });
+    const hot = svxPart(svxC.beam, xAdd("svxFuryHot", 0x9fdcff, 0.7), o, 0.5, 0); // hot core inside the cone
+    hot.scale.set(0.5, 0.5, L - 4);
     hot.position.copy(o).addScaledVector(dir, 4 + (L - 4) / 2);
     hot.lookAt(end);
     const mz = svxPart(svxC.sphHi, xAdd("svxFuryMz", 0x4fb8f8, 0.2), svxC.v0.copy(o).addScaledVector(dir, 2.0), 0.3, 0);
     mz.scale.setScalar(0.12);
-    for (let i = 0; i < 6; i++) { // wide asymmetric serpentine tendrils, some tilted off-axis so they project wide end-on
+    for (let i = 0; i < 5; i++) { // serpentine tendrils hugging the bolt, as the clip's tight arcs
       const tdir = dir.clone();
-      tdir.x += (Math.random() - 0.5) * 0.16; tdir.y += (Math.random() - 0.5) * 0.12; tdir.z += (Math.random() - 0.5) * 0.16;
+      tdir.x += (Math.random() - 0.5) * 0.1; tdir.y += (Math.random() - 0.5) * 0.08; tdir.z += (Math.random() - 0.5) * 0.1;
       tdir.normalize();
-      svxBoltStrip(svxC.v0.copy(o).addScaledVector(dir, 1.5), tdir, 62, 3.5 + Math.random() * 2.5, Math.random() * 90, 1.1, 0.45, { a: i * 1.047 + Math.random() * 0.6, r: 1.5 + Math.random() * 4.5 }, 2.3, 1);
+      svxBoltStrip(svxC.v0.copy(o).addScaledVector(dir, 1.5), tdir, 62, 1.6 + Math.random() * 0.9, Math.random() * 90, 1.1, 0.45, { a: i * 1.257 + Math.random() * 0.5, r: 0.5 + Math.random() * 0.9 }, 2.3, 1);
     }
     for (let i = 0; i < 2; i++) { // near-field tendrils sweeping past the camera, as the clip's peripheral ribbons
       const side = i === 0 ? 1 : -1;
       const nf = new THREE.Vector3().crossVectors(dir, svxC.up).normalize();
       const no = o.clone().addScaledVector(dir, -1.0).addScaledVector(nf, side * (1.2 + Math.random() * 0.8));
       no.y -= 0.3 + Math.random() * 0.4;
-      svxBoltStrip(no, dir, 30, 2.5 + Math.random() * 1.5, Math.random() * 90, 1.1, 0.5, { a: Math.random() * 6.28, r: 0.4 + Math.random() * 0.8 }, 1.8, 1);
+      svxBoltStrip(no, dir, 30, 1.4 + Math.random() * 0.8, Math.random() * 90, 1.1, 0.5, { a: Math.random() * 6.28, r: 0.3 + Math.random() * 0.5 }, 1.8, 1);
     }
     const pil = new THREE.Mesh(svxC.plane, svxMatBolt(Math.random() * 90, true, 0.5, 0.4)); // vertical discharge pillar at ignition (source 1.67-1.84s)
     pil.scale.set(2.6, 16, 1); pil.position.copy(o).addScaledVector(dir, 1.2);
