@@ -238,17 +238,23 @@ function phxRibForm(obj) { try {
   phxGeos();
   const mat = phxMat("rbf", phxFORM, obj.id % 7), ovs = [];
   obj.traverse((s) => { if (s.isMesh && !s.userData.phxOv && s.geometry) { const o = phxShell(s, mat, "phxOv"); ovs.push([s, o]); } });
-  const fx = { age: 0, ttl: 12, objs: [], tick: (dt, age) => { mat.uniforms.uA.value = Math.min(1, age / 0.3) * (obj.parent ? 1 : 0); if (!obj.parent) phxEnd(h); },
+  const fx = { age: 0, ttl: 12, objs: [], tick: (dt, age) => { mat.uniforms.uA.value = Math.min(1, age / 0.3) * (obj.parent ? 1 : 0); if (phxRIBFX && obj.parent) { obj.getWorldPosition(phxV0); phxRibEmbers(phxV0.x, phxV0.y, phxV0.z, dt, 14, 0.35, 1.7); } if (!obj.parent) phxEnd(h); },
     done: () => { for (const [s, o] of ovs) { try { (o.isSkinnedMesh ? o.parent : s).remove(o); } catch (e) {} } try { mat.dispose(); } catch (e) {} } };
   phxPush(fx); const h = { fx, end: function () { phxEnd(this); } }; return h; } catch (e) { phxErr(e); return null; } }
 // ---- Run It Back: flame marker burning at the cast point (clip: a small fire mark on the ground) ----
+var phxRIBFX = !/[?&]noribfx\b/.test(typeof location !== "undefined" ? location.search || "" : "");
+// ember sparks rising off Run It Back fire (the shared P2G point pool: no textures, no meshes)
+function phxRibEmbers(x, y, z, dt, rate, spread, h) { try { if (!phxRIBFX || typeof P2G === "undefined" || !P2G.emit) return; const o = phxRibEmbers; o.acc = (o.acc || 0) + dt * rate; let n = 0; while (o.acc >= 1 && n++ < 6) { o.acc--; const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * spread;
+    P2G.emit(true, x + Math.cos(a) * d, y + 0.1 + Math.random() * h * 0.5, z + Math.sin(a) * d, (Math.random() - 0.5) * 0.6, 0.9 + Math.random() * 1.4, (Math.random() - 0.5) * 0.6, 0.9 + Math.random() * 0.8, 0.11, 0.02, 1, 0.5 + Math.random() * 0.25, 0.12, 0.95, 0, 0.2); } } catch (e) {} }
+function phxRibBurst(x, y, z, n, sp) { try { if (!phxRIBFX || typeof P2G === "undefined" || !P2G.emit) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.4 + Math.random() * 0.8), up = 1.5 + Math.random() * 4;
+    P2G.emit(true, x, y + 0.3 + Math.random() * 1.2, z, Math.cos(a) * s, up, Math.sin(a) * s, 0.6 + Math.random() * 0.8, 0.16, 0.03, 1, 0.55 + Math.random() * 0.3, 0.15, 1, 7, 0.5); } } catch (e) {} }
 function phxRibMarker(p, ttl) { try {
   const G = phxGeos();
-  const ring = new THREE.Mesh(G.ring, phxBasic(0xff9a3a, 0.9, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, p.y + 0.06, p.z); ring.scale.setScalar(0.55);
-  const col = new THREE.Mesh(G.plane, phxMat("rbm", phxMARK, p.x)); col.position.set(p.x, p.y + 0.5, p.z); col.scale.set(0.5, 1.0, 1);
+  const ring = new THREE.Mesh(G.ring, phxBasic(0xff9a3a, 0.9, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, p.y + 0.06, p.z); ring.scale.setScalar(phxRIBFX ? 0.95 : 0.55);
+  const col = new THREE.Mesh(G.plane, phxMat("rbm", phxMARK, p.x)); col.position.set(p.x, p.y + (phxRIBFX ? 1.3 : 0.5), p.z); col.scale.set(phxRIBFX ? 1.3 : 0.5, phxRIBFX ? 2.6 : 1.0, 1);
   const col2 = col.clone(); col2.material = phxMat("rbm", phxMARK, p.z + 2); col2.rotation.y = Math.PI / 2;
   const life = ttl || 10;
-  const h = phxFx(life, [ring, col, col2], (dt, age) => { const f = Math.min(1, age / 0.25) * Math.min(1, (life - age) / 0.4);
+  const h = phxFx(life, [ring, col, col2], (dt, age) => { phxRibEmbers(p.x, p.y, p.z, dt, 16, 0.8, 2.6); const f = Math.min(1, age / 0.25) * Math.min(1, (life - age) / 0.4);
     ring.material.opacity = 0.9 * f * (0.8 + 0.2 * Math.sin(age * 6)); col.material.uniforms.uA.value = f; col2.material.uniforms.uA.value = f;
     if (typeof camera !== "undefined") { col.lookAt(camera.position.x, col.position.y, camera.position.z); col2.rotation.y = col.rotation.y + Math.PI / 2; } });
   return h; } catch (e) { phxErr(e); return null; } }
@@ -261,10 +267,11 @@ function phxRibReturn(p) { try {
   pts.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pts.material.size = 0.11; pts.frustumCulled = false;
   for (let i = 0; i < N; i++) { const a = Math.random() * 6.28; vel.push([Math.cos(a) * (1 + Math.random() * 2), 2 + Math.random() * 3.5, Math.sin(a) * (1 + Math.random() * 2)]); pos[i * 3] = p.x; pos[i * 3 + 1] = p.y + 0.3; pos[i * 3 + 2] = p.z; }
   grp.add(pts);
+  const sh = new THREE.Mesh(G.ring2, phxBasic(0xffb040, 0.9, true)); sh.rotation.x = -Math.PI / 2; sh.position.set(p.x, p.y + 0.1, p.z); sh.visible = phxRIBFX; grp.add(sh); phxRibBurst(p.x, p.y, p.z, 40, 4.5);
   const ttl = 0.9;
   const h = phxFx(ttl, [grp], (dt, age) => { const u = Math.min(1, age / ttl);
-    col.scale.y = 2.2 * Math.min(1, age / 0.15); col.scale.x = col.scale.z = 0.5 * (1 - u * 0.6); col.material.uniforms.uA.value = 1 - u;
-    flash.scale.setScalar(0.3 + u * 1.6); flash.material.uniforms.uA.value = Math.max(0, 1 - u * 1.6);
+    col.scale.y = (phxRIBFX ? 5 : 2.2) * Math.min(1, age / 0.15); col.scale.x = col.scale.z = (phxRIBFX ? 0.95 : 0.5) * (1 - u * 0.6); sh.scale.setScalar(0.5 + u * 5); sh.material.opacity = 0.9 * (1 - u); col.material.uniforms.uA.value = 1 - u;
+    flash.scale.setScalar((phxRIBFX ? 0.6 : 0.3) + u * (phxRIBFX ? 3.2 : 1.6)); flash.material.uniforms.uA.value = Math.max(0, 1 - u * 1.6);
     for (let i = 0; i < N; i++) { pos[i * 3] += vel[i][0] * dt; pos[i * 3 + 1] += vel[i][1] * dt; pos[i * 3 + 2] += vel[i][2] * dt; vel[i][1] -= 7 * dt; }
     pts.geometry.attributes.position.needsUpdate = true; pts.material.opacity = 1 - u; });
   return h; } catch (e) { phxErr(e); return null; } }
@@ -273,8 +280,9 @@ function phxRibDeath(p) { try {
   const G = phxGeos(), grp = new THREE.Group();
   const ball = new THREE.Mesh(G.sph, phxMat("rbd", phxFORM, 5.1)); ball.material.blending = THREE.AdditiveBlending; ball.position.set(p.x, p.y + 1, p.z); ball.scale.setScalar(0.4); grp.add(ball);
   const flash = new THREE.Mesh(G.sph, phxMat("rbd2", phxHOT)); flash.material.blending = THREE.AdditiveBlending; flash.position.copy(ball.position); flash.scale.setScalar(0.5); grp.add(flash);
+  const sh = new THREE.Mesh(G.ring2, phxBasic(0xffb040, 0.9, true)); sh.rotation.x = -Math.PI / 2; sh.position.set(p.x, p.y + 0.1, p.z); sh.visible = phxRIBFX; grp.add(sh); phxRibBurst(p.x, p.y, p.z, 40, 4);
   const ttl = 0.8;
-  const h = phxFx(ttl, [grp], (dt, age) => { const u = Math.min(1, age / ttl);
-    ball.scale.setScalar(0.4 + u * 1.8); ball.material.uniforms.uA.value = 1 - u;
+  const h = phxFx(ttl, [grp], (dt, age) => { const u = Math.min(1, age / ttl); sh.scale.setScalar(0.5 + u * 4.5); sh.material.opacity = 0.9 * (1 - u);
+    ball.scale.setScalar((phxRIBFX ? 0.7 : 0.4) + u * (phxRIBFX ? 3 : 1.8)); ball.material.uniforms.uA.value = 1 - u;
     flash.scale.setScalar(0.5 + u * 3.0); flash.material.uniforms.uA.value = Math.max(0, 1 - u * 1.8); });
   return h; } catch (e) { phxErr(e); return null; } }
