@@ -87,6 +87,48 @@ added to `work/ability_peak_shots.cjs` through `xTacClient()`, but `XTAC.on` nev
 been exercised. Unlocking ults needs: set `J.ult` to the agent's real max (`K().u`), then either the second
 key press or the `xTacClient` map click, per ability. 30 of the 120 slots are ults.
 
+## Visual sweep, 11 Dec (screenshot-verified)
+
+Probe: `work/ability_peak_shots.cjs` — 2 agents per Chrome session, 4 casts each, 8 shots per cast at 0.25-4.25 s,
+plus a direct `a18Key('KeyX')` fallback for the ult (the synthetic X key event does not reach the handler on
+some pages) and a tactical-map click through `xTacClient()` for placement ults. Bots are held at 1e9 hp on a
+120 ms timer and the buy phase is forced off, so a round-win banner no longer wipes the frame.
+
+**Watched and matching the reference:**
+
+| Agent | Verified look |
+|---|---|
+| Brimstone | X Orbital Strike: orange targeting ring, then the white-gold core column inside a warm haze; C stim zone; Q fire pool with flames and black smoke |
+| Cypher | C Trapwire (wire + device); Q Cyber Cage; E Spycam equip |
+| Deadlock | C Sonic Sensor landing flash; X Annihilation device |
+| Fade | Q Seize (ink ring + tendrils); X Nightfall (falling threads); E Haunt (eye arc) |
+| Gekko | C Mosh Pit goo pool |
+| Harbor | Q High Tide crest; X Reckoning dome with puddle rings and spikes |
+| Iso | C Contingency hex wall; Q Undercut streak; X Kill Contract arena ("LAST ALIVE") |
+| Jett | C Cloudburst orb; X Blade Storm knives in the FP hands |
+| KAY/O | C FRAG/ment ball; Q FLASH/drive whiteout; E ZERO/point suppressor blade |
+| Killjoy | X Lockdown light fan; Q Alarmbot deploy |
+| Miks | Q Harmonize aura column; X Bassquake crystal spikes; E Waveform green dome |
+| Omen | C Shrouded Step, Q Paranoia orb/ring |
+| Chamber | C Trademark placement; Q Headhunter; E Rendezvous equip |
+| Clove | Q Meddle projectile (bubble is the shared `xvzZone` wall) |
+
+**Defects this sweep actually saw (not yet fixed):**
+
+1. **Omen E Dark Cover is too bright.** The module dome (`omxCoverDome`, `work/omen_fx_runtime.js` line 33: a
+   transparent shell with a *bright blue fresnel rim*) reads as a glowing cyan glass ball in the screenshots.
+   In the game it is a dark shadow orb with only a faint rim.
+2. **Omen X From the Shadows did not complete.** The tactical map opened and `xTacClient()` clicked it, but the
+   map stayed up for all 8 frames and the player never teleported — the confirm path needs its own probe.
+3. **Killjoy E Turret shows the "TURRET DEPLOYED" banner but no turret model** in any frame at 14 m.
+4. **Gekko X Thrash / Tejo C Stealth Drone** need the drone-control input; the ult fires and returns true but no
+   frame shows Thrash.
+5. **Precondition-gated ults stay unfired**: Cypher X (needs a corpse), Iso X fires, Clove X needs a death,
+   Reyna/Iso-style pickup windows. These need a killed bot with a corpse left on the map.
+
+**Probe artefacts, not bugs** (seen and ruled out at full resolution): a full-screen orange "FIRST BLOOD" kill
+banner; the black screen in Gekko's Q frames is an enemy Reyna Leer nearsighting the player.
+
 ## Tooling state
 
 `work/ability_timed_shots.cjs` (new): one page per agent, casts C/Q/E/X with full charges and live bots, takes
