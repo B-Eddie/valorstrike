@@ -21008,7 +21008,7 @@ const vyxTHORN = "uniform float uT;uniform float uP;uniform float uSeed;varying 
 // razorvine ground: deep violet bed with glowing orange-gold crack veins
 const vyxVINE = "uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;\nfloat h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nvoid main(){vec2 q=(vUv-0.5)*2.0;float r=length(q);if(r>1.0)discard;vec2 g=q*7.0;vec2 i=floor(g),f=fract(g);float d=8.0;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));d=min(d,length(o+vec2(h2(i+o),h2(i+o+7.0))-f));}float vein=(1.0-smoothstep(0.06,0.30,d));float pulse=0.7+0.3*sin(uT*2.2+uSeed);vec3 c=mix(vec3(0.10,0.04,0.16),vec3(1.0,0.55,0.15),vein*pulse);c=mix(c,vec3(0.45,0.15,0.55),smoothstep(0.75,1.0,r)*0.5);float a=(0.75+0.25*vein)*(1.0-smoothstep(0.94,1.0,r))*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // liquid-metal wall: deep indigo with flowing violet-blue waves and bright sheen streaks
-const vyxMETAL = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.3);float w1=sin(vUv.x*9.0+vUv.y*5.0-uT*2.6)*sin(vUv.x*4.0-vUv.y*7.0+uT*1.7);float w2=sin(vUv.y*16.0+uT*3.4+w1*3.0);vec3 c=mix(vec3(0.07,0.05,0.22),vec3(0.38,0.22,0.75),0.5+0.5*w1);c+=vec3(0.55,0.45,0.95)*smoothstep(0.55,0.95,w2)*0.6;c+=vec3(0.85,0.80,1.0)*f*0.55;c+=vec3(0.9,0.6,0.9)*smoothstep(0.92,1.0,vUv.y)*0.4;float a=(0.92)*(1.0-uP);gl_FragColor=vec4(c,a);}";
+const vyxMETAL = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.3);float w1=sin(vUv.x*9.0+vUv.y*5.0-uT*2.6)*sin(vUv.x*4.0-vUv.y*7.0+uT*1.7);float w2=sin(vUv.y*16.0+uT*3.4+w1*3.0);vec3 c=mix(vec3(0.02,0.03,0.14),vec3(0.10,0.16,0.52),0.5+0.5*w1);c+=vec3(0.62,0.24,0.78)*smoothstep(0.6,0.95,w2)*0.45;c+=vec3(0.35,0.4,0.9)*f*0.3;c+=vec3(0.95,0.45,0.3)*smoothstep(0.93,1.0,vUv.y)*0.35;float a=(0.92)*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // arc rose petal: pale silver with magenta glowing rim
 const vyxPETAL = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.2);float glow=0.6+0.4*sin(uT*2.8+uSeed);vec3 c=mix(vec3(0.78,0.75,0.85),vec3(0.95,0.35,0.80),smoothstep(0.55,1.0,vUv.y)*glow);c+=vec3(0.9,0.4,0.8)*f*0.5;float a=(0.95)*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // steel garden vine: silver ribbon with a magenta pulse running along its length
@@ -21076,12 +21076,12 @@ function vyxSteelGarden(p, r, seconds) { try { const G = vyxGeos(), R = r || 20,
       if (j < N2) { const k = j * 2; ind.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(ind); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, vyxMat("vine2", vyxVINE2, i * 1.9)); m.userData.vyxOwnGeo = true; m.userData.d = i * 0.09; grp.add(m); vines.push(m);
-    for (let j = 0; j < 2; j++) { const u = 0.45 + j * 0.4, pt = pts[Math.round(u * N2)];
+    for (let j = 0; j < 4; j++) { const u = 0.3 + j * 0.2, pt = pts[Math.round(u * N2)];
       const t = new THREE.Mesh(G.cone, vyxMat("thorn2", vyxTHORN, i * 3 + j)); const h = 1.6 + ((i + j) % 3) * 0.7;
       t.position.set(pt.x, h * 0.35, pt.z); t.rotation.set(Math.sin(i * 2 + j) * 0.55, 0, Math.cos(i + j * 2) * 0.55); t.scale.set(0.3, h, 0.3);
-      t.userData.h = h; t.userData.d = i * 0.09 + j * 0.12 + 0.15; grp.add(t); thorns.push(t); } }
+      t.userData.h = h; t.userData.d = i * 0.09 + (0.3 + j * 0.2) * 3.4; grp.add(t); thorns.push(t); } }
   return vyxFx(ttl, [grp], (dt, age) => { const die = Math.max(0, (age - (ttl - 0.7)) / 0.7), keep = Math.max(0, 1 - die);
-    vines.forEach((m) => { const g = Math.min(1, Math.max(0, (age - m.userData.d) / 0.5)); m.scale.set(Math.max(0.03, g) * keep, 1, Math.max(0.03, g) * keep); m.material.uniforms.uP.value = die; });
+    vines.forEach((m) => { const g = Math.min(1, Math.max(0, (age - m.userData.d) / 3.6)); m.scale.set(Math.max(0.03, g) * keep, 1, Math.max(0.03, g) * keep); m.material.uniforms.uP.value = die; });
     thorns.forEach((t) => { const g = Math.min(1, Math.max(0, (age - t.userData.d) / 0.25)); const up = 1 - Math.pow(1 - g, 3); t.scale.set(0.3 * up * keep, t.userData.h * up * keep, 0.3 * up * keep); t.material.uniforms.uP.value = die; }); }); } catch (e) { try { window.vyxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 function vyxReset() { while (vyxLive.length) vyxEnd({ fx: vyxLive[0] }); }
 // ---- END VYSE FX ----
@@ -34214,9 +34214,9 @@ function a18Key(code) {
       return true; }
     case "Vyse": { spend();
       if (k === "c") { const m = a18Ring(p, 0.45, 0x8a2af0, 0.35); a18Fx({ kind: "vine", st: "idle", m, p, t: 1e9 }); say("Razorvine placed · F to activate", 1000); } /* wiki Razorvine: lands and stealths (a faint marker for Vyse only); INTERACT creates the zone (xdUse below): 6 s incl. a 0.2 s windup, 6.25 m, 10 damage per 1.25 m an enemy moves inside, 15 % slow. Was: a 15/s damage zone live at once for 30 s */
-      else if (k === "q") a18Fx({ kind: "shear", p, jyw: Math.atan2(-d.x, -d.z), t: C.shear.life, arm: 1 });
+      else if (k === "q") a18Fx({ kind: "shear", p, m: a18Ring(p, 0.55, 0x8a5af0, 0.7) /* the armed trap shows its footprint to Vyse (nothing showed after the cast) */, jyw: Math.atan2(-d.x, -d.z), t: C.shear.life, arm: 1 });
       else if (k === "e") { A.rose = p; const rm = a18Ring(p, 1, 0xd04a8a, 0.6); try { A.roseH = jxBind(rm, vyxArcRose({ x: p.x, y: p.y || 0, z: p.z }, C.rose.life), 1); } catch (er) {} }
-      else { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.garden.r, 0xd04a8a, 0.5); try { jxBind(m, vyxSteelGarden({ x: P.x, y: P.y || 0, z: P.z }, C.garden.r, 4), 1); } catch (er) {} a18Fx({ kind: "garden", m, p: new THREE.Vector3(P.x, 0, P.z), t: C.garden.wind }); }
+      else { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.garden.r, 0xd04a8a, 0.5); try { m.visible = false; vyxSteelGarden({ x: P.x, y: P.y || 0, z: P.z }, C.garden.r, C.garden.wind + C.garden.jam); } catch (er) {} /* the field is its own fx: bound to the windup ring it ended with the 4.4 s windup, before the 8 s jam it shows */ a18Fx({ kind: "garden", m, p: new THREE.Vector3(P.x, 0, P.z), t: C.garden.wind }); }
       return true; }
   }
   return true;
@@ -34381,7 +34381,7 @@ function a18Tick(dt) {
       case "seeker": { const t = e.tg; if (!t || !t.alive) { keep = false; break; } const d = [t.g.position.x - e.p.x, t.g.position.z - e.p.z], l = Math.hypot(d[0], d[1]); if (l < 0.8 || e.t <= 0) { if (e.arrive && l < 0.8) e.arrive(); if (e.near) t.blind = Math.max(t.blind || 0, e.near); if (e.conc) xConcuss(t, e.conc); keep = false; } else { e.p.x += d[0] / l * e.sp * dt; e.p.z += d[1] / l * e.sp * dt; } break; }
       case "sensor": if (e.arm > 0) e.arm -= dt; else { const t = a18BotsIn(e.p, C.sensor.r)[0]; if (t) { for (const b of a18BotsIn(e.p, C.sensor.r)) xConcuss(b, C.sensor.concuss); SFX.ab("cbPop", e.p); keep = false; } } if (e.t <= 0) keep = false; break;
       case "choke": { const t = a18BotsIn(e.p, C.choke.r)[0]; if (t && !e.done) { e.done = true; for (const b of a18BotsIn(e.p, C.choke.r)) { a18DecayB(b, C.choke.decay); b.hind = C.choke.slow; } SFX.ab("cbPop", e.p); keep = false; } if (e.t <= 0) keep = false; break; }
-      case "shear": { const t = a18BotsIn(e.p, C.shear.r)[0]; if (t && !e.done) { e.done = true; const m = a18Ring(e.p, C.shear.r, 0xd04a8a, 0.6); try { jxBind(m, vyxShear({ x: e.p.x, y: e.p.y || 0, z: e.p.z }, e.jyw || 0, 5, C.shear.wall), 1); } catch (er) {} a18Fx({ kind: "meshw", m, t: C.shear.wall }); } if (e.t <= 0) keep = false; break; }
+      case "shear": { const t = a18BotsIn(e.p, C.shear.r)[0]; if (t && !e.done) { e.done = true; if (e.m) { jRel(e.m); e.m = null; } const m = a18Ring(e.p, C.shear.r, 0xd04a8a, 0.6); try { jxBind(m, vyxShear({ x: e.p.x, y: e.p.y || 0, z: e.p.z }, e.jyw || 0, 5, C.shear.wall), 1); } catch (er) {} a18Fx({ kind: "meshw", m, t: C.shear.wall }); } if (e.t <= 0) { if (e.m) { jRel(e.m); e.m = null; } keep = false; } break; }
       case "vine": if (e.st === "on") { if (C.vine.life - e.t >= C.vine.wind) { const L = e.last || (e.last = new Map()); for (const b of bots) { if (!b.alive || !b.g) { L.delete(b); continue; } const q = b.g.position; if (Math.hypot(q.x - e.p.x, q.z - e.p.z) >= C.vine.r || Math.abs(q.y - (e.p.y || 0)) > 3) { L.delete(b); continue; } b.vine = 0.15; const s = L.get(b); if (!s) { L.set(b, { x: q.x, z: q.z, acc: 0 }); continue; } const mv = Math.hypot(q.x - s.x, q.z - s.z); s.x = q.x; s.z = q.z; if (mv > 3) continue; /* a teleport / respawn, not a walk */ s.acc += mv; while (s.acc >= C.vine.per && b.alive) { s.acc -= C.vine.per; jHit(b, C.vine.dmg, "Razorvine"); } } } if (e.t <= 0) { jRel(e.m); keep = false; } } else if (e.t <= 0) { jRel(e.m); keep = false; } break; /* damage by distance moved inside (10 per 1.25 m), slowed while inside (botK) */
       case "ceptor": if (e.st === "on" && e.t > 0) { const o0 = new RV(e.p.x, (e.p.y || 0) + 0.6, e.p.z); for (let i = J.orbs.length - 1; i >= 0; i--) { const o = J.orbs[i], q = o && o.en && o.m && o.m.position; if (!q || Math.hypot(q.x - e.p.x, q.z - e.p.z) >= C.cept.r || Math.abs(q.y - o0.y) > 8 || !los(o0, new RV(q.x, q.y, q.z))) continue; try { vtxInterceptorZap({ x: o0.x, y: o0.y, z: o0.z }, { x: q.x, y: q.y, z: q.z }); } catch (er) {} jRel(o.m); J.orbs.splice(i, 1); } } /* active: enemy thrown utility in range and sight is shot down before it pops */
         if (e.st === "gone" || e.t <= 0) { jRel(e.m); keep = false; const A2 = J.a18; if (A2 && A2.cept === e) { A2.cept = null; if (!(A2.rcT > 0)) A2.rcT = A18RC.Veto || 45; } } break; /* ended (9 s): the 45 s cooldown; recalled ("gone"): xdUse set 20 s */
@@ -35657,6 +35657,7 @@ function kadStatic(h, slug, opts) {
     .then(function (gl) {
       var p = objs[0].position;
       var root = kadScaled(gl, opts.height);
+      if (opts.tint) root.traverse(function (o) { if (!o.isMesh) return; [].concat(o.material).forEach(function (mm) { if (!mm) return; if (mm.color) mm.color.setHex(opts.tint[0]); if (mm.emissive) { mm.emissive.setHex(opts.tint[1]); mm.emissiveIntensity = 1; } }); });
       if (opts.diameter) {
         var b = new THREE.Box3().setFromObject(root), s = b.getSize(new THREE.Vector3());
         var xz = opts.diameter / Math.max(0.001, Math.max(s.x, s.z));
@@ -35696,7 +35697,7 @@ try { if (typeof dlxSonicSensor === "function") dlxSonicSensor = kadWrapFn(dlxSo
 // GravNet: keep the procedural dome/net/ring (they show the slow zone) and just sit the real
 // grenade model in the middle of the field.
 try { if (typeof dlxGravNet === "function") dlxGravNet = kadWrapFn(dlxGravNet, function (h) { kadStatic(h, "gravnet", { height: 0.35, hide: false }); }); } catch (e) {}
-try { if (typeof vyxRazorvine === "function") vyxRazorvine = kadWrapFn(vyxRazorvine, function (h, args) { kadStatic(h, "razorvine", { height: 0.9, diameter: (args[1] || 6) * 2 }); }); } catch (e) {}
+try { if (typeof vyxRazorvine === "function") vyxRazorvine = kadWrapFn(vyxRazorvine, function (h, args) { kadStatic(h, "razorvine", { height: 0.9, diameter: (args[1] || 6) * 1.1, tint: [0x7a7888, 0x2a0e30], hide: false }); }); } catch (e) {}
 // Mosh pit: the thrown glob rides its arc as the real mosh-pit model; the landed pool keeps its
 // procedural goo (it shows the damage zone) with the creature model sitting in the middle.
 try { if (typeof gkxMoshThrow === "function") gkxMoshThrow = kadWrapFn(gkxMoshThrow, function (h) { kadCreature(h, "mosh-pit", { height: 0.5 }); }); } catch (e) {}
