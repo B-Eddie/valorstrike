@@ -46,3 +46,27 @@ Method: real Chrome (headed), copy of work/ability_look_shot.cjs with SLOWMO=1 (
 | Hush Q Flashbulb | PASS (partly) | pop flashes the caster (full-screen cream-orange) at close range; the glass-shard look was not isolated |
 | Hush E Displacement | PASS | magenta ring arcs at the departure spot; arrival ring |
 | Hush abilities FP pose | FAIL, not fixed | gun stays in hand for all Hush casts (no authored ability arms for the a18 agents) |
+
+## Group C (Veto, Viper, Vyse, Waylay, Yoru), run 12 Dec
+
+Probe: a copy of work/ability_look_shot.cjs with Veto/Vyse/Yoru/Waylay/Viper scenes, real hardware Chrome, fresh page per scene, plus the third-person probe (tp.cjs). Why earlier agents saw nothing for Veto / Vyse / Yoru: the probe aimed level, so the small Crosscut disc, Arc Rose and Razorvine marker landed 14-20 m away and were a few pixels; the Shear trap and Fakeout decoy are triggered by a bot, and the pinned bot at 10 m popped the decoy at once. Not missing effects (except the real bugs below).
+
+| Agent/slot | Result | Notes |
+|---|---|---|
+| Veto C Crosscut | PASS | blue swirl disc with wisps at the marker (pitched down to see it); teleport recast moves the caster, cyan column visible. No cast hand pose (gun stays in hand) |
+| Veto Q Chokehold | PASS (weak) | dark pool with blue rim and violet tendrils at 0.4 s; pool is removed as soon as a bot is in range (by design), snare look not isolated |
+| Veto E Interceptor | PASS | pink placement ring, teal device, white beam at a projectile/bot, faint green scan ring |
+| Veto X Evolution | PASS | red crystal rays over the screen as in the reference sheet (ve_sheet); hand pose not checked |
+| Vyse C Razorvine | FIXED, PASS | placement shows a violet ring (stealth marker); activated field was a huge pale grey slab (the real razorvine.glb with its "Inactive" material). Now tinted dark steel with a violet glow, shows the vein bed (purple ground with orange-gold specks), matches vy_sheet |
+| Vyse Q Shear | FIXED, PASS | nothing at all was visible after the cast (invisible armed trap): now an owner-visible violet footprint ring, removed when it fires. Wall was pale lavender; now deep indigo-blue with violet and magenta streaks and a warm top edge like vy_sheet |
+| Vyse E Arc Rose | PASS | rose at the wall, full-screen warm white flash on trigger |
+| Vyse X Steel Garden | FIXED, PASS (weak) | the visual was bound to the 4.4 s windup ring and vanished at 4 s, before the 8 s jam: now lives windup + jam, vines grow over the windup, denser thorns. Silver/magenta vines are thin; no glowing field |
+| Yoru C Fakeout | FIXED, PASS (weak) | the figure spawned at the camera (screen filled navy for 0.5 s): now steps out 1.6 m ahead and walks away; flat navy mannequin, no electric rim, flash on expiry not isolated |
+| Yoru Q Blindside | PASS (flash only) | white flash on bounce; the orb in flight was not seen |
+| Yoru E Gatecrash | FIXED, PASS (weak) | small blue ring and spark anchor matches the reference; teleport had only a burst at the departure spot: now a full-screen cyan burst with a dark centre and the swirl at the arrival |
+| Yoru X Dimensional Drift | PASS (weak) | world tinted blue, "Dimensional Drift" label; not blue-black, no mask overlay |
+| Waylay X Convergent Paths | FIXED, PASS | beam was cut off the instant its 1.6 s windup ended (lanes bound to a plane released at windup end), so it showed for one frame. Now violet and chartreuse lanes for ~3 s. FIRE clicked during the windup does not cancel the cast (checked with a click 1.3 s in: lanes appear) |
+| Viper Q Poison Cloud / E Toxic Screen / X Viper's Pit exterior | FIXED (colour), FAIL (look) | bodies were near-black green balls; now a visible toxic green dome. Still a flat opaque smooth dome: no swirl, no glow core marker as in the reference |
+| Third person, all five | FAIL (effects) / PASS (pose) | per-agent cast poses from commit 7f584533 show (hands up + ring + halo). The relayed effects are missing: Waylay beam, Viper pit/cloud, Yoru gate, Vyse wall (a gold column shows for Shear), Veto marker are not drawn for other players |
+
+Not verified: Veto/Vyse/Yoru/Waylay/Viper first-person cast hand poses (the gun stays in hand for the a18 agents), Waylay C/Q/E, Viper C/E, Vyse E recharge. Commits: fdbfc63b (Vyse), a46257ec (Yoru, Waylay, Viper).
