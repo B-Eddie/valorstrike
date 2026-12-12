@@ -46,7 +46,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applica
     ['omen-inside', `omxCoverDome({x:player.x,y:player.y,z:player.z},4.1,60)`],
     ['omen-half', `omxCoverDome({x:player.x-Math.sin(yaw)*4.15,y:player.y,z:player.z-Math.cos(yaw)*4.15},4.1,60)`],
     // the real Dark Cover cast: the engine ball is created, pushed as the sight record, then hidden, and the dome drawn
-    ['omen-cast', `(function(){const m=jM(smokeGeo,xSmokeM("s3x",0x22183a,0x8a5cff));m.position.set(player.x,player.y,player.z);scene.add(m);J.smokes.push({m,p:m.position,t:60,r:xSmk(m,4.1)});m.visible=false;omxCoverDome({x:player.x,y:player.y,z:player.z},4.1,60);return 1})()`],
+    ['omen-cast', `(function(){const m=jM(smokeGeo,xSmokeM("s3x",0x22183a,0x8a5cff));m.position.set(player.x,player.y,player.z);scene.add(m);J.smokes.push({m,p:m.position,t:60,r:xSmk(m,4.1),om:1});m.visible=false;omxCoverDome({x:player.x,y:player.y,z:player.z},4.1,60);return 1})()`],
     ['jett-inside', `xCbCloud(player.x,player.y+1.9,player.z,60)`],
     ['jett-half', `xCbCloud(player.x-Math.sin(yaw)*3.4,player.y+1.9,player.z-Math.cos(yaw)*3.4,60)`]
   ];

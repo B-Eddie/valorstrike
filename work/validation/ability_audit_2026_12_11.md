@@ -138,24 +138,47 @@ banner; the black screen in Gekko's Q frames is an enemy Reyna Leer nearsighting
 
 Two causes, both screenshot-verified with `work/smoke_inside_probe.cjs` before and after:
 
-1. **Dark Cover had no inside surface at all.** `omxCoverDome` built its dome with
-   `dome.material.side = THREE.FrontSide` on an outward-normal sphere, and the cast hides the engine smoke body
-   (`m.visible = false`, `index.html:10482`), so a player standing in the cloud saw the street through it. The
-   dome is `DoubleSide` now.
+1. **Dark Cover is hollow by design, and now behaves that way.** The dome stays `FrontSide` on purpose: from
+   outside it is an opaque dark ball that blocks the view in, and from inside every face is culled, so the
+   sightlines stay clear (wiki Dark_Cover: inside the sphere you see out). The cast hides the engine smoke body
+   (`m.visible = false`), which is what makes the cloud read as hollow rather than as a second opaque ball.
 2. **A smoke's wall is farther than the room around it.** From inside, the cloud surface loses the depth test to
    any wall or floor closer than it, and at the boundary it is nearer than the near plane and gets clipped, so the
    world punched through the fog. `xSmkInsideTick()` (end of `jSmokeTick`) repaints the cloud's own shader over the
    world with no depth test, in the cloud's colours: full screen while the eye is inside, and exactly the cloud's
    silhouette while the eye is within 0.3 m of its wall (the half a half-in player is inside). Cages are skipped —
-   `xCageHit` keeps inside-to-inside sight clear, so a cage must not fog you.
+   `xCageHit` keeps inside-to-inside sight clear, so a cage must not fog you — and so is Dark Cover, whose smoke
+   record carries `om:1` (player cast, bot cast through `enSmoke(...om)`, and the online row in `netSyncSmokes`):
+   Omen's cloud is a one-way smoke, so standing in it must leave the view clear.
 
 Frames (`work/validation/visual/smk3/`, 1280x720) and the framebuffer means behind them: standing in a 4.1 m
 cloud the centre box is the cloud colour (60,67,76) against the plaza baseline (46,37,25); 5 cm outside its wall
 the cloud still covers the view; at 6 m and 8 m it is a disc with the plaza visible around it ("half in, the
-visible half is visible"); Omen's real cast path (hidden engine body + dome) fills the view with #22183a instead
-of the street. The gun and teammate outlines still draw over the fog, which is what the outline pass is for.
+visible half is visible"). Omen's cast cloud (`om:1`) stays clear from inside: `work/omen_cover_probe.cjs` puts the
+player at the cloud centre and reads `fog:false` with the street plainly visible (mean 57,53,41 against a 51,46,44
+baseline from the same spot). The gun and teammate outlines still draw over the fog, which is the outline pass.
 
 Still open: Dark Cover's brightness (the earlier "glowing cyan ball" item) is untouched by this fix.
+
+## HUD ability icons (fixed 11 Dec)
+
+The ability bar, the tool rail and the buy menu all draw from `abIco()`, which used a 13-glyph type table (`smoke`,
+`flash`, `eye`, `dash`, ...) shared by every agent. Inside one kit that repeats: Jett's Q Updraft and E Tailwind
+were the same double chevron, Clove/Miks/Veto borrowed glyphs that had nothing to do with their abilities, and
+Phoenix's Q and E were Phase 1's fire and flash. `ABI_ICO` now carries one glyph per slot, 120 in all, drawn to
+the silhouette of the real icon (Updraft = rising arrow over a gust, Tailwind = forward chevrons, Blade Storm =
+kunai, Cloudburst = puff, and so on). `ABI_M` is untouched and still drives the cast-animation classifier.
+
+Verified with `work/hud_icons_probe.cjs`: 30 agents present, 120/120 slots filled, 120 distinct glyphs, no blanks
+(sheet `work/validation/visual/hud_icons.jpg`), and at HUD size in a live match with `work/hud_live_probe.cjs`
+(`hud_live_Jett.jpg`, `hud_live_Astra.jpg`).
+
+## Dark Cover placement readout (fixed 11 Dec)
+
+Holding the Dark Cover marker (E, then hold FIRE) now prints the landing distance in metres under the marker:
+`#xDarkDist`, positioned at the marker's projected point each frame in `xDarkShow`, hidden the moment the equip
+ends. Verified in Chrome: holding FIRE at the Ascent plaza read `md 37.6` with the label showing `38 m` at
+640,386, and the label is hidden after the cast (`dark_cover_marker.jpg`).
 
 ## Tooling state
 
