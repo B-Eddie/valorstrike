@@ -979,24 +979,24 @@ function xSbMat(){if(XSBV.mat)return XSBV.mat;const fs='uniform float uT;uniform
  'float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'+
  'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}'+
  'void main(){vec2 p=vM*vec2(3.1,3.1);vec2 r=vec2(1.0,1.732);vec2 h=r*0.5;vec2 a=mod(p,r)-h;vec2 b=mod(p-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;'+
- 'float e=smoothstep(0.44,0.49,hx(g));float scan=smoothstep(0.0,0.35,fract(vM.y*0.14-uT*0.3))*(1.0-smoothstep(0.35,0.42,fract(vM.y*0.14-uT*0.3)));'+
- 'float ex=min(vU.x,1.0-vU.x)*uLen;float rim=1.0-smoothstep(0.0,0.07,ex);float top=1.0-smoothstep(0.0,0.10,(1.0-vU.y)*uH);float floorL=1.0-smoothstep(0.0,0.5,vU.y*uH-0.2);'+
- 'float n1=vn(vM*0.7+vec2(uT*0.07,uT*0.03));float n2=vn(vM*2.3-vec2(uT*0.05,0.0));'+
- 'float haze=(0.07+0.24*pow(1.0-vU.y,1.6))*(0.75+0.5*n1);float fleck=smoothstep(0.78,0.92,n2)*0.22*(0.4+0.6*n1);'+
- 'float s=haze+0.07*e+0.05*scan+0.55*rim+0.5*top+0.25*floorL+fleck+0.03*sin(uT*2.3+vM.x*1.7);'+
- 'vec3 base=mix(uC,vec3(1.0),0.25);vec3 line=mix(uC,vec3(1.0),0.70);'+
- 'vec3 c=mix(base,line,clamp(e*0.5+rim+top+floorL*0.5+fleck*1.6+scan*0.3,0.0,1.0))*(1.0+uG*0.8);'+
+ 'float e=smoothstep(0.455,0.495,hx(g));float scan=smoothstep(0.0,0.35,fract(vM.y*0.14-uT*0.3))*(1.0-smoothstep(0.35,0.42,fract(vM.y*0.14-uT*0.3)));'+
+ 'float ex=min(vU.x,1.0-vU.x)*uLen;float rim=1.0-smoothstep(0.0,0.07,ex);float top=1.0-smoothstep(0.0,0.10,(1.0-vU.y)*uH);'+
+ 'float n1=vn(vM*0.7+vec2(uT*0.07,uT*0.03));float n2=vn(vM*2.3-vec2(uT*0.05,0.0));float n3=vn(vM*1.1+vec2(uT*0.12,uT*0.02));'+
+ 'float haze=(0.10+0.10*n1)*(0.8+0.4*n1);float mist=pow(1.0-vU.y,2.2)*(0.28+0.30*n3);float fleck=smoothstep(0.80,0.93,n2)*0.20*(0.4+0.6*n1);'+
+ 'float s=haze+mist+0.03*e+0.04*scan+0.55*rim+0.5*top+fleck;'+
+ 'vec3 base=mix(uC,vec3(1.0),0.10);vec3 line=mix(uC,vec3(1.0),0.65);'+
+ 'vec3 c=mix(base,line,clamp(e*0.5+rim+top+fleck*1.6+scan*0.3,0.0,1.0))*(1.0+uG*0.8);'+
  'gl_FragColor=vec4(c,clamp(s*uA*(0.9+uG*0.2),0.0,0.95));}';
  return XSBV.mat=fs;}
 function xSbBuild(C){for(const m of XSBV.list){if(m.parent)m.parent.remove(m);m.geometry.dispose();m.material.dispose();}XSBV.list=[];XSBV.key=C.key;
- for(const P of SpawnBarriers.pieces(C.key)){const h=P.y1-P.y0,geo=new THREE.PlaneGeometry(P.len,h),u={uT:{value:0},uA:{value:0},uG:{value:0},uC:{value:new THREE.Color(0x9fd0f0)},uLen:{value:P.len},uH:{value:h}};
+ for(const P of SpawnBarriers.pieces(C.key)){const h=P.y1-P.y0,geo=new THREE.PlaneGeometry(P.len,h),u={uT:{value:0},uA:{value:0},uG:{value:0},uC:{value:new THREE.Color(0x5fb4ee)},uLen:{value:P.len},uH:{value:h}};
   const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.NormalBlending,uniforms:u,
    vertexShader:'uniform float uLen;uniform float uH;varying vec2 vU;varying vec2 vM;void main(){vU=uv;vM=vec2(uv.x*uLen,uv.y*uH);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
    fragmentShader:'uniform float uLen;uniform float uH;'+xSbMat()});
   const m=new THREE.Mesh(geo,mat);m.position.set((P.ax+P.bx)/2,P.y0+h/2,(P.az+P.bz)/2);m.rotation.y=-Math.atan2(P.tz,P.tx);m.renderOrder=6;m.frustumCulled=false;m.visible=false;m.raycast=()=>{};m.userData.xNoMerge=1;m.userData.sb={side:P.side,y:P.y0+h/2,h};XSBV.list.push(m);}
  return XSBV.list;}
 // one blue for both spawns, as Valorant draws them (patch 0.50: clear blue walls; no team tint in official footage)
-function xSbTint(){for(const m of XSBV.list)m.material.uniforms.uC.value.set(0x9fd0f0);}
+function xSbTint(){for(const m of XSBV.list)m.material.uniforms.uC.value.set(0x5fb4ee);}
 function xSbTick(){const now=performance.now(),dt=Math.min(.1,(now-(XSBV.last||now))/1000);XSBV.last=now;let C=null,on=false;
  try{C=nmActive();on=!!(C&&running&&mode==='five'&&!FV.dm&&FV.buy>0&&window.SpawnBarriers&&SpawnBarriers.has(C.key));}catch(e){return;}
  if(on){if(XSBV.key!==C.key||!XSBV.list.length)xSbBuild(C);if(!XSBV.on)xSbTint();XSBV.on=true;XSBV.t=-1;for(const m of XSBV.list){if(m.parent!==scene)scene.add(m);m.visible=true;m.position.y=m.userData.sb.y;const U=m.material.uniforms;U.uA.value=1;U.uG.value=0;U.uT.value=now*.001;}return;}
