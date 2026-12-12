@@ -14,14 +14,17 @@ for(const ag of AGS){const pg=await(await b.newContext({viewport:{width:1280,hei
  await E(`J.pick='${ag}';FV.pick='ascent';xGo(()=>window.xMatchLoad(()=>startFive(),FV.pick,undefined,true))`);
  try{await pg.waitForFunction(()=>window.xCrash&&xCrash.rec&&xCrash.rec.stage==='playable',null,{timeout:200000});}catch(e){console.log('LOADFAIL',ag);await pg.context().close();continue;}
  await pg.waitForTimeout(4000);
- await E('window.__gd||(window.__gd=1,(()=>{const h=hurt;hurt=function(t){if(t===player)return;return h.apply(this,arguments);};})());drag=true;FV.buy=0;player.hp=100;FV.cr=9000;pause=function(){};');
+ await E('window.__gd||(window.__gd=1,(()=>{const h=hurt;hurt=function(t){if(t===player)return;return h.apply(this,arguments);};const j=jHit;jHit=function(b){if(b&&b.hp!==undefined)b.hp=1e9;return 0;};})());drag=true;FV.buy=0;player.hp=100;FV.cr=9000;pause=function(){};if(!window.__ka){window.__ka=1;setInterval(()=>{try{bots.forEach(b=>{b.hp=1e9;b.alive=true});if(typeof roundOver!="undefined"&&roundOver)roundOver=false;if(FV.buy>0)FV.buy=0;}catch(e){}},120);}');
  // face open space
  const home=await E('[player.x,player.y,player.z]');
  for(const k of ['c','q','x','e']){cur=k;
   await E(`player.x=${home[0]};player.y=${home[1]};player.z=${home[2]};player.vx=0;player.vz=0;player.hp=100;J.eq=null;J.dash=null;try{if(J.a18){J.a18.gear=0;J.a18.od=0}}catch(e){};try{paused=false;const pm=document.getElementById('xPause');pm&&(pm.style.display='none')}catch(e){};bots.forEach((b,i)=>{b.g.position.set(player.x-Math.sin(yaw)*(9+i*3),player.y,player.z-Math.cos(yaw)*(9+i*3))});`+(k==='x'?'J.ult=99;':`J.${k}=2;J.cd.${k}=0;`));
   await pg.waitForTimeout(500);const s0=await E(snap);
   await pg.evaluate(async(c)=>{const kk=(d)=>dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:c,key:c,bubbles:true}));kk(1);await new Promise(r=>setTimeout(r,90));kk(0);},'Key'+k.toUpperCase());
-  await pg.waitForTimeout(1400);const s1=await E(snap);
+  await pg.waitForTimeout(900);let s1=await E(snap);
+  // the synthetic keyboard event reaches C/Q/E but not X on some pages; when nothing was spent, call the
+  // cast handler the game itself calls and record what it returned, so an ult is never judged on a no-op.
+  if(k==='x'){const r=await E(`(function(){try{if(!J.a18)a18Reset();return String(a18Key('KeyX'))}catch(e){return 'err:'+e.message}})()`);console.log(ag,'x direct a18Key ->',r);await pg.waitForTimeout(500);s1=await E(snap);}
   // placement abilities (Orbital Strike, Cosmic Divide, Dark Cover, Ruse, Guided Salvo...) open the tactical
   // map on the key press and only fire on a map click: click the point 14 m ahead through xTacClient.
   const mapClick = await E(`(function(){try{if(typeof XTAC==='undefined'||!XTAC.on||!XTAC.cv)return 'nomap';const p=xTacClient(player.x-Math.sin(yaw)*14,player.z-Math.cos(yaw)*14);if(!p)return 'nopoint';const cv=XTAC.cv;for(const t of ['mousedown','mouseup','click'])cv.dispatchEvent(new MouseEvent(t,{clientX:p[0],clientY:p[1],button:0,bubbles:true,cancelable:true}));return 'clicked '+Math.round(p[0])+','+Math.round(p[1]);}catch(e){return 'err '+e.message}})()`);
