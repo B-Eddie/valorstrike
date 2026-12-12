@@ -123,13 +123,13 @@ function skxHawk(x, y, z, yaw) { try { const b = skxBird(); b.g.position.set(x, 
   return h; } catch (e) { return skxErr(e); } }
 // Guiding Light pop: white-green blinding flash, expanding ring, sparkle burst (the blind itself is the caller's).
 function skxHawkFlash(p) { try { const G = skxGeos(), grp = new THREE.Group(); grp.position.set(p.x, p.y, p.z);
-  const core = skxGlow(0xf2ffdf, 1, 3.2); grp.add(core);
-  const shell = new THREE.Mesh(G.sph, skxBasic(0xbfff9a, 0.85, true)); shell.scale.setScalar(0.3); grp.add(shell);
-  const ring = new THREE.Mesh(G.ring, skxBasic(0xd6ffb0, 0.9, true)); grp.add(ring);
+  const core = skxGlow(0xdfffc2, 1, 3.2); grp.add(core);
+  const shell = new THREE.Mesh(G.sph, skxBasic(0xa4ff6e, 0.85, true)); shell.scale.setScalar(0.3); grp.add(shell);
+  const ring = new THREE.Mesh(G.ring, skxBasic(0xb4ff7a, 0.9, true)); grp.add(ring);
   const N = 26, pos = new Float32Array(N * 3), vel = [];
   for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, b2 = Math.random() * 3.14, s = 3 + Math.random() * 5; vel.push([Math.sin(b2) * Math.cos(a) * s, Math.cos(b2) * s * 0.7, Math.sin(b2) * Math.sin(a) * s]); }
   const pg = new THREE.BufferGeometry(); pg.userData.own = 1; pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), color: 0xd6ffb0, size: 0.35, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), color: 0xb4ff7a, size: 0.35, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
   grp.add(pts);
   return skxFx(0.55, [grp], (dt, age, k) => { core.material.opacity = 1 - k; core.scale.setScalar(3.2 + k * 3);
     shell.scale.setScalar(0.3 + k * 2.6); shell.material.opacity = 0.85 * (1 - k * k);
