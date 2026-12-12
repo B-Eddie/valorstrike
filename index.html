@@ -18623,7 +18623,7 @@ function neoxOverdriveBeam(o, d, len, fp) { try { const G = neoxGeos(); // fp: f
   grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
   const core = new THREE.Mesh(G.cyl, neoxBasic(0xeafcff, 0.95, true)); core.scale.set(fp ? 0.03 : 0.045, L, fp ? 0.03 : 0.045); core.rotation.x = Math.PI / 2; core.position.z = -L / 2; grp.add(core);
   const arcs = []; for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(G.plane, neoxMat("arc", neoxARC, 21 + i * 4.1 + Math.random() * 3)); a.scale.set(fp ? 0.16 + i * 0.07 : 0.9 + i * 0.35, L, 1); a.rotation.x = -Math.PI / 2; a.rotation.y = i * 1.05; a.position.z = -L / 2; grp.add(a); arcs.push(a); }
-  const muzzle = new THREE.Mesh(G.sph, neoxBasic(0xd8f8ff, 0.7, true)); muzzle.scale.setScalar(fp ? 0.05 : 0.15); grp.add(muzzle);
+  const muzzle = new THREE.Mesh(G.sph, neoxBasic(0xd8f8ff, 0.7, true)); muzzle.scale.setScalar(fp ? 0.016 : 0.15); grp.add(muzzle);
   const hit = new THREE.Mesh(G.sph, neoxBasic(0xe8ff9a, 0.85, true)); hit.scale.setScalar(fp ? 0.12 : 0.3); hit.position.z = -L; grp.add(hit);
   return neoxFx(0.26, [grp], (dt, age, k) => {
     core.material.opacity = 0.95 * (1 - k);
@@ -33178,10 +33178,10 @@ window.xRibFP = { XRIB, key: xRibKey, tick: xRibTick, fp: xRibFp, net: xRibNet, 
 // rig from the shared Hawk equip gesture: the hand comes up over 0.2 s (clip fraction XOD.K), is held flat (every finger
 // straightened joint by joint, the palm rolled a half turn about the knuckles so it faces the aim instead of the eye), and
 // lowers over 0.24 s when the ult ends. The hold carries a small electric tremble in the clip time and the hand roll.
-var XOD = { base: "FP_Guide_S0_E_Hawk_Equip", u: 0.42, up: 0.2, dn: 0.24, roll: Math.PI, t: -1, w: 0, err: null,
+var XOD = { base: "FP_Guide_S0_E_Hawk_Equip", u: 0.42, up: 0.2, dn: 0.24, roll: 0, t: -1, w: 0, err: null,
   // hand point (camera space m: x right, y up, -z forward) held flat out in front of the chest, and its rest point low at
   // the hip; k = knuckle direction (fingers up and into the aim); pole bends the elbow down and out
-  h: [0.1, -0.3, -0.5], h0: [0.26, -0.58, -0.3], k: [0, 0.9, -0.42], pole: [0.6, -1, 0.15],
+  h: [0.12, -0.3, -0.62], h0: [0.26, -0.58, -0.3], k: [0.05, 0.9, -0.4], pole: [0.8, -1, 0.3],
   l: [-0.3, -0.78, -0.12], l0: [-0.34, -0.82, -0.12] };
 function xOdV() { return XOD.v || (XOD.v = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3())); }
 function xOdQ() { return XOD.q || (XOD.q = [0, 1, 2].map(() => new THREE.Quaternion())); }
@@ -33195,6 +33195,12 @@ function xOdStraight(R, side) {
       if (nx && prev) { b.getWorldPosition(a); nx.getWorldPosition(c); prev.getWorldPosition(p); cur.subVectors(c, a).normalize(); want.subVectors(a, p).normalize();
         if (cur.dot(want) < 0.9995) xRibTurn(b, cur, want); }
       prev = b; } }
+  // fingers together: every phalanx of the index, ring and pinky (and 70 % of the thumb) turns parallel to the middle finger,
+  // because the wrist-to-knuckle line the straightening above follows fans the fingers out by about 20 degrees
+  const m1 = xAfBone(R, side + "_Middle1"), m2 = xAfBone(R, side + "_Middle2");
+  if (m1 && m2) { const md = m2.getWorldPosition(new THREE.Vector3()).sub(m1.getWorldPosition(new THREE.Vector3())).normalize();
+    for (const [F, k] of [["Index", 1], ["Ring", 1], ["Pinky", 1], ["Thumb", 0.7]]) for (let j = 1; j <= 3; j++) { const b1 = xAfBone(R, side + "_" + F + j), b2 = xAfBone(R, side + "_" + F + (j + 1)); if (!b1 || !b2) break;
+      const cd = b2.getWorldPosition(new THREE.Vector3()).sub(b1.getWorldPosition(new THREE.Vector3())).normalize(); xRibTurn(b1, cd, cd.clone().lerp(md, k).normalize()); } }
 }
 // the hand's electric crackle: a soft additive glow plus three arc planes in camera space at the palm (no texture, ~0.1 m)
 function xOdGlow(w, t) {
@@ -33213,7 +33219,7 @@ function xOdGlow(w, t) {
   const v = xOdV(), inv = XOD.ci || (XOD.ci = new THREE.Matrix4());
   camera.updateMatrixWorld(true); inv.copy(camera.matrixWorld).invert(); h.getWorldPosition(v[0]).applyMatrix4(inv);
   F.g.visible = true; F.g.position.copy(v[0]); F.g.quaternion.identity(); // camera space: the arcs face the view
-  F.glow.scale.setScalar(0.045 + 0.008 * Math.sin(t * 23)); F.glow.material.opacity = 0.22 * w * (0.7 + 0.3 * Math.sin(t * 31));
+  F.glow.scale.setScalar(0.028 + 0.005 * Math.sin(t * 23)); F.glow.material.opacity = 0.16 * w * (0.7 + 0.3 * Math.sin(t * 31));
   for (let i = 0; i < F.arcs.length; i++) { const o = F.arcs[i], an = t * 1.7 + i * 2.1, sc = 0.10 + 0.03 * Math.sin(t * 9 + i);
     o.position.set(Math.cos(an) * sc * 0.7, Math.sin(an * 1.3) * sc, 0.004 * i); o.scale.set(sc * 1.6, sc * 2.2, 1); o.rotation.z = an;
     if (o.material.uniforms && o.material.uniforms.uP) o.material.uniforms.uP.value = 0.2 + 0.4 * Math.abs(Math.sin(t * 17 + i * 2.7)); else o.material.opacity = 0.45 * w; }
@@ -33228,10 +33234,10 @@ function xOdTick(dt) {
 // depends on the previous frame's result, target clamped to the arm's reach, fresh vectors (no shared pools)
 function xOdArm(R, side, target, pole) {
   const SH = xAfBone(R, side + "_Shoulder"), EL = xAfBone(R, side + "_Elbow"), HA = xAfBone(R, side + "_Hand"); if (!SH || !EL || !HA) return false;
-  R.odLen = R.odLen || {};
-  if (!R.odLen[side]) { R.sc.updateMatrixWorld(true); R.odLen[side] = [SH.getWorldPosition(new THREE.Vector3()).distanceTo(EL.getWorldPosition(new THREE.Vector3())),
-    EL.getWorldPosition(new THREE.Vector3()).distanceTo(HA.getWorldPosition(new THREE.Vector3()))]; }
-  const L1 = R.odLen[side][0], L2 = R.odLen[side][1], S = SH.getWorldPosition(new THREE.Vector3());
+  // bone lengths are measured every call: the rig root is rescaled by the field of view (xAfFov), so lengths cached on the first
+  // frame went stale when it changed and the arm stretched or shrank to the wrong reach
+  R.sc.updateMatrixWorld(true); const S = SH.getWorldPosition(new THREE.Vector3()), EP = EL.getWorldPosition(new THREE.Vector3());
+  const L1 = S.distanceTo(EP), L2 = EP.distanceTo(HA.getWorldPosition(new THREE.Vector3())); if (!(L1 > 1e-4 && L2 > 1e-4)) return false;
   const d = target.clone().sub(S); const raw = d.length(); if (raw < 1e-4) return false;
   const D = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min((L1 + L2) * 0.999, raw)); d.divideScalar(raw);
   const e = pole.clone().addScaledVector(d, -pole.dot(d)); if (e.lengthSq() < 1e-8) e.set(0, -1, 0); e.normalize();
