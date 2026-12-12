@@ -214,18 +214,18 @@ function svxShockBurst(p) {
   try {
     svxGeo();
     const ball = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(0x3fb4ff, 0xd8f4ff)); // soft flowing electric orb
-    ball.scale.setScalar(3.0); ball.position.copy(p); ball.raycast = () => {}; ball.renderOrder = 3;
+    ball.scale.setScalar(6.2); ball.position.copy(p); ball.raycast = () => {}; ball.renderOrder = 3;
     ball.lookAt(camera.position);
     svxFxShader(ball, ball.material, 0.6, 1.0, { grow: 0.25, bill: true });
-    const core = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(0x7fd4ff, 0xffffff)); // small hot center
-    core.scale.setScalar(0.45); core.position.copy(p); core.raycast = () => {}; core.renderOrder = 4;
+    const core = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(0x7fd4ff, 0xffffff)); // hot swirling center filling the sphere
+    core.scale.setScalar(2.6); core.position.copy(p); core.raycast = () => {}; core.renderOrder = 4;
     core.lookAt(camera.position);
-    svxFxShader(core, core.material, 0.3, 0.65, { grow: 0.4, bill: true });
-    const rg = svxPart(svxC.ring, xAdd("svxShkRingG", 0x4fc3ff, 0.1), svxC.v0.set(p.x, p.y + 0.06, p.z), 0.3, 2.2);
+    svxFxShader(core, core.material, 0.35, 0.85, { grow: 0.4, bill: true });
+    const rg = svxPart(svxC.ring, xAdd("svxShkRingG", 0x4fc3ff, 0.16), svxC.v0.set(p.x, p.y + 0.06, p.z), 0.3, 4.4);
     rg.rotation.x = -Math.PI / 2; // faint flat ground shockwave ring of the clip
-    for (let i = 0; i < 3; i++) { // short crackle arcs curling off the burst
+    for (let i = 0; i < 5; i++) { // crackle arcs curling off the burst, long enough to read past the rim
       const bd = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 0.6, Math.random() * 2 - 1).normalize();
-      svxBoltStrip(p, bd, 1.1 + Math.random() * 0.6, 0.6 + Math.random() * 0.25, Math.random() * 90, 0.5, 0.62, null, 0.22);
+      svxBoltStrip(p, bd, 2.2 + Math.random() * 1.0, 0.6 + Math.random() * 0.25, Math.random() * 90, 0.5, 0.62, null, 0.3);
     }
   } catch (e) { xE(e); }
 }
