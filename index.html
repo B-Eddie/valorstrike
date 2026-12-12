@@ -33877,6 +33877,43 @@ function a18VipZone(x, gy, z, r, life) { try { if (!a18VipOn()) return; const g 
 function a18VipClear() { try { for (const q of XVIP.z) { q.zv.dispose(); scene.remove(q.g); } XVIP.z.length = 0; } catch (e) {} }
 { const t0 = jTick; jTick = function (dt) { const v = t0.apply(this, arguments); try { if (XVIP.z.length) { const n = performance.now(); XVIP.z = XVIP.z.filter((q) => { if ((n - q.t0) / 1000 < q.life) return true; q.zv.dispose(); scene.remove(q.g); return false; }); } } catch (e) {} return v; };
   const r0 = jRound; jRound = function () { const v = r0.apply(this, arguments); XRMT.ep++; a18VipClear(); return v; }; }
+/* Remote casts of Veto / Vyse / Yoru / Waylay / Viper (offline relay and P2P; online the server fx rows draw them): the relayed copy was only a ring / gold column. These draw the same
+   module effects the owner sees, at the relayed point, ended on a timer. Kill switch ?normtfx. */
+function xRmtOnline() { try { return !!(NET && NET.socket && MP.st === "game"); } catch (e) { return false; } }
+function xRmtLater(fn, s) { const ep = XRMT.ep; setTimeout(() => { if (ep === XRMT.ep) { try { fn(); } catch (e) {} } }, s * 1000); } // skipped after a round reset (the reset already cleared everything; pooled meshes may be reused)
+function xRmtEnd(h, s) { if (h) xRmtLater(() => { if (h.end) h.end(); }, s); return h; }
+function xRmtPt(u, o, d, far, p) { const e = p ? new THREE.Vector3(p.x, p.y, p.z) : mpTgt(o, d, far, 0.5).clone(); try { const g = xFy(e.x, e.z, (u.g.position.y || 0) + 0.5); if (Number.isFinite(g)) e.y = g; } catch (er) {} return e; }
+function xRmtFx(u, ag, k, o, d, p) {
+  const C = A18C, up = u.g.position, f = new THREE.Vector3(d.x, 0, d.z); if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize(); const yw = Math.atan2(-f.x, -f.z), me = { x: up.x, y: up.y || 0, z: up.z };
+  const pt = (far) => xRmtPt(u, o, d, far, p), q = (v) => ({ x: v.x, y: v.y || 0, z: v.z });
+  if (ag === "Veto") {
+    if (k === "c") xRmtEnd(vtxCrosscut(q(pt(C.xcut.cast))), 12);
+    else if (k === "q") vtxChokehold(q(pt(14)), 12);
+    else if (k === "e") vtxInterceptor(q(pt(C.cept.place)), C.cept.r, 12);
+    else vtxEvolution(me, C.evo.life, {});
+  } else if (ag === "Vyse") {
+    if (k === "q") vyxShear(q(pt(10)), yw, 5, C.shear.wall);
+    else if (k === "x") vyxSteelGarden(me, C.garden.r, C.garden.wind + C.garden.jam);
+  } else if (ag === "Yoru") {
+    if (k === "c") { const a = { x: up.x + f.x * 1.6, y: up.y || 0, z: up.z + f.z * 1.6 }; yoxFakeoutSpawn(a); const h = yoxFakeoutFigure(); xRmtEnd(h, C.fakeout ? C.fakeout.life : 10); }
+    else if (k === "e") xRmtEnd(yoxGatecrashAnchor(q(pt(C.gcrash.range)), 20), 20);
+    else if (k === "x") yoxDriftEnter(me);
+  } else if (ag === "Waylay") {
+    if (k === "x") wayxConvergentPaths({ x: up.x + f.x * C.cpaths.ahead, y: up.y || 0, z: up.z + f.z * C.cpaths.ahead }, yw, { len: C.cpaths.len, w: C.cpaths.w, wind: C.cpaths.wind, life: 3 });
+    else if (k === "c") { const t = pt(12); wayxSaturate({ x: up.x, y: (up.y || 0) + 1.4, z: up.z }, q(t), { flyT: A18WAY.satur.t, radius: A18WAY.satur.r }); }
+    else if (k === "q") wayxLightspeed(q({ x: up.x, y: up.y || 0, z: up.z }), { x: f.x, y: 0, z: f.z }, { len: 9 });
+  } else if (ag === "Viper") {
+    if (k === "c") { const t = pt(12); a18AcidPool(t.x, t.y, t.z, C.snake.r, C.snake.life); a18VipZone(t.x, t.y, t.z, C.snake.r, C.snake.life); }
+    else if (k === "q") { const m = a18Petals(a18Smoke(pt(12), 12, C.pcloud.r, 0x6cc060, 0xc0f090, true)); xRmtLater(() => a18SmokeEnd(m), 11.5); }
+    else if (k === "e") { const L = a18ToxWall({ x: up.x, y: up.y || 0, z: up.z }, yw, C.tscreen.len); xRmtLater(() => a18ToxEnd(L), 12); }
+    else { const c = { x: up.x, y: up.y || 0, z: up.z }, m = a18Petals(a18Smoke(new THREE.Vector3(c.x, (() => { try { return xFy(c.x, c.z, c.y + 0.5); } catch (e) { return c.y; } })(), c.z), 12, C.pit.r * 0.2, 0x5eb454, 0xb0e880, true)), t0 = performance.now(); // Viper's Pit: 1 s channel then 5 s of spreading, as the owner's
+      const ep = XRMT.ep, tk = () => { const a = (performance.now() - t0) / 1000, pg = Math.max(0, Math.min(1, (a - 1) / 5)), pr = C.pit.r * (0.2 + 0.8 * pg); if (ep !== XRMT.ep || !m.parent || a > 12) return; m.scale.setScalar(pr / 4); try { a18VipFix(m); } catch (e) {} const rec = J.smokes.find((s2) => s2.m === m); if (rec) rec.r = pr; requestAnimationFrame(tk); }; requestAnimationFrame(tk);
+      xRmtLater(() => a18SmokeEnd(m), 11.5); }
+  }
+}
+{ const f2 = mpFx; mpFx = function (u, ag, k, o, d) { let own = false; try { own = typeof k === "string" && /^[cqex]$/.test(k) && u && u !== player && u.g && o && d && (ag === "Veto" || ag === "Vyse" || ag === "Yoru" || ag === "Waylay" || ag === "Viper") && !xRmtOnline() && !/[?&]normtfx\b/.test(location.search || ""); if (own) xRmtFx(u, ag, k, o, d, arguments[6]); } catch (e) { own = false; try { xE(e); } catch (e2) {} }
+    const hide = own && ((ag === "Viper" && (k === "c" || k === "q" || k === "e")) || (ag === "Vyse" && k === "q")), n = hide ? [J.zones.length, J.walls.length, J.smokes.length, J.fx.length] : null;
+    const r = f2.apply(this, arguments); if (hide) { try { [J.zones, J.walls, J.smokes, J.fx].forEach((A, i) => { for (let j = n[i]; j < A.length; j++) if (A[j] && A[j].m) A[j].m.visible = false; }); } catch (e) {} } /* the relayed copy keeps its damage / sight block but not its look (orange Hot Hands pool, Blaze wall, second smoke): the module effect above is the look */ return r; }; }
 function a18ToxWall(o, yw, len) { const out = [], step = 2, n = Math.max(1, Math.floor(len / step)); /* wiki: an emitter every 2 m, a 4 m tall wall */ let y = o.y || 0;
   for (let i = 0; i < n; i++) { const t = 3.6 + i * step, x = o.x - Math.sin(yw) * t, z = o.z - Math.cos(yw) * t; try { const g = xFy(x, z, y + 0.6); if (Number.isFinite(g) && Math.abs(g - y) < 2.5) y = g; } catch (e) {} const sm = a18Smoke(new THREE.Vector3(x, y, z), 3600, 2, 0x6cc060, 0xc0f090, i > 0); sm.visible = false; /* the 2 m sphere record is only the sight block */ out.push(sm);
     const bx = jM(a18ToxWall.geo || (a18ToxWall.geo = new THREE.BoxGeometry(2.15, 4, 0.7)), a18ToxWall.mat || (a18ToxWall.mat = a18ToxMat())); bx.position.set(x, y + 2, z); bx.rotation.y = yw; scene.add(bx); out.push(bx); a18VipCore(bx, 2, 0.8); /* wiki: a 4 m tall wall, one flat segment per emitter */ }
@@ -34830,6 +34867,7 @@ function a18NetMesh(kind, e) {
     else if (kind === "gnet") { jxBind(m, dlxGravNet({ x: q.x, y: q.y, z: q.z }, e.r || 6, Math.max(1.2, e.tl || 8)), 1); }
     else if (kind === "cove") { jxBind(m, hbxCove({ x: q.x, y: q.y + 1.7, z: q.z }, e.r || 4.5, Math.max(1, e.tl || 10)), 0); }
     if (h) jxBind(m, h, 1); } catch (er) {}
+  if (kind === "pit") { try { a18Petals(m); } catch (er) {} }
   scene.add(m); return m;
 }
 function a18NetFree(r, cleared) { if (r.kind === "neonr") return; /* Relay Bolt: the fx runs its own course (burst + scorch) */ if (r.kind === "agentseeker") { try { (r.ag === "Fade" ? fdxEnd : gkxEnd)(r.h); } catch (e) {} return; } if (r.kind === "skseekLocal") return; if (r.kind === "harmon0") return; if (r.kind === "harmon") { try { mkxEnd(r.h); } catch (e) {} return; } if (r.kind === "skpop") return; /* burst only on the server dn:1 signal, never on a drop */ if (r.kind === "skhawk") { try { if (r.jx) skxEnd(r.jx); } catch (e) {} return; } if (r.kind === "haunt0") return; if (r.kind === "anni0") return; if (r.kind === "anni") { try { dlxEnd(r.h); } catch (e) {} return; } if (r.kind === "fdhaunt") { try { if (r.h) fdxEnd(r.h); } catch (e) {} return; } /* the pop is driven only by the server dn flag, never by the drop */ if (r.kind === "skseek") { try { skxEnd(r.h); } catch (e) {} return; } if (r.kind === "yoxd" || r.kind === "yoxf") { try { yoxEnd(r.h); (r.kind === "yoxd" ? yoxFakeoutPop : yoxBlindsidePop)(r.p); } catch (e) {} return; } if (r.kind === "blazeNet") { if (r.w) r.w.t = 0; return; } if (r.kind === "acid") { a18AcidFree(r.ac); return; } if (r.kind === "phxhh") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "phxrib") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "salvo") { for (const m of r.ms) jRel(m); return; } if (r.kind === "armag") { a18ArmagFree(r.ag); return; } if (!r.m) return; if (r.kind === "duel") a18ArenaFree(r.m); else jRel(r.m); }
