@@ -130,7 +130,10 @@ Global: every ability passes through geometry; nothing is blocked by walls. Brea
 - code now: dome path rather than a column; 19.25 s matches.
 
 ### X Orbital Strike — 8 points
-- mech `[wiki]`: 2 s windup, then a 3 s laser column at 133 HP/s inside 5.5 m, through ceilings.
+- mech `[wiki]`: 2 s windup, then a 3 s laser column at 133 HP/s inside a 9 m radius, through ceilings.
+  (Corrected 11 Dec 2026: this line said 5.5 m; wiki.playvalorant.com/en-us/Orbital_Strike gives
+  **Radius 9 meters / 20 damage per tick at 6.67 ticks per second / windup 2 s**, which is what the code
+  table already has. Do not "fix" the 9 m.)
 - FP `[obs]`: he holds a targeting tablet, no gun.
 - look `[obs]`: a white-hot beam from the sky, a burning circle on the ground, heavy screen shake and orange
   light spilling on nearby walls.
