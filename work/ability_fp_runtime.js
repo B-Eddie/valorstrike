@@ -34,10 +34,10 @@ var XAF_SET = {
   curveball: { eq: "FP_Phoenix_S0_E_FlashBang_Equip", idle: "FP_Phoenix_S0_E_FlashBang_Idle", cast: "FP_Phoenix_S0_E_FlashBang_ThrowRight", alt: "FP_Phoenix_S0_E_FlashBang_ThrowLeft", hand: "R", rel: 0.18, arel: 0.2 },
   // Sage (fp-rocklan-sage; Thorne): Barrier pushed out two-handed (orb right), Slow Orb tossed with the left,
   // Heal self-cast (ally variant as ALT), Resurrection pushes out at the end of the activate.
-  barrier: { eq: "FP_Thorne_S0_E_Equip", idle: "FP_Thorne_S0_E_Idle", cast: "FP_Thorne_S0_E_Wall_Cast", hand: "R", rel: 0.53 },
-  sloworb: { eq: "FP_Thorne_S0_4_SlowGrenade_Equip", idle: "FP_Thorne_S0_4_SlowGrenade_Idle", cast: "FP_Thorne_S0_4_SlowGrenade_Activate", hand: "L", rel: 0.02 },
-  heal: { eq: "FP_Thorne_S0_Q_Equip", idle: "FP_Thorne_S0_Q_Idle", cast: "FP_Thorne_S0_Q_Self_Cast", alt: "FP_Thorne_S0_Q_Ally_Cast", hand: "R", rel: 0.05, arel: 0.05 },
-  resurrect: { eq: "FP_Thorne_S0_X_Resurrect_Equip", idle: "FP_Thorne_S0_X_Resurrect_Idle", cast: "FP_Thorne_S0_X_Resurrect_Activate", hand: "R", rel: 0.9 },
+  barrier: { eq: "FP_Gumshoe_S0_E_Equip", idle: "FP_Gumshoe_S0_E_Loop", cast: "FP_Gumshoe_S0_E_Fire", hand: "R", rel: 0.09 },
+  sloworb: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Core_Grenade_OverhandThrow", hand: "R", rel: 0.13 },
+  heal: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Guide_S0_Q_Wolf_Cast", hand: "R", rel: 0.11 },
+  resurrect: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Guide_S0_Q_Wolf_Cast", hand: "R", rel: 0.11 },
   // Reyna (fp-rocklan-reyna; Vampire): Leer cast with the left hand; Devour / Dismiss / Empress are instant activates.
   leer: { eq: "FP_Vampire_S0_4_Equip", idle: "FP_Vampire_S0_4_Idle", cast: "FP_Vampire_S0_4_Cast", hand: "L", rel: 0.12 },
   devour: { cast: "FP_Vampire_S0_Q_Activate", hand: "L", rel: 0.05 },
