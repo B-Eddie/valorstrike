@@ -138,6 +138,6 @@ XHF.pass=0;
  const r=snap.apply(this,arguments);
  if(ev&&running&&MP.st==='game'){for(const e of ev){if(e&&e[0]==='h'){netHitTagSelf(e,m);netHitFeedback(e);}else if(e&&e[0]==='k'&&mpIn(e[1])==='You'){vmKill(mpIn(e[2]),!!e[3]);xKiAdd(!!e[3],e[4]);}}}
  return r;};}
-{const a0=audio;audio=function(){const r=a0.apply(this,arguments);if(!XSF.ok&&typeof ac!=='undefined'&&ac)xSfWarm();return r;};}
+{const a0=audio;audio=function(){const r=a0.apply(this,arguments);if(!XSF.ok&&typeof ac!=='undefined'&&ac&&!XSF.q){XSF.q=1;/* synthesizing the hit/kill sounds took ~280 ms right inside the first click (the menu froze when pressing Play): do it when the page is idle; xSfPlay warms on demand anyway */const go=()=>{try{xSfWarm();}catch(e){}};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:3000});else setTimeout(go,1200);}return r;};}
 if(window.requestIdleCallback)requestIdleCallback(()=>{xHitInit();try{xCrUi();}catch(e){}},{timeout:1500});else setTimeout(()=>{xHitInit();try{xCrUi();}catch(e){}},0);
 // ---- END LOCALIZED HIT FEEDBACK ----
