@@ -307,13 +307,17 @@ var XAF_GUN = {
   rk: { ag: "Raze", model: "showstopper", eq: "FP_Clay_S0_X_RocketLauncher_Equip", idle: "FP_Clay_S0_X_RocketLauncher_Idle", fire: ["FP_Clay_S0_X_RocketLauncher_Fire"],
     gun: { FP_Clay_S0_X_RocketLauncher_Equip: "AB_Clay_S0_X_RocketLauncher_Equip", FP_Clay_S0_X_RocketLauncher_Idle: "AB_Clay_S0_X_RocketLauncher_Idle", FP_Clay_S0_X_RocketLauncher_Fire: "AB_Clay_S0_X_RocketLauncher_Fire" },
     L: { eq: 1.9167, idle: 3.1667, fire: [0.8333] }, wind: "showstopper" },
-  hp: { ag: "Chamber", model: "sheriff", standIn: "Headhunter", eq: "FP_Deadeye_S0_Q_DestabilizePistol_Equip", idle: "FP_Deadeye_S0_Q_DestabilizePistol_Idle", fire: ["FP_Deadeye_S0_Q_DestabilizePistol_Fire"], L: { eq: 1, idle: 3, fire: [0.8333] } },
+  hp: { ag: "Chamber", model: "headhunter", eq: "FP_Deadeye_S0_Q_DestabilizePistol_Equip", idle: "FP_Deadeye_S0_Q_DestabilizePistol_Idle", fire: ["FP_Deadeye_S0_Q_DestabilizePistol_Fire"],
+    gun: { FP_Deadeye_S0_Q_DestabilizePistol_Equip: "AB_Deadeye_S0_Q_DestabilizePistol_Equip", FP_Deadeye_S0_Q_DestabilizePistol_Idle: "Idle", FP_Deadeye_S0_Q_DestabilizePistol_Fire: "AB_Deadeye_S0_Q_DestabilizePistol_Fire" },
+    L: { eq: 1, idle: 3, fire: [0.8333] } },
   // Blade Storm: daggers floating around the open hands (xAfKnifeRing); Attack01-05 flick right, left, right, left, right
   // (peak hand speed on the clips: R 0.05, L 0.05, R 0.1, L 0.1, R 0.05 of the clip); RightClickAttack is the two-handed flurry.
   bs: { ag: "Jett", knives: 1, eq: "FP_Wushu_S0_X_Equip", idle: "FP_Wushu_S0_X_Idle", fire: ["FP_Wushu_S0_X_Attack01", "FP_Wushu_S0_X_Attack02", "FP_Wushu_S0_X_Attack03", "FP_Wushu_S0_X_Attack04", "FP_Wushu_S0_X_Attack05"],
     hand: ["R", "L", "R", "L", "R"], rel: [0.06, 0.06, 0.1, 0.1, 0.06], alt: "FP_Wushu_S0_X_RightClickAttack", arel: 0.08,
     L: { eq: 1.6667, idle: 3.9833, fire: [0.9667, 1.15, 0.9833, 1.0667, 0.8667], alt: 1.3 } },
-  sn: { ag: "Chamber", model: "operator", standIn: "Tour De Force", eq: "FP_Deadeye_S0_X_Ultimate_Equip", idle: "FP_Deadeye_S0_X_Ultimate_Idle", fire: ["FP_Deadeye_S0_X_Ultimate_Fire"], L: { eq: 3, idle: 3, fire: [2.6167] }, wind: "tourDeForce" },
+  sn: { ag: "Chamber", model: "tour-de-force", eq: "FP_Deadeye_S0_X_Ultimate_Equip", idle: "FP_Deadeye_S0_X_Ultimate_Idle", fire: ["FP_Deadeye_S0_X_Ultimate_Fire"],
+    gun: { FP_Deadeye_S0_X_Ultimate_Equip: "AB_Deadeye_S0_X_Ultimate_Equip", FP_Deadeye_S0_X_Ultimate_Idle: "AB_Deadeye_S0_X_Ultimate_Idle", FP_Deadeye_S0_X_Ultimate_Fire: "AB_Deadeye_S0_X_Ultimate_Fire" },
+    L: { eq: 3, idle: 3, fire: [2.6167] }, wind: "tourDeForce" },
 };
 XAF.gs = null;
 function xAfGunEqT(G) { return G.wind && typeof XAB_WIND !== "undefined" && XAB_WIND[G.wind] ? XAB_WIND[G.wind] : G.L.eq; }
