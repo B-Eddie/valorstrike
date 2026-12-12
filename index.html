@@ -37241,6 +37241,9 @@ body.vs-sub #vsHome{display:none}
    the active PLAY tab keeps dark text on its pale fill (the generic active-tab colour made it pale on pale) */
 #vsTop .vt-cnt.vt-r{top:0;height:calc(var(--u)*33);justify-content:center}
 .vt-nav .vt-play.on,#vsTop .vt-nav .vt-play.on{color:#0f1923!important}
+/* Career: the rank chip (icon + "IRON · 0 RR") stays inline in its row; the agent-tile corner-icon rule had made it an 18 px absolute box at the panel's corner, wrapping the text outside the page */
+#mProf .x-ri{position:static!important;width:auto!important;height:auto!important;white-space:nowrap;color:inherit}
+#mProf .x-ri svg{width:20px!important;height:20px!important;flex:none}
 /* 2D agent art (local Riot portraits when present): sits where the 3D figure would stand */
 .vs2d{position:absolute;pointer-events:none;z-index:2;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(0,0,0,.45))}
 
