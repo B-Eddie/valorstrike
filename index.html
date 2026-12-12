@@ -17584,9 +17584,9 @@ function yoxBlindVeil(seconds) { return yoxVeil("Blind", seconds || 1.5); }
 // reference: cast sends a crackling blue energy rift orb; the anchor sits as a small pulsing blue rift
 // with dark tendril wisps; the teleport is a blue-black tendril vortex at both ends; the fake is a 30s decal.
 function yoxRiftOrb(scale) { const G = yoxGeos(), grp = new THREE.Group(), S = scale || 1;
-  const dk = new THREE.Sprite(new THREE.SpriteMaterial({ map: yoxGlowTex(), color: 0x0a0c2a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.NormalBlending, fog: false, toneMapped: false })); dk.userData.spr = 1; dk.scale.setScalar(0.36 * S);
-  const core = new THREE.Mesh(G.sph, yoxBasic(0x3a5aff, 0.9, true)); core.scale.setScalar(0.10 * S);
-  const glow = yoxSprite(0x5a8aff, 0.55); glow.scale.setScalar(0.5 * S);
+  const dk = new THREE.Sprite(new THREE.SpriteMaterial({ map: yoxGlowTex(), color: 0x0a0c2a, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.NormalBlending, fog: false, toneMapped: false })); dk.userData.spr = 1; dk.scale.setScalar(0.3 * S);
+  const core = new THREE.Mesh(G.sph, yoxBasic(0x4a7aff, 1, true)); core.scale.setScalar(0.14 * S);
+  const glow = yoxSprite(0x6aa2ff, 0.9); glow.scale.setScalar(0.68 * S);
   const tens = []; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(G.plane, yoxTenMat(i * 1.7)); m.scale.set(0.52 * S, 0.46 * S, 1); m.rotation.y = (i / 5) * Math.PI * 2; grp.add(m); tens.push(m); }
   grp.add(dk, core, glow); grp.userData = { core, glow, tens, S }; return grp; }
 function yoxGatecrashOrb() { try { const grp = yoxRiftOrb(1), parts = [], st = { nx: 0 };
