@@ -228,10 +228,11 @@ try { const rr = renderer.render; renderer.render = function (s, c) { if (c === 
 // fists, flame tongues (the Run It Back marker's own flame shader) ride the forearms; while the ult runs a warm screen-edge
 // glow (one static DOM gradient, no GL pass) and a 10 s bar sit on the HUD. Offline from J.rib, online from the own 'rib'
 // state row (xRibNet).
+var XRIBFX = !/[?&]noribfx\b/.test(typeof location !== "undefined" ? location.search || "" : ""); // ?noribfx: back to the old bare Run It Back visuals
 var XRIB = { T: 1.0, t: -1, base: "FP_Guide_S0_E_Hawk_Cast", bu: 0.3, rib0: 0, l0: 10, net: 0, netT: 0, err: null, last: null, el: null,
   // camera-space fist targets (m; x right, y up, -z forward) and knuckle directions; u = fraction of the 1 s activation
-  K: [[0, { L: [-0.2, -0.42, -0.42], R: [0.22, -0.42, -0.42], c: 0 }], [0.24, { L: [-0.11, -0.085, -0.46], R: [0.15, -0.035, -0.47], c: 1 }],
-    [0.7, { L: [-0.105, -0.075, -0.45], R: [0.145, -0.025, -0.46], c: 1 }], [1, { L: [-0.2, -0.42, -0.42], R: [0.22, -0.42, -0.42], c: 0.2 }]],
+  K: [[0, { L: [-0.22, -0.46, -0.5], R: [0.24, -0.46, -0.5], c: 0 }], [0.24, { L: [-0.15, -0.02, -0.66], R: [0.19, 0.03, -0.67], c: 1 }],
+    [0.7, { L: [-0.145, -0.01, -0.65], R: [0.185, 0.04, -0.66], c: 1 }], [1, { L: [-0.22, -0.46, -0.5], R: [0.24, -0.46, -0.5], c: 0.2 }]],
   kn: { L: [0.42, 0.62, -0.66], R: [-0.18, 0.8, -0.57] } };
 // pure (tests): pose at fraction u -> { L, R, c (fist curl 0..1), w (blend weight) }
 function xRibKey(u) { const K = XRIB.K; u = Math.max(0, Math.min(1, u)); let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++;
@@ -268,28 +269,31 @@ function xRibFlames(R) { if (R.ribFl) return R.ribFl; const g = new THREE.Group(
     m.blending = THREE.AdditiveBlending; m.depthWrite = false; m.fog = false; const o = new THREE.Mesh(geo, m); o.renderOrder = 12; o.frustumCulled = false; o.raycast = () => {}; g.add(o); fl.push(o); }
   const glow = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
   glow.renderOrder = 12; glow.raycast = () => {}; g.add(glow);
+  const glow2 = glow.clone(); glow2.material = glow.material.clone(); g.add(glow2); R.ribGl2 = glow2;
   g.visible = false; return (R.ribFl = { g, fl, glow }); }
 function xRibFlamePlace(R, w, t) { const F = xRibFlames(R); if (F.g.parent !== camera) camera.add(F.g); F.g.visible = w > 0.02;
   const [a, b] = xRibV(), cinv = XRIB.ci || (XRIB.ci = new THREE.Matrix4()); camera.updateMatrixWorld(true); cinv.copy(camera.matrixWorld).invert(); let i = 0;
   for (const side of ["L", "R"]) { const lo = xAfBone(R, side + "_Elbow"), h = xAfBone(R, side + "_Hand"), m = xAfBone(R, side + "_Middle1"); if (!lo || !h) continue; lo.getWorldPosition(a).applyMatrix4(cinv); h.getWorldPosition(b).applyMatrix4(cinv); const mk = m ? m.getWorldPosition(new THREE.Vector3()).applyMatrix4(cinv) : b.clone();
-    for (let k = 0; k < 4; k++) { const o = F.fl[i++]; const f = [0.35, 0.62, 0.9, 1.15][k], p = k < 3 ? a.clone().lerp(b, f) : b.clone().lerp(mk, 0.6); const s = (k < 3 ? 0.045 + 0.012 * k : 0.07) * (0.85 + 0.15 * Math.sin(t * 13 + i * 2.3));
-      o.position.set(p.x + (k % 2 ? 0.012 : -0.012), p.y - 0.02, p.z + 0.035); o.scale.set(s * 0.8, s * 2.3, 1); o.rotation.set(0, 0, (side === "L" ? -0.25 : 0.25) * (k < 3 ? 1 : 0.4));
+    for (let k = 0; k < 4; k++) { const o = F.fl[i++]; const f = [0.35, 0.62, 0.9, 1.15][k], p = k < 3 ? a.clone().lerp(b, f) : b.clone().lerp(mk, 0.6); const s = 2.4 * (k < 3 ? 0.045 + 0.012 * k : 0.07) * (0.85 + 0.15 * Math.sin(t * 13 + i * 2.3));
+      o.position.set(p.x + (k % 2 ? 0.02 : -0.02), p.y - 0.01, p.z + 0.06); o.scale.set(s * 0.8, s * 2.3, 1); o.rotation.set(0, 0, (side === "L" ? -0.25 : 0.25) * (k < 3 ? 1 : 0.4));
       if (o.material.uniforms && o.material.uniforms.uA) o.material.uniforms.uA.value = w; else o.material.opacity = w; } }
-  const h2 = xAfBone(R, "R_Hand"); if (h2) { h2.getWorldPosition(a).applyMatrix4(cinv); F.glow.position.copy(a); F.glow.scale.setScalar(0.09 + 0.02 * Math.sin(t * 9)); F.glow.material.opacity = 0.18 * w; } }
+  const h2 = xAfBone(R, "R_Hand"); if (h2) { h2.getWorldPosition(a).applyMatrix4(cinv); F.glow.position.copy(a); F.glow.scale.setScalar(0.16 + 0.03 * Math.sin(t * 9)); F.glow.material.opacity = 0.3 * w; }
+  const h3 = xAfBone(R, "L_Hand"); if (h3 && R.ribGl2) { h3.getWorldPosition(a).applyMatrix4(cinv); R.ribGl2.position.copy(a); R.ribGl2.scale.setScalar(0.16 + 0.03 * Math.sin(t * 9 + 1)); R.ribGl2.material.opacity = 0.3 * w; } }
 // HUD: screen-edge fire glow + the 10 s bar (DOM, static gradient; opacity only)
 function xRibHud(left) { try { let E = XRIB.el; if (!E) { if (typeof document === "undefined" || !document.body) return; E = XRIB.el = { v: document.createElement("div"), b: document.createElement("div"), f: document.createElement("i"), s: 0 };
-      XRIB.bg = "radial-gradient(ellipse 72% 68% at 50% 50%,rgba(255,120,30,0) 62%,rgba(255,110,25,.16) 82%,rgba(255,170,60,.38) 100%)"; E.v.id = "xRibVig"; E.v.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .25s"; E.v.style.background = XRIB.bg;
-      E.b.id = "xRibBar"; E.b.style.cssText = "position:fixed;left:50%;top:21%;width:150px;height:4px;margin-left:-75px;background:rgba(40,16,6,.55);pointer-events:none;z-index:7;opacity:0;transition:opacity .2s;border-radius:2px;overflow:hidden";
-      E.f.style.cssText = "display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffb347,#ff6a1a);transform-origin:0 50%"; E.b.appendChild(E.f); document.body.appendChild(E.v); document.body.appendChild(E.b); }
-    const on = left > 0; if ((E.s > 0) !== on) { E.v.style.opacity = on ? "1" : "0"; E.b.style.opacity = on ? "1" : "0"; } E.s = left; if (on) E.f.style.transform = "scaleX(" + Math.max(0, Math.min(1, left / 10)).toFixed(3) + ")"; } catch (e) { XRIB.err = String(e); } }
+      XRIB.bg = "radial-gradient(ellipse 72% 68% at 50% 50%,rgba(255,120,30,0) 62%,rgba(255,110,25,.26) 80%,rgba(255,170,60,.6) 100%)"; E.v.id = "xRibVig"; E.v.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .25s"; E.v.style.background = XRIB.bg;
+      E.b.id = "xRibBar"; E.b.style.cssText = "position:fixed;left:50%;top:29%;width:190px;height:6px;margin-left:-95px;box-shadow:0 0 10px rgba(255,120,30,.7);background:rgba(40,16,6,.6);pointer-events:none;z-index:7;opacity:0;transition:opacity .2s;border-radius:2px;overflow:hidden";
+      E.f.style.cssText = "display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffb347,#ff6a1a);transform-origin:0 50%"; E.b.appendChild(E.f); document.body.appendChild(E.v); document.body.appendChild(E.b);
+      E.t = document.createElement("div"); E.t.id = "xRibTxt"; E.t.style.cssText = "position:fixed;left:50%;top:calc(29% - 22px);width:190px;margin-left:-95px;text-align:center;font:700 13px/1 system-ui,sans-serif;letter-spacing:.14em;color:#ffd08a;text-shadow:0 0 8px #ff6a1a,0 1px 2px #000;pointer-events:none;z-index:7;opacity:0;transition:opacity .2s"; document.body.appendChild(E.t); }
+    const on = left > 0; if ((E.s > 0) !== on) { E.v.style.opacity = on ? "1" : "0"; E.b.style.opacity = on ? "1" : "0"; if (E.t) E.t.style.opacity = on ? "1" : "0"; } if (on && E.t) E.t.textContent = "RUN IT BACK  " + left.toFixed(1) + " S"; E.s = left; if (on) E.f.style.transform = "scaleX(" + Math.max(0, Math.min(1, left / 10)).toFixed(3) + ")"; } catch (e) { XRIB.err = String(e); } }
 function xRibNet(tl) { XRIB.net = Math.max(0, +tl || 0); XRIB.netT = typeof performance !== "undefined" ? performance.now() : 0; }
 // time left on the own Run It Back (offline J.rib, online the own state row; a row not refreshed for 0.6 s is over)
 function xRibLeft() { if (typeof J !== "undefined" && J.rib > 0) return J.rib; if (XRIB.net > 0) { const age = ((typeof performance !== "undefined" ? performance.now() : 0) - XRIB.netT) / 1000; if (age < 0.6) return Math.max(0, XRIB.net - age); XRIB.net = 0; } return 0; }
 function xRibTick(dt) { const left = (typeof running !== "undefined" && running && player && player.hp > 0 && J.pick === "Phoenix") ? xRibLeft() : 0;
   if (left > XRIB.rib0 + 1 && left > 8.5) { XRIB.t = 0; XRIB.l0 = left; } // a new cast (the time left jumped up to ~10 s): the 1 s activation starts
-  XRIB.rib0 = left; xRibHud(left); if (XRIB.t >= 0) { XRIB.t = Math.max(XRIB.t, XRIB.l0 - left); if (XRIB.t >= XRIB.T || !(left > 0)) XRIB.t = -1; } } // game time: the ult's own countdown
+  XRIB.rib0 = left; xRibHud(left); if (left > 0 && XRIBFX && typeof phxRibEmbers === "function") phxRibEmbers(player.x, player.y || 0, player.z, dt, 18, 0.7, 2.0); if (XRIB.t >= 0) { XRIB.t = Math.max(XRIB.t, XRIB.l0 - left); if (XRIB.t >= XRIB.T || !(left > 0)) XRIB.t = -1; } } // game time: the ult's own countdown
 // the first-person cast, after the ability viewmodel pass: true when it drew this frame
-function xRibFp(dt) { if (!(XRIB.t >= 0)) return false;
+function xRibFp(dt) { if (!(XRIB.t >= 0) || !XRIBFX) return false;
   const R = xAfReady("Phoenix"); if (!R) { if (running) xAfLoad("Phoenix"); return false; }
   xAfHideGun(); xAfShow(R); if (!xAfPose(R, XRIB.base, XRIB.bu)) return false;
   const u = XRIB.t / XRIB.T, P = xRibKey(u), [, , , , , el] = xRibV(), t = new THREE.Vector3(), pole = new THREE.Vector3(); R.sc.updateMatrixWorld(true); camera.updateMatrixWorld(true);
@@ -297,7 +301,7 @@ function xRibFp(dt) { if (!(XRIB.t >= 0)) return false;
   // targets are authored for the unscaled rig (xAfFov scales the rig root about its origin to the viewmodel FOV): map them through
   // the same scale so the fists land where the arms can reach at any FOV
   const rt = R.root, M0 = XRIB.m0 || (XRIB.m0 = new THREE.Matrix4()), one = XRIB.one || (XRIB.one = new THREE.Vector3(1, 1, 1)); M0.compose(rt.position, rt.quaternion, one).invert(); rt.updateMatrixWorld(true);
-  for (const side of ["L", "R"]) { const s = P[side]; t.set(s[0], s[1] + shake, s[2]).applyMatrix4(M0); rt.localToWorld(t); pole.set(side === "L" ? -0.6 : 0.6, -1, 0.2).transformDirection(camera.matrixWorld); xRibIK(R, side, t, pole);
+  for (const side of ["L", "R"]) { const s = P[side]; t.set(s[0], s[1] + shake, s[2]).applyMatrix4(camera.matrixWorld); pole.set(side === "L" ? -0.6 : 0.6, -1, 0.2).transformDirection(camera.matrixWorld); xRibIK(R, side, t, pole);
     const h = xAfBone(R, side + "_Hand"), m1 = xAfBone(R, side + "_Middle1"); if (h && m1) { const a = h.getWorldPosition(new THREE.Vector3()), k = m1.getWorldPosition(new THREE.Vector3()).sub(a).normalize(), kk = new THREE.Vector3(...XRIB.kn[side]).normalize().transformDirection(camera.matrixWorld); xRibTurn(h, k, k.clone().lerp(kk, Math.min(1, P.c * 1.2)).normalize()); } }
   xRibCurl(R, P.c); xAfPalmFix(R); xRibFlamePlace(R, P.c * P.w, XRIB.t);
   try { for (const k in R.props) if (R.props[k] && R.props[k].g) R.props[k].g.visible = false; } catch (e) {}
@@ -306,7 +310,7 @@ if (typeof xAfTick === "function") { const r0 = xAfTick; xAfTick = function (dt)
   if (XRIB.t >= 0 && !J.eq) { let ok = false; try { ok = xRibFp(dt); } catch (e) { if (!XRIB.err) XRIB.err = String(e); XRIB.t = -1; } if (ok) return; }
   try { const R0 = XAF.rig && XAF.rig.Phoenix; if (R0 && R0.ribFl) R0.ribFl.g.visible = false; } catch (e) {} return r0.apply(this, arguments); }; }
 // the return seen from inside: the fire burst is around the camera, so the screen edge flares white-gold and fades (0.6 s)
-function xRibFlash() { try { xRibHud(xRibLeft()); const E = XRIB.el; if (!E) return; E.v.style.transition = "none"; E.v.style.background = "radial-gradient(ellipse 70% 65% at 50% 50%,rgba(255,200,90,.18) 30%,rgba(255,150,40,.55) 75%,rgba(255,230,160,.85) 100%)"; E.v.style.opacity = "1";
+function xRibFlash() { try { xRibHud(xRibLeft()); const E = XRIB.el; if (!E) return; E.v.style.transition = "none"; E.v.style.background = "radial-gradient(ellipse 70% 65% at 50% 50%,rgba(255,200,90,.18) 30%,rgba(255,150,40,.55) 75%,rgba(255,230,160,.85) 100%)"; E.v.style.opacity = "1"; try { const r = document.createElement("div"); r.style.cssText = "position:fixed;left:50%;top:50%;width:60vmin;height:60vmin;margin:-30vmin 0 0 -30vmin;border-radius:50%;pointer-events:none;z-index:7;background:radial-gradient(circle,rgba(255,240,190,0) 48%,rgba(255,190,80,.9) 62%,rgba(255,110,25,0) 72%);transform:scale(.3);opacity:1;transition:transform .5s cubic-bezier(.1,.7,.3,1),opacity .5s"; document.body.appendChild(r); requestAnimationFrame(() => requestAnimationFrame(() => { r.style.transform = "scale(3.2)"; r.style.opacity = "0"; })); setTimeout(() => { try { r.remove(); } catch (e) {} }, 700); } catch (e) {}
   setTimeout(() => { try { E.v.style.transition = "opacity .6s"; E.v.style.opacity = "0"; setTimeout(() => { E.v.style.background = XRIB.bg; E.s = 0; }, 650); } catch (e) {} }, 120); } catch (e) { XRIB.err = String(e); } }
 if (typeof phxRibReturn === "function") { const rr0 = phxRibReturn; phxRibReturn = function (p) { const h = rr0.apply(this, arguments); try { if (p && player && Math.hypot(player.x - p.x, player.z - p.z) < 1.5 && J.pick === "Phoenix") xRibFlash(); } catch (e) {} return h; }; }
 window.xRibFP = { XRIB, key: xRibKey, tick: xRibTick, fp: xRibFp, net: xRibNet, left: xRibLeft };
