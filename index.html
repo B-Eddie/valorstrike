@@ -36699,5 +36699,59 @@ xReady = true; // every mode is initialised; lobby launches may now start them
   var ldEl = document.querySelector(".x-ld"); if (ldEl && window.MutationObserver) new MutationObserver(function () { if (ldEl.classList.contains("on")) paint(); }).observe(ldEl, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
+<style id="xNC">
+/* ---- new VALORANT client look (patch 5.08 interface revamp, playvalorant.com "Preview the future of VALORANT's interface"):
+   deep teal-navy ground with a soft teal glow, higher contrast, simplified hard-edged shapes, the PLAY slab hanging from the
+   top bar centre between the tabs, condensed display headings, tall pennant banners for the party. Look only: ids, handlers,
+   and data are unchanged. No external image is used; everything is CSS. */
+:root{--nc-teal:#7fe0c3;--nc-deep:#0a1620;--nc-mid:#13303c;--nc-line:rgba(236,232,225,.16);--nc-title:"VS Title","Arial Narrow","Roboto Condensed",sans-serif}
+/* shared ground for every non-game screen */
+#pre,#xAg{background:radial-gradient(120% 90% at 50% 30%,#1c4a55 0%,#13303c 38%,#0a1620 80%)!important}
+.modal{background:radial-gradient(120% 90% at 50% 30%,rgba(28,74,85,.92),rgba(10,22,32,.96) 80%)!important}
+.mbox{background:linear-gradient(180deg,rgba(19,48,60,.72),rgba(10,22,32,.92))!important;border:1px solid var(--nc-line)!important;border-top:3px solid var(--red)!important;border-radius:0!important}
+.mbox h2,#pre h2,#result h2{font-family:var(--nc-title)!important;font-weight:400!important;letter-spacing:.04em}
+.mbox h2{font-size:40px!important}
+.mbox .eyebrow{color:var(--nc-teal)!important;font-weight:700;letter-spacing:.24em;font-size:11px}
+.x-tabs button{font-family:var(--nc-title);font-weight:400!important;font-size:18px!important;letter-spacing:.08em}
+#pre .mapc h3,#xAg h2{font-family:var(--nc-title)!important;font-weight:400!important}
+#pre .mapc h3{letter-spacing:.06em}
+#xAg .x-lk,#pre #preGo{clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);border-radius:0}
+/* result: one tall ghost headline, tinted */
+#result{background:radial-gradient(90% 80% at 50% 40%,rgba(52,170,140,.55),rgba(10,22,32,.96) 75%)!important}
+#result h2{font-size:clamp(72px,17vw,230px)!important;line-height:.85;letter-spacing:.02em;color:#c8f5e6;text-shadow:0 0 60px rgba(127,224,195,.35)}
+/* lobby, desktop: nav order HOME  AGENTS  [PLAY]  CAREER  COLLECTION  STORE  SETTINGS, PLAY a slab hanging from the bar centre */
+@media(min-width:821px) and (min-height:501px){
+#lobby>#kaLobbyShade{background:radial-gradient(90% 70% at 62% 30%,rgba(28,74,85,.15),rgba(10,22,32,.5)),linear-gradient(90deg,rgba(10,22,32,.9) 0%,rgba(10,22,32,.55) 30%,rgba(10,22,32,.05) 62%,rgba(10,22,32,.45) 100%),linear-gradient(0deg,rgba(10,22,32,.9) 0%,rgba(10,22,32,0) 44%)!important}
+#lobby .x-bar{position:relative;background:linear-gradient(180deg,rgba(10,22,32,.92),rgba(10,22,32,.55));border-bottom:1px solid var(--nc-line)}
+#lobby .x-lnav{justify-content:center;position:absolute;left:0;right:0;top:0;pointer-events:none}
+#lobby .x-lnav>*{pointer-events:auto}
+#lobby .x-now{order:1}#lobby #navAg{order:2}#lobby #playBtn{order:3}#lobby #navCareer{order:4}#lobby #navInv{order:5}#lobby #navStore{order:6}#lobby #setBtn{order:7}
+#lobby .x-lnav button,#lobby .x-now{font-family:var(--nc-title)!important;font-weight:400!important;font-size:17px!important;letter-spacing:.1em!important}
+#lobby .x-lnav #playBtn.x-np{height:58px;margin:0 clamp(10px,2vw,34px);padding:0 clamp(34px,4vw,68px);align-self:flex-start;background:#ece8e1;color:#0f1923;font-size:26px!important;letter-spacing:.14em!important;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,22px 100%)}
+#lobby .x-lnav #playBtn.x-np svg{fill:#0f1923}
+#lobby .x-lnav #playBtn.x-np:hover,#lobby .x-lnav #playBtn.x-np:focus-visible{background:#fff;box-shadow:none}
+#lobby .x-lnav #setBtn svg{display:block;width:18px;height:18px}#lobby .x-lnav #setBtn .x-nl{display:none}
+#lobby .x-acct{margin-left:auto;position:relative;z-index:2}
+/* party: tall pennant banners under the bar */
+#lobby .x-party{align-items:flex-start;min-height:0;gap:10px;padding-top:6px}
+#lobby .x-plabel{display:none}
+#lobby .x-pt{width:78px;height:128px;padding:0;border:0;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,rgba(236,232,225,.1),rgba(10,22,32,.6));border-top:3px solid var(--nc-teal);clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),50% 100%,0 calc(100% - 18px))}
+#lobby .x-pt.me{border-top-color:#ece8e1;background:linear-gradient(180deg,rgba(127,224,195,.2),rgba(10,22,32,.7))}
+#lobby .x-pt.me::before{left:0;top:0;width:100%;height:calc(100% - 44px);background-position:center 12%;background-size:cover}
+#lobby .x-pt span{display:block;width:100%;margin-bottom:22px;padding:5px 4px;background:#ece8e1;color:#0f1923;text-align:center;font:400 15px/1 var(--nc-title);letter-spacing:.08em;text-transform:uppercase}
+#lobby .x-ptinv{padding:0;gap:0;flex-direction:column;justify-content:center;align-items:center;border:0;border-top:3px solid rgba(236,232,225,.3);background:linear-gradient(180deg,rgba(236,232,225,.06),rgba(10,22,32,.4))}
+#lobby .x-pt.x-ptinv::before{content:"+";position:static;display:block;width:auto;height:auto;font:300 32px/1 var(--x-f);color:var(--nc-teal);margin-bottom:18px}
+#lobby .x-ptinv span{position:absolute;bottom:20px;left:0;right:0;width:auto;margin:0;padding:0;background:none;color:rgba(236,232,225,.6);font:700 9.5px/1 var(--x-f);letter-spacing:.2em}
+#lobby .x-lb{grid-template-rows:68px 138px minmax(0,1fr) 64px}
+#lobby .x-hero h1{font-size:clamp(64px,8vw,128px)}
+#lobby .x-nc b,#lobby .x-logo{font-family:var(--nc-title)}
+#lobby .x-msc{border-top-color:var(--nc-teal)}
+}
+@media(max-width:820px),(max-height:500px){
+#lobby .x-lnav button,#lobby .x-now{font-family:var(--nc-title)!important}
+#lobby .x-lnav #playBtn.x-np{background:#ece8e1;color:#0f1923;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,10px 100%);font-family:var(--nc-title);font-weight:400;letter-spacing:.12em}
+#lobby .x-lnav #playBtn.x-np svg{fill:#0f1923}
+}
+</style>
 </body>
 </html>
