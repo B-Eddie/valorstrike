@@ -23703,7 +23703,8 @@ const netShoot0=shoot;shoot=function(){if(NET.socket&&(netReyna?.dismiss>0||netC
 // Camera, server shots and bots all treat positive pitch as looking up; send it unchanged.
 function netInputMsg(kk,w){const seq=++NET.seq;const log=NET.inLog||(NET.inLog=[]);log.push({seq,t:performance.now()});if(log.length>240)log.shift();const fp=NET.firePend,fh=NET.firePendH,fa=NET.firePendA;NET.firePend=NET.firePendH=NET.firePendA=0;/* a pending click rides this message once */const jp=NET.jumpPend;NET.jumpPend=0;/* so does a jump press (a tap or scroll-wheel jump released before the 60 Hz send; the server latches it to its next step) */return {t:'in',seq,ct:Math.round(performance.now())/* send time on the page's clock: the room times its simulation by it (worker.js GameRoom.rtSample) */,view:typeof MP==='undefined'?100:Math.max(30,Math.min(220,MP.snapClock?.delay||MP.DELAY||100))/* the page's real interpolation delay: 50 ms in a 40 Hz room, 35 in a 60 Hz one (the server floors it at rewind.js REWIND.minView) */,r:yaw,p:pitch,f:(kk.KeyW?1:0)-(kk.KeyS?1:0),s:(kk.KeyD?1:0)-(kk.KeyA?1:0),j:kk.Space||jp?1:0,c:kk.ControlLeft||kk.ControlRight?1:0,w:kk.ShiftLeft||kk.ShiftRight?1:0,ads:ads?1:0,az:ads===2&&w==='Operator'&&typeof xSC!=='undefined'&&xSC.lv===2?1:0/* Operator second zoom (5x): teammates spectating see it (roundState pov ADS 2) */,h4:kk.Digit4||kk.Numpad4?1:0,hg:RS.hk&&RS.hk.hold&&RS.hk.w==null&&fireHeld?1:0/* Guiding Light HOLD FIRE steering (server hg) */,fire:(RS.hk&&RS.hk.hold&&RS.hk.w==null&&fireHeld)?0:(w!=='Knife'&&!WEAP[w]?.semi&&fireHeld&&!(FV.buy>0&&FV.menu))/* buy menu open: its clicks buy, never fire */||NET.firePulse>performance.now()||fp?1:0,kh:NET.fireHeavy>performance.now()||fh?1:0,alt:NET.altPulse>performance.now()||fa?1:0,cb:J.pick==='Jett'&&kk.KeyC?1:0/* Cloudburst steering: C held */,u:kk.KeyF?1:0/* Use held: grabs / lets go of a rope ascender (shared motor) */};} // a held knife click is one swing on the client, so it is a pulse (not held fire) online
 function netSyncSmokes(rows){const seen=new Set();for(const e of rows){if(e.kind!=='smoke'||!Number.isFinite(e.id)||!Array.isArray(e.p)||e.p.length!==3||!e.p.every(Number.isFinite)||!Number.isFinite(e.r)||e.r<=0||e.r>12||!Number.isFinite(e.tl)||!(e.tl>0))continue;seen.add(e.id);let S=J.smokes.find(s=>s.netId===e.id);if(!S){S=J.smokes.find(s=>s.netId==null&&!s.cb&&Math.hypot(s.p.x-e.p[0],s.p.y-e.p[1],s.p.z-e.p[2])<1);if(S)S.localSm=1;}if(!S){netSmoke0(e.p[0],e.p[2],false,e.tl,e.p[1],e.r,e.cyl);S=J.smokes[J.smokes.length-1];}for(const other of J.smokes)if(other!==S&&other.netId==null&&!other.cb&&Math.hypot(other.p.x-e.p[0],other.p.y-e.p[1],other.p.z-e.p[2])<1)other.t=0;if(e.ag==='Clove'&&!S.domeFx&&!S.localSm&&typeof cvxRuse==='function'){/* Ruse module dome bound to the row (persistent state at the row's age); a smoke already drawn by the local own cast is left alone; legacy smoke body stays as the occluder */try{const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=cvxRuse({x:e.p[0],y:e.p[1]-1.7,z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.cvx=1;/* the legacy smoke body stays visible as the human occluder until pixel-proven human-view replacement (same rule as Omen/Jett/Cypher); the dome is an unaccepted appearance layer */}}catch(er){}}if(e.ag==='Omen'&&!S.domeFx&&typeof omxCoverDome==='function'){/* Dark Cover module dome bound to the row: a persistent state, reconstructed at the row's current age (a late join / reconnect starts it past the placement grow, no transient replay); the legacy smoke body stays visible as the occluder until the dome is pixel-proven; ended with the row (below) or by omxReset on round reset */try{const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=omxCoverDome({x:e.p[0],y:e.p[1],z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.om=1;}}catch(er){}}
-S.netId=e.id;S.t=e.tl;S.p.set(...e.p);S.a=1;S.m.scale.set(e.r/4,e.cyl?1:e.r/4,e.r/4);}J.smokes=J.smokes.filter(s=>{if(s.netId==null||seen.has(s.netId))return true;try{if(s.jx)cyxEnd(s.jx);}catch(e){}try{if(s.domeFx&&s.cvx&&typeof cvxEnd==='function')cvxEnd(s.domeFx);else if(s.domeFx&&typeof omxEnd==='function')omxEnd(s.domeFx);}catch(e){}jRel(s.m);return false;});}
+if(!S.domeFx&&!S.localSm&&typeof asxNebula==='function'&&e.r>3&&e.r<6&&e.tl>1){/* Astra Nebula, remote: the server row is a plain 'smoke' with no ag, so resolve the owner's agent from e.o (unit roster) and bind the module dome (hollow purple sphere + warm core) to the row; the smoke body stays as the occluder but is hidden so it does not z-fight the dome (as the local cast does). Kill switch ?notppose */try{let oag=e.ag;if(!oag&&e.o!=null&&typeof units!=='undefined'){const ou=units.get(e.o);oag=ou?xBAg(ou):null;}if(oag==='Astra'&&!XABA.nopp){const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=asxNebula({x:e.p[0],y:e.p[1]-1.7,z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.asx=1;S.m.visible=false;}}}catch(er){}}
+S.netId=e.id;S.t=e.tl;S.p.set(...e.p);S.a=1;S.m.scale.set(e.r/4,e.cyl?1:e.r/4,e.r/4);}J.smokes=J.smokes.filter(s=>{if(s.netId==null||seen.has(s.netId))return true;try{if(s.jx)cyxEnd(s.jx);}catch(e){}try{if(s.domeFx&&s.asx&&typeof asxEnd==='function')asxEnd(s.domeFx);else if(s.domeFx&&s.cvx&&typeof cvxEnd==='function')cvxEnd(s.domeFx);else if(s.domeFx&&typeof omxEnd==='function')omxEnd(s.domeFx);}catch(e){}jRel(s.m);return false;});}
 let netWeapon='',netReload=false,netEquipWant=null,netEquipUntil=0,netRec=false;
 // The gun the server holds, in hand on the page: a sidearm goes in the sidearm slot, anything else in the primary slot, and the
 // viewmodel / HUD are rebuilt (onSkin) even when that slot was already in hand. DM / TDM used to write every server gun into
@@ -33093,15 +33094,16 @@ function xAbaTp(u, ag, k) {
   if (ag === "Jett" && k === "x") return null; // Blade Storm: its own knife-hands pose (ability_fp_runtime xBtpHands)
   const ty = xAbaType(ag, k); M.xCast = 0; // no random generic one-shot on top (xCaBotGo)
   const A = M.xab || (M.xab = { on: false, hid: 0 }); A.on = true; A.k = k; A.ag = ag; A.ty = ty; A.t = 0; A.T = (XABA_ST[ty] || XABA_ST.cast).T; A.ph = "wind"; A.w = 0;
+  try { xAbaTpX(u, M, A, ag, k, ty); } catch (e) { XABA.err = String(e); }
   if (XABA.live.indexOf(M) < 0) XABA.live.push(M); XABA.n++; return A;
 }
 function xAbaBusy(M) { const X = M.sx; return !!((M.btp && M.btp.on) || (X && X.w && X.w.plant > 0.05) || (X && X.xsa && X.xsa.on) || (M.unit && M.unit.rope > 0)); }
-function xAbaEnd(M) { const A = M.xab; if (!A) return; if (A.hid && M.gun && !M.xvWait && !M.dead) M.gun.visible = true; A.hid = 0; A.on = false; A.w = 0; A.ph = ""; const i = XABA.live.indexOf(M); if (i >= 0) XABA.live.splice(i, 1); }
+function xAbaEnd(M) { const A = M.xab; if (!A) return; try { xAbaEndX(M, A); } catch (e) {} if (A.hid && M.gun && !M.xvWait && !M.dead) M.gun.visible = true; A.hid = 0; A.on = false; A.w = 0; A.ph = ""; const i = XABA.live.indexOf(M); if (i >= 0) XABA.live.splice(i, 1); }
 // after the stock pose + grip pass (xUbPost): the cast pose on the arms + upper spine, blended by its envelope
 function xAbaPose(M, dt) {
   const A = M.xab; if (!A || !A.on) return; const X = M.sx;
   if (!X || !X.sc || X.dd || M.dead || !M.valorant) return xAbaEnd(M);
-  A.t += dt > 0 ? dt : 1 / 60; if (A.t >= A.T) return xAbaEnd(M);
+  A.t += dt > 0 ? dt : 1 / 60; if (A.hold) xAbaHoldT(M, A); if (A.t >= A.T) return xAbaEnd(M);
   const u = A.t / A.T, w = xAbaEnv(A.t, A.T), P = xAbaKey(A.ty, u); A.w = w; A.ph = u < 0.3 ? "wind" : u < 0.6 ? "release" : "recover";
   if (M.gun) { if (w > XABA_FADE.gun && M.gun.visible) { M.gun.visible = false; A.hid = 1; } else if (w <= XABA_FADE.gun && A.hid && !M.xvWait) { M.gun.visible = true; A.hid = 0; } }
   if (xAbaBusy(M)) return; // another full-body / two-hand layer owns the arms this frame (the gun stays holstered until the cast ends)
@@ -33118,11 +33120,45 @@ function xAbaPose(M, dt) {
     const pl = pole ? ax(pole[0] * -sd, pole[1], pole[2], V[4]).normalize() : ax(sd * 0.8, -1, -0.25, V[4]).normalize();
     xgIK(Ar, t, pl, G); xgSetWorldQ(Ar.hand, hq); xgCurl(Ar, A.ty === "gaunt" ? (sd < 0 ? fist : curl) : xAbaHandSet(A.ty, sd) || curl, k, n);
   }
+  if (A.kn || A.hold) { try { xAbaPostX(M, A, G, w, dt > 0 ? dt : 1 / 60); } catch (e) { XABA.err = String(e); } }
   if (w < 0.999) for (const [bn, q] of sv) { bn.quaternion.slerp(q, 1 - w); bn.updateMatrixWorld(true); }
 }
 if (typeof xUbPost === "function") { const p0 = xUbPost; xUbPost = function (M) { p0.apply(this, arguments); try { if (M && M.xab && M.xab.on) xAbaPose(M, M.sx && M.sx.poseDt); } catch (e) { XABA.err = String(e && e.stack || e); } }; }
 // the weapon grip lets go while the cast pose runs (it fades the arms to the clip pose and resets the gun's hold)
 if (typeof xgTarget === "function") { const g0 = xgTarget; xgTarget = function (M) { if (M && M.xab && M.xab.on) return 0; return g0.apply(this, arguments); }; }
+// ---- THIRD-PERSON EXTRAS (kill switch ?notppose): Breach / KAY/O / Vyse kneel for the slam, Neon's 20 s Overdrive hand + beams, Chamber's Tour De Force gilding ----
+// The legs are never written by the cast pose, so a kneel is the crouch clip: the unit's crouch flag is held while the slam style runs
+// (restored after). Neon: the flat open hand is held for the whole 20 s with a blue glow + crackle at the palm, and every shot the unit
+// fires while the ult runs (bFx from its tracer / net shot) is a lightning beam from the hand instead of a gun tracer. Chamber: the gun
+// gets the Tour De Force gilding and his next 5 shots are the heavy gold-violet tracer (chxTdfShot). Rows: XODX.L = units with either state.
+var XODX = { L: [], o: null };
+XABA_ST.slam.kn = 1;
+function xAbaTpX(u, M, A, ag, k, ty) {
+  A.hold = 0; A.kn = 0; if (XABA.nopp) return; const S = XABA_ST[ty], now = performance.now() / 1000; A.kn = S && S.kn ? 1 : 0;
+  if (ag === "Neon" && k === "x") { M.xod = now + 20; A.hold = 1; if (XODX.L.indexOf(M) < 0) XODX.L.push(M); try { neoxOverdrive(u.g.position, 1.2); } catch (e) {} }
+  else if (ag === "Chamber" && k === "x") { M.xtdf = 5; M.xtdfT = now + 20; if (XODX.L.indexOf(M) < 0) XODX.L.push(M); try { if (!M.xtdfG && M.gun) M.xtdfG = chxGunGild(M.gun, true); } catch (e) {} }
+}
+function xOdGlowOff(A) { const g = A.odG; if (!g) return; A.odG = null; try { scene.remove(g); g.material.dispose(); } catch (e) {} }
+function xAbaHoldT(M, A) { const n = performance.now() / 1000; if (M.xod > n && !M.dead) { const c = A.T * 0.85; if (A.t > c) A.t = c; } else { A.hold = 0; xOdGlowOff(A); } }
+function xAbaEndX(M, A) { if (A.kn0 && M.unit) M.unit.cr = A.crS; A.kn0 = 0; if (A.hold) { A.hold = 0; if (M.dead) M.xod = 0; } xOdGlowOff(A); }
+function xAbaPostX(M, A, G, w, dt) {
+  if (A.kn && M.unit) { if (!A.kn0) { A.kn0 = 1; A.crS = M.unit.cr; } M.unit.cr = true; }
+  if (A.hold && w > 0.5 && G.R && G.R.hand) {
+    const hp = A.hp || (A.hp = new THREE.Vector3()); G.R.hand.getWorldPosition(hp);
+    if (!A.odG) { const g = neoxGeos(); A.odG = new THREE.Mesh(g.sph, neoxBasic(0x9fd8ff, 0.8, true)); A.odG.frustumCulled = false; scene.add(A.odG); }
+    A.odG.position.copy(hp); A.odG.scale.setScalar(0.04 + 0.015 * Math.sin(performance.now() * 0.05)); A.odG.material.opacity = 0.35 + 0.25 * Math.random();
+    A.odN = (A.odN || 0) - dt; if (A.odN <= 0) { A.odN = 0.14 + Math.random() * 0.12; const d = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.2, Math.random() - 0.5).normalize(); try { const h = neoxOverdriveBeam(hp, d, 0.35 + Math.random() * 0.3, true), g = h && h.fx.objs[0]; if (g) g.remove(g.children[g.children.length - 1]); /* no impact ball on a palm crackle */ } catch (e) {} }
+  }
+}
+(window.XHK = window.XHK || []).push(() => { if (!XODX.L.length) return; const n = performance.now() / 1000;
+  XODX.L = XODX.L.filter((M) => { const od = M.xod > n && !M.dead, td = M.xtdf > 0 && M.xtdfT > n && !M.dead; if (!od) M.xod = 0; if (!td && (M.xtdfG || M.xtdf)) { try { if (M.xtdfG) M.xtdfG.end(); } catch (e) {} M.xtdfG = null; M.xtdf = 0; } return od || td; }); });
+{ const b0 = bFx; bFx = function (from, dir, hit, far) { // a shot from a unit in Overdrive / Tour De Force: the beam / heavy tracer replaces the gun tracer
+    if (XODX.L.length && from && dir && !XABA.nopp) { try { const n = performance.now() / 1000;
+      for (const M of XODX.L) { const g = M.unit && M.unit.g ? M.unit.g.position : M.m.position; if (Math.abs(from.x - g.x) > 1.3 || Math.abs(from.z - g.z) > 1.3 || from.y - g.y < -0.2 || from.y - g.y > 2.4) continue;
+        const L = Math.min(80, hit && hit.point ? from.distanceTo(hit.point) : far || 60);
+        if (M.xod > n) { const A = M.xab, o = A && A.hold && A.hp ? (XODX.o || (XODX.o = new THREE.Vector3())).copy(A.hp).addScaledVector(dir, 0.12) : from; neoxOverdriveBeam(o, dir, L, true); return; }
+        if (M.xtdf > 0 && M.xtdfT > n) { M.xtdf--; chxTdfShot(from, dir, L); return; } } } catch (e) {} }
+    return b0.apply(this, arguments); }; }
 // ---- 2D HIT / DEATH / POSTURE VARIATION ----
 /* ASSET NOT DOWNLOADED (copyrighted, Riot Games): third-person hit-reaction clips per direction (front / back / left / right), a headshot head-snap, death-by-cause clips (headshot / explosion / fall), a distinct defuse posture, knife swings and per-weapon-class equip clips -> VALORANT's own TP animation set (no public download; fan extract as used by work/build_rocklan_movement.cjs) ; serves gap G20 ; fallback: Hit_Chest / Hit_Head / Death01 / Death02 / Fixing_Kneeling / Sword_Idle clips + the procedural layers below */
 const XHR = { att: 0.05, dec: 0.38, lean: 0.5, roll: 0.38, hs: 0.7, df: 0.24, ex: /blast|grenade|bomb|boom|rocket|explo|orbital|nade|frag|showstopper|molly|incendiary|shock|paint|salvo|armageddon|special delivery/i };
