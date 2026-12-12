@@ -17085,9 +17085,9 @@ function rzxSparks(p, n, c, spd, g, ttl) { const parts = []; try { p = rzxP(p); 
 // fireball with dark smoke, then pink smoke + purple embers.
 function rzxBoomBot() { try { const G = rzxGeos(), grp = new THREE.Group();
   const under = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: 0x181b22, fog: true })); under.scale.set(0.40, 0.22, 0.48); under.position.y = 0.20;
-  const shell = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0xb86428, fog: true })); shell.scale.set(0.46, 0.30, 0.52); shell.position.y = 0.34;
+  const shell = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0x47503f, fog: true })); shell.scale.set(0.46, 0.30, 0.52); shell.position.y = 0.34;
   const trim = new THREE.Mesh(G.torus, rzxBasic(0x2fd8c8, 0.9, false)); trim.rotation.x = Math.PI / 2; trim.scale.setScalar(0.40); trim.position.y = 0.30;
-  const pods = []; for (let sx = -1; sx <= 1; sx += 2) { const pod = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0x9a5220, fog: true })); pod.scale.set(0.14, 0.16, 0.30); pod.position.set(sx * 0.24, 0.22, 0); grp.add(pod); pods.push(pod); }
+  const pods = []; for (let sx = -1; sx <= 1; sx += 2) { const pod = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0x39422f, fog: true })); pod.scale.set(0.14, 0.16, 0.30); pod.position.set(sx * 0.24, 0.22, 0); grp.add(pod); pods.push(pod); }
   const wheels = []; for (let sx = -1; sx <= 1; sx += 2) { const piv = new THREE.Group(); piv.position.set(sx * 0.20, 0.13, 0); piv.rotation.y = Math.PI / 2;
     const tire = new THREE.Mesh(G.torus, new THREE.MeshBasicMaterial({ color: 0x10131a, fog: true })); tire.scale.setScalar(0.13); piv.add(tire);
     const hub = new THREE.Mesh(G.disc, rzxBasic(0x3a4a4a, 1, false)); hub.scale.setScalar(0.07); piv.add(hub); grp.add(piv); wheels.push(tire); }
