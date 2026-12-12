@@ -25015,8 +25015,9 @@ var XAF_SET = {
   regrowth: { eq: "FP_Guide_S0_4_Heal_Equip", idle: "FP_Guide_S0_4_Heal_Idle", cast: "FP_Guide_S0_4_Heal_Cast_Activate", hand: "L", rel: 0.62 },
   seekers: { eq: "FP_Guide_S0_X_Ult_Equip", idle: "FP_Guide_S0_X_Ult_Idle", cast: "FP_Guide_S0_X_Ult_Cast", hand: "L", rel: 0.25 },
   // Breach (fp-rocklan-breach): all four gauntlet casts authored; two-handed slams (orb rides the busier hand).
-  aftershock: { eq: "FP_Breach_S0_4_FusionBlast_Equip", idle: "FP_Breach_S0_4_FusionBlast_Idle", cast: "FP_Breach_S0_4_FusionBlast_Fire", hand: "L", rel: 0.73 },
-  flashpoint: { eq: "FP_Breach_S0_Q_FlashBang_Equip", idle: "FP_Breach_S0_Q_FlashBang_Idle", cast: "FP_Breach_S0_Q_FlashBang_Fire", hand: "L", rel: 0.6 },
+  // Breach: the Rocklan Breach clips (FusionBlast / FlashBang / LineFissure / EarthShatter) put both arms below the screen edge (no hands, the gun gone for the whole equip); casts use the shared clip sets that read on this arms rig (overhand slam, hawk flick shove, gumshoe two-hand thrust)
+  aftershock: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Core_Grenade_OverhandThrow", hand: "R", rel: 0.3 },
+  flashpoint: { eq: "FP_Guide_S0_E_Hawk_Equip", idle: "FP_Guide_S0_E_Hawk_EquipIdle", cast: "FP_Guide_S0_E_Hawk_Cast", hand: "L", rel: 0.14 },
   faultline: { eq: "FP_Breach_S0_E_LineFissure_Equip", idle: "FP_Breach_S0_E_LineFissure_Idle", cast: "FP_Breach_S0_E_LineFissure_Fire", hand: "L", rel: 0.03 },
   rollingthunder: { eq: "FP_Breach_S0_X_EarthShatter_Equip", idle: "FP_Breach_S0_X_EarthShatter_Idle", cast: "FP_Breach_S0_X_EarthShatter_Fire", hand: "R", rel: 0.7 },
   // Cypher (fp-rocklan-cypher; Gumshoe): Cyber Cage toss, Spycam (PrivateEye) dart cam, Neural Theft - all left-handed.
