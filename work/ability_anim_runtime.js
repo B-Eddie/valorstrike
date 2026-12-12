@@ -354,7 +354,7 @@ window.xRibFP = { XRIB, key: xRibKey, tick: xRibTick, fp: xRibFp, net: xRibNet, 
 var XOD = { base: "FP_Guide_S0_E_Hawk_Equip", u: 0.42, up: 0.2, dn: 0.24, roll: 0, t: -1, w: 0, err: null,
   // hand point (camera space m: x right, y up, -z forward) held flat out in front of the chest, and its rest point low at
   // the hip; k = knuckle direction (fingers up and into the aim); pole bends the elbow down and out
-  h: [0.12, -0.3, -0.62], h0: [0.26, -0.58, -0.3], k: [0.05, 0.9, -0.4], pole: [0.8, -1, 0.3],
+  h: [0.16, -0.18, -0.46], h0: [0.26, -0.58, -0.3], k: [-0.25, 0.1, -0.96], pole: [0.8, -1, 0.3],
   l: [-0.3, -0.78, -0.12], l0: [-0.34, -0.82, -0.12] };
 function xOdV() { return XOD.v || (XOD.v = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3())); }
 function xOdQ() { return XOD.q || (XOD.q = [0, 1, 2].map(() => new THREE.Quaternion())); }
@@ -375,6 +375,13 @@ function xOdStraight(R, side) {
     for (const [F, k] of [["Index", 1], ["Ring", 1], ["Pinky", 1], ["Thumb", 0.7]]) for (let j = 1; j <= 3; j++) { const b1 = xAfBone(R, side + "_" + F + j), b2 = xAfBone(R, side + "_" + F + (j + 1)); if (!b1 || !b2) break;
       const cd = b2.getWorldPosition(new THREE.Vector3()).sub(b1.getWorldPosition(new THREE.Vector3())).normalize(); xRibTurn(b1, cd, cd.clone().lerp(md, k).normalize()); } }
 }
+// the Overdrive finger gun: ring and pinky curl into the palm (full), the thumb partly; index and middle stay extended.
+// Same per-rig bend axes as the Phoenix fist curl (bone-local, computed once on the base pose).
+function xOdGunCurl(R, side) { const q = (XOD.cq || (XOD.cq = new THREE.Quaternion()));
+  for (const [b, ax, a] of xRibCurlAx(R)) { if (!b || !b.name) continue; if (b.name.indexOf(side + "_") !== 0) continue;
+    const c = /_(Ring|Pinky)/.test(b.name) ? 1 : /_Thumb/.test(b.name) ? 0.35 : 0; if (!c) continue;
+    b.quaternion.multiply(q.setFromAxisAngle(ax, a * c)); }
+  R.sc.updateMatrixWorld(true); }
 // the hand's electric crackle: a soft additive glow plus three arc planes in camera space at the palm (no texture, ~0.1 m)
 function xOdGlow(w, t) {
   let F = XOD.gl;
@@ -387,12 +394,12 @@ function xOdGlow(w, t) {
     g.visible = false; F = XOD.gl = { g, glow, arcs }; }
   if (!w) { F.g.visible = false; return; }
   const R = XAF.rig && XAF.rig.Neon; if (!R || !R.sc) { F.g.visible = false; return; }
-  const h = xAfBone(R, "R_Middle1") || xAfBone(R, "R_Hand"); if (!h) { F.g.visible = false; return; }
+  const h = xAfBone(R, "R_Middle3") || xAfBone(R, "R_Middle1") || xAfBone(R, "R_Hand"); if (!h) { F.g.visible = false; return; }
   if (F.g.parent !== camera) camera.add(F.g);
   const v = xOdV(), inv = XOD.ci || (XOD.ci = new THREE.Matrix4());
   camera.updateMatrixWorld(true); inv.copy(camera.matrixWorld).invert(); h.getWorldPosition(v[0]).applyMatrix4(inv);
   F.g.visible = true; F.g.position.copy(v[0]); F.g.quaternion.identity(); // camera space: the arcs face the view
-  F.glow.scale.setScalar(0.028 + 0.005 * Math.sin(t * 23)); F.glow.material.opacity = 0.16 * w * (0.7 + 0.3 * Math.sin(t * 31));
+  F.glow.scale.setScalar(0.045 + 0.008 * Math.sin(t * 23)); F.glow.material.opacity = 0.34 * w * (0.7 + 0.3 * Math.sin(t * 31));
   for (let i = 0; i < F.arcs.length; i++) { const o = F.arcs[i], an = t * 1.7 + i * 2.1, sc = 0.10 + 0.03 * Math.sin(t * 9 + i);
     o.position.set(Math.cos(an) * sc * 0.7, Math.sin(an * 1.3) * sc, 0.004 * i); o.scale.set(sc * 1.6, sc * 2.2, 1); o.rotation.z = an;
     if (o.material.uniforms && o.material.uniforms.uP) o.material.uniforms.uP.value = 0.2 + 0.4 * Math.abs(Math.sin(t * 17 + i * 2.7)); else o.material.opacity = 0.45 * w; }
@@ -436,14 +443,23 @@ function xOdFp(dt) {
   const l = XOD.l0.map((v, i) => v + (XOD.l[i] - v) * w);
   xOdArm(R, "L", new THREE.Vector3(l[0], l[1], l[2]).applyMatrix4(camera.matrixWorld), new THREE.Vector3(-0.5, -1, 0.1).normalize().transformDirection(camera.matrixWorld));
   xOdStraight(R, "R");
+  xOdGunCurl(R, "R");
+  // the knuckle alignment runs LAST of the bone work: a turn measured here lands exactly, while an earlier
+  // turn drifted off target after the curl / palm-socket passes (verified in the isolated FP harness)
   const h = xAfBone(R, "R_Hand"), m1 = xAfBone(R, "R_Middle1");
   if (h && m1) {
-    const cur = m1.getWorldPosition(new THREE.Vector3()).sub(h.getWorldPosition(new THREE.Vector3())).normalize();
     const kn = new THREE.Vector3(kk[0], kk[1], kk[2]).normalize().transformDirection(camera.matrixWorld);
-    xRibTurn(h, cur, kn);
-    const q = new THREE.Quaternion().setFromAxisAngle(kn, XOD.roll + 0.03 * Math.sin(XOD.t * 29.0));
-    const wq = h.getWorldQuaternion(new THREE.Quaternion()).premultiply(q), pq = h.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-    h.quaternion.copy(pq.multiply(wq)); h.updateMatrixWorld(true);
+    // xAfFov scales the rig root (1, s, s): a premultiplied world turn under-rotates and overshoots under that
+    // shear and never lands. Solve in the hand parent's local space instead: N = parent world 3x3 maps local
+    // directions to world ones, so the parent-space target is N^-1 * kn and one local-space turn is exact.
+    { const cur = m1.getWorldPosition(new THREE.Vector3()).sub(h.getWorldPosition(new THREE.Vector3())).normalize();
+      const inv = XOD.mi || (XOD.mi = new THREE.Matrix4()); inv.copy(h.parent.matrixWorld).invert();
+      const o = cur.clone().transformDirection(inv), t = kn.clone().transformDirection(inv);
+      h.quaternion.premultiply(xOdQ()[0].setFromUnitVectors(o, t));
+      // the roll follows in the same parent space, about the parent-space knuckle axis, so it can never
+      // pull the finger line off the target the way a world-space roll does under the (1, s, s) shear
+      h.quaternion.premultiply(xOdQ()[1].setFromAxisAngle(t, XOD.roll + 0.03 * Math.sin(XOD.t * 29.0)));
+      h.updateMatrixWorld(true); }
   }
   xAfPalmFix(R); xOdGlow(w, XOD.t);
   try { for (const k2 in R.props) if (R.props[k2] && R.props[k2].g) R.props[k2].g.visible = false; for (const k2 in R.guns || {}) if (R.guns[k2] && R.guns[k2].g) R.guns[k2].g.visible = false; } catch (e) {}
@@ -457,7 +473,7 @@ if (typeof xAfTick === "function") { const o0 = xAfTick; xAfTick = function (dt)
 // the beam leaves the palm / fingertips, not the gun muzzle: the knuckles of the posed Overdrive hand (null when the rig is not drawn)
 function xOdBeamFrom(dir) {
   try { const R = XOD.t >= 0 ? xAfReady("Neon") : null; if (!R || !R.sc) return null;
-    R.sc.updateMatrixWorld(true); const h = xAfBone(R, "R_Middle1") || xAfBone(R, "R_Hand"); if (!h) return null;
+    R.sc.updateMatrixWorld(true); const h = xAfBone(R, "R_Middle3") || xAfBone(R, "R_Middle1") || xAfBone(R, "R_Hand"); if (!h) return null;
     const p = h.getWorldPosition(new THREE.Vector3()); if (dir) p.addScaledVector(dir, 0.05); return p; } catch (e) { XOD.err = String(e); return null; }
 }
 window.xOdFP = { XOD, key: xOdKey, tick: xOdTick, fp: xOdFp, beam: xOdBeamFrom, active: xOdActive };
