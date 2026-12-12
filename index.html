@@ -15903,6 +15903,7 @@ function mpFault(q) { // a relayed Fault Line quake (online): the local player c
   if (q.auth && q.u && q.u.alive) { const T = ffa || !q.en ? bots : allies; for (let j = 0; j < T.length; j++) { const t = T[j]; if (t && t !== q.u && t.alive && t.g && inS(t.g.position.x, t.g.position.z)) bcDaze(t, XFAULT.concuss); } }
   a18FaultVis(q.x, q.z, q.fx, q.fz, N, Math.round(q.L), XFAULT.width / 2);
 }
+const MP_ULTC = { Jett: [0xbfe6ff, 3], Phoenix: [0xff7a1a, 3], Sova: [0x4cc3ff, 3], Sage: [0x5fe0b0, 3], Reyna: [0xc75cff, 3], Omen: [0x6a4cff, 3], Killjoy: [0xffd23a, 3.4], Raze: [0xff9a2a, 3], Skye: [0x7be07b, 3], Breach: [0xff8a2a, 3.4], Cypher: [0xe8e8e8, 3], Chamber: [0xffc83a, 3], Astra: [0xb98cff, 3.4], Brimstone: [0xff7a2a, 3.4], Clove: [0xff7ad0, 3], Harbor: [0x3fd0e0, 3], Miks: [0xff4fd0, 3], Viper: [0x6bff3a, 3.4], Hush: [0xd7b8ff, 3], Iso: [0xa070ff, 3], Neon: [0x4a6bff, 2.6], Waylay: [0xff6fd8, 3], Yoru: [0x3a5cff, 3], Fade: [0x6a4a9a, 3], Gekko: [0xa6ff3a, 3], "KAY/O": [0x66a0ff, 3.4], Tejo: [0xff9a3a, 3.4], Deadlock: [0x7ab8ff, 3], Veto: [0x9ad0ff, 3], Vyse: [0xb05cff, 3] }; // remote ultimate ring colour / radius per agent (third person; ?notppose = the old team-coloured ring)
 const MP_ROWFX = { Skye: "qex", Fade: "cex", Gekko: "cq", Deadlock: "cqex", Miks: "cx", Phoenix: "cq", Raze: "c" }; // abilities drawn from server rows by the module renderers (rows verified in server tests); Miks Waveform keeps its generic occluder smoke, Harmonize has no relayed visual
 function mpFx(u, ag, k, o, d, auth, p, quiet) { // u: caster unit, o/d: eye + aim, p: exact target (bot casts), auth: host world (damage / heal / daze)
   const i = "cqex".indexOf(k); if (i < 0 || !u || !u.g) return; if (!Object.hasOwn(KITS, ag)) ag = "Jett";
@@ -15934,7 +15935,8 @@ function mpFx(u, ag, k, o, d, auth, p, quiet) { // u: caster unit, o/d: eye + ai
     else { const ry = ag === "Reyna", e = tg(ry ? 15 : 10, 0.4); let rx = null; if (ry) { try { rx = reyLeerCast(o.clone(), e.clone(), 0.4, 0.4, XLEER); } catch (er) {} } if (!rx) { const m = jM(orbGeo, fireMat(ry ? 0xc75cff : 0xd9d3c4, 0.9)); m.scale.setScalar(2); m.position.copy(e); jFx(m, ry ? 2 : 4); }
       if (ry && (en || (FV.dm && !FV.tdm)) && player.hp > 0 && Math.hypot(player.x - e.x, player.z - e.z) < 15) { pNs(2.5); say("Nearsighted by Leer", 900); } }
   }
-  else if (ty !== "dash") { const e = ty === "ult" ? MPC.e.set(up.x, 0.06, up.z) : tg(8, 0.4), m = jM(ringGeo, fireMat(col, 0.85)); m.rotation.x = -Math.PI / 2; m.position.set(e.x, xFy(e.x, e.z, (up.y || 0) + 0.5) + 0.06, e.z); m.scale.setScalar(ty === "ult" ? 3 : 1.5); jFx(m, 1.5); } // drones, traps, devices, ults: marker only
+  else if (ty !== "dash") { const UC = ty === "ult" && !XABA.nopp ? MP_ULTC[ag] : null, e = ty === "ult" ? MPC.e.set(up.x, 0.06, up.z) : tg(8, 0.4), m = jM(ringGeo, fireMat(UC ? UC[0] : col, 0.85)); m.rotation.x = -Math.PI / 2; m.position.set(e.x, xFy(e.x, e.z, (up.y || 0) + 0.5) + 0.06, e.z); m.scale.setScalar(UC ? UC[1] : ty === "ult" ? 3 : 1.5); jFx(m, 1.5);
+    if (UC) { const gy = xFy(e.x, e.z, (up.y || 0) + 0.5), r2 = jM(ringGeo, fireMat(col, 0.7)), r3 = jM(ringGeo, fireMat(UC[0], 0.8)); r2.rotation.x = r3.rotation.x = -Math.PI / 2; r2.position.set(e.x, gy + 0.08, e.z); r2.scale.setScalar(UC[1] * 1.3); jFx(r2, 1.2); r3.position.set(e.x, gy + 2.1, e.z); r3.scale.setScalar(0.9); jFx(r3, 2.2); } } // ultimates: the agent's colour ring + a team-coloured outer ring + a halo over the head // drones, traps, devices, ults: marker only
   if (!quiet) { try { feed(ag + " ▸ " + nm); } catch (e) {} }
 }
 { const c0 = jClear; jClear = function () { MPC.hl.length = 0; MPC.ps.length = 0; return c0.apply(this, arguments); }; } // round start: pending remote heals / Paint Shells end
@@ -33044,7 +33046,35 @@ var XABA_ST = {
   gaunt: { T: 0.8, K: [[0, XABA_REST], [0.26, { R: [-0.06, -0.2, 0.04], L: [0.08, -0.42, 0.16], tw: -0.2 }], [0.44, { R: [0.02, -0.05, 0.6], L: [0.08, -0.44, 0.14], tw: 0.16, le: 0.1 }], [0.72, { R: [-0.02, -0.14, 0.46] }], [1, XABA_REST]] },
 };
 var XABA_FADE = { in: 0.08, out: 0.16, gun: 0.25 };
-function xAbaType(ag, k) { const t = XABA_TY[ag]; return (t && t[k]) || (k === "x" ? "cast" : "throw"); }
+function xAbaType(ag, k) { if (!XABA.nopp && typeof XABA_PO !== "undefined") { const o = XABA_PO[ag]; if (o && o[k]) return o[k]; } const t = XABA_TY[ag]; return (t && t[k]) || (k === "x" ? "cast" : "throw"); }
+// ---- THIRD-PERSON CAST POSES, per agent / key (data table; kill switch ?notppose) ----
+// What OTHER players see (relayed cast: mpFx -> xEqTpGo -> xAbaTp; offline bots: xBUse / ult poll). XABA_PO overrides the broad
+// XABA_TY style for the abilities whose Valorant cast looks different: Breach slams both fists into the ground (lean forward;
+// no kneel: the legs are never written), Neon holds a flat open hand out front for Overdrive, the channelled ults raise open
+// hands (Sage, Omen, Skye, Yoru), Phoenix / Harbor / Waylay / Gekko raise both fists, Brimstone / Tejo work the wrist, Raze
+// shoulders the launcher. Style field h: hand shape (f right fist, ff both fists, o flat open hands, else relaxed curl).
+// Bone poses only (arms + upper spine), no textures or models.
+XABA.nopp = /[?&]notppose\b/.test(typeof location !== "undefined" ? location.search : "");
+Object.assign(XABA_ST, {
+  slam: { T: 1.1, h: "ff", K: [[0, XABA_REST], [0.3, { R: [0.06, 0.5, 0.1], L: [-0.06, 0.5, 0.1], tw: 0, le: -0.15 }], [0.5, { R: [0.02, -0.8, 0.5], L: [-0.02, -0.8, 0.5], le: 0.75 }], [0.8, { le: 0.6 }], [1, XABA_REST]] },
+  palm: { T: 1.6, h: "o", K: [[0, XABA_REST], [0.25, { R: [0.08, -0.1, 0.3], L: [0.06, -0.44, 0.14], tw: 0.05 }], [0.4, { R: [0.02, 0.02, 0.62], tw: 0.1 }], [0.85, { R: [0.02, 0.02, 0.64] }], [1, XABA_REST]] },
+  channel: { T: 1.8, h: "o", K: [[0, XABA_REST], [0.25, { R: [0.1, -0.1, 0.32], L: [-0.1, -0.1, 0.32] }], [0.45, { R: [0.14, 0.12, 0.5], L: [-0.14, 0.12, 0.5], le: -0.12 }], [0.85, { le: -0.1 }], [1, XABA_REST]] },
+  raise: { T: 1.3, h: "ff", K: [[0, XABA_REST], [0.3, { R: [0.12, 0.1, 0.25], L: [-0.12, 0.1, 0.25] }], [0.5, { R: [0.1, 0.62, 0.12], L: [-0.1, 0.62, 0.12], le: -0.2 }], [0.8, { le: -0.2 }], [1, XABA_REST]] },
+  lift: { T: 1.3, h: "o", K: [[0, XABA_REST], [0.3, { R: [0.12, 0.1, 0.25], L: [-0.12, 0.1, 0.25] }], [0.5, { R: [0.16, 0.58, 0.14], L: [-0.16, 0.58, 0.14], le: -0.18 }], [0.8, { le: -0.18 }], [1, XABA_REST]] },
+  wrist: { T: 1.0, K: [[0, XABA_REST], [0.3, { R: [0.05, -0.08, 0.3], L: [-0.12, -0.05, 0.3] }], [0.7, { R: [0.05, -0.08, 0.3], L: [-0.12, -0.05, 0.3] }], [1, XABA_REST]] },
+  shoulder: { T: 1.0, K: [[0, XABA_REST], [0.35, { R: [0.05, 0.2, 0.05], L: [-0.1, -0.05, 0.25], tw: 0.2 }], [0.7, { R: [0.05, 0.2, 0.05], L: [-0.1, -0.05, 0.25], tw: 0.2 }], [1, XABA_REST]] },
+});
+var XABA_PO = {
+  Breach: { e: "slam", x: "slam", q: "place" }, Neon: { c: "cast", q: "throw", e: "buff", x: "palm" }, Sage: { c: "place", e: "cast", x: "channel" },
+  Phoenix: { x: "raise" }, Reyna: { x: "lift" }, Omen: { x: "channel" }, Astra: { c: "cast", q: "cast", e: "cast", x: "lift" }, Skye: { x: "channel" },
+  Clove: { x: "lift" }, Harbor: { c: "cast", x: "raise" }, Miks: { x: "lift" }, Viper: { c: "under", q: "cast", e: "cast", x: "lift" }, Waylay: { x: "raise" },
+  Hush: { x: "lift" }, Iso: { c: "place", q: "cast", e: "cast", x: "palm" }, Yoru: { x: "channel" }, Gekko: { x: "raise" }, Fade: { x: "lift" },
+  "KAY/O": { x: "slam" }, Tejo: { x: "wrist" }, Deadlock: { c: "cast", q: "place", x: "lift" }, Veto: { c: "buff", q: "place", e: "buff", x: "lift" },
+  Vyse: { c: "place", q: "cast", x: "slam" }, Brimstone: { x: "wrist" }, Raze: { x: "shoulder" }, Chamber: { x: "palm" },
+};
+function xAbaHandSet(ty, sd) { // finger set of a cast style for the right (sd -1) / left (sd 1) hand
+  const h = (XABA_ST[ty] || {}).h; return h === "ff" || (h === "f" && sd < 0) ? XABA.fist : h === "o" ? (XABA.flat || (XABA.flat = { Index: [0, 0.02, 0], Middle: [0, 0.02, 0], Ring: [0, 0.02, 0], Pinky: [0, 0.02, 0], Thumb: [0, 0, 0] })) : XABA.curl;
+}
 function xAbaEase(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 // pure (tests): the pose of style ty at fraction u -> { R, L, tw, le, pR } (keys missing in a key pose carry over from the last one that set them)
 function xAbaKey(ty, u) {
@@ -33085,7 +33115,7 @@ function xAbaPose(M, dt) {
     const t = Ar.up.getWorldPosition(V[0]).add(ax(o[0], o[1], o[2], V[1]));
     const k = ax(sd * 0.2, 0.15, 1, V[2]).normalize(), n = ax(-sd * 0.25, -1, 0.2, V[3]).normalize(); xgHandQ(Ar, k, n, hq);
     const pl = pole ? ax(pole[0] * -sd, pole[1], pole[2], V[4]).normalize() : ax(sd * 0.8, -1, -0.25, V[4]).normalize();
-    xgIK(Ar, t, pl, G); xgSetWorldQ(Ar.hand, hq); xgCurl(Ar, A.ty === "gaunt" && sd < 0 ? fist : curl, k, n);
+    xgIK(Ar, t, pl, G); xgSetWorldQ(Ar.hand, hq); xgCurl(Ar, A.ty === "gaunt" ? (sd < 0 ? fist : curl) : xAbaHandSet(A.ty, sd) || curl, k, n);
   }
   if (w < 0.999) for (const [bn, q] of sv) { bn.quaternion.slerp(q, 1 - w); bn.updateMatrixWorld(true); }
 }

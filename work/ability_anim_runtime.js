@@ -48,7 +48,35 @@ var XABA_ST = {
   gaunt: { T: 0.8, K: [[0, XABA_REST], [0.26, { R: [-0.06, -0.2, 0.04], L: [0.08, -0.42, 0.16], tw: -0.2 }], [0.44, { R: [0.02, -0.05, 0.6], L: [0.08, -0.44, 0.14], tw: 0.16, le: 0.1 }], [0.72, { R: [-0.02, -0.14, 0.46] }], [1, XABA_REST]] },
 };
 var XABA_FADE = { in: 0.08, out: 0.16, gun: 0.25 };
-function xAbaType(ag, k) { const t = XABA_TY[ag]; return (t && t[k]) || (k === "x" ? "cast" : "throw"); }
+function xAbaType(ag, k) { if (!XABA.nopp && typeof XABA_PO !== "undefined") { const o = XABA_PO[ag]; if (o && o[k]) return o[k]; } const t = XABA_TY[ag]; return (t && t[k]) || (k === "x" ? "cast" : "throw"); }
+// ---- THIRD-PERSON CAST POSES, per agent / key (data table; kill switch ?notppose) ----
+// What OTHER players see (relayed cast: mpFx -> xEqTpGo -> xAbaTp; offline bots: xBUse / ult poll). XABA_PO overrides the broad
+// XABA_TY style for the abilities whose Valorant cast looks different: Breach slams both fists into the ground (lean forward;
+// no kneel: the legs are never written), Neon holds a flat open hand out front for Overdrive, the channelled ults raise open
+// hands (Sage, Omen, Skye, Yoru), Phoenix / Harbor / Waylay / Gekko raise both fists, Brimstone / Tejo work the wrist, Raze
+// shoulders the launcher. Style field h: hand shape (f right fist, ff both fists, o flat open hands, else relaxed curl).
+// Bone poses only (arms + upper spine), no textures or models.
+XABA.nopp = /[?&]notppose\b/.test(typeof location !== "undefined" ? location.search : "");
+Object.assign(XABA_ST, {
+  slam: { T: 1.1, h: "ff", K: [[0, XABA_REST], [0.3, { R: [0.06, 0.5, 0.1], L: [-0.06, 0.5, 0.1], tw: 0, le: -0.15 }], [0.5, { R: [0.02, -0.8, 0.5], L: [-0.02, -0.8, 0.5], le: 0.75 }], [0.8, { le: 0.6 }], [1, XABA_REST]] },
+  palm: { T: 1.6, h: "o", K: [[0, XABA_REST], [0.25, { R: [0.08, -0.1, 0.3], L: [0.06, -0.44, 0.14], tw: 0.05 }], [0.4, { R: [0.02, 0.02, 0.62], tw: 0.1 }], [0.85, { R: [0.02, 0.02, 0.64] }], [1, XABA_REST]] },
+  channel: { T: 1.8, h: "o", K: [[0, XABA_REST], [0.25, { R: [0.1, -0.1, 0.32], L: [-0.1, -0.1, 0.32] }], [0.45, { R: [0.14, 0.12, 0.5], L: [-0.14, 0.12, 0.5], le: -0.12 }], [0.85, { le: -0.1 }], [1, XABA_REST]] },
+  raise: { T: 1.3, h: "ff", K: [[0, XABA_REST], [0.3, { R: [0.12, 0.1, 0.25], L: [-0.12, 0.1, 0.25] }], [0.5, { R: [0.1, 0.62, 0.12], L: [-0.1, 0.62, 0.12], le: -0.2 }], [0.8, { le: -0.2 }], [1, XABA_REST]] },
+  lift: { T: 1.3, h: "o", K: [[0, XABA_REST], [0.3, { R: [0.12, 0.1, 0.25], L: [-0.12, 0.1, 0.25] }], [0.5, { R: [0.16, 0.58, 0.14], L: [-0.16, 0.58, 0.14], le: -0.18 }], [0.8, { le: -0.18 }], [1, XABA_REST]] },
+  wrist: { T: 1.0, K: [[0, XABA_REST], [0.3, { R: [0.05, -0.08, 0.3], L: [-0.12, -0.05, 0.3] }], [0.7, { R: [0.05, -0.08, 0.3], L: [-0.12, -0.05, 0.3] }], [1, XABA_REST]] },
+  shoulder: { T: 1.0, K: [[0, XABA_REST], [0.35, { R: [0.05, 0.2, 0.05], L: [-0.1, -0.05, 0.25], tw: 0.2 }], [0.7, { R: [0.05, 0.2, 0.05], L: [-0.1, -0.05, 0.25], tw: 0.2 }], [1, XABA_REST]] },
+});
+var XABA_PO = {
+  Breach: { e: "slam", x: "slam", q: "place" }, Neon: { c: "cast", q: "throw", e: "buff", x: "palm" }, Sage: { c: "place", e: "cast", x: "channel" },
+  Phoenix: { x: "raise" }, Reyna: { x: "lift" }, Omen: { x: "channel" }, Astra: { c: "cast", q: "cast", e: "cast", x: "lift" }, Skye: { x: "channel" },
+  Clove: { x: "lift" }, Harbor: { c: "cast", x: "raise" }, Miks: { x: "lift" }, Viper: { c: "under", q: "cast", e: "cast", x: "lift" }, Waylay: { x: "raise" },
+  Hush: { x: "lift" }, Iso: { c: "place", q: "cast", e: "cast", x: "palm" }, Yoru: { x: "channel" }, Gekko: { x: "raise" }, Fade: { x: "lift" },
+  "KAY/O": { x: "slam" }, Tejo: { x: "wrist" }, Deadlock: { c: "cast", q: "place", x: "lift" }, Veto: { c: "buff", q: "place", e: "buff", x: "lift" },
+  Vyse: { c: "place", q: "cast", x: "slam" }, Brimstone: { x: "wrist" }, Raze: { x: "shoulder" }, Chamber: { x: "palm" },
+};
+function xAbaHandSet(ty, sd) { // finger set of a cast style for the right (sd -1) / left (sd 1) hand
+  const h = (XABA_ST[ty] || {}).h; return h === "ff" || (h === "f" && sd < 0) ? XABA.fist : h === "o" ? (XABA.flat || (XABA.flat = { Index: [0, 0.02, 0], Middle: [0, 0.02, 0], Ring: [0, 0.02, 0], Pinky: [0, 0.02, 0], Thumb: [0, 0, 0] })) : XABA.curl;
+}
 function xAbaEase(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 // pure (tests): the pose of style ty at fraction u -> { R, L, tw, le, pR } (keys missing in a key pose carry over from the last one that set them)
 function xAbaKey(ty, u) {
@@ -89,7 +117,7 @@ function xAbaPose(M, dt) {
     const t = Ar.up.getWorldPosition(V[0]).add(ax(o[0], o[1], o[2], V[1]));
     const k = ax(sd * 0.2, 0.15, 1, V[2]).normalize(), n = ax(-sd * 0.25, -1, 0.2, V[3]).normalize(); xgHandQ(Ar, k, n, hq);
     const pl = pole ? ax(pole[0] * -sd, pole[1], pole[2], V[4]).normalize() : ax(sd * 0.8, -1, -0.25, V[4]).normalize();
-    xgIK(Ar, t, pl, G); xgSetWorldQ(Ar.hand, hq); xgCurl(Ar, A.ty === "gaunt" && sd < 0 ? fist : curl, k, n);
+    xgIK(Ar, t, pl, G); xgSetWorldQ(Ar.hand, hq); xgCurl(Ar, A.ty === "gaunt" ? (sd < 0 ? fist : curl) : xAbaHandSet(A.ty, sd) || curl, k, n);
   }
   if (w < 0.999) for (const [bn, q] of sv) { bn.quaternion.slerp(q, 1 - w); bn.updateMatrixWorld(true); }
 }
