@@ -37247,6 +37247,8 @@ body.vs-sub #vsHome{display:none}
 /* Crosshair tab: the preview is a strip (at most a third of the screen) so the colour and size controls are on screen with it */
 #mSet .x-xhp{display:flex;justify-content:center}
 #mSet .x-xhp canvas{width:auto!important;max-width:100%!important;height:min(240px,32vh)!important;aspect-ratio:3/2;display:block}
+/* Buy menu: the HUD under it (health and armour, abilities, ammo, credits, crosshair) showed through the translucent cards and overlapped their prices; it is hidden while the menu is open, as in Valorant */
+body:has(#xBuy.on) :is(.hud.x-bl,.hud.x-br,#xCr,#xAb,#hp,#ammo,#cross){visibility:hidden!important}
 /* 2D agent art (local Riot portraits when present): sits where the 3D figure would stand */
 .vs2d{position:absolute;pointer-events:none;z-index:2;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(0,0,0,.45))}
 
