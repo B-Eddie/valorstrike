@@ -37253,6 +37253,8 @@ body:has(#xBuy.on) :is(.hud.x-bl,.hud.x-br,#xCr,#xAb,#hp,#ammo,#cross){visibilit
    On short screens the MVP tag sat over the player's name; it now sits just above the card */
 @media(min-width:821px) and (min-height:501px){#result.vs-r #xLvRes{position:absolute;right:calc(var(--u)*64);bottom:calc(var(--u)*34);margin:0;z-index:3;text-align:right}}
 @media(max-width:820px),(max-height:500px){#vsRes .vr-tag{top:-14px}}
+/* Play page on short screens (phones in landscape): START (and Range) stay pinned at the bottom of the page while the modes and maps scroll, as in Valorant; before, START was below the fold under the map list */
+@media(max-width:820px),(max-height:500px){#xQueue .x-qgo{position:sticky;bottom:-16px;z-index:5;margin:0!important;padding:8px 0 24px;flex-wrap:nowrap!important;gap:8px!important;background:linear-gradient(180deg,rgba(6,15,20,0),rgba(6,15,20,.92) 30%)}#xQueue .x-qgo #xqPlay{flex:1 1 auto;width:auto!important;height:48px!important;min-height:0!important}#xQueue .x-qgo #xqRange{flex:none;height:48px!important;min-height:0!important}}
 /* 2D agent art (local Riot portraits when present): sits where the 3D figure would stand */
 .vs2d{position:absolute;pointer-events:none;z-index:2;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(0,0,0,.45))}
 
