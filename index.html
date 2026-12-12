@@ -36752,6 +36752,27 @@ xReady = true; // every mode is initialised; lobby launches may now start them
 #lobby .x-lnav #playBtn.x-np{background:#ece8e1;color:#0f1923;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,10px 100%);font-family:var(--nc-title);font-weight:400;letter-spacing:.12em}
 #lobby .x-lnav #playBtn.x-np svg{fill:#0f1923}
 }
+/* agent select: role small caps, the name in the pale yellow of the client's agent page, bone selection frame */
+#xAg .x-agi h2{color:#eeeab0}
+#xAg .x-agi .x-agrl{font-family:var(--nc-title);font-size:20px;letter-spacing:.16em;color:rgba(236,232,225,.85)}
+#xAg .x-agc .x-ag.on{outline-color:#eeeab0}
+#xAg .x-agk li{background:rgba(236,232,225,.1)}
+#xAg .x-tm li.me{background:linear-gradient(90deg,rgba(127,224,195,.28),rgba(10,22,32,.6))}
+#xAg .x-agc{border-top:1px solid var(--nc-line);padding-top:8px}
+/* phone landscape: roster in one scrolling row, the stage keeps a real height so nothing overlaps */
+@media (max-height:560px){
+#xAg{padding:8px 12px 0}
+#xAg>.x-agm{flex:none;min-height:150px;height:150px;grid-template-columns:150px minmax(0,1fr)}
+#xAg .x-tm li{height:34px;padding-left:40px}
+#xAg .x-tm li::before{width:34px}
+#xAg .x-tm li b{font-size:14px}
+#xAg .x-agi h2{font-size:44px}
+#xAg .x-agk li{width:34px;height:34px}
+#xAg .x-agk li svg{width:18px;height:18px}
+#xAg .x-agc{flex-wrap:nowrap!important;overflow-x:auto;max-width:100%;width:100%;padding-bottom:6px}
+#xAg .x-agc .x-ag{flex:none;width:44px;height:44px}
+#xAg>#xAgL{min-height:38px;height:38px;padding:0 32px;font-size:13px;margin:2px 0 6px}
+}
 </style>
 </body>
 </html>
