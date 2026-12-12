@@ -68,16 +68,21 @@ Batch: Astra, Breach, Brimstone, Chamber, Clove (`work/validation/visual/b1a/`, 
 - **Breach E Fault Line / X Rolling Thunder** — still not captured, and now for a third reason: both are
   **hold-FIRE** casts. Pressing E/X starts the draw (`eq:"draw:e"`), but the quake only leaves on the fire
   event; `ch` stays full and the scene gains only the 4 windup objects. `work/ability_timed_shots.cjs` now
-  schedules a 0.7-1.9 s fire press after the cast, but the synthetic `MouseEvent` on `canvas` does not reach the
-  handler — the older sweep probe dispatches on `renderer.domElement` and that does. Until the fire press is
-  wired the same way, Breach E/X and every other FIRE-released ability (Raze satchel, Killjoy Nanoswarm,
-  Cypher cage, Vyse Shear) must not be called either correct or broken.
+  schedules a 0.7-1.9 s fire press after the cast, but the synthetic `MouseEvent` on `canvas` did not reach the
+  handler — the older sweep probe dispatches on `renderer.domElement` and that does. **Fixed in `ac6efded`:** the
+  timed probe now resolves the canvas through `window.__xe('renderer.domElement')`, so Breach E/X and every other
+  FIRE-released ability (Raze satchel, Killjoy Nanoswarm, Cypher cage, Vyse Shear) can now be shot and judged.
+  That re-shot has not been taken yet — none of those five is verified either way.
 
 Every row above needs a timed re-shot before it is called a defect, which is the next tool change: the probe
 should read `C.<row>` and screenshot at `windup + peak`, not at a fixed 1.5 s, and must send the fire event on
 `renderer.domElement`.
 
 ## Ults are the biggest blind spot
+
+**Superseded by the 11 Dec sweep below.** Ults do fire now: `a18Key('KeyX')` reaches the handler and placement
+ults take their tactical-map click through `xTacClient()`. The text in this section is kept for the reasoning
+about why the earlier attempts missed, not as current state.
 
 No ult in this audit has been fired by a probe. `J.ult=99` is not a valid charge count, so the spend check in
 the cast path never passes: Brimstone X over an 8-shot 0-4.3 s burst leaves `J.ult` at 99 for every frame and
@@ -146,6 +151,8 @@ Cosmic Divide opens the astral map as it should.
 ## Scope state
 
 Of 120 slots, Neon X is rebuilt and screenshot-verified; Neon C/Q/E checked numerically (no change needed);
-mechanics for the 40 batch-1 slots are wiki-accurate. Visual parity for the rest is unverified — the timed-shot
-change is the prerequisite for auditing it honestly, and it is written but not yet trusted for FIRE-released
-abilities.
+mechanics for the 40 batch-1 slots are wiki-accurate. Twenty-six agents have now been watched frame by frame
+through the peak probe; **16 are still unwatched**: Astra C/Q/E, Breach E/X, Chamber X, Clove C/E/X, Phoenix,
+Raze, Reyna, Sage, Skye, Sova, Tejo, Viper, Veto, Vyse, Waylay, Yoru, Hush. **Four defects are confirmed and
+unfixed**: Dark Cover is too bright, From the Shadows does not confirm its map click, Killjoy's turret deploys
+with no model, and Thrash / Stealth Drone show nothing without drone input.
