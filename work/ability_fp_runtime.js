@@ -82,8 +82,10 @@ var XAF_SET = {
   wingman: { eq: "FP_AggroBot_S0_Q_BabySpikebot_Equip", idle: "FP_AggroBot_S0_Q_BabySpikebot_Idle", cast: "FP_AggroBot_S0_Q_BabySpikebot_Cast", hand: "R", rel: 0.12 },
   dizzy: { eq: "FP_AggroBot_S0_E_BabyZamboni_Equip", idle: "FP_AggroBot_S0_E_BabyZamboni_Idle", cast: "FP_AggroBot_S0_E_BabyZamboni_Cast", hand: "R", rel: 0.62 },
   thrash: { eq: "FP_AggroBot_S0_X_BabyShark_Equip", idle: "FP_AggroBot_S0_X_BabyShark_Idle", cast: "FP_AggroBot_S0_X_BabyShark_Cast", hand: "L", rel: 0.02 },
-  // Yoru (fp-rocklan-yoru; Stealth): the pack ships only his Gatecrash pull as a castable clip.
+  // Yoru (fp-rocklan-yoru; Stealth): Gatecrash pull, and Dimensional Drift: the authored Invis sequence - he pulls the
+  // rift mask (dimensional-drift.glb, sp.prop) onto his face in the equip, holds through the drift (Equip_Idle), and the DeCloak plays on exit.
   gatecrash: { cast: "FP_Stealth_S0_E_DimensionalPull_Teleport", hand: "L", rel: 0.37 },
+  drift: { eq: "FP_Stealth_S0_X_Invis_Equip", idle: "FP_Stealth_S0_X_Invis_Equip_Idle", cast: "FP_Stealth_S0_X_Invis_Activate", hand: "R", rel: 0.5 },
   // Sova's bow: the left arm raises the bow (Owl Drone gauntlet raise, left-side tracks) while the right hand holds the
   // bolt (grenade-ready right-side tracks); HOLD FIRE draws the string back with the charge (xAfBowDraw).
   bow: { eq: "FP_Hunter_S0_E_Equip", idle: "FP_Hunter_S0_E_IdleAdd", cast: "FP_Hunter_S0_E_Deploy", hand: "R", rel: 0.05, rEq: "FP_Killjoy_S0_4_Grenade_Equip", rIdle: "FP_Killjoy_S0_4_Swarm_Idle", rCast: "FP_Core_Grenade_UnderhandThrow" },
@@ -116,7 +118,7 @@ var XAF_K = {
   Astra: { c: { s: "gravwell", orb: 0xb26bff }, q: { s: "novapulse", orb: 0xb26bff }, e: { s: "nebula", orb: 0xb26bff }, x: { s: "cosmicdivide", orb: 0xb26bff } },
   Brimstone: { c: { s: "stimbeacon", orb: 0xff8c42 }, q: { s: "incendiary", orb: 0xff5a1f }, e: { s: "skysmoke", orb: 0xff8c42 }, x: { s: "orbitalstrike", orb: 0xff5a1f } },
   Gekko: { c: { s: "moshpit", orb: 0xb8f53d }, q: { s: "wingman", orb: 0xb8f53d }, e: { s: "dizzy", orb: 0xd4ff6a }, x: { s: "thrash", orb: 0xb8f53d } },
-  Yoru: { c: { s: "flick", orb: 0x4f7cff }, q: { s: "nade", orb: 0x4f7cff }, e: { s: "gatecrash", orb: 0x4f7cff }, x: { s: "flick", orb: 0x4f7cff } },
+  Yoru: { c: { s: "flick", orb: 0x4f7cff }, q: { s: "nade", orb: 0x4f7cff }, e: { s: "gatecrash", orb: 0x4f7cff }, x: { s: "drift", prop: "dimensional-drift", sz: 0.25, off: [0, 0.04, 0.05], em: 0x3f6cff } },
   // No FP donor exists for these agents in the Rocklan pack (KayO's folder ships only revive / downed clips; Fade,
   // Harbor, Neon and Viper have no First Person folder at all) - explicit archetype entries so they never fall back
   // to another agent's authored clips.
@@ -246,7 +248,7 @@ function xAfProp(R, sp, set) { // the item held for this ability (cached per rig
     P = R.props[key] = { g: new THREE.Group(), ok: false }; P.g.name = "xaf-prop-" + key; P.g.visible = false;
     if (sp.prop) xvLoad(sp.prop).then((gl) => { const o = THREE.SkeletonUtils.clone(gl.scene), b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), m = Math.max(s.x, s.y, s.z) || 1, c = b.getCenter(new THREE.Vector3());
       o.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.castShadow = x.receiveShadow = false; x.raycast = XNR; x.renderOrder = 11; } });
-      const k = (sp.sz || 0.15) / m; o.scale.setScalar(k); o.position.copy(c).multiplyScalar(-k); P.g.add(o); P.ok = true; }).catch((e) => { XAF.err = String(e); });
+      const k = (sp.sz || 0.15) / m; o.scale.setScalar(k); o.position.copy(c).multiplyScalar(-k); if (sp.rot) o.rotation.set(sp.rot[0] * Math.PI / 180, sp.rot[1] * Math.PI / 180, sp.rot[2] * Math.PI / 180); if (sp.em) o.traverse((x) => { if (x.isMesh || x.isSkinnedMesh) [].concat(x.material).forEach((m) => { m.emissive = new THREE.Color(sp.em); m.emissiveIntensity = sp.emi || 0.8; }); }); P.g.add(o); if (sp.off) P.g.position.set(sp.off[0], sp.off[1], sp.off[2]); P.ok = true; }).catch((e) => { XAF.err = String(e); });
     else { const mat = new THREE.MeshBasicMaterial({ color: sp.orb || 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
         core = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), mat), halo = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), mat.clone());
       halo.material.opacity = 0.35; [core, halo].forEach((x) => { x.frustumCulled = false; x.raycast = XNR; x.renderOrder = 11; }); P.g.add(core, halo); P.halo = halo; P.ok = true; }
