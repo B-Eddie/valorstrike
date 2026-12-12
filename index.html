@@ -24690,7 +24690,7 @@ XHF.pass=0;
  const r=snap.apply(this,arguments);
  if(ev&&running&&MP.st==='game'){for(const e of ev){if(e&&e[0]==='h'){netHitTagSelf(e,m);netHitFeedback(e);}else if(e&&e[0]==='k'&&mpIn(e[1])==='You'){vmKill(mpIn(e[2]),!!e[3]);xKiAdd(!!e[3],e[4]);}}}
  return r;};}
-{const a0=audio;audio=function(){const r=a0.apply(this,arguments);if(!XSF.ok&&typeof ac!=='undefined'&&ac)xSfWarm();return r;};}
+{const a0=audio;audio=function(){const r=a0.apply(this,arguments);if(!XSF.ok&&typeof ac!=='undefined'&&ac&&!XSF.q){XSF.q=1;/* synthesizing the hit/kill sounds took ~280 ms right inside the first click (the menu froze when pressing Play): do it when the page is idle; xSfPlay warms on demand anyway */const go=()=>{try{xSfWarm();}catch(e){}};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:3000});else setTimeout(go,1200);}return r;};}
 if(window.requestIdleCallback)requestIdleCallback(()=>{xHitInit();try{xCrUi();}catch(e){}},{timeout:1500});else setTimeout(()=>{xHitInit();try{xCrUi();}catch(e){}},0);
 // ---- END LOCALIZED HIT FEEDBACK ----
 // ---- ABILITY EQUIP ----
@@ -37236,6 +37236,8 @@ body.vs-sub #vsHome{display:none}
 body.vs-art2d #lobby #xAgent{display:none!important}
 #vsHome .vh-pl .vh-art{position:absolute;left:50%;top:calc(var(--u)*-10);height:calc(var(--u)*330);width:auto;transform:translateX(-50%);z-index:-1;pointer-events:none;filter:drop-shadow(0 calc(var(--u)*.5) calc(var(--u)*1) rgba(0,0,0,.4))}
 
+
+#vsHome .vh-ttl{pointer-events:none!important;cursor:default!important}
 </style>
 <script id="vsUiJs">
 /* VALORSTRIKE client redesign: builds the shared top bar and the Home screen out of the game's own state. All data is read from the existing DOM / game globals
@@ -37370,7 +37372,7 @@ body.vs-art2d #lobby #xAgent{display:none!important}
   /* ---------- home ---------- */
   var lobby = $("lobby"), home = document.createElement("div"); home.id = "vsHome";
   function homeHTML() {
-    return '<button class="vh-ttl" id="vhTtl" aria-label="Change mode"><svg viewBox="0 0 22 30"><path d="M16 3L5 15l11 12"/></svg><b id="vhMode">UNRATED</b><span id="vhMap">ASCENT</span></button>' +
+    return '<button class="vh-ttl" id="vhTtl" tabindex="-1" aria-hidden="true"><b id="vhMode">UNRATED</b><span id="vhMap">ASCENT</span></button>' +
       '<div class="vh-chip" id="vhChip" role="button" tabindex="0" aria-label="Open your career"><i id="vhAv"></i><div><b id="vhName">You</b><small id="vhLv">LV 1</small></div></div>' +
       '<button class="vh-inv l" type="button" id="vhInvL" aria-label="Invite a friend"><i></i><span>INVITE</span></button>' +
       '<button class="vh-inv r" type="button" id="vhInvR" aria-label="Invite a friend"><i></i><span>INVITE</span></button>' +
