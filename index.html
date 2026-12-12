@@ -37226,6 +37226,13 @@ body.vs-sub #vsHome{display:none}
 #pre #preGo{background:var(--vs-bone)!important;color:#0f1923!important;border-radius:0!important}
 }
 
+/* 2D agent art (local Riot portraits when present): sits where the 3D figure would stand */
+.vs2d{position:absolute;pointer-events:none;z-index:2;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(0,0,0,.45))}
+
+/* home banner: the flat 2D portrait replaces the live lobby model when the local art exists */
+body.vs-art2d #lobby #xAgent{display:none!important}
+#vsHome .vh-pl .vh-art{position:absolute;left:50%;top:calc(var(--u)*-10);height:calc(var(--u)*330);width:auto;transform:translateX(-50%);z-index:-1;pointer-events:none;filter:drop-shadow(0 calc(var(--u)*.5) calc(var(--u)*1) rgba(0,0,0,.4))}
+
 </style>
 <script id="vsUiJs">
 /* VALORSTRIKE client redesign: builds the shared top bar and the Home screen out of the game's own state. All data is read from the existing DOM / game globals
@@ -37250,6 +37257,18 @@ body.vs-sub #vsHome{display:none}
 
 
   /* ---------- small 3D stage: the real in-game agent models (same loader as the lobby), cached per agent, 30 fps, stops when its page is hidden ---------- */
+  /* 2D agent art. RIOT ASSET (copyrighted, Riot Games), downloaded locally, NOT committed to git: official full-body agent portraits
+     local/riot-assets/agents/<agent>_full.png <- https://valorant-api.com/v1/agents (fullPortrait). The live site does not have them (404), so each
+     figure falls back to the in-game 3D model. Skipped on phones (memory) and with ?no2d. */
+  var ART = {};
+  function art2d(name, cb) {
+    var slug = String(name).toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (/[?&]no2d\b/.test(location.search) || (B().nmMemSave && B().nmMemSave()) || !slug) return cb(null);
+    if (ART[slug] === false) return cb(null);
+    if (ART[slug]) return cb(ART[slug]);
+    var im = new Image(); im.onload = function () { ART[slug] = im.src; cb(im.src); }; im.onerror = function () { ART[slug] = false; cb(null); };
+    im.src = "local/riot-assets/agents/" + slug + "_full.png";
+  }
   var ST = {};
   function mkStage(cv, cfg) {
     var T = B().THREE; if (!T || !cv || !B().xvAgentLoad) return null;
@@ -37274,13 +37293,24 @@ body.vs-sub #vsHome{display:none}
         }).catch(function () { cb(null); });
       } catch (e) { cb(null); }
     }
+    function layout2d(s) { // place the flat portrait where the 3D figure would stand (projected feet and head)
+      if (!s.img) return; var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+      cam.aspect = w / h; cam.updateProjectionMatrix(); var sc2 = s.it.s || 1, H = 1.92 * sc2;
+      var f = new T.Vector3(s.it.x || 0, s.it.y || 0, s.it.z || 0).project(cam), t = new T.Vector3(s.it.x || 0, (s.it.y || 0) + H, s.it.z || 0).project(cam);
+      var fy = (1 - (f.y * 0.5 + 0.5)) * h, ty = (1 - (t.y * 0.5 + 0.5)) * h, fx = (f.x * 0.5 + 0.5) * w, ih = Math.max(10, (fy - ty) * 1.06);
+      var st = s.img.style; st.height = ih + "px"; st.width = "auto"; st.left = (cv.offsetLeft + fx) + "px"; st.top = (cv.offsetTop + ty - (fy - ty) * 0.03) + "px"; st.transform = "translateX(-50%)";
+    }
+    window.addEventListener("resize", function () { slots.forEach(layout2d); });
     var api = {
       set: function (list) { // [{n:agent, x, y, ry, s}]
-        var g = ++gen; slots.forEach(function (s) { if (s.d) sc.remove(s.holder); }); slots = [];
+        var g = ++gen; slots.forEach(function (s) { if (s.d) sc.remove(s.holder); if (s.img && s.img.parentNode) s.img.parentNode.removeChild(s.img); }); slots = [];
         list.forEach(function (it) { var s = { it: it, d: null, holder: new T.Group() }; slots.push(s); s.holder.position.set(it.x || 0, it.y || 0, it.z || 0); s.holder.rotation.y = it.ry || 0; if (it.s) s.holder.scale.setScalar(it.s);
-          build(it.n, function (d) { if (g !== gen || !d) return; s.d = d; s.holder.add(d.m); sc.add(s.holder); if (cfg.onload) cfg.onload(it, d); api.frame(true); }); });
+          art2d(it.n, function (url) {
+            if (g !== gen) return;
+            if (url) { var im = document.createElement("img"); im.className = "vs2d"; im.alt = ""; im.draggable = false; im.src = url; s.img = im; (cv.parentNode || document.body).appendChild(im); layout2d(s); return; }
+            build(it.n, function (d) { if (g !== gen || !d) return; s.d = d; s.holder.add(d.m); sc.add(s.holder); if (cfg.onload) cfg.onload(it, d); api.frame(true); }); }); });
       },
-      frame: function (force) { var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+      frame: function (force) { var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; if (w !== w0 || h !== h0) slots.forEach(layout2d);
         if (w !== w0 || h !== h0) { w0 = w; h0 = h; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
         slots.forEach(function (s) { if (s.d) { try { B().xUbPre(s.d); } catch (e) {} s.d.mx.update(force ? 0 : 0.033); try { B().xUbCarry(s.d.sx); } catch (e) {} } });
         r.render(sc, cam); },
@@ -37342,7 +37372,7 @@ body.vs-sub #vsHome{display:none}
       '<button class="vh-inv l" type="button" id="vhInvL" aria-label="Invite a friend"><i></i><span>INVITE</span></button>' +
       '<button class="vh-inv r" type="button" id="vhInvR" aria-label="Invite a friend"><i></i><span>INVITE</span></button>' +
       '<div class="vh-bn vh-me" id="vhMe"></div>' +
-      '<div class="vh-pl"><span class="vh-hex" id="vhHex">LV 1</span><b class="vh-rdy">READY</b><div class="vh-nm"><svg viewBox="0 0 24 24" id="vhRi"></svg><span id="vhNm">You</span></div><span class="vh-ag" id="vhAg">JETT</span><i class="vh-dia"><svg viewBox="0 0 24 24" id="vhRi2"></svg></i></div>' +
+      '<div class="vh-pl"><img class="vh-art" id="vhArt" alt="" draggable="false" style="display:none"><span class="vh-hex" id="vhHex">LV 1</span><b class="vh-rdy">READY</b><div class="vh-nm"><svg viewBox="0 0 24 24" id="vhRi"></svg><span id="vhNm">You</span></div><span class="vh-ag" id="vhAg">JETT</span><i class="vh-dia"><svg viewBox="0 0 24 24" id="vhRi2"></svg></i></div>' +
       '<div class="vh-q"><small id="vhQ">Unrated · Ascent</small><button class="vh-go" id="vhGo">START</button></div>';
   }
   function homeFill() {
@@ -37354,6 +37384,7 @@ body.vs-sub #vsHome{display:none}
     g("vhAg").textContent = a; g("vhAv").style.setProperty("--p", p ? "url(" + p + ")" : "none");
     var ri = ROLE[r] || ROLE.Duelist; g("vhRi").innerHTML = ri; g("vhRi2").innerHTML = ri;
     g("vhMe").style.setProperty("--ac", acol(a)); g("vhMe").style.setProperty("--p", p ? "url(" + p + ")" : "none");
+    art2d(a, function (url) { var im = g("vhArt"); if (!im) return; if (url) { im.src = url; im.style.display = "block"; document.body.classList.add("vs-art2d"); } else { im.style.display = "none"; document.body.classList.remove("vs-art2d"); } });
   }
   function buildHome() {
     home.innerHTML = homeHTML(); lobby.appendChild(home);
