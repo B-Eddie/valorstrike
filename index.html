@@ -1774,6 +1774,113 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
 #lobby .x-msc li i{border-radius:0}
 #lobby .x-msc h3::before,#lobby .x-news h3::before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;background:var(--x-red);vertical-align:middle}
 #lobby .x-logo{font:400 22px/1 "VS Title","Arial Narrow",sans-serif;letter-spacing:.08em}
+/* ---- home = the VALORANT client home screen (patch 12 layout): full-bleed key art, party row under the nav, the
+   featured block and the big cream PLAY in the bottom-left, a news + missions rail on the right, battlepass strip
+   along the bottom. Only geometry, colour and type: ids, handlers and hit areas are unchanged. ---- */
+#lobby{--v-bg:#0f1923;--v-ink:#ece8e1;--v-red:#ff4655}
+#lobby .x-lb{grid-template-columns:minmax(0,1fr) minmax(0,330px);grid-template-rows:60px minmax(0,1fr) 56px;grid-template-areas:"nav nav" "stage rail" "foot foot";column-gap:clamp(16px,2vw,32px);padding:0 clamp(16px,3.4vw,56px);row-gap:0}
+#lobby .x-lb::before{content:"";position:absolute;left:0;bottom:56px;top:60px;width:58%;background:linear-gradient(90deg,rgba(15,25,35,.95) 26%,rgba(15,25,35,.62) 62%,rgba(15,25,35,0));pointer-events:none;z-index:0}
+#lobby .x-lb::after{height:42%;bottom:56px}
+/* top bar: logo, tabs flush left, account cluster right (the XP bar moved to the battlepass strip) */
+#lobby .x-bar{height:60px;margin:0 calc(-1*clamp(16px,3.4vw,56px));padding:0 clamp(16px,3.4vw,56px);background:linear-gradient(180deg,rgba(15,25,35,.97),rgba(15,25,35,.78));border-bottom:1px solid rgba(236,232,225,.1);gap:16px}
+#lobby .x-logo{font:400 25px/1 "VS Title","Arial Narrow",sans-serif;letter-spacing:.02em;color:var(--v-red);min-width:0}
+#lobby .x-logo b{color:var(--v-ink);font-weight:400}
+#lobby .x-lnav{justify-content:flex-start;gap:0;margin-left:clamp(4px,2.4vw,40px)}
+#lobby .x-lnav button{height:60px;padding:0 clamp(10px,1.3vw,20px);font:700 12px/1 var(--x-f);letter-spacing:.2em;color:rgba(236,232,225,.66)}
+#lobby .x-lnav button::after{left:clamp(10px,1.3vw,20px);right:clamp(10px,1.3vw,20px);bottom:0;height:2px}
+#lobby .x-lnav button:hover,#lobby .x-lnav button:focus-visible{color:var(--v-ink);background:rgba(236,232,225,.05)}
+#lobby .x-acct{gap:12px}
+#lobby .x-ib{width:36px;height:36px;border-radius:0;background:rgba(15,25,35,.55)}
+#lobby .x-av{border-radius:0}
+#lobby .x-me{min-height:44px;gap:10px;padding:0 4px}
+#lobby .x-mt b{font:700 12px/1 var(--x-f);letter-spacing:.16em;text-transform:uppercase}
+/* the agent stands where the key art's subject stands: right of centre, clear of the featured block */
+#lobby .x-stage{grid-area:2/1/3/3!important;padding:0!important;align-items:flex-end;justify-content:center;position:relative;z-index:1}
+#lobby #xAgent{width:min(100%,460px);height:calc(100% - 88px);max-height:none;transform:translateX(11%)} /* head clears the party plates */
+/* featured block, bottom-left */
+#lobby .x-hero{grid-area:auto!important;position:absolute!important;left:clamp(16px,3.4vw,56px)!important;top:auto!important;bottom:clamp(88px,12vh,132px)!important;width:min(600px,52vw)!important;height:auto!important;display:flex;flex-direction:column;align-items:flex-start!important;justify-content:flex-end;gap:14px;padding:0!important;transform:none!important;z-index:3}
+#lobby .x-hnew{display:inline-flex!important;align-items:center;gap:10px;min-height:0;padding:0;background:none;border:0;color:rgba(236,232,225,.82);font:700 11px/1 var(--x-f);letter-spacing:.24em;text-transform:uppercase;cursor:pointer}
+#lobby .x-hnew::before{content:"";width:7px;height:7px;background:var(--v-red);flex:none}
+#lobby .x-hnew b{padding:0;border-radius:0;background:none;color:var(--v-red);font:800 11px/1 var(--x-f);letter-spacing:.24em}
+#lobby .x-hnew svg{width:13px;height:13px;opacity:.55;transition:transform .15s}
+#lobby .x-hnew:hover,#lobby .x-hnew:focus-visible{background:none;border:0;color:var(--v-ink)}
+#lobby .x-hero h1{position:relative!important;width:auto!important;height:auto!important;overflow:visible!important;clip:auto!important;white-space:normal!important;margin:0;font:400 clamp(44px,5.4vw,84px)/.87 "VS Title","Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:.01em;text-transform:uppercase;color:var(--v-ink);text-shadow:0 6px 44px rgba(0,0,0,.55)}
+#lobby .x-hsub{margin:-2px 0 2px;max-width:56ch;font:400 14px/1.5 var(--x-f);letter-spacing:.01em;color:rgba(236,232,225,.7)}
+#lobby .x-hcta{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:2px}
+#lobby .x-hplay{min-height:64px!important;padding:0 44px!important;background:#ece8e1!important;color:#0f1923!important;border:0;border-radius:0!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%)!important;outline:0!important;box-shadow:0 12px 40px rgba(0,0,0,.35)!important;font:800 19px/1 var(--x-f)!important;letter-spacing:.22em!important;gap:14px;transition:background .15s}
+#lobby .x-hplay:hover,#lobby .x-hplay:focus-visible{background:#fff!important;filter:none!important;transform:none!important}
+#lobby .x-hplay svg{width:15px;height:15px}
+#lobby .x-hq{display:flex;flex-direction:column;gap:7px;padding-left:18px;border-left:2px solid rgba(236,232,225,.22)}
+#lobby .x-hq b{font:800 13px/1 var(--x-f);letter-spacing:.2em;text-transform:uppercase;color:var(--v-ink)}
+#lobby .x-hq span{font:600 11px/1 var(--x-f);letter-spacing:.12em;text-transform:uppercase;color:rgba(236,232,225,.55);white-space:nowrap}
+/* right rail: news cards above the missions panel */
+#lobby .x-rail{grid-area:rail;align-self:end;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;min-width:0;position:relative;z-index:2}
+#lobby .x-news{width:100%;max-width:none;margin:0;padding:0;gap:8px;background:none;border:0}
+#lobby .x-news h3{margin:0 0 2px;font:700 11px/1 var(--x-f);letter-spacing:.24em;text-transform:uppercase;color:rgba(236,232,225,.6)}
+#lobby .x-news h3::before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;background:var(--v-red);vertical-align:middle}
+#lobby .x-nc{display:flex;flex-direction:column;gap:5px;width:100%;padding:12px 14px;text-align:left;background:linear-gradient(115deg,rgba(236,232,225,.1),rgba(15,25,35,.72) 58%);border:0;border-left:2px solid var(--v-red);color:var(--v-ink);cursor:pointer;transition:background .15s}
+#lobby .x-nc:hover,#lobby .x-nc:focus-visible{background:linear-gradient(115deg,rgba(255,70,85,.26),rgba(15,25,35,.82) 58%);outline:none}
+#lobby .x-nc small{font:700 9px/1 var(--x-f);letter-spacing:.22em;text-transform:uppercase;color:var(--v-red)}
+#lobby .x-nc b{font:400 19px/1 "VS Title","Arial Narrow",sans-serif;letter-spacing:.05em;text-transform:uppercase}
+#lobby .x-nc span{font:400 12px/1.35 var(--x-f);color:rgba(236,232,225,.6)}
+#lobby .x-msc{grid-area:auto;justify-self:stretch;width:100%;max-width:none;margin:0;padding:12px 14px;gap:10px;background:rgba(15,25,35,.82);border:1px solid rgba(236,232,225,.1);border-top:2px solid var(--v-red)}
+#lobby .x-msc h3{font:700 11px/1 var(--x-f);letter-spacing:.22em}
+#lobby .x-msc ul{gap:10px}
+#lobby .x-msc li{font:500 12px/1.2 var(--x-f)}
+#lobby .x-msc li i{height:3px}
+/* bottom strip: battlepass progress left, legal line right */
+#lobby .x-foot{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:24px;height:56px;margin:0 calc(-1*clamp(16px,3.4vw,56px));padding:0 clamp(16px,3.4vw,56px);border-top:1px solid rgba(236,232,225,.1);background:linear-gradient(0deg,rgba(15,25,35,.97),rgba(15,25,35,.72));text-align:left;font:400 11px/1 var(--x-f);position:relative;z-index:4}
+#lobby .x-bp{display:flex;align-items:center;gap:16px;min-width:0}
+#lobby .x-bp>b{font:800 11px/1 var(--x-f);letter-spacing:.22em;text-transform:uppercase;color:var(--v-ink);white-space:nowrap}
+#lobby .x-bp .x-xp{flex-direction:row;align-items:center;gap:12px;width:clamp(140px,22vw,340px)}
+#lobby .x-bp .x-xp i{flex:1;height:3px;background:rgba(236,232,225,.16)}
+#lobby .x-bp .x-xp small{font:600 11px/1 var(--x-f);letter-spacing:.08em;color:rgba(236,232,225,.6)}
+#lobby .x-foot>span{font:400 11px/1 var(--x-f);letter-spacing:.06em;color:rgba(236,232,225,.42);white-space:nowrap}
+#lobby .x-cred summary{font:400 11px/1 var(--x-f);letter-spacing:.06em;color:rgba(236,232,225,.6);padding:0}
+/* party frames: the five square plates across the top, as in the client */
+#lobby .x-pt{width:86px;height:104px;background:linear-gradient(180deg,rgba(236,232,225,.08),rgba(15,25,35,.78));border:1px solid rgba(236,232,225,.12);border-top:2px solid rgba(236,232,225,.2)}
+#lobby .x-pt.me{border-top-color:var(--v-red);background:linear-gradient(180deg,rgba(255,70,85,.2),rgba(15,25,35,.8))}
+@media(max-width:1100px){#lobby .x-lb{grid-template-columns:minmax(0,1fr) minmax(0,272px)}#lobby .x-hero{width:min(520px,56vw)!important}#lobby .x-mt{display:none}}
+@media(max-width:820px),(max-height:500px){
+#lobby{overflow:auto}
+#lobby .x-lb{grid-template-columns:minmax(0,1fr);grid-template-rows:56px minmax(220px,1fr) auto auto auto;grid-template-areas:"nav" "stage" "hero" "rail" "foot";padding:0 16px;row-gap:18px;min-height:100%}
+#lobby .x-lb::before{display:none}
+#lobby .x-lb::after{height:60%;bottom:0}
+#lobby .x-bar{height:56px;margin:0 -16px;padding:0 12px}
+#lobby .x-lnav{margin-left:0;justify-content:flex-start}
+#lobby .x-lnav button{height:56px}
+#lobby .x-stage{grid-area:stage!important}
+#lobby #xAgent{transform:none;max-height:100%;margin:0}
+#lobby .x-hero{position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;width:100%!important;gap:12px}
+#lobby .x-hero h1{font-size:clamp(38px,9vw,64px)}
+#lobby .x-hq{display:none}
+#lobby .x-rail{align-self:stretch}
+#lobby .x-foot{height:auto;min-height:56px;margin:0 -16px;padding:12px 16px;flex-direction:column;align-items:flex-start;gap:10px}
+#lobby .x-bp .x-xp{width:min(320px,60vw)}
+#lobby .x-foot>span{white-space:normal}
+}
+/* a phone in landscape: featured block left, agent right, rail under both (the client keeps PLAY and the art on one screen) */
+@media(max-height:500px) and (min-width:600px){
+#lobby .x-lb{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:52px minmax(210px,1fr) auto auto;grid-template-areas:"nav nav" "hero stage" "rail rail" "foot foot";column-gap:16px;padding:0 16px}
+#lobby .x-bar{height:52px}
+#lobby .x-lnav button{height:52px}
+#lobby .x-stage{grid-area:stage!important;align-items:flex-end}
+#lobby #xAgent{height:100%;transform:none}
+#lobby .x-hero{grid-area:hero!important;position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;width:auto!important;justify-content:center;gap:8px;padding-bottom:10px!important}
+#lobby .x-hero h1{font-size:clamp(26px,6vh,38px)}
+#lobby .x-hsub{display:none}
+#lobby .x-hq{display:none}
+#lobby .x-hplay{min-height:46px!important;padding:0 28px!important;font-size:15px!important}
+#lobby .x-rail{grid-area:rail;align-self:stretch;flex-direction:row;align-items:flex-start;gap:12px}
+#lobby .x-news,#lobby .x-msc{flex:1 1 0}
+#lobby .x-foot{height:auto;min-height:44px;margin:0 -16px;padding:8px 16px;flex-direction:row;align-items:center}
+#lobby .x-bp .x-xp{width:min(200px,30vw)}
+}
+@media(max-width:560px){
+#lobby .x-logo{font-size:20px}
+#lobby .x-lnav button{padding:0 10px;font-size:11px;letter-spacing:.14em}
+#lobby .x-hplay{width:100%;justify-content:center}
+}
 </style>
 <div id="lobby">
   <div class="x-lb">
@@ -1789,7 +1896,6 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
     <div class="x-acct">
       <button class="x-ib" id="sndBtn" aria-pressed="true" aria-label="Sound on — click to mute" title="Sound on — click to mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path id="sndWave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span class="x-vh">Sound on · tap to mute</span></button>
       <span class="x-lvb" id="xLvl" title="Account level">1</span>
-      <div class="x-xp"><i role="progressbar" aria-label="XP to next level" aria-valuemin="0" aria-valuemax="5000"><b id="xXpF"></b></i><small id="xXpT">0 / 5000 XP</small></div>
       <div class="x-me" id="meBtn" role="button" tabindex="0" aria-label="Open your profile"><span class="x-av"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></span><span class="x-mt"><b>You</b><span id="meStats">0 kills · 0 deaths · 0 wins</span></span></div>
     </div>
   </header>
@@ -1798,17 +1904,28 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <section class="x-hero" aria-labelledby="xHeroH">
     <button class="x-hnew" data-open="mPatch"><b>New</b><span>Surf Utopia, ladders, Haven</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <h1 id="xHeroH">Tactical 5v5.<br>In your browser.</h1>
+    <p class="x-hsub">Plant or defuse the Spike. First to 13 rounds wins the match.</p>
     <div class="x-hcta">
       <button class="x-hplay" id="heroPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Play</button>
+      <div class="x-hq"><b>Unrated</b><span id="xHeroMap">Spike · Ascent</span></div>
       <button class="x-hget" data-open="mApp" hidden>Get the app</button>
     </div>
     <button id="discBtn" hidden></button>
   </section>
-  <aside class="x-msc" aria-labelledby="hLobMs">
-    <h3 id="hLobMs">Daily missions</h3>
-    <ul id="xLobMs"></ul>
+  <aside class="x-rail">
+    <section class="x-news" aria-labelledby="hLobNews">
+      <h3 id="hLobNews">Latest</h3>
+      <button class="x-nc" data-open="mPatch"><small>Patch notes</small><b>What's new</b><span>Surf Utopia, ladders, Haven</span></button>
+      <button class="x-nc" id="xNcRetake"><small>Limited mode</small><b>Retake 3v3</b><span>Ascent B site · play now</span></button>
+    </section>
+    <section class="x-msc" aria-labelledby="hLobMs">
+      <h3 id="hLobMs">Daily missions</h3>
+      <ul id="xLobMs"></ul>
+    </section>
   </aside>
-  <footer class="x-foot"><span>Fan project. Not affiliated with Riot Games.</span>
+  <footer class="x-foot">
+    <div class="x-bp"><b>Battlepass</b><div class="x-xp"><i role="progressbar" aria-label="XP to next level" aria-valuemin="0" aria-valuemax="5000"><b id="xXpF"></b></i><small id="xXpT">0 / 5000 XP</small></div></div>
+    <span>Fan project. Not affiliated with Riot Games.</span>
     <details class="x-cred"><summary>Credits</summary><p>VALORANT models, textures and native animations © Riot Games, sourced via Kingdom Archives. Original map scenes from the community Blender ports by Cracker646. Movement animations retargeted from Quaternius (CC0). See models/valorant/SOURCES.md.</p></details>
   </footer>
   </div>
@@ -1938,6 +2055,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
     try { var sv = localStorage.getItem("vs.map"); if (QMAPS.indexOf(sv) >= 0) qMap = sv; } catch (e) {}
     function setQ(m, save) {
       if (QMAPS.indexOf(m) < 0) return; qMap = m; window.xQMap = m;
+      { const hm = document.getElementById("xHeroMap"); if (hm) hm.textContent = "Spike · " + (m === "random" ? "All maps" : m.charAt(0).toUpperCase() + m.slice(1)); } // home PLAY label follows the map pick
       q.querySelectorAll(".x-qmap").forEach(function (b) { var on = b.dataset.map === m; b.setAttribute("aria-pressed", on ? "true" : "false"); b.classList.toggle("selected", on); });
       var os = document.getElementById("xOnMap"); if (os && !os.disabled && os.value !== m) os.value = m; // in a room it shows the room's map
       if (save) try { localStorage.setItem("vs.map", m); } catch (e) {}
@@ -3143,6 +3261,7 @@ function xLobbyInit() {
   // modes
   bind("retake GO", () => $("goBtn").onclick = () => xGo(() => openPre("retake")));
   bind("retake vs bots", () => $("pmRetake").onclick = () => { closeAll(); xGo(() => openPre("retake")); });
+  bind("news retake", () => $("xNcRetake").onclick = () => { closeAll(); xGo(() => openPre("retake")); }); // home news rail: same launch as the mode card
   bind("5v5", () => $("pm5v5").onclick = () => { closeAll(); xGo(() => openPre("five")); });
   bind("versus chip", () => $("vsQuick").onclick = () => xGo(() => (Math.random() < 0.5 ? startDuel() : openPre("rifle"))));
   bind("operator duel", () => $("duelBtn").onclick = () => xGo(() => startDuel()));
@@ -18623,7 +18742,7 @@ function neoxOverdriveBeam(o, d, len, fp) { try { const G = neoxGeos(); // fp: f
   grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
   const core = new THREE.Mesh(G.cyl, neoxBasic(0xeafcff, 0.95, true)); core.scale.set(fp ? 0.03 : 0.045, L, fp ? 0.03 : 0.045); core.rotation.x = Math.PI / 2; core.position.z = -L / 2; grp.add(core);
   const arcs = []; for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(G.plane, neoxMat("arc", neoxARC, 21 + i * 4.1 + Math.random() * 3)); a.scale.set(fp ? 0.16 + i * 0.07 : 0.9 + i * 0.35, L, 1); a.rotation.x = -Math.PI / 2; a.rotation.y = i * 1.05; a.position.z = -L / 2; grp.add(a); arcs.push(a); }
-  const muzzle = new THREE.Mesh(G.sph, neoxBasic(0xd8f8ff, 0.7, true)); muzzle.scale.setScalar(fp ? 0.016 : 0.15); grp.add(muzzle);
+  const muzzle = new THREE.Mesh(G.sph, neoxBasic(0xd8f8ff, 0.7, true)); muzzle.scale.setScalar(fp ? 0.05 : 0.15); grp.add(muzzle);
   const hit = new THREE.Mesh(G.sph, neoxBasic(0xe8ff9a, 0.85, true)); hit.scale.setScalar(fp ? 0.12 : 0.3); hit.position.z = -L; grp.add(hit);
   return neoxFx(0.26, [grp], (dt, age, k) => {
     core.material.opacity = 0.95 * (1 - k);
@@ -33178,10 +33297,10 @@ window.xRibFP = { XRIB, key: xRibKey, tick: xRibTick, fp: xRibFp, net: xRibNet, 
 // rig from the shared Hawk equip gesture: the hand comes up over 0.2 s (clip fraction XOD.K), is held flat (every finger
 // straightened joint by joint, the palm rolled a half turn about the knuckles so it faces the aim instead of the eye), and
 // lowers over 0.24 s when the ult ends. The hold carries a small electric tremble in the clip time and the hand roll.
-var XOD = { base: "FP_Guide_S0_E_Hawk_Equip", u: 0.42, up: 0.2, dn: 0.24, roll: 0, t: -1, w: 0, err: null,
+var XOD = { base: "FP_Guide_S0_E_Hawk_Equip", u: 0.42, up: 0.2, dn: 0.24, roll: Math.PI, t: -1, w: 0, err: null,
   // hand point (camera space m: x right, y up, -z forward) held flat out in front of the chest, and its rest point low at
   // the hip; k = knuckle direction (fingers up and into the aim); pole bends the elbow down and out
-  h: [0.12, -0.3, -0.62], h0: [0.26, -0.58, -0.3], k: [0.05, 0.9, -0.4], pole: [0.8, -1, 0.3],
+  h: [0.1, -0.3, -0.5], h0: [0.26, -0.58, -0.3], k: [0, 0.9, -0.42], pole: [0.6, -1, 0.15],
   l: [-0.3, -0.78, -0.12], l0: [-0.34, -0.82, -0.12] };
 function xOdV() { return XOD.v || (XOD.v = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3())); }
 function xOdQ() { return XOD.q || (XOD.q = [0, 1, 2].map(() => new THREE.Quaternion())); }
@@ -33195,12 +33314,6 @@ function xOdStraight(R, side) {
       if (nx && prev) { b.getWorldPosition(a); nx.getWorldPosition(c); prev.getWorldPosition(p); cur.subVectors(c, a).normalize(); want.subVectors(a, p).normalize();
         if (cur.dot(want) < 0.9995) xRibTurn(b, cur, want); }
       prev = b; } }
-  // fingers together: every phalanx of the index, ring and pinky (and 70 % of the thumb) turns parallel to the middle finger,
-  // because the wrist-to-knuckle line the straightening above follows fans the fingers out by about 20 degrees
-  const m1 = xAfBone(R, side + "_Middle1"), m2 = xAfBone(R, side + "_Middle2");
-  if (m1 && m2) { const md = m2.getWorldPosition(new THREE.Vector3()).sub(m1.getWorldPosition(new THREE.Vector3())).normalize();
-    for (const [F, k] of [["Index", 1], ["Ring", 1], ["Pinky", 1], ["Thumb", 0.7]]) for (let j = 1; j <= 3; j++) { const b1 = xAfBone(R, side + "_" + F + j), b2 = xAfBone(R, side + "_" + F + (j + 1)); if (!b1 || !b2) break;
-      const cd = b2.getWorldPosition(new THREE.Vector3()).sub(b1.getWorldPosition(new THREE.Vector3())).normalize(); xRibTurn(b1, cd, cd.clone().lerp(md, k).normalize()); } }
 }
 // the hand's electric crackle: a soft additive glow plus three arc planes in camera space at the palm (no texture, ~0.1 m)
 function xOdGlow(w, t) {
@@ -33219,7 +33332,7 @@ function xOdGlow(w, t) {
   const v = xOdV(), inv = XOD.ci || (XOD.ci = new THREE.Matrix4());
   camera.updateMatrixWorld(true); inv.copy(camera.matrixWorld).invert(); h.getWorldPosition(v[0]).applyMatrix4(inv);
   F.g.visible = true; F.g.position.copy(v[0]); F.g.quaternion.identity(); // camera space: the arcs face the view
-  F.glow.scale.setScalar(0.028 + 0.005 * Math.sin(t * 23)); F.glow.material.opacity = 0.16 * w * (0.7 + 0.3 * Math.sin(t * 31));
+  F.glow.scale.setScalar(0.045 + 0.008 * Math.sin(t * 23)); F.glow.material.opacity = 0.22 * w * (0.7 + 0.3 * Math.sin(t * 31));
   for (let i = 0; i < F.arcs.length; i++) { const o = F.arcs[i], an = t * 1.7 + i * 2.1, sc = 0.10 + 0.03 * Math.sin(t * 9 + i);
     o.position.set(Math.cos(an) * sc * 0.7, Math.sin(an * 1.3) * sc, 0.004 * i); o.scale.set(sc * 1.6, sc * 2.2, 1); o.rotation.z = an;
     if (o.material.uniforms && o.material.uniforms.uP) o.material.uniforms.uP.value = 0.2 + 0.4 * Math.abs(Math.sin(t * 17 + i * 2.7)); else o.material.opacity = 0.45 * w; }
@@ -33234,10 +33347,10 @@ function xOdTick(dt) {
 // depends on the previous frame's result, target clamped to the arm's reach, fresh vectors (no shared pools)
 function xOdArm(R, side, target, pole) {
   const SH = xAfBone(R, side + "_Shoulder"), EL = xAfBone(R, side + "_Elbow"), HA = xAfBone(R, side + "_Hand"); if (!SH || !EL || !HA) return false;
-  // bone lengths are measured every call: the rig root is rescaled by the field of view (xAfFov), so lengths cached on the first
-  // frame went stale when it changed and the arm stretched or shrank to the wrong reach
-  R.sc.updateMatrixWorld(true); const S = SH.getWorldPosition(new THREE.Vector3()), EP = EL.getWorldPosition(new THREE.Vector3());
-  const L1 = S.distanceTo(EP), L2 = EP.distanceTo(HA.getWorldPosition(new THREE.Vector3())); if (!(L1 > 1e-4 && L2 > 1e-4)) return false;
+  R.odLen = R.odLen || {};
+  if (!R.odLen[side]) { R.sc.updateMatrixWorld(true); R.odLen[side] = [SH.getWorldPosition(new THREE.Vector3()).distanceTo(EL.getWorldPosition(new THREE.Vector3())),
+    EL.getWorldPosition(new THREE.Vector3()).distanceTo(HA.getWorldPosition(new THREE.Vector3()))]; }
+  const L1 = R.odLen[side][0], L2 = R.odLen[side][1], S = SH.getWorldPosition(new THREE.Vector3());
   const d = target.clone().sub(S); const raw = d.length(); if (raw < 1e-4) return false;
   const D = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min((L1 + L2) * 0.999, raw)); d.divideScalar(raw);
   const e = pole.clone().addScaledVector(d, -pole.dot(d)); if (e.lengthSq() < 1e-8) e.set(0, -1, 0); e.normalize();
@@ -33595,18 +33708,9 @@ function a18Petals(m) { if (!m) return m; try { const mat = a18Petals.mat || (a1
 function a18SmokeEnd(m) { if (!m) return; const s = J.smokes.find((q) => q.m === m); if (s) s.t = Math.min(s.t, 0.4); else jRel(m); } // a toggled-off / spent emitter: the cloud fades out and stops blocking sight (was: the mesh went, its sight block stayed)
 // Viper Toxic Screen (VALORANT: a long line of gas emitters that raises a tall thin wall of poison through terrain): a row of small clouds along the
 // cast line, each on the floor under it. Was: ONE smoke sphere 15 m in radius (a 30 m ball of green that swallowed the whole site).
-/* Toxic Screen body: a drifting gas volume (world-space noise, so the 2 m segments join up; dense at the base, a wavy ragged top) instead of one flat opaque green slab.
-   Desktop only: phones (xLowDev / nmIOSWebKit) and ?flatfx keep the flat slab. One shared material for every segment. */
-function a18ToxMat() { const flat = () => new THREE.MeshBasicMaterial({ color: 0x1fb040, transparent: true, opacity: 0.82, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
-  try { if (/[?&]flatfx\b/.test(location.search) || (typeof xLowDev !== "undefined" && xLowDev) || (typeof nmIOSWebKit === "function" && nmIOSWebKit())) return flat();
-    const u = { uT: { value: 0 } }, m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false,
-      vertexShader: "varying vec3 vW;varying vec2 vUv;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-      fragmentShader: "uniform float uT;varying vec3 vW;varying vec2 vUv;float h(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}"
-        + "void main(){vec3 p=vec3(vW.x*0.7,vW.y*0.55-uT*0.35,vW.z*0.7);float g=0.55*n(p)+0.3*n(p*2.1+vec3(uT*0.2,0.,3.))+0.15*n(p*4.3);float y=clamp(vUv.y,0.0,1.0);float top=smoothstep(0.62+0.3*g,1.0,y);float a=(0.55+0.45*g)*(1.0-top)*smoothstep(0.0,0.06,y);vec3 c=mix(vec3(0.07,0.55,0.18),vec3(0.55,0.95,0.38),g*0.9+0.1*y);gl_FragColor=vec4(c,clamp(a*0.92,0.0,0.9));}" });
-    m.onBeforeRender = () => { u.uT.value = (performance.now() % 100000) / 1000; }; return m; } catch (e) { return flat(); } }
 function a18ToxWall(o, yw, len) { const out = [], step = 2, n = Math.max(1, Math.floor(len / step)); /* wiki: an emitter every 2 m, a 4 m tall wall */ let y = o.y || 0;
   for (let i = 0; i < n; i++) { const t = 3.6 + i * step, x = o.x - Math.sin(yw) * t, z = o.z - Math.cos(yw) * t; try { const g = xFy(x, z, y + 0.6); if (Number.isFinite(g) && Math.abs(g - y) < 2.5) y = g; } catch (e) {} const sm = a18Smoke(new THREE.Vector3(x, y, z), 3600, 2, 0x2fa85a, 0xa6f06c, i > 0); sm.visible = false; /* the 2 m sphere record is only the sight block */ out.push(sm);
-    const bx = jM(a18ToxWall.geo || (a18ToxWall.geo = new THREE.BoxGeometry(2.15, 4, 0.7)), a18ToxWall.mat || (a18ToxWall.mat = a18ToxMat())); bx.position.set(x, y + 2, z); bx.rotation.y = yw; scene.add(bx); out.push(bx); /* wiki: a 4 m tall wall, one flat segment per emitter */ }
+    const bx = jM(a18ToxWall.geo || (a18ToxWall.geo = new THREE.BoxGeometry(2.15, 4, 0.7)), a18ToxWall.mat || (a18ToxWall.mat = new THREE.MeshBasicMaterial({ color: 0x1fb040, transparent: true, opacity: 0.82, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }))); bx.position.set(x, y + 2, z); bx.rotation.y = yw; scene.add(bx); out.push(bx); /* wiki: a 4 m tall wall, one flat segment per emitter */ }
   return out; }
 function a18ToxEnd(L) { if (Array.isArray(L)) L.forEach(a18SmokeEnd); else if (L) a18SmokeEnd(L); }
 function a18Fy(p) { try { return xFy(p.x, p.z, (p.y > 0.06 ? p.y : player.y || 0) + 0.5); } catch (e) { return 0; } } // the floor under an agents-18 effect point (native maps: the nav floor near the point's / the caster's height; old maps: 0)
@@ -33819,7 +33923,7 @@ function a18TacLocal(k, p) { // offline mirror of the server's m.p casts
     const s0 = a18StarNear(p[0], p[1], C.star.selectR); // c/q/e activate the placed star nearest the click
     if (!s0) { blip(120, 0.08, "square", 0.1); say("No Star there", 700); return; }
     a18StarDrop(s0); const q = new THREE.Vector3(s0.x, s0.y || 0, s0.z); (J.a18.starQ = J.a18.starQ || []).push(performance.now() / 1000 + (k === "c" || k === "q" ? 60 : 35)); /* wiki: Gravity Well / Nova Pulse 60 s, Nebula 35 s before the star returns */
-    if (k === "c") { const rm = a18Ring(q, C.star.wellR, 0x8a6af0, 0.6); try { jxBind(rm, asxGravityWell({ x: q.x, y: q.y, z: q.z }, C.star.wellR, { delay: 1.25, life: C.star.wellPull }), 1); } catch (e) {} a18Fx({ kind: "gwell", p: q, t: 0.75, life: C.star.wellPull, m: rm }); }
+    if (k === "c") { const rm = a18Ring(q, C.star.wellR, 0x8a6af0, 0.6); try { jxBind(rm, asxGravityWell({ x: q.x, y: q.y, z: q.z }, C.star.wellR, { delay: 1.25, life: C.star.wellPull }), 1); } catch (e) {} a18Fx({ kind: "gwell", p: q, t: 1.25 + C.star.wellPull, life: C.star.wellPull, m: rm, tail: 0.5 }); /* t covers the 1.25 s windup + the 2 s pull: the floating module is bound to this ring and was cut off at 0.75 s, before the vortex ever showed */ }
     else if (k === "q") { const rm = a18Ring(q, C.star.novaR, 0xb08af0, 0.6); try { jxBind(rm, asxNovaPulse({ x: q.x, y: q.y, z: q.z }, C.star.novaR, { delay: C.star.novaDelay }), 1); } catch (e) {} a18Fx({ kind: "nova", p: q, t: C.star.novaDelay, m: rm }); }
     else { const sm = a18Smoke(q, C.star.nebulaLife, C.star.nebulaR, 0x7a4fd0, 0xc9a8f2); try { if (asxNebula({ x: q.x, y: q.y, z: q.z }, C.star.nebulaR, C.star.nebulaLife) && sm) sm.visible = false; /* body z-fought the dome */ } catch (e) {} }
     SFX.ab("updraft"); return; }
@@ -33916,7 +34020,7 @@ function a18Key(code) {
       const s0 = a18StarNear(p.x, p.z, 1e9); // c/q/e activate the placed Star nearest the crosshair (wiki Stars)
       if (!s0) return no();
       a18StarDrop(s0); const q = new THREE.Vector3(s0.x, s0.y || 0, s0.z); (J.a18.starQ = J.a18.starQ || []).push(performance.now() / 1000 + (k === "c" || k === "q" ? 60 : 35)); /* wiki: Gravity Well / Nova Pulse 60 s, Nebula 35 s before the star returns */
-      if (k === "c") { const rm = a18Ring(q, C.star.wellR, 0x8a6af0, 0.6); try { jxBind(rm, asxGravityWell({ x: q.x, y: q.y, z: q.z }, C.star.wellR, { delay: 1.25, life: C.star.wellPull }), 1); } catch (e) {} a18Fx({ kind: "gwell", p: q, t: 0.75, life: C.star.wellPull, m: rm }); }
+      if (k === "c") { const rm = a18Ring(q, C.star.wellR, 0x8a6af0, 0.6); try { jxBind(rm, asxGravityWell({ x: q.x, y: q.y, z: q.z }, C.star.wellR, { delay: 1.25, life: C.star.wellPull }), 1); } catch (e) {} a18Fx({ kind: "gwell", p: q, t: 1.25 + C.star.wellPull, life: C.star.wellPull, m: rm, tail: 0.5 }); /* t covers the 1.25 s windup + the 2 s pull: the floating module is bound to this ring and was cut off at 0.75 s, before the vortex ever showed */ }
       else if (k === "q") { const rm = a18Ring(q, C.star.novaR, 0xb08af0, 0.6); try { jxBind(rm, asxNovaPulse({ x: q.x, y: q.y, z: q.z }, C.star.novaR, { delay: C.star.novaDelay }), 1); } catch (e) {} a18Fx({ kind: "nova", p: q, t: C.star.novaDelay, m: rm }); }
       else { const sm = a18Smoke(q, C.star.nebulaLife, C.star.nebulaR, 0x7a4fd0, 0xc9a8f2); try { if (asxNebula({ x: q.x, y: q.y, z: q.z }, C.star.nebulaR, C.star.nebulaLife) && sm) sm.visible = false; /* body z-fought the dome */ } catch (e) {} }
       SFX.ab("updraft"); return true; }
@@ -34157,8 +34261,8 @@ function a18Tick(dt) {
   const F = J.a18fx; if (!F) return; let w = 0;
   for (let i = 0; i < F.length; i++) { const e = F[i]; e.t -= dt; let keep = true;
     switch (e.kind) {
-      case "gwell": { for (const b of a18BotsIn(e.p, C.star.wellR)) { const d = [e.p.x - b.g.position.x, e.p.z - b.g.position.z], l = Math.hypot(d[0], d[1]) || 1; b.g.position.x += d[0] / l * 4 * dt; b.g.position.z += d[1] / l * 4 * dt; b.vuln = C.star.wellVuln; } if (e.t <= 0) { if (e.m) jRel(e.m); keep = false; } break; }
-      case "nova": if (e.t <= 0) { for (const b of a18BotsIn(e.p, C.star.novaR)) xConcuss(b, C.star.novaConcuss); SFX.ab("cbPop", e.p); if (e.m) jRel(e.m); keep = false; } break;
+      case "gwell": { if (e.t <= C.star.wellPull) for (const b of a18BotsIn(e.p, C.star.wellR)) { const d = [e.p.x - b.g.position.x, e.p.z - b.g.position.z], l = Math.hypot(d[0], d[1]) || 1; b.g.position.x += d[0] / l * 4 * dt; b.g.position.z += d[1] / l * 4 * dt; b.vuln = C.star.wellVuln; } if (e.t <= 0) { if (e.m) { const rm0 = e.m; setTimeout(() => jRel(rm0), (e.tail || 0) * 1000); } keep = false; } break; }
+      case "nova": if (e.t <= 0) { for (const b of a18BotsIn(e.p, C.star.novaR)) xConcuss(b, C.star.novaConcuss); SFX.ab("cbPop", e.p); if (e.m) { const rm0 = e.m; setTimeout(() => jRel(rm0), 1700); /* the eruption plays 1.6 s past the detonation; the module dies with its ring */ } keep = false; } break;
       case "stimz": if (Math.hypot(P.x - e.p.x, P.z - e.p.z) < C.stim.r && P.hp > 0) A.stim = Math.max(A.stim, 0.5); if (e.t <= 0) { jRel(e.m); keep = false; } break;
       case "orbital": if (e.t <= 0) { e.life -= dt; for (const b of a18BotsIn(e.p, C.orbital.r)) jHit(b, C.orbital.dps * dt, "Orbital Strike"); if (Math.hypot(P.x - e.p.x, P.z - e.p.z) < C.orbital.r && P.hp > 0) hurt(P, C.orbital.dps * dt / 3, "Orbital Strike"); /* wiki: affects allies / self, damage reduced (XFF: a third) */ try { xFFArea("You", false, "Orbital Strike", C.orbital.dps * dt, (x, z) => Math.hypot(x - e.p.x, z - e.p.z) < C.orbital.r); } catch (er) {} if (e.life <= 0) { jRel(e.m); keep = false; } } break;
       case "decay": if (e.t <= 0) { for (const b of a18BotsIn(e.p, e.r)) a18DecayB(b, e.amt); SFX.ab("cbPop", e.p); keep = false; } break;
