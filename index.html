@@ -23100,7 +23100,7 @@ xvFPClear=function(F){if(!F)return;if(F.root.parent)F.root.parent.remove(F.root)
 {const tick=vmTick;vmTick=function(dt){VF.time+=dt;const w=vfWeapon(),changed=VF.drawWeapon!==w,redraw=VM.sw>(VF.drawRemaining||0)+.001;if(changed){VF.drawWeapon=w;VM.sw=VM.swT=xEq(w);VF.sequence=VF.bloom=0;VF.shot=-10;}if((changed||redraw)&&XV.fp&&XV.fp.w===w){XV.fp.kind=null;xvFPPlay(XV.fp,'equip');}const prev=XV.fp;tick(dt);if(XV.fp&&XV.fp!==prev){XV.fp.kind=null;xvFPPlay(XV.fp,VM.sw>0?'equip':'idle',VM.sw>0?1-VM.sw/VM.swT:0);}if(XV.fp&&XV.fp.root.parent===camera)VF_VIEW.scene.add(XV.fp.root);VF.drawRemaining=VM.sw;};}
 {const fire=duelShoot;duelShoot=function(){if(VM.sw>0)return;return fire.apply(this,arguments);};}
 /* VALORSTRIKE UI bridge (read-only getters for the redesigned menus) */
-window.vsB={get KITS(){return KITS},get hudPortrait(){return hudPortrait},get agCol(){return agCol},get agRole(){return agRole},get abIco(){return abIco},get AG_RC(){return AG_RC},get SB(){return SB},get sbTeams(){return sbTeams},get sbAcs(){return sbAcs},get sbScore(){return sbScore},get sbTile(){return sbTile},get J(){return J},get FV(){return FV},get S(){return S},get stats(){return stats},get MP(){return MP},get closeAll(){return closeAll},get kfAll(){return kfAll},get xAg(){return xAg},get F_MATES(){return F_MATES},get xvAgentLoad(){return xvAgentLoad},get xvAgentName(){return xvAgentName},get XUB_ST(){return XUB_ST},get xUbCarry(){return xUbCarry},get THREE(){return THREE},get mode(){return mode},get running(){return running},get XSK(){return XSK},get xskOpen(){return xskOpen},get hudEscape(){return hudEscape}};
+window.vsB={get KITS(){return KITS},get hudPortrait(){return hudPortrait},get agCol(){return agCol},get agRole(){return agRole},get abIco(){return abIco},get AG_RC(){return AG_RC},get SB(){return SB},get sbTeams(){return sbTeams},get sbAcs(){return sbAcs},get sbScore(){return sbScore},get sbTile(){return sbTile},get J(){return J},get FV(){return FV},get S(){return S},get stats(){return stats},get MP(){return MP},get closeAll(){return closeAll},get kfAll(){return kfAll},get xAg(){return xAg},get F_MATES(){return F_MATES},get xvAgentLoad(){return xvAgentLoad},get xvAgentName(){return xvAgentName},get XUB_ST(){return XUB_ST},get xUbCarry(){return xUbCarry},get THREE(){return THREE},get mode(){return mode},get running(){return running},get XSK(){return XSK},get xskOpen(){return xskOpen},get hudEscape(){return hudEscape},get xShChk(){return xShChk},get nmMemSave(){return nmMemSave},get xUbPre(){return xUbPre},vsSetAgent:function(a){try{S.lastAg=a}catch(e){}try{if(typeof xAAMem!=="undefined")xAAMem.lastAg=a}catch(e){}try{localStorage.setItem("vs.lastAg",a)}catch(e){}try{window.xPartyRefresh&&window.xPartyRefresh()}catch(e){}try{say("Lobby agent: "+a,1200)}catch(e){}}};
 window.xValorantFeel={state:VF,view:VF_VIEW,cam:VF_CAM,camDip:vfCamDip,model:VF.model,weapon:vfWeapon,profile:vfProfile};
 // ---- END VALORANT FEEL ----
 
@@ -36864,6 +36864,52 @@ body.vs-menu #vsTop{display:block}
 #lobby .x-foot .x-logo{font:400 calc(var(--u)*19)/1 var(--vs-t);letter-spacing:.08em;color:var(--vs-bone);padding-right:calc(var(--u)*14);border-right:1px solid var(--vs-red)}
 #lobby .x-foot .x-logo b{color:var(--vs-red)}
 #lobby .x-foot .x-cred summary{font:600 calc(var(--u)*9)/1 var(--vs-s);letter-spacing:.12em;text-transform:uppercase;color:#9fb4bd}
+
+/* ---------- Agents page ---------- */
+body.vs-sub #lobby .x-stage{display:none!important}
+body.vs-sub #vsHome{display:none}
+#vsAg.on{display:block;position:fixed;inset:0;z-index:1500;overflow:hidden;font-family:var(--vs-s);color:var(--vs-bone);background:radial-gradient(70% 90% at 30% 20%,#5d8d9c 0%,rgba(81,128,144,0) 60%),linear-gradient(120deg,#4d7b8a 0%,#35586a 38%,#2b4856 62%,#1c2f39 100%)}
+#vsAg::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,15,20,.55) 0,rgba(6,15,20,0) 12%),linear-gradient(0deg,rgba(8,16,22,.78) 0,rgba(8,16,22,0) 34%)}
+#vsAg .va-glyph{position:absolute;left:calc(var(--u)*325);top:calc(var(--u)*36);width:calc(var(--u)*330);display:flex;flex-direction:column;align-items:center;font-family:var(--vs-t);line-height:.92;color:rgba(150,196,214,.3);text-transform:uppercase}
+#vsAg .va-glyph i{font-style:normal;display:block}
+#vsAg .va-cv{position:absolute;left:calc(var(--u)*300);top:calc(var(--u)*33);width:calc(var(--u)*620);height:calc(var(--u)*690);z-index:1}
+#vsAg .va-pic{display:none}
+#vsAg>*:not(.va-cv):not(.va-glyph){z-index:3}
+#vsAg .va-back{all:unset;box-sizing:border-box;position:absolute;left:calc(var(--u)*24);top:calc(var(--u)*56);display:flex;align-items:center;gap:calc(var(--u)*10);cursor:pointer;z-index:4}
+#vsAg .va-back svg{width:calc(var(--u)*30);height:calc(var(--u)*30);fill:none;stroke:var(--vs-bone);stroke-width:2.2}
+#vsAg .va-back span{font:700 calc(var(--u)*9.5)/1 var(--vs-s);letter-spacing:.3em;color:rgba(236,232,225,.75)}
+#vsAg .va-info{position:absolute;left:calc(var(--u)*910);top:calc(var(--u)*100);width:calc(var(--u)*300);z-index:4}
+#vsAg .va-role{display:flex;align-items:center;gap:calc(var(--u)*7);margin:0 0 calc(var(--u)*4);font:700 calc(var(--u)*10)/1 var(--vs-s);letter-spacing:.2em;color:#bfd2da}
+#vsAg .va-role svg{width:calc(var(--u)*13);height:calc(var(--u)*13);fill:currentColor}
+#vsAg .va-info h2{margin:0;font:400 calc(var(--u)*92)/.95 var(--vs-t);letter-spacing:.01em;color:var(--vs-pale);text-transform:uppercase;white-space:nowrap}
+#vsAg .va-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(var(--u)*1);margin-top:calc(var(--u)*30)}
+#vsAg .va-tabs button,#vsAg .va-ic button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center}
+#vsAg .va-tabs button{height:calc(var(--u)*21);line-height:calc(var(--u)*21);font:600 calc(var(--u)*10)/calc(var(--u)*21) var(--vs-s);letter-spacing:.06em;color:#9fb4be;background:rgba(160,185,196,.18)}
+#vsAg .va-tabs button.on{background:#7f8790;color:#fff}
+#vsAg .va-ic{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(var(--u)*1)}
+#vsAg .va-ic button{height:calc(var(--u)*38);background:rgba(40,70,88,.55);display:grid;place-items:center;color:#d9e4e8}
+#vsAg .va-ic button.on{background:rgba(70,100,116,.9)}
+#vsAg .va-ic svg{width:calc(var(--u)*25);height:calc(var(--u)*25);stroke:#e8f0f2}
+#vsAg .va-desc{margin-top:calc(var(--u)*22);width:calc(var(--u)*262)}
+#vsAg .va-desc p{margin:0 0 calc(var(--u)*14);font:700 calc(var(--u)*9.5)/1.55 var(--vs-s);color:#e6ecc0;text-transform:none;letter-spacing:0}
+#vsAg .va-desc h4{margin:0 0 calc(var(--u)*5);font:700 calc(var(--u)*14)/1 var(--vs-t);letter-spacing:.06em;color:#f2f5d4}
+#vsAg .va-desc p:last-child{font-weight:600;color:#cfd8cf;font-size:calc(var(--u)*9)}
+#vsAg .va-act{position:absolute;left:calc(var(--u)*440);top:calc(var(--u)*523);display:flex;gap:calc(var(--u)*7);z-index:4}
+#vsAg .va-act button{all:unset;box-sizing:border-box;cursor:pointer;height:calc(var(--u)*39);padding:0 calc(var(--u)*20);display:flex;align-items:center;justify-content:center;font:600 calc(var(--u)*13)/1 var(--vs-s);letter-spacing:.1em;border:1px solid rgba(236,232,225,.55)}
+#vsAg .va-set{background:#a9d6d1;color:#10262a;min-width:calc(var(--u)*178)}
+#vsAg .va-set.is{background:rgba(169,214,209,.28);color:#d2e9e6;cursor:default}
+#vsAg .va-col{background:rgba(120,126,150,.75);color:#fff;min-width:calc(var(--u)*160)}
+#vsAg .va-set:hover:not(.is),#vsAg .va-col:hover{filter:brightness(1.12)}
+#vsAg .va-line{position:absolute;left:calc(var(--u)*38);right:calc(var(--u)*77);top:calc(var(--u)*573);height:1px;background:rgba(236,232,225,.4);z-index:3}
+#vsAg .va-strip{position:absolute;left:0;right:0;top:calc(var(--u)*586);display:flex;justify-content:center;gap:calc(var(--u)*7);z-index:4}
+#vsAg .va-strip button{all:unset;box-sizing:border-box;cursor:pointer;width:calc(var(--u)*66);height:calc(var(--u)*66);border:1px solid rgba(139,212,200,.75);background:#27414e;position:relative;overflow:hidden}
+#vsAg .va-strip button i{position:absolute;inset:0;background:var(--p) center 18%/cover}
+#vsAg .va-strip button.on{border:2px solid #f2f5d4;box-shadow:0 0 calc(var(--u)*14) rgba(242,245,212,.45);transform:translateY(calc(var(--u)*-3))}
+#vsAg .va-strip button:hover{border-color:#fff}
+#vsAg .va-pg{position:absolute;left:0;right:0;top:calc(var(--u)*696);display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*20);font:600 calc(var(--u)*10)/1 var(--vs-s);letter-spacing:.1em;color:#cfdadf;z-index:4}
+#vsAg .va-pg button{all:unset;cursor:pointer;font-size:calc(var(--u)*16);padding:0 calc(var(--u)*8);color:#cfdadf}
+#vsAg .va-wm{position:absolute;left:calc(var(--u)*15);bottom:calc(var(--u)*18);z-index:4}
+#vsAg .va-wm b{font:400 calc(var(--u)*19)/1 var(--vs-t);letter-spacing:.08em;color:var(--vs-bone)}#vsAg .va-wm i{font-style:normal;color:var(--vs-red)}
 }
 
 </style>
@@ -36888,6 +36934,50 @@ body.vs-menu #vsTop{display:block}
   function pname() { var n = ""; try { n = ($("xOnName") && $("xOnName").value) || (B().MP && B().MP.name) || ""; } catch (e) {} return n || "You"; }
   window.vsName = pname; window.vsRoleIco = function (r) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ROLE[r] || ROLE.Duelist) + "</svg>"; };
 
+
+  /* ---------- small 3D stage: the real in-game agent models (same loader as the lobby), cached per agent, 30 fps, stops when its page is hidden ---------- */
+  var ST = {};
+  function mkStage(cv, cfg) {
+    var T = B().THREE; if (!T || !cv || !B().xvAgentLoad) return null;
+    var r; try { r = (B().xShChk || function (x) { return x; })(new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: "high-performance", stencil: false })); } catch (e) { return null; }
+    r.outputEncoding = T.sRGBEncoding; r.setPixelRatio(Math.min(devicePixelRatio || 1, cfg.dpr || 2)); r.setClearColor(0, 0);
+    var sc = new T.Scene(), cam = new T.PerspectiveCamera(cfg.fov || 30, 1, 0.1, 60);
+    cam.position.set(cfg.cam[0], cfg.cam[1], cfg.cam[2]); cam.lookAt(cfg.look[0], cfg.look[1], cfg.look[2]);
+    sc.add(new T.HemisphereLight(0xdfe8ff, 0x302020, cfg.hemi || 0.95));
+    var kl = new T.DirectionalLight(0xffffff, 1.1); kl.position.set(2, 4, 3); sc.add(kl);
+    var rim = new T.DirectionalLight(cfg.rim || 0xff4655, cfg.rimI == null ? 0.8 : cfg.rimI); rim.position.set(-3, 2, -2); sc.add(rim);
+    var cache = {}, slots = [], raf = 0, last = 0, w0 = 0, h0 = 0, gen = 0;
+    function build(name, cb) {
+      if (cache[name]) return cb(cache[name]);
+      try {
+        B().xvAgentLoad(B().xvAgentName(name)).then(function (kit) {
+          var s2 = T.SkeletonUtils.clone(kit.gl.scene), wr = new T.Group(); wr.add(s2); s2.updateMatrixWorld(true);
+          var bx = new T.Box3().setFromObject(s2), k = 1.92 / Math.max(0.01, bx.max.y - bx.min.y); wr.scale.setScalar(k); wr.position.y = -bx.min.y * k;
+          var mx = new T.AnimationMixer(s2), idle = kit.C[B().XUB_ST.idle] || kit.gl.animations.find(function (cl) { return /idle/i.test(cl.name); });
+          var sx = { sc: s2, b: { pelvis: s2.getObjectByName("Pelvis"), spine_01: s2.getObjectByName("Spine1") } };
+          if (idle) mx.clipAction(idle).play(); mx.update(0); try { B().xUbCarry(sx); } catch (e) {}
+          cache[name] = { m: wr, mx: mx, sx: sx, real: 1, bd: null }; cb(cache[name]);
+        }).catch(function () { cb(null); });
+      } catch (e) { cb(null); }
+    }
+    var api = {
+      set: function (list) { // [{n:agent, x, y, ry, s}]
+        var g = ++gen; slots.forEach(function (s) { if (s.d) sc.remove(s.holder); }); slots = [];
+        list.forEach(function (it) { var s = { it: it, d: null, holder: new T.Group() }; slots.push(s); s.holder.position.set(it.x || 0, it.y || 0, it.z || 0); s.holder.rotation.y = it.ry || 0; if (it.s) s.holder.scale.setScalar(it.s);
+          build(it.n, function (d) { if (g !== gen || !d) return; s.d = d; s.holder.add(d.m); sc.add(s.holder); if (cfg.onload) cfg.onload(it, d); api.frame(true); }); });
+      },
+      frame: function (force) { var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+        if (w !== w0 || h !== h0) { w0 = w; h0 = h; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+        slots.forEach(function (s) { if (s.d) { try { B().xUbPre(s.d); } catch (e) {} s.d.mx.update(force ? 0 : 0.033); try { B().xUbCarry(s.d.sx); } catch (e) {} } });
+        r.render(sc, cam); },
+      start: function () { if (raf) return; (function t() { raf = requestAnimationFrame(t); if (document.hidden || (cfg.visible && !cfg.visible())) return; var n = performance.now(); if (n - last < 33) return; last = n; api.frame(); })(); },
+      stop: function () { cancelAnimationFrame(raf); raf = 0; },
+      turn: function (i, ry) { if (slots[i]) slots[i].holder.rotation.y = ry; },
+      dispose: function () { api.stop(); try { r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); } catch (e) {} }
+    };
+    return api;
+  }
+  window.vsMkStage = mkStage;
   /* ---------- top bar ---------- */
   var top = document.createElement("header"); top.id = "vsTop"; top.setAttribute("aria-label", "Main menu");
   top.innerHTML = '<button class="vt-logo" data-go="home" aria-label="Home">' + LOGO + "</button>" +
@@ -36963,12 +37053,79 @@ body.vs-menu #vsTop{display:block}
     homeFill();
   }
   buildHome();
+
+  /* ---------- Agents page ---------- */
+  var BLURB = {
+    Duelist: "Duelists are self-sufficient fighters. They take space and open the site first, using their abilities to win gunfights and create room for the team.",
+    Initiator: "Initiators set the team up for a push. Their abilities find, stun or flush out enemies in defended spots so the others can follow in.",
+    Controller: "Controllers shape the map. Smokes, walls and screens cut sightlines so the team can take space or hold a site with less risk.",
+    Sentinel: "Sentinels hold the line. Traps, barriers and healing cover a site and the flanks, so the team can defend with fewer players."
+  };
+  var KEYS = ["INFO", "C", "Q", "E", "X"], PER = 13, AGS = [], page = 0, sel = "Jett", tab = 0, avStage = null;
+  function agList() { if (!AGS.length) AGS = Array.prototype.map.call(document.querySelectorAll("#xAg .x-ag[data-a]"), function (b) { return b.dataset.a; }); return AGS; }
+  var ag = document.createElement("section"); ag.id = "vsAg"; ag.setAttribute("aria-label", "Agents");
+  ag.innerHTML = '<div class="va-glyph" id="vaGl" aria-hidden="true"></div><canvas class="va-cv" id="vaCv" aria-hidden="true"></canvas><i class="va-pic" id="vaPic" aria-hidden="true"></i>' +
+    '<button class="va-back" id="vaBack"><svg viewBox="0 0 30 30"><path d="M20 4L9 15l11 11"/></svg><span>BACK</span></button>' +
+    '<div class="va-info"><p class="va-role" id="vaRole"></p><h2 id="vaName">JETT</h2>' +
+    '<div class="va-tabs" id="vaTabs" role="tablist"></div><div class="va-ic" id="vaIc"></div>' +
+    '<div class="va-desc"><p id="vaD1"></p><h4 id="vaD2"></h4><p id="vaD3"></p></div></div>' +
+    '<div class="va-act"><button class="va-set" id="vaSet">SET AS LOBBY AGENT</button><button class="va-col" id="vaCol">VIEW COLLECTION</button></div>' +
+    '<div class="va-line"></div><div class="va-strip" id="vaStrip"></div>' +
+    '<div class="va-pg"><button id="vaPrev" aria-label="Previous page">&#8249;</button><span id="vaPgT">1/1</span><button id="vaNext" aria-label="Next page">&#8250;</button></div>' +
+    '<div class="va-wm"><b>VALOR<i>STRIKE</i></b></div>';
+  document.body.appendChild(ag);
+  function icoKey(i) { try { return B().abIco(sel, i - 1); } catch (e) { return ""; } }
+  function renderAg() {
+    var K = B().KITS || {}, kit = K[sel] || { n: ["", "", "", ""], u: 0, buy: [], mx: {} }, r = role(sel), col = acol(sel);
+    ag.style.setProperty("--ac", col);
+    $("vaRole").innerHTML = window.vsRoleIco(r) + "<span>" + esc(r.toUpperCase()) + "</span>";
+    $("vaName").textContent = sel.toUpperCase();
+    var gl = $("vaGl"), L = sel.toUpperCase().split(""), fs = Math.min(205, 620 / L.length);
+    gl.style.setProperty("--n", L.length); gl.style.fontSize = "calc(var(--u)*" + fs + ")"; gl.innerHTML = L.map(function (c) { return "<i>" + esc(c) + "</i>"; }).join("");
+    $("vaTabs").innerHTML = KEYS.map(function (k, i) { return '<button role="tab" data-t="' + i + '" class="' + (i === tab ? "on" : "") + '" aria-selected="' + (i === tab) + '">' + k + "</button>"; }).join("");
+    $("vaIc").innerHTML = KEYS.map(function (k, i) { return '<button data-t="' + i + '" class="' + (i === tab ? "on" : "") + '" aria-label="' + (i ? esc(kit.n[i - 1]) : "Info") + '">' + (i ? icoKey(i) : '<svg viewBox="0 0 24 24" fill="currentColor">' + (ROLE[r] || ROLE.Duelist) + "</svg>") + "</button>"; }).join("");
+    var d1, d2, d3;
+    if (tab === 0) {
+      d1 = sel + "'s kit: " + kit.n.map(function (n, i) { return n + " (" + "CQEX"[i] + (i === 3 ? ", ultimate" : "") + ")"; }).join(", ") + ".";
+      d2 = r.toUpperCase(); d3 = BLURB[r] || "";
+    } else {
+      var i = tab - 1, k = "cqex"[i], bi = (kit.buy || []).filter(function (b) { return b[0] === k; })[0], mxn = kit.mx && kit.mx[k];
+      d1 = kit.n[i]; d2 = (i === 3 ? "ULTIMATE" : "ABILITY") + " · " + "CQEX"[i];
+      d3 = i === 3 ? "Charged by kills and round objectives. " + (kit.u ? "Needs " + kit.u + " points." : "") : bi ? "Bought in the buy phase for " + bi[2] + " credits" + (mxn ? ", up to " + mxn + " charge" + (mxn > 1 ? "s" : "") : "") + "." : "Comes with the agent every round" + (mxn ? ", up to " + mxn + " charge" + (mxn > 1 ? "s" : "") : "") + ".";
+    }
+    $("vaD1").textContent = d1; $("vaD2").textContent = d2; $("vaD3").textContent = d3;
+    var lob = agentName() === sel; $("vaSet").textContent = lob ? "YOUR LOBBY AGENT" : "SET AS LOBBY AGENT"; $("vaSet").classList.toggle("is", lob);
+    var p = portrait(sel); $("vaPic").style.setProperty("--p", p ? "url(" + p + ")" : "none");
+    var list = agList(), np = Math.max(1, Math.ceil(list.length / PER));
+    $("vaStrip").innerHTML = list.slice(page * PER, page * PER + PER).map(function (a) { var q = portrait(a); return '<button class="' + (a === sel ? "on" : "") + '" data-a="' + esc(a) + '" aria-label="' + esc(a) + '" title="' + esc(a) + '"><i style="--p:' + (q ? "url(" + q + ")" : "none") + '"></i></button>'; }).join("");
+    $("vaPgT").textContent = (page + 1) + "/" + np;
+    if (avStage) avStage.set([{ n: sel, x: 0, y: 0, ry: 0.6 }]);
+  }
+  function pickAg(a) { sel = a; tab = 0; var i = agList().indexOf(a); if (i >= 0) page = Math.floor(i / PER); renderAg(); }
+  ag.addEventListener("click", function (e) {
+    var t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.a) pickAg(t.dataset.a); else if (t.dataset.t != null) { tab = +t.dataset.t; renderAg(); }
+    else if (t.id === "vaBack") window.vsGo("home");
+    else if (t.id === "vaPrev") { var n = Math.max(1, Math.ceil(agList().length / PER)); page = (page + n - 1) % n; renderAg(); }
+    else if (t.id === "vaNext") { var n2 = Math.max(1, Math.ceil(agList().length / PER)); page = (page + 1) % n2; renderAg(); }
+    else if (t.id === "vaSet") { try { B().vsSetAgent(sel); } catch (er) {} renderAg(); }
+    else if (t.id === "vaCol") window.vsGo("collection");
+  });
+  window.vsAgOpen = function () {
+    sel = agentName(); tab = 0; var i = agList().indexOf(sel); page = i < 0 ? 0 : Math.floor(i / PER);
+    ag.classList.add("on"); document.body.classList.add("vs-sub");
+    var small = !DESK(); try { small = small || (B().nmMemSave && B().nmMemSave()); } catch (e) {}
+    if (!avStage && !small && !ag.dataset.noGl) { avStage = mkStage($("vaCv"), { cam: [0, 1.2, 3.2], look: [0, 1.1, 0], fov: 30, rim: 0x9fe3ff, rimI: 0.9, visible: function () { return ag.classList.contains("on"); } }); if (avStage) avStage.start(); else ag.dataset.noGl = "1"; }
+    renderAg();
+  };
   /* menu state: the bar shows only while the lobby is up (not in a match, agent select, loading or result) */
   function tick() {
     var on = lobby.style.display !== "none" && DESK();
     var f = $("result"), ld = $("xLd");
     if (document.body.classList.contains("vs-menu") !== on) document.body.classList.toggle("vs-menu", on);
     if (on) { homeFill(); fresh(); sync(); }
+    var sub = on && cur !== "home"; if (document.body.classList.contains("vs-sub") !== sub) document.body.classList.toggle("vs-sub", sub);
+    if (!on || cur !== "agents") { var a = $("vsAg"); if (a && a.classList.contains("on")) a.classList.remove("on"); }
   }
   new MutationObserver(tick).observe(lobby, { attributes: true, attributeFilter: ["style", "class"] });
   setInterval(function () { if (lobby.style.display !== "none") tick(); }, 600);
