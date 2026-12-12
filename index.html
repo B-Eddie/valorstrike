@@ -36947,6 +36947,40 @@ body.vs-sub #vsHome{display:none}
 #vsRes .vr-wm{position:absolute;left:calc(var(--u)*30);bottom:calc(var(--u)*34)}
 #vsRes .vr-wm b{font:400 calc(var(--u)*19)/1 var(--vs-t);letter-spacing:.08em}#vsRes .vr-wm i{font-style:normal;color:var(--vs-red)}
 #vsRes.nogl .vr-pt{position:absolute;left:50%;top:calc(var(--u)*-150);width:calc(var(--u)*120);height:calc(var(--u)*140);margin-left:calc(var(--u)*-60);background:var(--p) center top/cover;display:block}
+
+/* ---------- Play (mode and map select) ---------- */
+body.vs-sub #lobby .x-rail,body.vs-sub #lobby .x-foot{display:none!important}
+#lobby #xQueue:not([hidden]){position:absolute!important;inset:0!important;transform:none!important;width:auto!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;z-index:8;overflow:auto;gap:calc(var(--u)*16)!important;padding:calc(var(--vo) + calc(var(--u)*46)) calc(var(--ho) + calc(var(--u)*70)) calc(var(--u)*50)!important;background:transparent!important;display:flex;box-shadow:none!important;color:var(--vs-bone)}
+#xQueue .vq-h{display:flex;align-items:center;gap:calc(var(--u)*12);flex:none}
+#xQueue .vq-h button{all:unset;cursor:pointer;display:flex;align-items:center}
+#xQueue .vq-h svg{width:calc(var(--u)*22);height:calc(var(--u)*30);fill:none;stroke:var(--vs-bone);stroke-width:2.4}
+#xQueue .vq-h b{font:400 calc(var(--u)*31)/1 var(--vs-t);letter-spacing:.05em;padding-right:calc(var(--u)*14);border-right:1px solid rgba(236,232,225,.4)}
+#xQueue .vq-h span{font:600 calc(var(--u)*11)/1 var(--vs-s);letter-spacing:.14em;text-transform:uppercase;color:var(--vs-blue)}
+#xQueue .x-qx{display:none!important}
+#xQueue .x-qtabs{margin:calc(var(--u)*6) 0 0!important;border:0!important;gap:0 calc(var(--u)*34)!important;overflow:visible!important}
+#xQueue .x-qtabs button{min-height:calc(var(--u)*36)!important;font:400 calc(var(--u)*21)/1 var(--vs-t)!important;letter-spacing:.06em!important;color:rgba(236,232,225,.55)!important;border-bottom:calc(var(--u)*3) solid transparent!important}
+#xQueue .x-qtabs button:hover{color:#fff!important}
+#xQueue .x-qtabs button.on{color:var(--vs-pale)!important;border-bottom-color:var(--vs-pale)!important}
+#xQueue .x-qbody{grid-template-columns:calc(var(--u)*400) minmax(0,1fr)!important;gap:calc(var(--u)*40)!important;margin-top:calc(var(--u)*8)}
+#xQueue .x-q,#xQueue .x-qmode{max-height:none!important;overflow:visible!important}
+#xQueue .x-qcard,#xQueue .x-qcard:hover{background:linear-gradient(180deg,rgba(236,232,225,.16),rgba(14,48,68,.55)) !important;border:0!important;border-top:calc(var(--u)*2) solid var(--vs-bone)!important;border-left:0!important;border-radius:0!important;padding:calc(var(--u)*22) calc(var(--u)*24) calc(var(--u)*26)!important;gap:calc(var(--u)*14)!important}
+#xQueue .x-qcard h3{font:400 calc(var(--u)*62)/.95 var(--vs-t)!important;letter-spacing:.02em!important;color:var(--vs-pale)}
+#xQueue .x-qchips span{border-radius:0;border:1px solid rgba(236,232,225,.4);font:700 calc(var(--u)*10)/1 var(--vs-s);letter-spacing:.14em;padding:calc(var(--u)*5) calc(var(--u)*10);color:var(--vs-bone)}
+#xQueue .x-qmaps>p{margin:0 0 calc(var(--u)*10);font:700 calc(var(--u)*10)/1 var(--vs-s);letter-spacing:.2em;text-transform:uppercase;color:var(--vs-blue)}
+#xQueue .x-qgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:calc(var(--u)*8)!important}
+#xQueue .x-qmap{min-height:calc(var(--u)*78)!important;border-radius:0!important;font:400 calc(var(--u)*19)/1 var(--vs-t)!important;letter-spacing:.06em!important;clip-path:polygon(0 0,100% 0,100% calc(100% - calc(var(--u)*12)),calc(100% - calc(var(--u)*12)) 100%,0 100%)}
+#xQueue .x-qmap.selected,#xQueue .x-qmap[aria-pressed=true]{outline:2px solid var(--vs-bone)!important;outline-offset:-2px!important}
+#xQueue .x-qplay{background:var(--vs-bone)!important;color:#0f1923!important;border-radius:0!important;width:calc(var(--u)*190)!important;height:calc(var(--u)*44)!important;font:700 calc(var(--u)*16)/1 var(--vs-s)!important;letter-spacing:.14em!important;outline:1px solid rgba(236,232,225,.45);outline-offset:calc(var(--u)*4);clip-path:none!important}
+#xQueue .x-qplay:hover{background:#fff!important}
+#xQueue .x-qgo #xqRange,#xQueue .x-qrange{border-radius:0!important;border:1px solid rgba(236,232,225,.55)!important;color:var(--vs-bone)!important;font:700 calc(var(--u)*11)/1 var(--vs-s)!important;letter-spacing:.14em!important;height:calc(var(--u)*44)!important;min-height:0!important}
+#xQueue .x-qgo{gap:calc(var(--u)*22)!important;margin:calc(var(--u)*2) 0}
+#xQueue .x-qon{border-top:1px solid rgba(236,232,225,.22)!important;background:rgba(6,15,20,.35);padding:calc(var(--u)*14) calc(var(--u)*18)!important}
+#xQueue .x-qon__h h3{font:400 calc(var(--u)*24)/1 var(--vs-t)!important;letter-spacing:.06em!important;color:var(--vs-pale)}
+#xQueue .x-qon input,#xQueue .x-qon select{border-radius:0!important;background:rgba(6,15,20,.55)!important;font-size:calc(var(--u)*12)!important;border-color:rgba(236,232,225,.35)!important}
+#xQueue .x-qon__seg{border-radius:0!important}
+#xQueue .x-qon__seg button[aria-pressed=true]{background:var(--vs-pale)!important;color:#0f1923!important}
+#xQueue .x-qon__go{background:#a9d6d1!important;border-color:#a9d6d1!important;color:#10262a!important}
+#xQueue .x-qon__seg button{font-size:calc(var(--u)*11)!important;min-height:calc(var(--u)*34)!important}
 }
 
 </style>
@@ -37200,6 +37234,16 @@ body.vs-sub #vsHome{display:none}
     if (!rStage) vr.classList.add("nogl"), order.forEach(function (r, i) { var p = portrait(r.ag), c = vr.querySelectorAll(".vr-c")[i]; if (c && p) c.insertAdjacentHTML("afterbegin", '<i class="vr-pt" style="--p:url(' + p + ')"></i>'); });
   }
   new MutationObserver(function () { if (res.style.display === "flex") requestAnimationFrame(resUp); else if (rShown) resDown(); }).observe(res, { attributes: true, attributeFilter: ["style"] });
+
+  /* ---------- Play page header (back arrow + title), the panel itself is the original queue panel ---------- */
+  (function () {
+    var q = $("xQueue"); if (!q) return;
+    var h = document.createElement("div"); h.className = "vq-h";
+    h.innerHTML = '<button type="button" id="vqBack" aria-label="Back to home"><svg viewBox="0 0 22 30"><path d="M16 3L5 15l11 12"/></svg></button><b>PLAY</b><span id="vqSub"></span>';
+    q.insertBefore(h, q.firstChild);
+    $("vqBack").onclick = function () { window.vsGo("home"); };
+    new MutationObserver(function () { var m = $("xHeroMap"), t = $("xHeroH"); var s = $("vqSub"); if (s && t) s.textContent = t.textContent.trim() + (m ? " · " + m.textContent.replace(/^.*·\s*/, "").trim() : ""); }).observe(q, { attributes: true, attributeFilter: ["hidden"] });
+  })();
   /* menu state: the bar shows only while the lobby is up (not in a match, agent select, loading or result) */
   function tick() {
     var on = lobby.style.display !== "none" && DESK();
