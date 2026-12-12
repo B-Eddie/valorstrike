@@ -195,14 +195,14 @@ function neoxOverdrive(p, seconds) { try { const G = neoxGeos(), at = neoxV3(p),
     arcs.forEach((a, i) => { a.material.uniforms.uP.value = 0.25 + 0.35 * Math.sin(neoxU.value * 19 + i * 2.1); a.rotation.y += dt * 3; });
   }); } catch (e) { try { window.neoxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // per-shot finger lightning: jagged beam from o along d for len metres
-function neoxOverdriveBeam(o, d, len) { try { const G = neoxGeos();
+function neoxOverdriveBeam(o, d, len, fp) { try { const G = neoxGeos(); // fp: fired from the Overdrive hand 0.6 m from the eye, so the muzzle flare / impact / arc widths are authored small instead of world-scale
   const from = neoxV3(o), dir = neoxV3(d).normalize(), L = len || 12;
   const grp = new THREE.Group(); grp.position.copy(from);
   grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
-  const core = new THREE.Mesh(G.cyl, neoxBasic(0xeafcff, 0.95, true)); core.scale.set(0.045, L, 0.045); core.rotation.x = Math.PI / 2; core.position.z = -L / 2; grp.add(core);
-  const arcs = []; for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(G.plane, neoxMat("arc", neoxARC, 21 + i * 4.1 + Math.random() * 3)); a.scale.set(0.9 + i * 0.35, L, 1); a.rotation.x = -Math.PI / 2; a.rotation.y = i * 1.05; a.position.z = -L / 2; grp.add(a); arcs.push(a); }
-  const muzzle = new THREE.Mesh(G.sph, neoxBasic(0xd8f8ff, 0.7, true)); muzzle.scale.setScalar(0.15); grp.add(muzzle);
-  const hit = new THREE.Mesh(G.sph, neoxBasic(0xe8ff9a, 0.85, true)); hit.scale.setScalar(0.3); hit.position.z = -L; grp.add(hit);
+  const core = new THREE.Mesh(G.cyl, neoxBasic(0xeafcff, 0.95, true)); core.scale.set(fp ? 0.03 : 0.045, L, fp ? 0.03 : 0.045); core.rotation.x = Math.PI / 2; core.position.z = -L / 2; grp.add(core);
+  const arcs = []; for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(G.plane, neoxMat("arc", neoxARC, 21 + i * 4.1 + Math.random() * 3)); a.scale.set(fp ? 0.16 + i * 0.07 : 0.9 + i * 0.35, L, 1); a.rotation.x = -Math.PI / 2; a.rotation.y = i * 1.05; a.position.z = -L / 2; grp.add(a); arcs.push(a); }
+  const muzzle = new THREE.Mesh(G.sph, neoxBasic(0xd8f8ff, 0.7, true)); muzzle.scale.setScalar(fp ? 0.016 : 0.15); grp.add(muzzle);
+  const hit = new THREE.Mesh(G.sph, neoxBasic(0xe8ff9a, 0.85, true)); hit.scale.setScalar(fp ? 0.12 : 0.3); hit.position.z = -L; grp.add(hit);
   return neoxFx(0.26, [grp], (dt, age, k) => {
     core.material.opacity = 0.95 * (1 - k);
     arcs.forEach((a) => { a.material.uniforms.uP.value = k; });
