@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>/* boot guard: the redesigned menus are built by a script at the end of this file; until it runs, keep the old lobby hidden (no flash of the old UI) and show a plain dark ground. Failsafe: released after 9 s whatever happens. */
+document.documentElement.classList.add("vs-boot");setTimeout(function(){document.documentElement.classList.remove("vs-boot")},9000);</script>
+<style>html.vs-boot #lobby{visibility:hidden!important}html.vs-boot,html.vs-boot body{background:#0c2a36!important}</style>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>VALORSTRIKE</title>
@@ -37546,6 +37549,7 @@ body.vs-art2d #lobby #xAgent{display:none!important}
   setInterval(function () { if (lobby.style.display !== "none") tick(); }, 600);
   addEventListener("resize", tick);
   tick();
+  requestAnimationFrame(function () { document.documentElement.classList.remove("vs-boot"); });
 })();
 
 </script>
