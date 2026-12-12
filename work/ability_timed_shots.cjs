@@ -42,7 +42,7 @@ const BURST = [250, 1000, 1750, 2500, 3250, 4000, 5000];
       await pg.evaluate(async (c) => { const kk = d => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c, key: c.slice(3).toLowerCase(), bubbles: true })); kk(1); await new Promise(r => setTimeout(r, 90)); kk(0); }, 'Key' + k.toUpperCase());
       // FIRE after the cast: several abilities (Breach Fault Line / Rolling Thunder, Raze satchels) only
       // release on the fire event, so a key press alone leaves them in the windup. Charge 0.7-1.9 s.
-      pg.evaluate(() => { const cv = document.querySelector('canvas'); setTimeout(() => cv.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true })), 700); setTimeout(() => cv.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true })), 1900); }).catch(() => {});
+      pg.evaluate((c) => { const cv = window.__xe('renderer.domElement'); setTimeout(() => cv.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true })), 700); setTimeout(() => cv.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true })), 1900); }).catch(() => {});
       const t0 = Date.now();
       for (let i = 0; i < BURST.length; i++) {
         const wait = BURST[i] - (Date.now() - t0); if (wait > 0) await pg.waitForTimeout(wait);
