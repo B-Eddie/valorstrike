@@ -23099,6 +23099,8 @@ xvFPClear=function(F){if(!F)return;if(F.root.parent)F.root.parent.remove(F.root)
 // Same-weapon equips (buying, respawning, draw cancellation) restart the native equip animation too.
 {const tick=vmTick;vmTick=function(dt){VF.time+=dt;const w=vfWeapon(),changed=VF.drawWeapon!==w,redraw=VM.sw>(VF.drawRemaining||0)+.001;if(changed){VF.drawWeapon=w;VM.sw=VM.swT=xEq(w);VF.sequence=VF.bloom=0;VF.shot=-10;}if((changed||redraw)&&XV.fp&&XV.fp.w===w){XV.fp.kind=null;xvFPPlay(XV.fp,'equip');}const prev=XV.fp;tick(dt);if(XV.fp&&XV.fp!==prev){XV.fp.kind=null;xvFPPlay(XV.fp,VM.sw>0?'equip':'idle',VM.sw>0?1-VM.sw/VM.swT:0);}if(XV.fp&&XV.fp.root.parent===camera)VF_VIEW.scene.add(XV.fp.root);VF.drawRemaining=VM.sw;};}
 {const fire=duelShoot;duelShoot=function(){if(VM.sw>0)return;return fire.apply(this,arguments);};}
+/* VALORSTRIKE UI bridge (read-only getters for the redesigned menus) */
+window.vsB={get KITS(){return KITS},get hudPortrait(){return hudPortrait},get agCol(){return agCol},get agRole(){return agRole},get abIco(){return abIco},get AG_RC(){return AG_RC},get SB(){return SB},get sbTeams(){return sbTeams},get sbAcs(){return sbAcs},get sbScore(){return sbScore},get sbTile(){return sbTile},get J(){return J},get FV(){return FV},get S(){return S},get stats(){return stats},get MP(){return MP},get closeAll(){return closeAll},get kfAll(){return kfAll},get xAg(){return xAg},get F_MATES(){return F_MATES},get xvAgentLoad(){return xvAgentLoad},get xvAgentName(){return xvAgentName},get XUB_ST(){return XUB_ST},get xUbCarry(){return xUbCarry},get THREE(){return THREE},get mode(){return mode},get running(){return running},get XSK(){return XSK},get xskOpen(){return xskOpen},get hudEscape(){return hudEscape}};
 window.xValorantFeel={state:VF,view:VF_VIEW,cam:VF_CAM,camDip:vfCamDip,model:VF.model,weapon:vfWeapon,profile:vfProfile};
 // ---- END VALORANT FEEL ----
 
@@ -35742,7 +35744,7 @@ try {
 /* Asset (copyrighted, Riot Games): the 57 lobby homescreen videos (patch 3.00 onward), Kingdom Archives YouTube embeds per video id in assets/homescreens/index.json, downloaded by work/download_homescreens.py to assets/homescreens/<id>.mp4 (muted 960x540); the thumbnail still stays the poster and the fallback. */
 // ---------- lobby homescreen ----------
 KAC.lobbyBg = function () {
-  if (!state.bg) return;
+  if (!state.bg || 1) return; /* new client look: the lobby ground is CSS only */
   KAC.homes().then(function (hs) {
     if (!hs || !hs.length) return;
     var pickH = hs[Math.floor(Math.random() * hs.length)], lb = $("lobby");
@@ -36774,5 +36776,206 @@ xReady = true; // every mode is initialised; lobby launches may now start them
 #xAg>#xAgL{min-height:38px;height:38px;padding:0 32px;font-size:13px;margin:2px 0 6px}
 }
 </style>
+<style id="vsUi">
+/* ===== VALORSTRIKE client redesign (layout study of the public VALORANT client-redesign screenshots; no Riot image is used: gradients, SVG and the game's own agent portraits / 3D models only).
+   Authoring unit u = 1/1280 of the stage width (or 1/720 of the height), so the desktop layout keeps the reference proportions at any window size. ===== */
+:root{--u:min(.078125vw,.138889vh);--vs-bone:#ece8e1;--vs-navy:#0f1923;--vs-ink:#060f14;--vs-teal:#7fd4b9;--vs-red:#ff4655;--vs-pale:#ecf1ae;--vs-blue:#8baab9;--vs-t:"VS Title","Arial Narrow","Roboto Condensed",sans-serif;--vs-s:var(--sans,"Inter",system-ui,sans-serif)}
+#vsTop,#vsHome,#vsAg{display:none}
+#lobby .x-foot .x-bp{display:none!important}
+@media(min-width:821px) and (min-height:501px){
+/* ---------- shell: top bar shared by every menu page ---------- */
+body.vs-menu #vsTop{display:block}
+#vsTop{position:fixed;left:0;right:0;top:0;height:calc(var(--u)*33);z-index:2000;background:#060f14;border-bottom:1px solid rgba(139,170,185,.25);font-family:var(--vs-s);color:#c9d3d8}
+#vsTop button{all:unset;box-sizing:border-box;cursor:pointer}
+#vsTop .vt-logo{position:absolute;left:calc(var(--u)*10);top:calc(var(--u)*5);width:calc(var(--u)*23);height:calc(var(--u)*23);border:1px solid rgba(236,232,225,.5);display:grid;place-items:center}
+#vsTop .vt-logo svg{width:calc(var(--u)*15);height:calc(var(--u)*15);fill:var(--vs-bone)}
+#vsTop .vt-cnt{position:absolute;top:calc(var(--u)*3);left:calc(var(--u)*188);display:flex;flex-direction:column;gap:calc(var(--u)*1);font:600 calc(var(--u)*9.5)/calc(var(--u)*13) var(--vs-s);letter-spacing:.04em;color:#c9d3d8}
+#vsTop .vt-cnt span{display:flex;align-items:center;gap:calc(var(--u)*6)}
+#vsTop .vt-cnt svg{width:calc(var(--u)*10);height:calc(var(--u)*10);fill:none;stroke:#c9d3d8;stroke-width:2}
+#vsTop .vt-cnt.vt-r{left:auto;right:auto;left:calc(var(--u)*1014)}
+#vsTop .vt-nav button{position:absolute;top:0;height:calc(var(--u)*33);padding:0;display:flex;align-items:center;font:600 calc(var(--u)*10)/1 var(--vs-s);letter-spacing:.07em;text-transform:uppercase;color:#d9dee0;white-space:nowrap}
+#vsTop .vt-nav button:hover{color:#fff}
+#vsTop .vt-nav button.on{color:var(--vs-pale);font-weight:800}
+#vsTop .vt-nav [data-go=home]{left:calc(var(--u)*270)}#vsTop .vt-nav [data-go=agents]{left:calc(var(--u)*440)}
+#vsTop .vt-nav [data-go=career]{left:calc(var(--u)*767)}#vsTop .vt-nav [data-go=collection]{left:calc(var(--u)*843)}#vsTop .vt-nav [data-go=store]{left:calc(var(--u)*941)}
+#vsTop .vt-nav .vt-play{left:calc(var(--u)*505);width:calc(var(--u)*230);justify-content:center;height:calc(var(--u)*33);background:#c9ced0;color:#0f1923;font:700 calc(var(--u)*15)/1 var(--vs-s);letter-spacing:.12em;clip-path:polygon(0 0,100% 0,calc(100% - calc(var(--u)*28)) 100%,calc(var(--u)*28) 100%)}
+#vsTop .vt-nav .vt-play:hover{background:#fff;color:#0f1923}
+#vsTop .vt-nav .vt-play.on{background:var(--vs-pale);color:#0f1923}
+#vsTop .vt-gear{position:absolute;right:calc(var(--u)*9);top:calc(var(--u)*4);width:calc(var(--u)*25);height:calc(var(--u)*25);border-radius:50%;border:1px solid rgba(236,232,225,.6);display:grid;place-items:center}
+#vsTop .vt-gear svg{width:calc(var(--u)*14);height:calc(var(--u)*14);fill:none;stroke:var(--vs-bone);stroke-width:2}
+#vsTop .vt-gear.on{background:var(--vs-pale);border-color:var(--vs-pale)}#vsTop .vt-gear.on svg{stroke:#0f1923}
+/* ---------- home ---------- */
+#lobby{padding:0!important;overflow:hidden!important;background:radial-gradient(60% 55% at 50% 30%,rgba(18,110,150,.55),rgba(7,67,95,0) 70%),radial-gradient(90% 40% at 50% 100%,rgba(33,69,91,.9),rgba(7,22,31,0) 70%),linear-gradient(180deg,#0a3350 0%,#0a2b3f 45%,#07161f 100%)!important}
+#lobby>#kaLobbyVid,#lobby>#kaLobbyShade{display:none!important}
+#lobby::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,0) 0 22%,rgba(120,190,220,.07) 22% 23%,rgba(255,255,255,0) 23% 61%,rgba(120,190,220,.06) 61% 62.5%,rgba(255,255,255,0) 62.5%),radial-gradient(140% 100% at 50% 50%,rgba(0,0,0,0) 55%,rgba(2,10,16,.6))}
+#lobby .x-lb{display:block!important;position:absolute!important;inset:0!important;padding:0!important;grid-template-rows:none!important}
+#lobby .x-bar,#lobby .x-party,#lobby .x-hero,#lobby .x-foot .x-bp,#lobby .x-foot>span{display:none!important}
+#lobby .x-stage{position:absolute!important;left:calc(var(--u)*549);top:calc(var(--u)*92);width:calc(var(--u)*180);height:calc(var(--u)*340);padding:0!important;z-index:2;display:block!important;grid-area:auto!important;pointer-events:none}
+#lobby #xAgent{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;pointer-events:auto}
+#vsHome{display:block;position:absolute;inset:0;z-index:auto;font-family:var(--vs-s);color:var(--vs-bone);pointer-events:none}
+#vsHome>*{pointer-events:auto;z-index:3}#vsHome>.vh-bn,#vsHome>.vh-inv{z-index:1}
+#vsHome .vh-ttl{position:absolute;left:calc(var(--u)*22);top:calc(var(--u)*50);all:unset;box-sizing:border-box;position:absolute;left:calc(var(--u)*22);top:calc(var(--u)*48);display:flex;align-items:center;gap:calc(var(--u)*12);cursor:pointer;color:var(--vs-bone)}
+#vsHome .vh-ttl svg{width:calc(var(--u)*22);height:calc(var(--u)*30);fill:none;stroke:var(--vs-bone);stroke-width:2.4}
+#vsHome .vh-ttl b{font:400 calc(var(--u)*31)/1 var(--vs-t);letter-spacing:.05em;text-transform:uppercase;padding-right:calc(var(--u)*14);border-right:1px solid rgba(236,232,225,.4)}
+#vsHome .vh-ttl span{font:600 calc(var(--u)*11)/1 var(--vs-s);letter-spacing:.14em;text-transform:uppercase;color:var(--vs-blue)}
+#vsHome .vh-chip{position:absolute;left:calc(var(--u)*1012);top:calc(var(--u)*58);width:calc(var(--u)*204);height:calc(var(--u)*44);display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*10) 0 0;background:rgba(210,220,226,.14);border:1px solid rgba(236,232,225,.14);cursor:pointer}
+#vsHome .vh-chip i{width:calc(var(--u)*44);height:calc(var(--u)*44);background:var(--p) center 12%/cover,#13303c;flex:none}
+#vsHome .vh-chip b{text-transform:none;display:block;font:600 calc(var(--u)*14)/1.15 var(--vs-s);color:var(--vs-bone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(var(--u)*140)}
+#vsHome .vh-chip small{display:block;font:600 calc(var(--u)*9)/1.3 var(--vs-s);letter-spacing:.12em;color:var(--vs-blue);text-transform:uppercase}
+/* party banners */
+#vsHome .vh-bn{position:absolute;background:linear-gradient(180deg,rgba(236,232,225,.5),rgba(236,232,225,.5));clip-path:polygon(0 0,100% 0,100% calc(100% - calc(var(--u)*50)),50% 100%,0 calc(100% - calc(var(--u)*50)))}
+#vsHome .vh-bn::before{content:"";position:absolute;inset:calc(var(--u)*1.5);background:linear-gradient(180deg,#143f58,#0d2a3c);clip-path:polygon(0 0,100% 0,100% calc(100% - calc(var(--u)*50)),50% 100%,0 calc(100% - calc(var(--u)*50)))}
+#vsHome .vh-bn.vh-me{left:calc(var(--u)*546);top:calc(var(--u)*128);width:calc(var(--u)*186);height:calc(var(--u)*462);background:var(--vs-bone);clip-path:polygon(0 0,100% 0,100% calc(100% - calc(var(--u)*66)),50% 100%,0 calc(100% - calc(var(--u)*66)))}
+#vsHome .vh-bn.vh-me::before{inset:calc(var(--u)*3) calc(var(--u)*2);clip-path:polygon(0 0,100% 0,100% calc(100% - calc(var(--u)*66)),50% 100%,0 calc(100% - calc(var(--u)*66)));background:linear-gradient(180deg,var(--ac,#4f8fb5) 0%,color-mix(in srgb,var(--ac,#4f8fb5) 40%,#0a2233) 55%,#0a2233 100%)}
+#vsHome .vh-inv{all:unset;box-sizing:border-box;position:absolute;top:calc(var(--u)*148);width:calc(var(--u)*168);height:calc(var(--u)*410);cursor:pointer;background:linear-gradient(180deg,rgba(236,232,225,.55),rgba(236,232,225,.55));clip-path:polygon(0 0,100% 0,100% calc(100% - calc(var(--u)*46)),50% 100%,0 calc(100% - calc(var(--u)*46)));display:block}
+#vsHome .vh-inv::before{content:"";position:absolute;inset:calc(var(--u)*1.5);background:linear-gradient(180deg,#143c52,#0b2434);clip-path:polygon(0 0,100% 0,100% calc(100% - calc(var(--u)*46)),50% 100%,0 calc(100% - calc(var(--u)*46)))}
+#vsHome .vh-inv:hover::before{background:linear-gradient(180deg,#1a5470,#0e3046)}
+#vsHome .vh-inv.l{left:calc(var(--u)*360)}#vsHome .vh-inv.r{left:calc(var(--u)*752)}
+#vsHome .vh-inv i{position:absolute;left:50%;top:calc(var(--u)*186);width:calc(var(--u)*44);height:calc(var(--u)*44);margin-left:calc(var(--u)*-22);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath d='M22 1.5L42.5 22 22 42.5 1.5 22z' fill='rgba(127,212,185,.08)' stroke='%237fd4b9' stroke-width='1.2'/%3E%3Cpath d='M22 14v16M14 22h16' stroke='%237fd4b9' stroke-width='1.8'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+#vsHome .vh-inv span{position:absolute;left:0;right:0;bottom:calc(var(--u)*62);text-align:center;font:700 calc(var(--u)*9)/1 var(--vs-s);letter-spacing:.22em;color:rgba(236,232,225,.7)}
+#vsHome .vh-hex{position:absolute;left:50%;top:calc(var(--u)*-3);transform:translateX(-50%);width:calc(var(--u)*64);height:calc(var(--u)*19);z-index:2;display:grid;place-items:center;background:#0a2b3f;clip-path:polygon(calc(var(--u)*10) 0,calc(100% - calc(var(--u)*10)) 0,100% 50%,calc(100% - calc(var(--u)*10)) 100%,calc(var(--u)*10) 100%,0 50%);font:700 calc(var(--u)*10)/1 var(--vs-s);letter-spacing:.1em;color:var(--vs-bone)}
+#vsHome>.vh-pl{position:absolute;left:calc(var(--u)*546);top:calc(var(--u)*128);width:calc(var(--u)*186);height:calc(var(--u)*462);z-index:3;pointer-events:none}
+#vsHome .vh-pl .vh-hex{top:calc(var(--u)*-1)}
+#vsHome .vh-pl .vh-rdy{position:absolute;left:0;right:0;top:calc(var(--u)*290);text-align:center;font:700 calc(var(--u)*9)/1 var(--vs-s);letter-spacing:.16em;color:#fff;text-shadow:0 1px 3px #000}
+#vsHome .vh-pl .vh-nm{position:absolute;left:calc(var(--u)*5);right:calc(var(--u)*5);top:calc(var(--u)*306);height:calc(var(--u)*23);background:var(--vs-pale);color:#0f1923;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*7);font:600 calc(var(--u)*14)/1 var(--vs-s);white-space:nowrap;overflow:hidden}
+#vsHome .vh-pl .vh-nm svg{width:calc(var(--u)*11);height:calc(var(--u)*11);fill:#0f1923;flex:none}
+#vsHome .vh-pl .vh-ag{position:absolute;left:0;right:0;top:calc(var(--u)*336);text-align:center;font:700 calc(var(--u)*9)/1 var(--vs-s);letter-spacing:.16em;color:rgba(236,232,225,.75);text-transform:uppercase}
+#vsHome .vh-dia{position:absolute;left:50%;top:calc(var(--u)*386);width:calc(var(--u)*46);height:calc(var(--u)*46);margin-left:calc(var(--u)*-23);transform:rotate(45deg);border:1.5px solid rgba(236,232,225,.7);background:#0b2a3c;display:grid;place-items:center}
+#vsHome .vh-dia svg{transform:rotate(-45deg);width:calc(var(--u)*24);height:calc(var(--u)*24);fill:var(--vs-bone)}
+#vsHome .vh-chev{position:absolute;left:50%;top:calc(var(--u)*372);width:calc(var(--u)*14);height:0}
+/* queue block */
+#vsHome .vh-q{position:absolute;left:calc(var(--u)*520);top:calc(var(--u)*628);width:calc(var(--u)*240);text-align:center}
+#vsHome .vh-q small{display:block;font:600 calc(var(--u)*8)/1 var(--vs-s);letter-spacing:.14em;text-transform:uppercase;color:var(--vs-bone);margin-bottom:calc(var(--u)*10)}
+#vsHome .vh-go{all:unset;box-sizing:border-box;display:block;margin:0 auto;width:calc(var(--u)*176);height:calc(var(--u)*40);line-height:calc(var(--u)*40);text-align:center;cursor:pointer;background:var(--vs-bone);color:#0f1923;font:700 calc(var(--u)*17)/calc(var(--u)*40) var(--vs-s);letter-spacing:.12em;outline:1px solid rgba(236,232,225,.4);outline-offset:calc(var(--u)*4)}
+#vsHome .vh-go:hover{background:#fff}
+/* side panels: real missions + featured */
+#lobby .x-rail{display:contents!important}
+#lobby .x-news{position:absolute;right:calc(var(--u)*30);top:calc(var(--u)*150);width:calc(var(--u)*230);display:flex;flex-direction:column;gap:calc(var(--u)*8);pointer-events:auto}
+#lobby .x-news h3,#lobby .x-msc h3{margin:0 0 calc(var(--u)*4);font:700 calc(var(--u)*9)/1 var(--vs-s);letter-spacing:.2em;color:var(--vs-blue);text-transform:uppercase}
+#lobby .x-nc{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:calc(var(--u)*10) calc(var(--u)*12);background:rgba(10,32,46,.7);border:1px solid rgba(139,170,185,.3);border-top:2px solid var(--vs-teal)}
+#lobby .x-nc small{display:block;font:700 calc(var(--u)*8)/1 var(--vs-s);letter-spacing:.18em;color:var(--vs-teal);text-transform:uppercase}
+#lobby .x-nc b{display:block;margin:calc(var(--u)*6) 0 calc(var(--u)*3);font:400 calc(var(--u)*20)/1 var(--vs-t);letter-spacing:.04em;text-transform:uppercase;color:var(--vs-bone)}
+#lobby .x-nc span{font:500 calc(var(--u)*10)/1.3 var(--vs-s);color:#b9c8cf}
+#lobby .x-nc::after{display:none!important}
+#lobby .x-msc{position:absolute;left:calc(var(--u)*30);top:calc(var(--u)*150);width:calc(var(--u)*230);padding:calc(var(--u)*10) calc(var(--u)*12);background:rgba(10,32,46,.7);border:1px solid rgba(139,170,185,.3);border-top:2px solid var(--vs-pale);pointer-events:auto;margin:0}
+#lobby .x-msc li{list-style:none;font:600 calc(var(--u)*10)/1.3 var(--vs-s);color:var(--vs-bone);margin-top:calc(var(--u)*9)}
+#lobby .x-msc ul{margin:0;padding:0}
+#lobby .x-foot{position:absolute!important;left:calc(var(--u)*15);bottom:calc(var(--u)*20);right:auto;width:auto!important;z-index:3;display:flex!important;align-items:center;gap:calc(var(--u)*14);margin:0!important;padding:0!important;background:none!important;border:0!important;color:var(--vs-bone)}
+#lobby .x-foot .x-logo{font:400 calc(var(--u)*19)/1 var(--vs-t);letter-spacing:.08em;color:var(--vs-bone);padding-right:calc(var(--u)*14);border-right:1px solid var(--vs-red)}
+#lobby .x-foot .x-logo b{color:var(--vs-red)}
+#lobby .x-foot .x-cred summary{font:600 calc(var(--u)*9)/1 var(--vs-s);letter-spacing:.12em;text-transform:uppercase;color:#9fb4bd}
+}
+
+</style>
+<script id="vsUiJs">
+/* VALORSTRIKE client redesign: builds the shared top bar and the Home screen out of the game's own state. All data is read from the existing DOM / game globals
+   (agent, mode, map, level, kills, missions); every button calls the original handler. No image from Riot is used. */
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var DESK = function () { return window.matchMedia("(min-width:821px) and (min-height:501px)").matches; };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
+  var LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z" opacity=".35"/><path d="M7 8l5 8 5-8h-3l-2 3.6L10 8z"/></svg>';
+  var GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  var CLOCK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
+  var ROLE = { Duelist: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', Initiator: '<path d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 110-8 4 4 0 010 8z"/>', Controller: '<path d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 4a5 5 0 110 10 5 5 0 010-10z"/>', Sentinel: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>' };
+  var B = function () { return window.vsB || {}; }; /* bridge to the game scope (filled when the engine script has run) */
+  function agentName() { var a = "Jett"; try { a = (B().S && B().S.lastAg) || localStorage.getItem("vs.lastAg") || a; } catch (e) {} return a; }
+  function role(a) { try { return B().KITS[a].r.split(" · ")[0]; } catch (e) { return "Duelist"; } }
+  function portrait(a) { try { return B().hudPortrait(a); } catch (e) { return ""; } }
+  function acol(a) { try { return B().agCol(a); } catch (e) { return "#4f8fb5"; } }
+  function pname() { var n = ""; try { n = ($("xOnName") && $("xOnName").value) || (B().MP && B().MP.name) || ""; } catch (e) {} return n || "You"; }
+  window.vsName = pname; window.vsRoleIco = function (r) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ROLE[r] || ROLE.Duelist) + "</svg>"; };
+
+  /* ---------- top bar ---------- */
+  var top = document.createElement("header"); top.id = "vsTop"; top.setAttribute("aria-label", "Main menu");
+  top.innerHTML = '<button class="vt-logo" data-go="home" aria-label="Home">' + LOGO + "</button>" +
+    '<div class="vt-cnt"><span id="vtMs">' + CLOCK + '<em>0 / 2</em></span><span id="vtLv">' + STAR + "<em>LV 1</em></span></div>" +
+    '<nav class="vt-nav" aria-label="Menu"><button data-go="home">Home</button><button data-go="agents">Agents</button><button class="vt-play" data-go="play">Play</button><button data-go="career">Career</button><button data-go="collection">Collection</button><button data-go="store">Store</button></nav>' +
+    '<div class="vt-cnt vt-r"><span id="vtW"><em>0 KILLS</em></span><span id="vtX"><em>0 / 5000 XP</em></span></div>' +
+    '<button class="vt-gear" data-go="settings" aria-label="Settings">' + GEAR + "</button>";
+  document.body.appendChild(top);
+  var cur = "home";
+  function hideAg() { var a = $("vsAg"); if (a) a.classList.remove("on"); }
+  window.vsGo = function (k) {
+    try { B().closeAll(); } catch (e) {}
+    var q = $("xQueue"); if (k !== "play" && q) q.hidden = true;
+    try { var sk = $("xSk"); if (sk && !sk.hidden && k !== "collection" && k !== "store") { var x = sk.querySelector("[data-a=close]"); if (x) x.click(); } } catch (e) {}
+    if (k !== "agents") hideAg();
+    if (k === "home") { /* closeAll + hidden queue above */ }
+    else if (k === "play") { if (q && q.hidden) $("playBtn").click(); }
+    else if (k === "agents") { if (window.vsAgOpen) window.vsAgOpen(); else $("navAg").click(); }
+    else if (k === "career") $("navCareer").click();
+    else if (k === "collection") $("navInv").click();
+    else if (k === "store") { var s = $("navStore"); if (s) s.click(); else if (B().xskOpen) B().xskOpen("store"); }
+    else if (k === "settings") $("setBtn").click();
+    cur = k; mark(k); setTimeout(sync, 120);
+  };
+  top.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) window.vsGo(b.dataset.go); });
+  function mark(k) { top.querySelectorAll("[data-go]").forEach(function (b) { b.classList.toggle("on", b.dataset.go === k); }); }
+  function visible(id) { var e = $(id); return !!e && !e.hidden && e.classList.contains("on"); }
+  function sync() { // the page that is really showing (Escape / close buttons change it behind the bar)
+    var k = "home", q = $("xQueue"), sk = $("xSk");
+    if (visible("mSet")) k = "settings"; else if (visible("mProf")) k = "career"; else if (visible("mInv")) k = "collection";
+    else if (sk && !sk.hidden) { try { k = B().XSK.tab === "store" ? "store" : "collection"; } catch (e) { k = "collection"; } }
+    else if ($("vsAg") && $("vsAg").classList.contains("on")) k = "agents";
+    else if (q && !q.hidden) k = "play";
+    cur = k; mark(k);
+  }
+  function fresh() { // counters
+    var t = function (id) { var e = $(id); return e ? e.textContent.trim() : ""; };
+    var li = document.querySelectorAll("#xLobMs li"), done = document.querySelectorAll("#xLobMs li.ok").length;
+    var ms = top.querySelector("#vtMs em"); if (ms && li.length) ms.textContent = done + " / " + li.length;
+    var lv = top.querySelector("#vtLv em"); if (lv) lv.textContent = "LV " + (t("xLvl") || "1");
+    var k = 0; try { k = B().stats.k | 0; } catch (e) {} var kw = top.querySelector("#vtW em"); if (kw) kw.textContent = k + " KILLS";
+    var xp = top.querySelector("#vtX em"); if (xp) xp.textContent = t("xXpT") || "0 / 5000 XP";
+  }
+  /* ---------- home ---------- */
+  var lobby = $("lobby"), home = document.createElement("div"); home.id = "vsHome";
+  function homeHTML() {
+    return '<button class="vh-ttl" id="vhTtl" aria-label="Change mode"><svg viewBox="0 0 22 30"><path d="M16 3L5 15l11 12"/></svg><b id="vhMode">UNRATED</b><span id="vhMap">ASCENT</span></button>' +
+      '<div class="vh-chip" id="vhChip" role="button" tabindex="0" aria-label="Open your career"><i id="vhAv"></i><div><b id="vhName">You</b><small id="vhLv">LV 1</small></div></div>' +
+      '<button class="vh-inv l" type="button" id="vhInvL" aria-label="Invite a friend"><i></i><span>INVITE</span></button>' +
+      '<button class="vh-inv r" type="button" id="vhInvR" aria-label="Invite a friend"><i></i><span>INVITE</span></button>' +
+      '<div class="vh-bn vh-me" id="vhMe"></div>' +
+      '<div class="vh-pl"><span class="vh-hex" id="vhHex">LV 1</span><b class="vh-rdy">READY</b><div class="vh-nm"><svg viewBox="0 0 24 24" id="vhRi"></svg><span id="vhNm">You</span></div><span class="vh-ag" id="vhAg">JETT</span><i class="vh-dia"><svg viewBox="0 0 24 24" id="vhRi2"></svg></i></div>' +
+      '<div class="vh-q"><small id="vhQ">Unrated · Ascent</small><button class="vh-go" id="vhGo">START</button></div>';
+  }
+  function homeFill() {
+    var a = agentName(), r = role(a), p = portrait(a), g = function (id) { return $(id); };
+    var mode = ($("xHeroH") && $("xHeroH").textContent.trim()) || "Unrated", map = ($("xHeroMap") && $("xHeroMap").textContent.replace(/^.*·\s*/, "").trim()) || "Ascent";
+    g("vhMode").textContent = mode; g("vhMap").textContent = map; g("vhQ").textContent = mode + " · " + map;
+    var lv = ($("xLvl") && $("xLvl").textContent.trim()) || "1", nm = pname();
+    g("vhName").textContent = nm; g("vhNm").textContent = nm; g("vhLv").textContent = "LV " + lv; g("vhHex").textContent = "LV " + lv;
+    g("vhAg").textContent = a; g("vhAv").style.setProperty("--p", p ? "url(" + p + ")" : "none");
+    var ri = ROLE[r] || ROLE.Duelist; g("vhRi").innerHTML = ri; g("vhRi2").innerHTML = ri;
+    g("vhMe").style.setProperty("--ac", acol(a));
+  }
+  function buildHome() {
+    home.innerHTML = homeHTML(); lobby.appendChild(home);
+    $("vhGo").onclick = function () { $("xqPlay").click(); };
+    $("vhTtl").onclick = function () { window.vsGo("play"); };
+    var inv = function () { var b = $("xPtInv"); if (b) b.click(); else window.vsGo("play"); };
+    $("vhInvL").onclick = inv; $("vhInvR").onclick = inv;
+    $("vhChip").onclick = function () { window.vsGo("career"); };
+    $("vhChip").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.vsGo("career"); } };
+    homeFill();
+  }
+  buildHome();
+  /* menu state: the bar shows only while the lobby is up (not in a match, agent select, loading or result) */
+  function tick() {
+    var on = lobby.style.display !== "none" && DESK();
+    var f = $("result"), ld = $("xLd");
+    if (document.body.classList.contains("vs-menu") !== on) document.body.classList.toggle("vs-menu", on);
+    if (on) { homeFill(); fresh(); sync(); }
+  }
+  new MutationObserver(tick).observe(lobby, { attributes: true, attributeFilter: ["style", "class"] });
+  setInterval(function () { if (lobby.style.display !== "none") tick(); }, 600);
+  addEventListener("resize", tick);
+  tick();
+})();
+
+</script>
 </body>
 </html>
