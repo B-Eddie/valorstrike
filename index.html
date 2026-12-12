@@ -37244,6 +37244,9 @@ body.vs-sub #vsHome{display:none}
 /* Career: the rank chip (icon + "IRON · 0 RR") stays inline in its row; the agent-tile corner-icon rule had made it an 18 px absolute box at the panel's corner, wrapping the text outside the page */
 #mProf .x-ri{position:static!important;width:auto!important;height:auto!important;white-space:nowrap;color:inherit}
 #mProf .x-ri svg{width:20px!important;height:20px!important;flex:none}
+/* Crosshair tab: the preview is a strip (at most a third of the screen) so the colour and size controls are on screen with it */
+#mSet .x-xhp{display:flex;justify-content:center}
+#mSet .x-xhp canvas{width:auto!important;max-width:100%!important;height:min(240px,32vh)!important;aspect-ratio:3/2;display:block}
 /* 2D agent art (local Riot portraits when present): sits where the 3D figure would stand */
 .vs2d{position:absolute;pointer-events:none;z-index:2;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(0,0,0,.45))}
 
