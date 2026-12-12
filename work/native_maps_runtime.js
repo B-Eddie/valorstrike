@@ -976,12 +976,16 @@ function nmOobWatch(C){if((typeof NET!=='undefined'&&NET.socket)||(typeof MP!=='
 var XSBV={key:'',g:null,list:[],on:false,t:0,last:0,mat:null};
 function xSbMat(){if(XSBV.mat)return XSBV.mat;const fs='uniform float uT;uniform float uA;uniform float uG;uniform vec3 uC;varying vec2 vU;varying vec2 vM;'+
  'float hx(vec2 p){p=abs(p);return max(dot(p,vec2(0.5,0.866025)),p.x);}'+
+ 'float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'+
+ 'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}'+
  'void main(){vec2 p=vM*vec2(3.1,3.1);vec2 r=vec2(1.0,1.732);vec2 h=r*0.5;vec2 a=mod(p,r)-h;vec2 b=mod(p-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;'+
  'float e=smoothstep(0.44,0.49,hx(g));float scan=smoothstep(0.0,0.35,fract(vM.y*0.14-uT*0.3))*(1.0-smoothstep(0.35,0.42,fract(vM.y*0.14-uT*0.3)));'+
- 'float ex=min(vU.x,1.0-vU.x)*uLen;float rim=1.0-smoothstep(0.0,0.14,ex);float top=1.0-smoothstep(0.0,0.25,(1.0-vU.y)*uH);float floorL=1.0-smoothstep(0.0,0.35,vU.y*uH-0.4);'+
- 'float s=0.12+0.15*e+0.08*scan+0.45*rim+0.28*top+0.35*max(floorL,0.0)+0.04*sin(uT*2.3+vM.x*1.7);'+
- 'vec3 base=mix(uC,vec3(1.0),0.12);vec3 line=mix(uC,vec3(1.0),0.70);'+
- 'vec3 c=mix(base,line,clamp(e*0.85+rim+floorL*0.6+top*0.35+scan*0.4,0.0,1.0))*(1.0+uG*0.8);'+
+ 'float ex=min(vU.x,1.0-vU.x)*uLen;float rim=1.0-smoothstep(0.0,0.07,ex);float top=1.0-smoothstep(0.0,0.10,(1.0-vU.y)*uH);float floorL=1.0-smoothstep(0.0,0.5,vU.y*uH-0.2);'+
+ 'float n1=vn(vM*0.7+vec2(uT*0.07,uT*0.03));float n2=vn(vM*2.3-vec2(uT*0.05,0.0));'+
+ 'float haze=(0.07+0.24*pow(1.0-vU.y,1.6))*(0.75+0.5*n1);float fleck=smoothstep(0.78,0.92,n2)*0.22*(0.4+0.6*n1);'+
+ 'float s=haze+0.07*e+0.05*scan+0.55*rim+0.5*top+0.25*floorL+fleck+0.03*sin(uT*2.3+vM.x*1.7);'+
+ 'vec3 base=mix(uC,vec3(1.0),0.25);vec3 line=mix(uC,vec3(1.0),0.70);'+
+ 'vec3 c=mix(base,line,clamp(e*0.5+rim+top+floorL*0.5+fleck*1.6+scan*0.3,0.0,1.0))*(1.0+uG*0.8);'+
  'gl_FragColor=vec4(c,clamp(s*uA*(0.9+uG*0.2),0.0,0.95));}';
  return XSBV.mat=fs;}
 function xSbBuild(C){for(const m of XSBV.list){if(m.parent)m.parent.remove(m);m.geometry.dispose();m.material.dispose();}XSBV.list=[];XSBV.key=C.key;
