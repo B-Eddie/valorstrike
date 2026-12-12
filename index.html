@@ -37249,6 +37249,10 @@ body.vs-sub #vsHome{display:none}
 #mSet .x-xhp canvas{width:auto!important;max-width:100%!important;height:min(240px,32vh)!important;aspect-ratio:3/2;display:block}
 /* Buy menu: the HUD under it (health and armour, abilities, ammo, credits, crosshair) showed through the translucent cards and overlapped their prices; it is hidden while the menu is open, as in Valorant */
 body:has(#xBuy.on) :is(.hud.x-bl,.hud.x-br,#xCr,#xAb,#hp,#ammo,#cross){visibility:hidden!important}
+/* End of match: the LEVEL UP / +XP line sat on top of the giant VICTORY / DEFEAT word; on the full-size screen it now sits bottom right, mirroring the logo bottom left.
+   On short screens the MVP tag sat over the player's name; it now sits just above the card */
+@media(min-width:821px) and (min-height:501px){#result.vs-r #xLvRes{position:absolute;right:calc(var(--u)*64);bottom:calc(var(--u)*34);margin:0;z-index:3;text-align:right}}
+@media(max-width:820px),(max-height:500px){#vsRes .vr-tag{top:-14px}}
 /* 2D agent art (local Riot portraits when present): sits where the 3D figure would stand */
 .vs2d{position:absolute;pointer-events:none;z-index:2;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(0,0,0,.45))}
 
