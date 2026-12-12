@@ -36981,6 +36981,37 @@ body.vs-sub #lobby .x-rail,body.vs-sub #lobby .x-foot{display:none!important}
 #xQueue .x-qon__seg button[aria-pressed=true]{background:var(--vs-pale)!important;color:#0f1923!important}
 #xQueue .x-qon__go{background:#a9d6d1!important;border-color:#a9d6d1!important;color:#10262a!important}
 #xQueue .x-qon__seg button{font-size:calc(var(--u)*11)!important;min-height:calc(var(--u)*34)!important}
+
+/* ---------- Agent select (in a match) ---------- */
+#xAg{padding:0!important;display:none;background:radial-gradient(70% 90% at 30% 20%,#5d8d9c 0%,rgba(81,128,144,0) 60%),linear-gradient(120deg,#4d7b8a 0%,#35586a 38%,#2b4856 62%,#1c2f39 100%)!important;font-family:var(--vs-s);overflow:hidden}
+#xAg::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(8,16,22,.8) 0,rgba(8,16,22,0) 36%)}
+#xAg .x-agm,#xAg .x-agp{display:contents!important}
+#xAg>.mt{position:absolute!important;left:0;right:0;top:calc(var(--vo) + calc(var(--u)*26));display:flex!important;justify-content:center;align-items:flex-end;gap:calc(var(--u)*22)!important;padding:0!important;margin:0;z-index:5}
+#xAg>.mt>span:first-child{font:700 calc(var(--u)*10)/1 var(--vs-s)!important;letter-spacing:.3em!important;color:var(--vs-blue)}
+#xAg>.mt b{font:400 calc(var(--u)*46)/.9 var(--vs-t)!important;color:var(--vs-bone)!important}
+#xAg>.mt .x-mtm{font:700 calc(var(--u)*10)/1 var(--vs-s)!important;letter-spacing:.3em!important;color:var(--vs-blue)!important}
+#xAg .x-tm{position:absolute;left:calc(var(--ho) + calc(var(--u)*40));top:calc(var(--vo) + calc(var(--u)*110));width:calc(var(--u)*226);margin:0;gap:calc(var(--u)*6)!important;z-index:4}
+#xAg .x-tm li{height:calc(var(--u)*54)!important;padding:0 calc(var(--u)*10) 0 calc(var(--u)*62)!important;background:linear-gradient(90deg,rgba(8,22,30,.78),rgba(8,22,30,.45))!important;border-radius:0!important;clip-path:polygon(0 0,100% 0,calc(100% - calc(var(--u)*10)) 100%,0 100%)}
+#xAg .x-tm li::before{width:calc(var(--u)*54)!important;left:0!important;-webkit-mask:none!important;mask:none!important}
+#xAg .x-tm li b{font:400 calc(var(--u)*19)/1 var(--vs-t)!important}
+#xAg .x-tm li small{font:700 calc(var(--u)*9)/1.4 var(--vs-s)!important;letter-spacing:.14em;text-transform:uppercase;color:var(--vs-blue);opacity:1}
+#xAg .x-tm li.me{background:linear-gradient(90deg,rgba(236,241,174,.3),rgba(8,22,30,.5))!important}
+#xAg #xAgCv{position:absolute!important;inset:auto!important;left:calc(var(--ho) + calc(var(--u)*300))!important;top:calc(var(--vo) + calc(var(--u)*33))!important;width:calc(var(--u)*620)!important;height:calc(var(--u)*690)!important;min-height:0!important;z-index:1}
+#xAg .x-agi{position:absolute!important;left:calc(var(--ho) + calc(var(--u)*910))!important;top:calc(var(--vo) + calc(var(--u)*100))!important;bottom:auto!important;width:calc(var(--u)*300);gap:0!important;z-index:4}
+#xAg .x-agi h2{order:2;font:400 calc(var(--u)*92)/.95 var(--vs-t)!important;color:var(--vs-pale)!important;text-shadow:none!important}
+#xAg .x-agi .x-agrl{order:1;font:700 calc(var(--u)*10)/1 var(--vs-s)!important;letter-spacing:.2em!important;margin-bottom:calc(var(--u)*4)}
+#xAg .x-agi .x-agk{order:3;display:grid!important;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*1)!important;margin-top:calc(var(--u)*30)!important}
+#xAg .x-agk li{width:auto!important;height:calc(var(--u)*50)!important;background:rgba(40,70,88,.6)!important;border:0!important;border-radius:0!important}
+#xAg .x-agk li svg{width:calc(var(--u)*24)!important;height:calc(var(--u)*24)!important}
+#xAg .x-agk li b{font:600 calc(var(--u)*9)/1 var(--vs-s)!important;left:calc(var(--u)*4)!important;top:calc(var(--u)*4)!important;color:#cfe0e6;opacity:1}
+#xAg>#xAgL{position:absolute!important;left:calc(var(--ho) + calc(var(--u)*540));top:calc(var(--vo) + calc(var(--u)*536));width:calc(var(--u)*200)!important;height:calc(var(--u)*40);padding:0!important;display:grid;place-items:center;background:#a9d6d1!important;color:#10262a!important;font:600 calc(var(--u)*13)/1 var(--vs-s)!important;letter-spacing:.14em!important;border:1px solid rgba(236,232,225,.55);z-index:5;clip-path:none}
+#xAg>#xAgL:disabled{background:rgba(169,214,209,.3)!important;color:#d2e9e6!important}
+#xAg .x-agc{position:absolute!important;left:calc(var(--ho) + calc(var(--u)*105));width:calc(var(--u)*1070);top:calc(var(--vo) + calc(var(--u)*588));max-width:none!important;display:flex!important;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*6)!important;z-index:4}
+#xAg .x-agc::before{content:"";position:absolute;left:calc(var(--u)*-65);right:calc(var(--u)*-65);top:calc(var(--u)*-14);height:1px;background:rgba(236,232,225,.4)}
+#xAg .x-agc .x-ag{width:calc(var(--u)*58)!important;height:calc(var(--u)*50)!important;border:1px solid rgba(139,212,200,.75)!important;border-radius:0}
+#xAg .x-agc .x-ag.on{outline:2px solid #f2f5d4!important;outline-offset:0!important;border-color:#f2f5d4!important;box-shadow:0 0 calc(var(--u)*12) rgba(242,245,212,.4)}
+#xAg .va-glyph{position:absolute;left:calc(var(--ho) + calc(var(--u)*325));top:calc(var(--vo) + calc(var(--u)*36));width:calc(var(--u)*330);display:flex;flex-direction:column;align-items:center;font-family:var(--vs-t);line-height:.92;color:rgba(150,196,214,.3);text-transform:uppercase;z-index:0;pointer-events:none}
+#xAg .va-glyph i{font-style:normal;display:block}
 }
 
 </style>
@@ -37243,6 +37274,14 @@ body.vs-sub #lobby .x-rail,body.vs-sub #lobby .x-foot{display:none!important}
     q.insertBefore(h, q.firstChild);
     $("vqBack").onclick = function () { window.vsGo("home"); };
     new MutationObserver(function () { var m = $("xHeroMap"), t = $("xHeroH"); var s = $("vqSub"); if (s && t) s.textContent = t.textContent.trim() + (m ? " · " + m.textContent.replace(/^.*·\s*/, "").trim() : ""); }).observe(q, { attributes: true, attributeFilter: ["hidden"] });
+  })();
+
+  /* ---------- Agent select: ghost letters of the hovered agent's name ---------- */
+  (function () {
+    var x = $("xAg"), n = $("xAgN"); if (!x || !n) return;
+    var g = document.createElement("div"); g.className = "va-glyph"; g.setAttribute("aria-hidden", "true"); x.insertBefore(g, x.firstChild);
+    function upd() { var t = (n.textContent || "").trim().toUpperCase(), L = t.split(""); g.style.fontSize = "calc(var(--u)*" + Math.min(205, 620 / Math.max(1, L.length)) + ")"; g.innerHTML = L.map(function (c) { return "<i>" + esc(c) + "</i>"; }).join(""); }
+    new MutationObserver(upd).observe(n, { childList: true, characterData: true, subtree: true }); upd();
   })();
   /* menu state: the bar shows only while the lobby is up (not in a match, agent select, loading or result) */
   function tick() {
