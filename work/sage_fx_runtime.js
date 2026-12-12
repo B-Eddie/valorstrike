@@ -150,14 +150,14 @@ function sgxSlowField(p, r, seconds) { try { const G = sgxGeos(), grp = new THRE
 // Healing Orb (observer frames 3.0-4.2s): restrained soft cyan aura hugging the target +
 // a few small white sparkles rising slowly and winking out. move() follows the target.
 function sgxHeal(x, y, z) { try { const G = sgxGeos(), grp = new THREE.Group(); grp.position.set(x, y, z);
-  const aura = sgxGlow(0x9df2e8, 0.26, 1.7); aura.position.y = 1.0; aura.scale.set(1.4, 1.9, 1); grp.add(aura);
+  const aura = sgxGlow(0x5fe8c4, 0.42, 1.7); aura.position.y = 1.0; aura.scale.set(1.5, 2.0, 1); grp.add(aura);
   const core = sgxGlow(0xdcfff5, 0.16, 0.9); core.position.y = 1.05; grp.add(core);
-  const N = 10, pos = new Float32Array(N * 3), seed = [];
+  const N = 16, pos = new Float32Array(N * 3), seed = [];
   for (let i = 0; i < N; i++) { seed.push([Math.random() * 6.28, 0.15 + Math.random() * 0.4, Math.random(), 0.22 + Math.random() * 0.4]); }
   const pg = new THREE.BufferGeometry(); pg.userData.own = 1; pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: sgxTexMote(), color: 0xf4fffc, size: 0.13, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: sgxTexMote(), color: 0xc8fff0, size: 0.2, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
   grp.add(pts);
-  const h = sgxFx(1e9, [grp], (dt) => { aura.material.opacity = 0.22 + 0.05 * Math.sin(sgxU.value * 2.4); core.material.opacity = 0.13 + 0.05 * Math.sin(sgxU.value * 3.1 + 1);
+  const h = sgxFx(1e9, [grp], (dt) => { aura.material.opacity = 0.4 + 0.08 * Math.sin(sgxU.value * 2.4); core.material.opacity = 0.13 + 0.05 * Math.sin(sgxU.value * 3.1 + 1);
     const a3 = pg.attributes.position.array; for (let i = 0; i < N; i++) { const s = seed[i]; s[2] += dt * s[3]; if (s[2] > 1) { s[2] -= 1; s[0] = Math.random() * 6.28; s[1] = 0.15 + Math.random() * 0.4; }
       a3[i * 3] = Math.cos(s[0]) * s[1]; a3[i * 3 + 1] = 0.25 + s[2] * 1.7; a3[i * 3 + 2] = Math.sin(s[0]) * s[1]; }
     pg.attributes.position.needsUpdate = true; });

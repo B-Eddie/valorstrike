@@ -82,3 +82,35 @@ Frames: scratchpad f2/shots (TP_<Agent>_<key>.png, oblique camera 0.9 rad, 0.6 s
 | Phoenix fire form | seen: fists-raised X pose, flame ring; fire form itself not re-verified. |
 | Oblique X shots, 26 agents | Looked at all: lift/raise = both arms overhead (Astra, Clove, Harbor, Miks, Hush, Fade, Reyna, Deadlock, Veto, Phoenix, Waylay), channel = open hands at chest (Sage, Omen, Skye, Yoru), palm/wrist/shoulder one arm out (Iso, Chamber, Tejo, Brimstone, Raze); no arm-through-body, hands do not float. Not individually verified: finger shape of every open hand at this camera size, KAY/O/Vyse slam crouch (figure cropped out of frame). C/Q/E strips were looked at for Breach, Sage, Phoenix, Reyna only (stock guard pose for most casts, as before). |
 Not mirrored into work/ability_anim_runtime.js (the new block lives only in index.html; install_valorant.py would drop it).
+
+---
+
+## Group B: Reyna, Sage, Skye, Sova, Tejo (first and third person, 12 Dec 2026)
+
+Real hardware Chrome, fresh page per cast, offline Ascent, frames in `work/validation/verify_B/`. Third person via mpFx on a pinned unit (tp.cjs recipe). Commit with the fixes below.
+
+| Ability | Result | Notes |
+|---|---|---|
+| Reyna Q Devour FP | PASS | hand sweeps in at ~100 ms, purple thread from the orb to the chest, HP ticks up; was only judged on a round-end contaminated run before |
+| Reyna E Dismiss FP | PASS | purple screen wash 1.5 s, gun lifts and drops back |
+| Reyna X Empress FP | PASS (weak) | violet edge glow + HUD label, hands raised; no flames on the hands |
+| Reyna Q TP | FIXED | the heal ring under her was Sage jade; now purple |
+| Reyna E TP | FIXED | nothing showed for Dismiss; now a purple ring + body glow for 1.5 s |
+| Reyna X TP | PASS | arms up, purple ring + halo (MP_ULTC) |
+| Sage C Barrier FP | PASS | two-handed place, teal wall rises with segments |
+| Sage Q Slow Orb FP | PASS | overhand throw, orb, shards + mist field |
+| Sage E Healing Orb FP | PASS | open palm orb held, hp ticks 40 to 100 over 5 s; self-cast push gesture seen. The healed ally's jade aura is faint in daylight; the motes were small white dots and are now larger jade-white (sgxHeal, 16 motes, stronger aura) |
+| Sage X Resurrection FP/TP | PASS | arms up with the orb for the whole channel, column + floor ring, corpse lifts inside the column, shard burst, gun back |
+| Sage X revived player's own view | PASS (seen) | jade flash, camera starts low looking up and settles in about 1.5 s |
+| Skye Q Trailblazer | PASS | green controlled creature view, HUD hint, lunge |
+| Skye E Guiding Light | PASS | held fire steers the hawk (green wing streak), both hands out |
+| Skye X Seekers | PARTIAL | seekers are flat green leaf shapes, not tentacled orbs; nearsight ring + label work |
+| Sova Q Shock Bolt | PASS | arrow + blue burst on the target |
+| Sova E Recon Bolt | PARTIAL | reveal shows; sonar rings only judged through the enemy-recon sphere that filled the screen in one run (that is an enemy bot's Recon, not the player's) |
+| Sova X Hunter's Fury | PASS | blue ribbon beam authored from the reference clip; the bow arms are off screen |
+| Tejo Q Special Delivery | FAIL (open) | instant cast (no equip) with a 0.25 s hand flick; the orb is a small white dot and the pop is behind the gate at 14 m. Not changed |
+| Tejo E Guided Salvo | FIXED | the markers showed but no missile ever fell; three orange missiles with streaks now drop onto each pulse (A18SM) |
+| Tejo X Armageddon | PASS | map opens, click confirms (out of range is flagged), orange domes march along the line |
+| Third person Sage/Skye/Sova/Tejo poses and rings | PASS | XABA_PO poses look right (Sage hands together, Skye channel, Sova bow, Tejo wrist); ring colours per agent |
+
+Unverified: Tejo Q pop visuals in the open (the aim point lands behind the wall at this angle), Sova Recon rings under the player's own cast, Seekers in flight at distance.
