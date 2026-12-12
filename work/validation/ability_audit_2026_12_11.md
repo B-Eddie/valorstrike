@@ -77,6 +77,16 @@ Every row above needs a timed re-shot before it is called a defect, which is the
 should read `C.<row>` and screenshot at `windup + peak`, not at a fixed 1.5 s, and must send the fire event on
 `renderer.domElement`.
 
+## Ults are the biggest blind spot
+
+No ult in this audit has been fired by a probe. `J.ult=99` is not a valid charge count, so the spend check in
+the cast path never passes: Brimstone X over an 8-shot 0-4.3 s burst leaves `J.ult` at 99 for every frame and
+the scene gains only the 4 windup objects. Orbital Strike is additionally a **placement** ability (wiki:
+Deployment Type: Placement) — the key opens the tactical map and only the map click fires. A map-click path was
+added to `work/ability_peak_shots.cjs` through `xTacClient()`, but `XTAC.on` never became true, so it has not
+been exercised. Unlocking ults needs: set `J.ult` to the agent's real max (`K().u`), then either the second
+key press or the `xTacClient` map click, per ability. 30 of the 120 slots are ults.
+
 ## Tooling state
 
 `work/ability_timed_shots.cjs` (new): one page per agent, casts C/Q/E/X with full charges and live bots, takes
@@ -84,6 +94,12 @@ seven shots across 0-5 s (0.25, 1.0, 1.75, 2.5, 3.25, 4.0, 5.0) as JPEG so a 2 s
 and logs charges / smoke count / zone count / `J.a18fx` kinds / scene children next to each shot. Validated on
 Breach: Q Flashpoint shows a full-screen white blind through four shots, C Aftershock grows the scene 80 -> 96
 with its two bursts. Known gap in it: the synthetic fire press misses the handler, see above.
+
+`work/ability_peak_shots.cjs` (new): the sweep harness plus an 8-shot burst at 0.25/0.75/1.25/1.75/2.25/2.75/
+3.25/4.25 s, JPEG, one state dump per shot, and a tactical-map click through `xTacClient()` for placement
+abilities. Verified with it: **Brimstone Q Incendiary** shows its fire pool with flames and black smoke from
++0.25 s and it persists ~7 s; **Brimstone C Stim Beacon** spends a charge and lays the amber stim zone; Astra's
+Cosmic Divide opens the astral map as it should.
 
 ## Scope state
 
