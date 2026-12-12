@@ -4495,7 +4495,7 @@ addEventListener("keydown", (e) => {
   if (running && mode === "aim") return aimKey(e.code);
   if (running && mode === "duel") return duelKey(e.code);
   if (!running || !player) return;
-  if (player.hp <= 0) { /* dead: only Clove's Ruse answers (wiki: while dead she can open the tactical map and smoke) */ if (J && J.pick === "Clove" && e.code === "KeyE") { if (jKey("KeyE")) return; } return; }
+  if (player.hp <= 0) { /* dead: only Clove's Ruse answers (wiki: while dead she can open the tactical map and smoke) */ if (J && J.pick === "Clove" && (e.code === "KeyE" || (e.code === "KeyX" && !(NET.socket && MP.st === "game")))) { if (jKey(e.code)) return; } return; } /* Not Dead Yet (X) is cast from death too (offline: a18Key checks the revive window); it was swallowed here */
   const rf = mode === "rifle";
   if (mode === "five" && FV.menu) return;
   if (jKey(e.code) || J.dr) return;

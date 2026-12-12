@@ -26,3 +26,23 @@ Method: real Chrome (channel chrome, headed), work/ability_look_shot.cjs (first 
 Common FAIL: relayed third-person casts (mpFx) draw only the generic upper-body cast one-shot and a generic enemy-coloured ring for ultimates; no per-agent posture or effect. Not fixed (large authored work).
 
 Commit: see the commit that adds this file (Hush Suspension colour fix, index.html and work/hush_fx_runtime.js).
+
+## Group E: leftovers from group A (agent report, 12 Dec 2026)
+
+Method: real Chrome (headed), copy of work/ability_look_shot.cjs with SLOWMO=1 (frames land at game time), WALL=1 for Breach (aims at a wall 8-14 m away; without it the cast refuses with "Aim at a wall"). Frames in work/validation/verify_E/ (local). Probe caveat: enemy bots shoot and throw flashes at the player in these scenes, so a red screen-edge vignette (damage) and a full-screen orange flash (bot Phoenix-style flash pop, xFlashScreen sty "phoenix") appear in some frames; this is the "red edge flash" seen in the Astra Nova scene, not an Astra effect. Group A's Breach scenes also missed the bursts: the click comes 1.3 s after the key and the bursts land 2.2 s after the click.
+
+| Agent/slot | Result | Notes |
+|---|---|---|
+| Breach C Aftershock FP | FIXED, PASS (pose weak) | the Rocklan FusionBlast clips put both hands below the screen (no gun and no arms during the whole equip). Now uses the nade overhand clip set: prosthetic arm swings in at the bottom, gun returns. Burst (a18AfterBoom) checked directly 7 m ahead: yellow floor rings, jagged cracks, gold fireball core. The "rock / dust geyser" of the reference is NOT done (P2G rocks added in a trial did not show and were dropped). Fault Line and Rolling Thunder clips still the Rocklan ones: hands partly off-screen in the Fault Line equip, gun stays in hand through Rolling Thunder (not fixed). |
+| Breach Q Flashpoint FP | FIXED, PASS | hawk-flick clip set instead of the FlashBang clips. The flare (a18Flare 7 m: white core, radial rays, thin blue ring) checked directly; cast at a wall flashes the caster too (full orange-white screen, "0 blinded" when no bot is in the cone). |
+| Chamber X Tour De Force FP | PASS (not fully) | orange-gold hands hold the sniper, HUD "Tour De Force"; the shot tracer / slow field on a kill were not captured |
+| Chamber X third person | handled by commit 7f584533 (per-agent coloured remote ult rings); not re-shot here |
+| Astra X Cosmic Divide | PASS | long violet starfield wall with sparkles, stays 8 s+ |
+| Astra Q Nova Pulse | PASS weakly | violet charge ring then a violet floor wash that fades; no vertical eruption column (reference expects one) |
+| Astra red edge flash | explained | bot damage vignette in the probe, not an Astra effect |
+| Clove C Pick-me-up | PASS | needs J.lastKillT set (the probe now does): violet edge glow, both hands out, 150 HP overheal |
+| Clove X Not Dead Yet | FIXED, PASS | the key handler dropped every key but E while dead, so X from the death view never cast. Offline X now reaches the revive check. Frames: dead view with violet column and butterflies, revive to 100 HP, "BACK - GET A KILL OR ASSIST IN 10 S", violet edge. Online is not changed (needs the server). |
+| Hush C Flow | PASS | not a smoke dome as batch 2 says: the code (from the wiki) is a launch pad. FP: both hands out, violet pad ring at the feet, then the 17 m dash. The group A dark frame was a probe artifact |
+| Hush Q Flashbulb | PASS (partly) | pop flashes the caster (full-screen cream-orange) at close range; the glass-shard look was not isolated |
+| Hush E Displacement | PASS | magenta ring arcs at the departure spot; arrival ring |
+| Hush abilities FP pose | FAIL, not fixed | gun stays in hand for all Hush casts (no authored ability arms for the a18 agents) |
