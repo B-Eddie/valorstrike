@@ -83,8 +83,8 @@ const phxHOT = "uniform float uT;uniform float uP;uniform float uSeed;uniform fl
 // golden fire-form (Run It Back body): hot gold body with rising flame noise and a bright fresnel rim
 const phxFORM = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec3 vW;varying vec2 vUv;\n" + phxNOISE + "\nvoid main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.3);float n=fbm(vec3(vW.x*3.0,vW.y*2.2-uT*3.4,vW.z*3.0));vec3 c=mix(vec3(1.0,0.66,0.18),vec3(1.0,0.95,0.62),n)*(1.0+0.5*f);c+=vec3(1.0,0.98,0.85)*f*f;c=mix(c,vec3(1.0,0.98,0.9),smoothstep(0.5,0.85,n)*0.55);float a=(0.62+0.30*n+0.5*f)*uA;if(a<0.004)discard;gl_FragColor=vec4(c,min(a,1.0));}";
 // flame marker column (Run It Back cast point): thin rising fire tongue
-const phxPOPRING = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec3 vW;varying vec2 vUv;void main(){float r=length(vUv-0.5)*2.0;float g=exp(-pow((r-0.72)*9.0,2.0));vec3 c=mix(vec3(0.10,0.45,0.95),vec3(0.45,0.85,1.0),g);float a=g*uA;if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
-const phxPOPGLOW = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec3 vW;varying vec2 vUv;void main(){float r=length(vUv-0.5)*2.0;float a=pow(max(0.0,1.0-r),3.5)*0.18*uA;vec3 c=mix(vec3(0.40,0.75,1.0),vec3(0.80,0.92,1.0),max(0.0,1.0-r*1.5));if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
+const phxPOPRING = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec3 vW;varying vec2 vUv;void main(){float r=length(vUv-0.5)*2.0;float g=exp(-pow((r-0.72)*9.0,2.0));vec3 c=mix(vec3(1.0,0.38,0.10),vec3(1.0,0.80,0.45),g);float a=g*uA;if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
+const phxPOPGLOW = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec3 vW;varying vec2 vUv;void main(){float r=length(vUv-0.5)*2.0;float a=pow(max(0.0,1.0-r),3.5)*0.18*uA;vec3 c=mix(vec3(1.0,0.60,0.20),vec3(1.0,0.93,0.80),max(0.0,1.0-r*1.5));if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
 // flame marker column (Run It Back cast point): thin rising fire tongue
 const phxMARK = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec3 vW;varying vec2 vUv;\n" + phxNOISE + "\nvoid main(){float n=fbm(vec3(vUv.x*3.0+uSeed*5.0,vUv.y*2.0-uT*2.6,uSeed));float f=n-vUv.y*1.1;float a=smoothstep(0.0,0.35,f)*smoothstep(0.0,0.10,vUv.y)*uA;vec3 c=mix(vec3(1.0,0.45,0.10),vec3(1.0,0.85,0.40),(1.0-smoothstep(0.0,0.5,vUv.y)));if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
 // swirl shell (Curveball orb): rotating red-orange swirl with a dark core window, additive rim
@@ -219,8 +219,8 @@ function phxCurvePop(p) { try {
   const glow = new THREE.Mesh(G.plane, phxMat("cpg", phxPOPGLOW, 1.3)); glow.material.blending = THREE.AdditiveBlending; glow.material.side = THREE.DoubleSide; glow.position.copy(p); glow.scale.setScalar(0.3); grp.add(glow);
   const ttl = 0.4;
   const h = phxFx(ttl, [grp], (dt, age) => { const u = Math.min(1, age / ttl);
-    ring.scale.setScalar(0.7 + u * 1.2); ring.material.uniforms.uA.value = 1 - u * u;
-    glow.scale.setScalar(0.35 + u * 0.55); glow.material.uniforms.uA.value = 1 - u;
+    ring.scale.setScalar(0.9 + u * 2.4); ring.material.uniforms.uA.value = 1 - u * u;
+    glow.scale.setScalar(0.8 + u * 2.2); glow.material.uniforms.uA.value = 1 - u;
     if (typeof camera !== "undefined") { ring.lookAt(camera.position); glow.lookAt(camera.position); } });
   return h; } catch (e) { phxErr(e); return null; } }
 // ---- Run It Back: golden fire-form on the caster's body - mesh-conforming overlay shells ----
