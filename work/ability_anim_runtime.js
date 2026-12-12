@@ -175,6 +175,48 @@ function xAbaFpSus(dt) {
 if (typeof xAfTick === "function") { const a0 = xAfTick; xAfTick = function (dt) { let s = null; try { s = xAbaFpSus(dt); } catch (e) { XABA.err = String(e); } if (!s || J.eq || XCA.on) return a0.apply(this, arguments); const q0 = J.eq; J.eq = s; try { return a0.apply(this, arguments); } finally { J.eq = q0; } }; }
 (window.XHK = window.XHK || []).push(() => { try { xAbaUltPoll(); } catch (e) {} });
 window.xAbilityAnim = { XABA, XABA_TY, XABA_ST, XABC, key: xAbaKey, env: xAbaEnv, type: xAbaType, tp: xAbaTp, pose: xAbaPose, end: xAbaEnd, text: xAbcText, ao: xAbcAo };
+// ---- SAGE RESURRECTION ANIMATION (kill switch ?noresanim) ----
+// User: "the Resurrection has NO animations": Sage's hands dropped to the gun the moment the cast clip ended (the ability viewmodel was put
+// away after ~1.4 s of a 3.3 s channel), and the teammate simply popped alive. Now: (1) first person: the ability arms (FP_Thorne_S0_X_Resurrect
+// Idle, the hand raised with the jade orb) stay up for the whole channel with the gun hidden and unusable, then drop and the gun comes back;
+// (2) the fallen teammate's body gets up: its own death clip played backwards over the last 1.3 s (the crystal rise), then the standing
+// model takes over with a jade burst (offline player Sage and offline bot Sage); (3) a revived player sees themselves come back: a jade-white
+// flash and the camera rising from the floor. Third person for remote viewers is unchanged: the typed cast pose is a one-shot (not extended).
+var SGR = { rise: [], rv: 0, last: 0, end: 0, rec: 0 };
+function sgrOn() { try { return !/[?&]noresanim\b/.test(location.search); } catch (e) { return true; } }
+function sgRiseStart(a) { try { if (!sgrOn() || !a || !a.xm || !a.xm.m) return; const c = a.xm; if (SGR.rise.some((r) => r.c === c)) return;
+  const X = c.sx; for (let i = XDEAD.length - 1; i >= 0; i--) if (XDEAD[i].c === c) XDEAD.splice(i, 1); // out of the corpse fade / dissolve while it rises
+  const r = { c, X, t: 0, dur: XPAR2.rez.r, act: null };
+  if (X && X.a && X.dn && X.a[X.dn] && X.mx) { const act = X.a[X.dn], cl = act.getClip(); for (const k in X.a) if (X.a[k] !== act) X.a[k].setEffectiveWeight(0);
+    act.reset(); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.timeScale = -cl.duration / r.dur; act.time = cl.duration; act.play(); act.setEffectiveWeight(1); r.act = act; }
+  else if (X && X.sc && X.mx && c.ub) { // ragdoll corpse (the bones belong to the ragdoll solver): freeze its pose, hand the rig back to the mixer, and blend that pose into the standing idle
+    const cap = []; X.sc.traverse((b) => { if (b.isBone) cap.push([b, b.position.clone(), b.quaternion.clone()]); });
+    c.ragdoll = null; c.dead = 0; X.dd = 0; X.dt = 0; if (X.cur !== undefined) { /* xUbPre picks the idle again */ }
+    if (typeof XSOL !== "undefined" && XSOL.mx.indexOf(c) < 0) XSOL.mx.push(c);
+    r.rg = cap; }
+  SGR.rise.push(r); } catch (e) { try { xE(e); } catch (e2) {} } }
+function sgrPlayerRise() { if (sgrOn()) { SGR.rv = 1.6; sgrFlash(); } }
+function sgrFlash() { try { let d = document.getElementById("xRevFx"); if (!d) { d = document.createElement("div"); d.id = "xRevFx"; d.style.cssText = "position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,rgba(220,255,245,.85),rgba(110,240,200,.55) 45%,rgba(40,160,130,.25) 100%);transition:opacity 1.5s ease-out"; document.body.appendChild(d); }
+  d.style.transition = "none"; d.style.opacity = "1"; void d.offsetWidth; d.style.transition = "opacity 1.5s ease-out"; d.style.opacity = "0"; } catch (e) {} }
+(window.XHK || (window.XHK = [])).push(() => { try { const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - (SGR.last || now)) / 1000)); SGR.last = now;
+  if (SGR.rv > 0) SGR.rv = Math.max(0, SGR.rv - dt);
+  const R = J.rz; if (R && !R.up && R.t <= XPAR2.rez.r + 0.001 && sgrOn()) { R.up = 1; sgRiseStart(R.a); }
+  for (let i = SGR.rise.length - 1; i >= 0; i--) { const r = SGR.rise[i], c = r.c; r.t += dt;
+    if (!c.m.parent || r.t > r.dur + 0.6) { SGR.rise.splice(i, 1); continue; }
+    if (r.act) { xUbPre(c); r.X.mx.update(dt); xUbCarry(r.X); } else if (!c.ub) { const f = Math.max(0, 1 - r.t / r.dur); c.m.rotation.x = -1.48 * f * f; } } } catch (e) {} });
+// the standing model comes in with a jade burst; the corpse's record is dropped (sgRevive removes its model)
+{ const rv0 = sgRevive; sgRevive = function (a) { try { if (a && a.xm) { const i = SGR.rise.findIndex((r) => r.c === a.xm); if (i >= 0) SGR.rise.splice(i, 1); } if (a && a.g && sgrOn() && typeof sgxShardBurst === "function") sgxShardBurst({ x: a.g.position.x, y: (a.g.position.y || 0) + 0.9, z: a.g.position.z }, 20, 0x8dffd8, 1.4); } catch (e) {} return rv0.apply(this, arguments); }; }
+// first person: hold the Resurrect arms through the channel (idle clip = hand up with the orb), then drop them; the gun stays down and silent
+function sgrFpSus(dt) { const live = running && player && player.hp > 0 && typeof jOn === "function" && jOn() && J.pick === "Sage" && sgrOn();
+  if (!live) { SGR.end = 0; return null; }
+  if (J.rz && (!J.eq || J.eq.st === "rec")) { SGR.end = 0.5; SGR.rec = 1; return { k: "x", code: "KeyX", st: "hold", t: 0, d0: 0.5, h: 0, bn: 0, alt: false }; }
+  if (SGR.end > 0 && !J.eq) { SGR.end -= dt || 0; if (SGR.end <= 0) { SGR.end = 0; try { VM.sw = VM.swT = xReeqT("x", xEqWeap()); VM.ins = 0; } catch (e) {} return null; } return { k: "x", code: "KeyX", st: "rec", t: SGR.end, rec: 0.5, d0: 0.5, h: 0, bn: 0, alt: false }; }
+  return null; }
+if (typeof xAfTick === "function") { const a1 = xAfTick; xAfTick = function (dt) { let s = null; try { s = sgrFpSus(dt); } catch (e) {} if (!s) return a1.apply(this, arguments); const q0 = J.eq; J.eq = s; try { return a1.apply(this, arguments); } finally { J.eq = q0; } }; }
+{ const s1 = shoot; shoot = function () { try { if (J.rz && J.pick === "Sage" && jOn() && sgrOn()) return; } catch (e) {} return s1.apply(this, arguments); }; }
+// the revived player's own view: the camera rises off the floor while the flash fades
+try { const rr = renderer.render; renderer.render = function (s, c) { if (c === camera && SGR.rise.length) { const q = new THREE.Quaternion(); for (const r of SGR.rise) if (r.rg && r.c.m.parent) { const x = Math.min(1, r.t / r.dur), e = x * x * (3 - 2 * x); for (const [b, p0, q0] of r.rg) { b.position.lerpVectors(p0, b.position, e); q.copy(q0).slerp(b.quaternion, e); b.quaternion.copy(q); } r.c.m.updateMatrixWorld(true); } }
+  if (SGR.rv > 0 && c === camera) { const k = SGR.rv / 1.6, e = k * k; c.position.y -= 0.9 * e; c.rotation.x += 0.6 * e; c.updateMatrixWorld(true); } return rr.apply(this, arguments); }; } catch (e) {}
 // ---- PHOENIX RUN IT BACK FIRST PERSON (lane vs-abilanim, Jeff 2026-12-11 11:42 "pheonix ult animation doesnt exist") ----
 // Before: X played the generic quick flick (Hawk cast, one hand) and nothing else showed the 10 s ult on the player's own screen.
 // Reference (visual only, nothing shipped from it; qa/abilanim/ref/phx_sheet.jpg = valorant.fandom.com/wiki/Run_It_Back "Cast",
