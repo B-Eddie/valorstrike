@@ -24665,8 +24665,8 @@ function xDarkMake() { if (!xDarkMesh) { xDarkMesh = new THREE.Mesh(new THREE.Sp
 // whether the smoke lands at 6 m or 60 (FIRE pushes it out, ALT FIRE pulls it back, XDARK.rate).
 function xDarkLab() { if (xDarkLab.e !== undefined) return xDarkLab.e; let d = null; try { d = document.createElement("div"); d.id = "xDarkDist"; d.style.cssText = "position:fixed;display:none;pointer-events:none;z-index:7;transform:translate(-50%,-50%);font:700 12px/1 var(--sans,sans-serif);letter-spacing:.06em;color:#cfe6ff;text-shadow:0 1px 3px #000,0 0 6px #000"; (document.getElementById("game") || document.body).appendChild(d); } catch (e) { d = null; } return (xDarkLab.e = d); }
 function xDarkShow(q) { const on = q && xEqHold(q) === "mark" && q.st !== "rel" && q.st !== "rec" && Number.isFinite(q.md);
-  const lab = xDarkLab();
-  if (!on) { if (xDarkMesh) { xDarkMesh.visible = false; if (xDarkMesh.parent) xDarkMesh.parent.remove(xDarkMesh); } if (lab && lab.style.display !== "none") lab.style.display = "none"; return; } // out of the scene when not shown: nothing of a cast left after the round reset
+  if (!on) { if (xDarkMesh) { xDarkMesh.visible = false; if (xDarkMesh.parent) xDarkMesh.parent.remove(xDarkMesh); } if (xDarkLab.e && xDarkLab.e.style.display !== "none") xDarkLab.e.style.display = "none"; return; } // out of the scene when not shown: nothing of a cast left after the round reset
+  const lab = xDarkLab(); // only made while a marker is out: no DOM at all for the other 29 agents
   xDarkMake(); if (xDarkMesh.parent !== scene) scene.add(xDarkMesh);
   const p = xDarkPt(q.md); xDarkMesh.position.set(p.x, p.y, p.z); xDarkMesh.visible = true;
   if (lab) try { const v = (xDarkLab.v || (xDarkLab.v = new THREE.Vector3())).set(p.x, p.y, p.z).project(camera);
