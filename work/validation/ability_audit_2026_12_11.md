@@ -134,6 +134,29 @@ some pages) and a tactical-map click through `xTacClient()` for placement ults. 
 **Probe artefacts, not bugs** (seen and ruled out at full resolution): a full-screen orange "FIRST BLOOD" kill
 banner; the black screen in Gekko's Q frames is an enemy Reyna Leer nearsighting the player.
 
+## Smoke visibility from inside (fixed 11 Dec)
+
+Two causes, both screenshot-verified with `work/smoke_inside_probe.cjs` before and after:
+
+1. **Dark Cover had no inside surface at all.** `omxCoverDome` built its dome with
+   `dome.material.side = THREE.FrontSide` on an outward-normal sphere, and the cast hides the engine smoke body
+   (`m.visible = false`, `index.html:10482`), so a player standing in the cloud saw the street through it. The
+   dome is `DoubleSide` now.
+2. **A smoke's wall is farther than the room around it.** From inside, the cloud surface loses the depth test to
+   any wall or floor closer than it, and at the boundary it is nearer than the near plane and gets clipped, so the
+   world punched through the fog. `xSmkInsideTick()` (end of `jSmokeTick`) repaints the cloud's own shader over the
+   world with no depth test, in the cloud's colours: full screen while the eye is inside, and exactly the cloud's
+   silhouette while the eye is within 0.3 m of its wall (the half a half-in player is inside). Cages are skipped —
+   `xCageHit` keeps inside-to-inside sight clear, so a cage must not fog you.
+
+Frames (`work/validation/visual/smk3/`, 1280x720) and the framebuffer means behind them: standing in a 4.1 m
+cloud the centre box is the cloud colour (60,67,76) against the plaza baseline (46,37,25); 5 cm outside its wall
+the cloud still covers the view; at 6 m and 8 m it is a disc with the plaza visible around it ("half in, the
+visible half is visible"); Omen's real cast path (hidden engine body + dome) fills the view with #22183a instead
+of the street. The gun and teammate outlines still draw over the fog, which is what the outline pass is for.
+
+Still open: Dark Cover's brightness (the earlier "glowing cyan ball" item) is untouched by this fix.
+
 ## Tooling state
 
 `work/ability_timed_shots.cjs` (new): one page per agent, casts C/Q/E/X with full charges and live bots, takes

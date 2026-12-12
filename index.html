@@ -11921,9 +11921,26 @@ function xAbTm() { const T = xAbTmv(), E = xAbTm.e || (xAbTm.e = {}); // per fra
     const p = Math.max(0, Math.min(1, v.p)).toFixed(3); if (el.style.getPropertyValue("--tm") !== p) el.style.setProperty("--tm", p);
     if (!el.classList.contains("x-tmon")) el.classList.add("x-tmon"); if (el.classList.contains("x-tmw") !== !!v.w) el.classList.toggle("x-tmw", !!v.w); }
   return T; }
+// A smoke's own wall is farther than the room around it, and at the boundary it is clipped by the near plane, so a
+// depth-tested sphere lets the world punch through: standing in a cloud showed none of it. One reusable sphere
+// repaints the cloud's own shader over the world without a depth test - full screen while the eye is inside a
+// cloud, and exactly the cloud's silhouette while the eye is within 0.3 m of its wall (the half a half-in player
+// is inside). Cages are skipped: xCageHit keeps inside-to-inside sight clear, so a cage must not fog you.
+const XSMI = { m: null };
+function xSmkInsideM() { const m = xSmokeM("xsmi", 0x8a929a, 0xd0c8da); m.transparent = true; m.depthTest = false; m.depthWrite = false; return m; }
+function xSmkInsideTick() {
+  if (!XSMI.m) { const m = new THREE.Mesh(smokeGeo, xSmkInsideM()); m.renderOrder = 40; m.frustumCulled = false; m.raycast = () => {}; m.visible = false; XSMI.m = m; scene.add(m); }
+  const F = XSMI.m; let best = null, bd = 0;
+  if (camera) { const c = camera.position; for (const s of J.smokes) { if (s.cyl) continue; const r = s.r || 4, k = r + 0.3 - Math.hypot(c.x - s.p.x, c.y - s.p.y, c.z - s.p.z); if (k > bd) { bd = k; best = s; } } }
+  if (!best) { if (F.visible) F.visible = false; return; }
+  const u = best.m && best.m.material && best.m.material.uniforms, fu = F.material.uniforms;
+  if (u && fu && u.uC && fu.uC) { fu.uC.value.copy(u.uC.value); if (u.uR && fu.uR) fu.uR.value.copy(u.uR.value); }
+  F.position.copy(best.p); F.scale.setScalar(Math.max(0.01, (best.r || 4) / 4) * 1.002); F.visible = true; // smokeGeo is a 4 m sphere (xSmk scales by r/4)
+}
 function jSmokeTick(dt) {
   XSU.value += dt;
   J.smokes = J.smokes.filter((s) => { s.t -= dt; if (s.cyl && !s.jx && s.t > 0) { try { s.jx = cyxCage({ x: s.p.x, y: s.p.y, z: s.p.z }, s.r || 4, s.cyl, s.t); /* body stays visible: the cage blocks human sight */ } catch (e) {} } s.m.material.opacity = 0.6 * Math.min(1, s.t / (s.fo || 0.5)); const sm = s.m.material.uniforms; if (sm) { sm.uO.value = s.m.material.opacity / 0.6; s.a = (s.a || 0) + dt; const k = Math.min(1, s.a / (s.dep || 0.3)); if (s.cb && s.m.userData.kids) for (const o of s.m.userData.kids) if (o.userData.sw) o.rotation.y += dt * 0.9; const g = 0.3 + 0.7 * (1 - (1 - k) ** 3), sx = (s.r || 4) / 4; if (s.cyl) s.m.scale.set(sx, g, sx); else s.m.scale.setScalar(sx * g); } if (s.t > 0) return true; try { if (s.jx) cyxEnd(s.jx); } catch (e) {} jRel(s.m); return false; });
+  xSmkInsideTick();
 }
 function jTick(dt) {
   jSmokeTick(dt);
@@ -25564,7 +25581,7 @@ function omxParanoiaBolt(o,d,t) { try { const G=omxGeos(), dir=new THREE.Vector3
 // Integration hook for a round reset/cancel. Game logic must call this at its reset boundary.
 function omxReset(){omxCoverAim(false);while(omxLive.length)omxEnd({fx:omxLive[0]});document.querySelectorAll('.omxV').forEach(e=>e.remove());}
 function omxCoverDome(p, r, seconds) { try { const G = omxGeos(), R = r || 4.1, ttl = Math.max(0.8, seconds || 15);
-  const dome = new THREE.Mesh(G.sph, omxMat("dome", omxDOME, 0)); dome.material.side = THREE.FrontSide; dome.position.set(p.x, p.y, p.z); dome.scale.setScalar(0.2 * R);
+  const dome = new THREE.Mesh(G.sph, omxMat("dome", omxDOME, 0)); dome.material.side = THREE.DoubleSide; dome.position.set(p.x, p.y, p.z); dome.scale.setScalar(0.2 * R);
   const ring = new THREE.Mesh(G.torus, omxBasic(0x5ab6e8, 0.26, false)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(R); ring.position.set(p.x, p.y - R * 0.42 + 0.08, p.z); // near the ground contact
   const wisps = []; for (let i = 0; i < 3; i++) { const wm = omxMat("ten" + i, omxTENDRIL, 7 + i * 1.7); wm.uniforms.uA.value = 0.5; const w = new THREE.Mesh(G.plane, wm); w.scale.set(R * 0.35, R * 0.5, 1); wisps.push(w); }
   wisps.forEach((w) => { w.position.set(p.x, p.y - R * 0.3, p.z); });
