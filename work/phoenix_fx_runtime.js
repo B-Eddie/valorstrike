@@ -157,12 +157,15 @@ function phxBlazeTrail(o, dir, len, dur) { try {
 function phxHotHands(c, R, life, grow) { try {
   const G = phxGeos(); R = R || 4.5; life = life || 4; grow = grow || 0.75;
   const pool = new THREE.Mesh(G.disc, phxMat("pool", phxPOOL, c.x * 0.7 + c.z)); pool.rotation.x = -Math.PI / 2; pool.position.set(c.x, c.y + 0.04, c.z); pool.scale.setScalar(0.01);
+  /* low flame sheet + licking wisps over the pool (xvzZone, desktop only; ?flatfx / phones keep the flat pool) */
+  const fz = new THREE.Group(); fz.position.set(c.x, c.y, c.z); fz.scale.set(0.01, 1, 0.01); let fzh = null; try { if (typeof xvzZone === "function") fzh = xvzZone(fz, 1, { col: 0xff6a14, h: 1.0, op: 0.9, wisps: 40, wh: 1.0, ttl: 0 }); } catch (e) {}
   const N = 10, pos = new Float32Array(N * 3), pts = new THREE.Points(G ? new THREE.BufferGeometry() : null, phxBasic(0xffa040, 0.9, true));
   pts.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pts.material.size = 0.06; pts.material.sizeAttenuation = true; pts.frustumCulled = false;
   const seed = []; for (let i = 0; i < N; i++) seed.push([Math.random() * 6.28, 0.3 + Math.random() * 0.7, Math.random()]);
   const ttl = life + 0.6;
-  const h = phxFx(ttl, [pool, pts], (dt, age) => {
+  const h = phxFx(ttl, fzh ? [pool, pts, fz] : [pool, pts], (dt, age) => {
     const r = R * Math.min(1, age / grow), fade = age > life ? Math.max(0, 1 - (age - life) / 0.6) : 1;
+    if (fzh) { fz.scale.set(Math.max(0.01, r), 1, Math.max(0.01, r)); fzh.set(fade); }
     pool.scale.setScalar(Math.max(0.01, r)); pool.material.uniforms.uA.value = fade;
     const k = Math.min(1, age / grow);
     for (let i = 0; i < N; i++) { const s = seed[i], u = (s[2] + age * 0.5 * s[1]) % 1, rr = r * Math.sqrt((i + 0.5) / N) * 0.9;
