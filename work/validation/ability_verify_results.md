@@ -70,3 +70,15 @@ Probe: a copy of work/ability_look_shot.cjs with Veto/Vyse/Yoru/Waylay/Viper sce
 | Third person, all five | FAIL (effects) / PASS (pose) | per-agent cast poses from commit 7f584533 show (hands up + ring + halo). The relayed effects are missing: Waylay beam, Viper pit/cloud, Yoru gate, Vyse wall (a gold column shows for Shear), Veto marker are not drawn for other players |
 
 Not verified: Veto/Vyse/Yoru/Waylay/Viper first-person cast hand poses (the gun stays in hand for the a18 agents), Waylay C/Q/E, Viper C/E, Vyse E recharge. Commits: fdbfc63b (Vyse), a46257ec (Yoru, Waylay, Viper).
+
+## F2: third person (what other players see), Neon / Breach / Astra / Chamber extras
+Frames: scratchpad f2/shots (TP_<Agent>_<key>.png, oblique camera 0.9 rad, 0.6 s and 1.1 s after the relayed cast mpFx), shots_b (Breach X 5 frames), shots_n (Astra Nebula, Chamber X). Kill switch for all of it: ?notppose.
+| Item | Result |
+|---|---|
+| Neon X Overdrive TP | PASS: 20 s hold of the flat open hand (pose held at 85 % of the palm style while M.xod runs), blue glow + random palm crackles at the hand, activation burst (neoxOverdrive), and every shot the unit fires during the ult (bFx from a bot tracer or net shot near the unit) is a lightning beam from the hand instead of a gun tracer. Seen with synthetic bFx shots; not seen with a real online Neon. |
+| Breach / KAY/O / Vyse slam kneel | PASS (modest): the crouch flag is held while the slam style runs, so legs bend and the torso leans with fists low (Breach X frames); not a full knee-down kneel (uses the crouch clip). |
+| Astra Nebula remote | PASS offline-simulated: netSyncSmokes now binds asxNebula (violet hollow sphere, warm core) to a server smoke row whose owner is Astra (agent from row ag or roster e.o), hides the smoke body, ends with the row. Row driven by a synthetic netSyncSmokes call; the e.o roster lookup is untested online. |
+| Chamber X remote | PASS: gun gets the Tour De Force gilding (violet glow + gold shards) and his next 5 shots (20 s) are the heavy gold-violet chxTdfShot tracer. Gold ring from MP_ULTC already existed. |
+| Phoenix fire form | seen: fists-raised X pose, flame ring; fire form itself not re-verified. |
+| Oblique X shots, 26 agents | Looked at all: lift/raise = both arms overhead (Astra, Clove, Harbor, Miks, Hush, Fade, Reyna, Deadlock, Veto, Phoenix, Waylay), channel = open hands at chest (Sage, Omen, Skye, Yoru), palm/wrist/shoulder one arm out (Iso, Chamber, Tejo, Brimstone, Raze); no arm-through-body, hands do not float. Not individually verified: finger shape of every open hand at this camera size, KAY/O/Vyse slam crouch (figure cropped out of frame). C/Q/E strips were looked at for Breach, Sage, Phoenix, Reyna only (stock guard pose for most casts, as before). |
+Not mirrored into work/ability_anim_runtime.js (the new block lives only in index.html; install_valorant.py would drop it).
