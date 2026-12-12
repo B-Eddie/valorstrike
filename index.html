@@ -37237,6 +37237,10 @@ body.vs-sub #vsHome{display:none}
 #mSet.on .mbox > .row{position:relative;z-index:2}
 @media(max-height:500px){#mSet.on .mbox{margin-top:0!important;margin-bottom:0!important;padding-top:8px!important;padding-bottom:0!important}#mSet .mbox h2{font-size:24px!important;padding-top:8px!important;padding-bottom:8px!important}}
 
+/* Top bar: the kills counter on the right has one line, so it sits centred in the bar instead of hanging off its top edge;
+   the active PLAY tab keeps dark text on its pale fill (the generic active-tab colour made it pale on pale) */
+#vsTop .vt-cnt.vt-r{top:0;height:calc(var(--u)*33);justify-content:center}
+.vt-nav .vt-play.on,#vsTop .vt-nav .vt-play.on{color:#0f1923!important}
 /* 2D agent art (local Riot portraits when present): sits where the 3D figure would stand */
 .vs2d{position:absolute;pointer-events:none;z-index:2;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(0,0,0,.45))}
 
