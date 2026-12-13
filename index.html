@@ -25187,7 +25187,7 @@ var XAF_K = {
   Skye: { c: { s: "regrowth", orb: 0x8aff5a }, q: { s: "wolf", orb: 0x8aff5a }, e: { s: "flick", orb: 0xc8ff8a }, x: { s: "seekers", orb: 0x8aff5a } },
   Breach: { c: { s: "aftershock", orb: 0xff8a3a }, q: { s: "flashpoint", orb: 0xffd36a }, e: { s: "faultline", orb: 0xff8a3a }, x: { s: "rollingthunder", orb: 0xff8a3a } },
   Cypher: { c: { s: "place", prop: "trapwire", sz: 0.12 }, q: { s: "cybercage", orb: 0xe8e8e8 }, e: { s: "spycam", prop: "spycam", sz: 0.12 }, x: { s: "neuraltheft", orb: 0xe8e8e8 } },
-  Chamber: { c: { s: "trade", prop: "trademark", sz: 0.14 }, q: { s: "flick", orb: 0xd8b04a }, e: { s: "rdv", prop: "rendezvous", sz: 0.14 }, x: { s: "flick", orb: 0xd8b04a } },
+  Chamber: { c: { s: "trade", prop: "chamber-cards", sz: 0.16, coff: [0.52, 0.0025], rot: [-25, 0, 0], off: [0, 0.05, 0.015] }, q: { s: "flick", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", sz: 0.16, coff: [0, 0.6025], rot: [0, 0, 0], off: [0, 0.035, 0.01] }, x: { s: "flick", orb: 0xd8b04a } },
   Astra: { c: { s: "gravwell", orb: 0xb26bff }, q: { s: "novapulse", orb: 0xb26bff }, e: { s: "nebula", orb: 0xb26bff }, x: { s: "cosmicdivide", orb: 0xb26bff } },
   Brimstone: { c: { s: "stimbeacon", orb: 0xff8c42 }, q: { s: "incendiary", orb: 0xff5a1f }, e: { s: "skysmoke", orb: 0xff8c42 }, x: { s: "orbitalstrike", orb: 0xff5a1f } },
   Gekko: { c: { s: "moshpit", orb: 0xb8f53d }, q: { s: "wingman", orb: 0xb8f53d }, e: { s: "dizzy", orb: 0xd4ff6a }, x: { s: "thrash", orb: 0xb8f53d } },
@@ -25316,11 +25316,11 @@ function xAfPalm(R, side) { // a socket in the palm, child of the hand bone (bet
   return (R.sock[k] = s);
 }
 function xAfProp(R, sp, set) { // the item held for this ability (cached per rig)
-  const key = sp.prop || "orb" + (sp.orb || 0).toString(16); let P = R.props[key];
+  const key = sp.prop ? sp.prop + (sp.coff ? "|" + sp.coff.join(",") : "") : "orb" + (sp.orb || 0).toString(16); let P = R.props[key];
   if (!P) {
     P = R.props[key] = { g: new THREE.Group(), ok: false }; P.g.name = "xaf-prop-" + key; P.g.visible = false;
     if (sp.prop) xvLoad(sp.prop).then((gl) => { const o = THREE.SkeletonUtils.clone(gl.scene), b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), m = Math.max(s.x, s.y, s.z) || 1, c = b.getCenter(new THREE.Vector3());
-      o.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.castShadow = x.receiveShadow = false; x.raycast = XNR; x.renderOrder = 11; } });
+      o.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.castShadow = x.receiveShadow = false; x.raycast = XNR; x.renderOrder = 11; if (sp.coff) { x.material = x.material.clone(); const mt = x.material; if (mt.map) { mt.map = mt.map.clone(); mt.map.wrapS = mt.map.wrapT = THREE.RepeatWrapping; mt.map.offset.set(sp.coff[0], sp.coff[1]); mt.map.needsUpdate = true; } } } }); // coff: card-face variant = UV offset into the shared atlas (chamber-cards: trademark 0.52,0.0025 / rendezvous 0,0.6025 / business 0,0, kingdomarchives.com/modelviewer/chamber-cards)
       const k = (sp.sz || 0.15) / m; o.scale.setScalar(k); o.position.copy(c).multiplyScalar(-k); if (sp.rot) o.rotation.set(sp.rot[0] * Math.PI / 180, sp.rot[1] * Math.PI / 180, sp.rot[2] * Math.PI / 180); if (sp.em) o.traverse((x) => { if (x.isMesh || x.isSkinnedMesh) [].concat(x.material).forEach((m) => { m.emissive = new THREE.Color(sp.em); m.emissiveIntensity = sp.emi || 0.8; }); }); P.g.add(o); if (sp.off) P.g.position.set(sp.off[0], sp.off[1], sp.off[2]); P.ok = true; }).catch((e) => { XAF.err = String(e); });
     else { const mat = new THREE.MeshBasicMaterial({ color: sp.orb || 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
         core = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), mat), halo = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), mat.clone());
