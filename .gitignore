@@ -5,3 +5,10 @@ work/map-source/
 
 local/
 .DS_Store
+
+# scratch output from local probe and validation runs
+work/*.log
+work/validation/*.log
+work/*.bak
+work/_2g_*
+*.tmp.mjs

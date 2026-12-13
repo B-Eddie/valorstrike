@@ -1,0 +1,85 @@
+{
+ "base": {
+  "mean": [
+   50,
+   47,
+   42
+  ],
+  "box": [
+   46,
+   37,
+   25
+  ],
+  "fog": false,
+  "lab": {
+   "d": "none",
+   "t": "",
+   "l": "",
+   "top": ""
+  },
+  "eq": null,
+  "hold": "",
+  "md": null,
+  "mesh": false,
+  "smokes": []
+ },
+ "mark": {
+  "mean": [
+   50,
+   46,
+   43
+  ],
+  "box": [
+   55,
+   54,
+   46
+  ],
+  "fog": false,
+  "lab": {
+   "d": "block",
+   "t": "38 m",
+   "l": "640px",
+   "top": "342px"
+  },
+  "eq": "mark:e",
+  "hold": "mark",
+  "md": 37.6,
+  "mesh": true,
+  "smokes": []
+ },
+ "cast": {
+  "om": true,
+  "r": 4.1,
+  "t": 12.7
+ },
+ "inside": {
+  "mean": [
+   60,
+   48,
+   35
+  ],
+  "box": [
+   75,
+   60,
+   40
+  ],
+  "fog": false,
+  "lab": {
+   "d": "none",
+   "t": "75 m",
+   "l": "640px",
+   "top": "337px"
+  },
+  "eq": null,
+  "hold": "",
+  "md": null,
+  "mesh": false,
+  "smokes": [
+   {
+    "r": 4.1,
+    "om": true,
+    "d": 0.1
+   }
+  ]
+ }
+}

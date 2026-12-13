@@ -1,0 +1,3 @@
+map abyss pvs loaded: true cells 507
+views 100: in a PVS cell 99; views with any differing pixel 0 (0.0 %), above MAXPX=150: 0; triangles 1.73 M with the PVS vs 2.21 M without (21 % fewer)
+worst [px, view, pos, yaw, eyeH]: []
