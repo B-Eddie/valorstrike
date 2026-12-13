@@ -390,6 +390,11 @@ function a18Tac(k) { // true = key consumed; "no" = resources short; false = not
       return true; }
     return false; }
   return false; }
+function a18DriftFinish(A) {
+  A.drift = 0; A.driftReturn = 0.8;
+  try { if (A.driftV) A.driftV.end(); yoxDriftExit({ x: player.x, y: player.y, z: player.z }); } catch (e) {}
+  A.driftV = undefined;
+}
 function a18Key(code) {
   const k = code === "KeyC" ? "c" : code === "KeyQ" ? "q" : code === "KeyE" ? "e" : "x", A = J.a18, C = A18C, a = J.pick, P = player;
   const no = () => (blip(120, 0.08, "square", 0.1), true);
@@ -397,6 +402,10 @@ function a18Key(code) {
   if (k === "x" && a === "Clove" && P.hp <= 0 && A.ndyT > 0) { // Not Dead Yet (wiki): self-revive channel from death
     if (J.ult < K().u) return no(); J.ult = 0; A.ndyT = 0; A.ndy = C.ndy.channel; say("Not Dead Yet", 900); SFX.ab("rewind"); try { cvxNotDeadYet({ x: P.x, y: P.y || 0, z: P.z }, C.ndy.channel + 2); } catch (e) {} return true; }
   if (P.hp <= 0) { if (a === "Clove" && k === "e") { const r = a18Tac(k); if (r === "no") return no(); if (r === false) { /* no map UI (legacy map): cast from the corpse, 42.5 m cap */ if (!(J.e > 0) || J.cd.e > 0) return no(); a18Ruse([P.x - Math.sin(yaw) * Math.min(8, C.ruse.deadRange), P.z - Math.cos(yaw) * Math.min(8, C.ruse.deadRange)], true, 1); J.e = 0; if (A18RC.Clove && !(A.rcT > 0)) A.rcT = A18RC.Clove; say("Ruse · dead", 700); } return true; } return true; } /* wiki Ruse: castable while dead, 1 charge, 6 s smoke */
+  if (a === "Yoru") {
+    if (A.drift > 0 && k === "x") { a18DriftFinish(A); return true; }
+    if (A.driftWind > 0 || A.driftReturn > 0 || (A.drift > 0 && k !== "e")) return no();
+  }
   if (A.supp > 0) return no();
   if (a === "Astra" || a === "Tejo" || a === "Clove" || (a === "Brimstone" && k === "e")) { const r = a18Tac(k); if (r === true) return true; if (r === "no") return no(); }
   const chargeOk = k === "x" ? J.ult >= K().u : (a === "Astra" || (a === "Neon" && k === "e") ? true : J[k] > 0); // Astra: the placed-star check inside the case is the gate, not the pool
@@ -489,7 +498,7 @@ function a18Key(code) {
         const b1 = fl && fl.pts.length >= 3 ? fl.pts[1] : null, hit = !!(b1 && b1[3] <= C.blindside.air); let jo = null; try { jo = yoxBlindsideOrb(); } catch (e) {}
         if (fl) a18Fx({ kind: "blindside", tr: fl.tr, age: 0, at: hit ? b1[3] + C.blindside.delay : Math.min(C.blindside.air, fl.t), hit, bounce: b1, jo, jx: jo ? { end: () => { try { yoxEnd(jo); } catch (e) {} } } : null }); }
       else if (k === "e") { A.gate = xBpOn() ? new THREE.Vector3(P.x, P.y || 0, P.z) : a18Aim(C.gcrash.range); /* buy phase: placed where Yoru stands */ try { A.gateH = yoxGatecrashAnchor(A.gate, 30); } catch (e) {} }
-      else { A.drift = C.drift.life; try { yoxDriftEnter({ x: P.x, y: P.y, z: P.z }); A.driftV = yoxDriftVeil(C.drift.life); } catch (e) {} say("Dimensional Drift", 900); }
+      else { A.driftWind = 0.4; fireHeld = false; say("Dimensional Drift", 900); }
       return true; }
     case "Fade": { spend();
       if (k === "c") { const t = a18Seen(P, 30)[0]; if (t) { let jx = null; try { jx = fdxProwler(P.x, P.y || 0, P.z, Math.atan2(t.g.position.x - P.x, t.g.position.z - P.z)); } catch (e) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, tg: t, t: C.prowler.life, sp: C.prowler.speed, near: C.prowler.near }); } }
@@ -634,7 +643,13 @@ function a18Tick(dt) {
   if (A.mark && !(A.refTr > 0)) { if (A.markW > 0) A.markW -= dt; if ((A.markT -= dt) <= 0) { A.mark = 0; A.markT = 0; say("Refract faded", 700); } }
   if (A.refTr > 0 && (A.refTr -= dt) <= 0 && A.mark) { const m = A.mark; try { wayxRefractReturn({ x: m.x, y: m.y || 0, z: m.z }); } catch (e) {} P.x = m.x; P.y = m.y; P.z = m.z; P.vy = 0; A.mark = 0; A.refTr = 0; try { const f = jAim(); xFlashPlayer(new THREE.Vector3(P.x + f.x, (P.y || 0) + 1.5 + f.y, P.z + f.z), A18WAY.refract.blind); } catch (e) {} }
   if (A.gateTp > 0) { A.gateTp -= dt; if (A.gateTp <= 0 && A.gate) { try { yoxGatecrashTP({ x: P.x, y: P.y, z: P.z }); if (A.gateH) yoxEnd(A.gateH); A.gateH = null; } catch (e) {} P.x = A.gate.x; P.y = A.gate.y; P.z = A.gate.z; A.gate = 0; SFX.ab("dash"); } }
-  if (A.drift > 0) { A.drift -= dt; if (A.drift <= 0 && A.driftV !== undefined) { try { yoxDriftExit({ x: P.x, y: P.y, z: P.z }); } catch (e) {} A.driftV = undefined; } } if (A.od > 0) A.od -= dt; a18OdEdge(A.od > 0 && P.hp > 0);  if (A.evo > 0) { A.evo -= dt; if (P.hp > 0) P.hp = Math.min(100, P.hp + C.evo.hps * dt); if (A.evo <= 0 && A._evoWas) { A._evoWas = false; try { a18EvoFPRefresh(false); } catch (er) {} } }
+  if (A.driftReturn > 0) A.driftReturn = Math.max(0, A.driftReturn - dt);
+  if (A.drift > 0 && (A.drift -= dt) <= 0) a18DriftFinish(A);
+  if (A.driftWind > 0 && (A.driftWind -= dt) <= 0 && P.hp > 0) {
+    A.driftWind = 0; A.drift = C.drift.life;
+    if (J.eq?.k === "x" && J.eq.st === "rec") J.eq = null;
+    try { yoxDriftEnter({ x: P.x, y: P.y, z: P.z }); A.driftV = yoxDriftVeil(C.drift.life); } catch (e) {}
+  } if (A.od > 0) A.od -= dt; a18OdEdge(A.od > 0 && P.hp > 0);  if (A.evo > 0) { A.evo -= dt; if (P.hp > 0) P.hp = Math.min(100, P.hp + C.evo.hps * dt); if (A.evo <= 0 && A._evoWas) { A._evoWas = false; try { a18EvoFPRefresh(false); } catch (er) {} } }
   if (A.ncmd > 0) A.ncmd -= dt;
   if (A.shieldT > 0 && (A.shieldT -= dt) <= 0) A.shield = 0;
   if (A.ndy > 0) { A.ndy -= dt; if (A.ndy <= 0 && P.hp <= 0) { P.hp = 100; A.ndyK = 10; say("Back · get a kill or assist in 10 s", 1400); } }
@@ -722,10 +737,10 @@ const a18Kill0 = jKill; jKill = function () { a18Kill0(); if (!A18SET.has(J.pick
 // hook the key dispatch and the frame tick (same wrapper pattern as the other runtime blocks)
 // Offline equip-then-fire for the 18-agent casts whose ALT FIRE picks a mode (the press draws the ability, FIRE / ALT FIRE releases it
 // through xEqCast, which sets J.abAlt): Waylay Lightspeed (wiki: FIRE two dashes, ALT FIRE one), Miks M-pulse (ALT FIRE: heal mode). Online keeps the instant cast.
-const A18EQ = { Waylay: "q", Miks: "c", Iso: "c", Yoru: "c" }, A18EQT = { Waylay: { q: 0.8 }, Iso: { c: 0.8 }, Yoru: { c: 0.8 } }; /* Iso Contingency: equip 0.8 s, FIRE / ALT FIRE (wiki) */ // equip times: wiki "Equip time" rows (M-pulse: none listed, XABT.draw)
-function a18EqOff(code) { try { return !(typeof NET !== "undefined" && NET.socket && MP.st === "game") && typeof code === "string" && /^Key[CQEX]$/.test(code) && A18EQ[J.pick] === code[3].toLowerCase(); } catch (e) { return false; } }
-try { for (const a in A18EQ) { const k = A18EQ[a], code = "Key" + k.toUpperCase(); (XAB_EQ[a] = XAB_EQ[a] || {})[k] = () => a18EqOff(code) && J[k] >= 1 && J.cd[k] <= 0; } for (const a in A18EQT) XAB_EQT[a] = Object.assign(XAB_EQT[a] || {}, A18EQT[a]); } catch (e) {}
-const a18KeyJ = jKey; jKey = function (code) { if (((J.pick === "Deadlock" && code === "KeyC") || (typeof a18EqOff === "function" && a18EqOff(code) && (J.eq || xEqMode(code)))) && !XABT.casting) return a18KeyJ(code); if (A18SET.has(J.pick) && typeof code === "string" && /^Key[CQEX]$/.test(code)) { /* only the ability keys reach the 18-agent kit: slot keys (1/2/3), reload and the rest fall through (a18Key read any other code as the ult) */ if (mode === "five" && FV.buy > 0 && FV.menu) return true; /* buy menu open: its keys buy, never cast (= main jKey / xEqKey); the buy phase itself allows abilities (VALORANT; user 2026-11-06) */ if (NET.socket && MP.st === "game" && (MP.m5 || NET.tab)) { if (["KeyC", "KeyQ", "KeyE", "KeyX"].includes(code)) { const k0 = code[3].toLowerCase(); if ((J.pick === "Astra" || J.pick === "Tejo" || J.pick === "Clove") && a18Tac(k0)) return; if (running && (player.hp > 0 || (J.pick === "Clove" && k0 === "e"))) a18CastReq(k0); } return; } if (!J.a18) a18Reset(); return a18Key(code), true; } return a18KeyJ(code); };
+const A18EQ = { Waylay: "q", Miks: "c", Iso: "c", Yoru: "c" }, A18EQT = { Waylay: { q: 0.8 }, Iso: { c: 0.8 }, Yoru: { c: 0.8, x: 0.8 } }; /* Iso Contingency: equip 0.8 s, FIRE / ALT FIRE (wiki) */ // equip times: wiki "Equip time" rows (M-pulse: none listed, XABT.draw)
+function a18EqOff(code) { try { return !(typeof NET !== "undefined" && NET.socket && MP.st === "game") && typeof code === "string" && /^Key[CQEX]$/.test(code) && (A18EQ[J.pick] === code[3].toLowerCase() || (J.pick === "Yoru" && code === "KeyX")); } catch (e) { return false; } }
+try { for (const a in A18EQ) { const k = A18EQ[a], code = "Key" + k.toUpperCase(); (XAB_EQ[a] = XAB_EQ[a] || {})[k] = () => a18EqOff(code) && J[k] >= 1 && J.cd[k] <= 0; } XAB_EQ.Yoru.x = () => a18EqOff("KeyX") && J.ult >= K().u && J.cd.x <= 0 && !(J.a18?.drift > 0) && !(J.a18?.driftWind > 0) && !(J.a18?.driftReturn > 0); for (const a in A18EQT) XAB_EQT[a] = Object.assign(XAB_EQT[a] || {}, A18EQT[a]); } catch (e) {}
+const a18KeyJ = jKey; jKey = function (code) { if (code === "KeyX" && J.pick === "Yoru" && J.a18?.drift > 0 && a18EqOff(code) && running && player.hp > 0 && jOn()) { if (J.eq?.k === "x") J.eq = null; return a18Key(code); } if (((J.pick === "Deadlock" && code === "KeyC") || (typeof a18EqOff === "function" && a18EqOff(code) && (J.eq || xEqMode(code)))) && !XABT.casting) return a18KeyJ(code); if (A18SET.has(J.pick) && typeof code === "string" && /^Key[CQEX]$/.test(code)) { /* only the ability keys reach the 18-agent kit: slot keys (1/2/3), reload and the rest fall through (a18Key read any other code as the ult) */ if (mode === "five" && FV.buy > 0 && FV.menu) return true; /* buy menu open: its keys buy, never cast (= main jKey / xEqKey); the buy phase itself allows abilities (VALORANT; user 2026-11-06) */ if (NET.socket && MP.st === "game" && (MP.m5 || NET.tab)) { if (["KeyC", "KeyQ", "KeyE", "KeyX"].includes(code)) { const k0 = code[3].toLowerCase(); if ((J.pick === "Astra" || J.pick === "Tejo" || J.pick === "Clove") && a18Tac(k0)) return; if (running && (player.hp > 0 || (J.pick === "Clove" && k0 === "e"))) a18CastReq(k0); } return; } if (!J.a18) a18Reset(); return a18Key(code), true; } return a18KeyJ(code); };
 addEventListener("keydown", (e) => { if (e.repeat || typeof xRecall !== "function" || (typeof paused !== "undefined" && paused)) return; if (typeof NET !== "undefined" && NET && NET.socket && MP.st === "game") { /* online: the server recalls (abilities.js recallDevice) */ const k = /^Key[CQEX]$/.test(e.code) ? e.code[3].toLowerCase() : "", a = J.pick; const pn = performance.now(); if (running && player.hp > 0 && a === "Hush" && ((NET.hushHov && NET.hushHov.k === k && pn < NET.hushHov.t) || (k === "x" && pn < (NET.suspT || 0)))) { if (k === "x") NET.suspT = 0; else NET.hushHov = null; netSend({ t: "ab", k }); e.stopImmediatePropagation(); e.preventDefault(); return; } /* Hush REACTIVATE: release the prepared bulb / detonate Suspension */ if (running && player.hp > 0 && k !== "x" && k && ((a === "Killjoy" && (k === "q" || k === "e") && J[k] < 1) || (a === "Chamber" && k === "c" && J.c < 1) || (a === "Cypher" && k === "c" && J.c < 1) || (a === "Cypher" && k === "e" && J.e < 1 && (() => { const ey = pEye(), d = jAim(); for (const o of netOwnDevs.values()) { if (o.k !== "spycam") continue; const vx = o.p[0] - ey.x, vy = o.p[1] - ey.y, vz = o.p[2] - ey.z, L = Math.hypot(vx, vy, vz) || 1; if (L <= 8 && (vx * d.x + vy * d.y + vz * d.z) / L >= 0.97) return true; } return false; })()) || (a === "Chamber" && k === "e" && BC.an && Math.hypot(player.x - BC.an.x, player.z - BC.an.z) > 18)) && !(FV.buy > 0)) { netSend({ t: "ab", k, recall: true }); e.stopImmediatePropagation(); e.preventDefault(); } return; } if (xRecall(e.code)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); // recall runs before the equip flow sees the key
 { const bpK0 = jKey; jKey = function (code) { if (typeof code === "string" && /^Key[CQEX]$/.test(code) && typeof xBpBlock === "function" && xBpBlock(code[3].toLowerCase())) return true; return bpK0.apply(this, arguments); }; } // outermost: the buy phase casts only the VALORANT setup abilities (XBPA, base page; = server BUY_PHASE), placement only where listed
 // FP ability anims for the 18 agents (work/ability_fp_runtime.js XAF): the a18 wrapper above returns
