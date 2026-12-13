@@ -37246,6 +37246,11 @@ body.vs-sub #lobby .x-rail,body.vs-sub #lobby .x-foot{display:none!important}
 /* ---------- Career / Settings / Inventory pages and Collection / Store ---------- */
 #mSet.on,#mProf.on,#mInv.on{--red:#2e8f87;display:block!important;overflow-y:auto;padding:0!important;background:radial-gradient(70% 90% at 30% 10%,#5d8d9c 0%,rgba(81,128,144,0) 60%),linear-gradient(120deg,#4d7b8a 0%,#35586a 38%,#2b4856 62%,#1c2f39 100%)!important;z-index:1500}
 #mSet.on .mbox,#mProf.on .mbox,#mInv.on .mbox{box-sizing:border-box;margin:calc(var(--vo) + calc(var(--u)*52)) auto calc(var(--u)*34)!important;width:min(calc(var(--u)*1160),calc(100vw - 80px))!important;max-width:none!important;max-height:none!important;overflow:visible!important;padding:calc(var(--u)*24) calc(var(--u)*30)!important;background:rgba(6,20,30,.62)!important;border:0!important;border-top:calc(var(--u)*2) solid var(--vs-bone)!important;font-family:var(--vs-s)}
+/* In a desktop match there is no lobby nav above Settings. Don't add the lobby's stage inset
+   to a viewport-height box: that pushed the title down and the Done button off screen. */
+@media (min-width:821px) and (min-height:501px){
+  body:has(#xPause.on) #mSet.on .mbox{margin:16px auto!important;height:calc(100dvh - 32px)}
+}
 #mSet .mbox>.x,#mProf .mbox>.x,#mInv .mbox>.x{display:none!important}
 #mSet .mbox h2,#mProf .mbox h2,#mInv .mbox h2{font:400 calc(var(--u)*52)/1 var(--vs-t)!important;letter-spacing:.03em!important;color:var(--vs-pale)!important;text-transform:uppercase}
 #mSet .eyebrow,#mProf .eyebrow,#mInv .eyebrow{font:700 calc(var(--u)*10)/1 var(--vs-s)!important;letter-spacing:.24em!important;color:var(--vs-blue)!important}
