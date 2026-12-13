@@ -113,7 +113,19 @@ function asxNovaPulse(p, r, opts) { try { const R = r || 4.5, o = opts || {}, de
   const splash2 = splash.clone(); splash2.material = splash.material.clone(); splash2.position.y = 0.42; grp.add(splash2);
   const shock = new THREE.Mesh(G.torus, asxBasic(0xd08af0, 0, true)); shock.rotation.x = Math.PI / 2; shock.position.y = 0.12; grp.add(shock);
   const scorch = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: asxRadialTex(), color: 0x2a0f55, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); scorch.rotation.x = -Math.PI / 2; scorch.position.y = 0.01; scorch.scale.setScalar(R * 0.55); grp.add(scorch);
+  // Showcase: a short violet funnel laced with a hot gold spiral at detonation.
+  const col = new THREE.Mesh(G.pulse || (G.pulse = new THREE.LatheGeometry(Array.from({length:17}, (_, i) => { const u = i / 16; return new THREE.Vector2(0.45 + 0.55 * Math.pow(2*u-1,2), u-0.5); }), 28)), asxMat("flame", asxFLAME, Math.random() * 9)); col.visible = false; grp.add(col);
+  const flare = asxSprite(asxStarTex(), 0xffc764, 0, 2.1); flare.visible = false; grp.add(flare);
+  const coil = new THREE.Group(); coil.visible = false; grp.add(coil);
+  const turns = Array.from({length: 61}, (_, i) => { const u=i/60, a=u*14.5, r=0.25 + 0.70 * Math.pow(2*u-1,2); return new THREE.Vector3(Math.cos(a)*r, u, Math.sin(a)*r); });
+  const coilGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(turns), 64, 0.024, 5, false);
+  const ribbon = new THREE.Mesh(coilGeo, asxBasic(0xffb744, 0, true)); ribbon.userData.og = true; coil.add(ribbon);
   return asxFx(delay + 1.6, [grp], (dt, age) => {
+    if (age >= delay) { const ca = age - delay, up = Math.min(1, ca / 0.16), H = 4.5 * (1 - Math.pow(1 - up, 3)), fade = Math.max(0, 1 - Math.max(0, ca - 0.19) / 0.58), wr = R * (0.22 + ca * 0.12);
+      col.visible = coil.visible = flare.visible = fade > 0.01 && H > 0.2;
+      col.scale.set(wr, Math.max(0.01, H), wr); col.position.y = H / 2; col.material.uniforms.uP.value = 1 - fade;
+      coil.scale.set(wr * 1.3, H, wr * 1.3); coil.rotation.y = ca * 12; ribbon.material.opacity = fade;
+      flare.position.y = H * 0.91; flare.scale.setScalar(1.0 + 1.4 * fade); flare.material.opacity = 0.95 * fade; }
     if (age < delay) { const k = age / delay; disc.material.uniforms.uP.value = 0.25 + 0.6 * k; disc.rotation.z -= dt * (2 + 6 * k); disc.scale.setScalar(R * (1.05 - 0.35 * k)); return; }
     const k = Math.min(1, (age - delay) / 1.2);
     disc.material.uniforms.uP.value = Math.max(0, 1 - k * 2.2);
