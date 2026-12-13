@@ -222,6 +222,7 @@ function xAfIdleBase(R, name) { // some shipped Idle clips key bone positions at
   const c = R.clips[name]; if (!c) return null;
   if (c.userData && c.userData.add === undefined || !c.userData) { c.userData = c.userData || {}; const t = c.tracks.find((x) => /_Hand\.position$/.test(x.name)); c.userData.add = !!t && t.values[0] === 0 && t.values[1] === 0 && t.values[2] === 0; }
   if (!c.userData.add) return null;
+  if (name === XAF_SET.bowA.idle && R.clips[XAF_SET.bowX.idle]) return XAF_SET.bowX.idle; // the Q bow takes use a different rotation basis than the rig (arms fold): hold the known-good Hunter's Fury stance instead
   if (name === XAF_SET.bowA.idle && R.clips[XAF_SET.bowA.eq]) return XAF_SET.bowA.eq;
   const eq = name.replace(/_(Idle|EquipIdle|Loop)\w*$/, "_Equip"); if (eq !== name && R.clips[eq]) return eq;
   return R.lastEq && R.clips[R.lastEq] ? R.lastEq : null;
@@ -297,7 +298,7 @@ function xAfBow(R, on) { // the bow in Sova's left fist, upright in view (limbs 
   for (const k in b.userData.kinds) b.userData.kinds[k].visible = k === kind;
   const cam = R.root.parent; if (!cam || !b.parent) return; // keep the bow upright in the view whatever the fist's bone axes
   cam.updateMatrixWorld(true); const qc = cam.getWorldQuaternion(new THREE.Quaternion()), qp = b.parent.getWorldQuaternion(new THREE.Quaternion());
-  const pose = on === "bowX" ? (XAF.bowQX || (XAF.bowQX = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.14, -1.40)))) : (XAF.bowQ || (XAF.bowQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.75, 0.3))));
+  const pose = (on === "bowX" || /_X_Bow/.test(R.cur)) ? (XAF.bowQX || (XAF.bowQX = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.14, -1.40)))) : (XAF.bowQ || (XAF.bowQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.75, 0.3))));
   b.quaternion.copy(qp.invert().multiply(qc).multiply(pose)); // canted and turned so the limbs read, as Valorant holds it
 }
 XAF.bowH = 0.78; // held bow height in view (m): the stowed model is 0.57 m on his back
