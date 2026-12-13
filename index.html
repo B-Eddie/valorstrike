@@ -25634,7 +25634,10 @@ function xAfGunTick(dt, k, ag) {
   const G = XAF_GUN[k], P = xAfGunPhase(G, s); XAF.on = true; XAF.mode = "gun-" + P.ph;
   const R = xAfReady(ag); if (!R) { if (XAF.cur) XAF.cur.root.visible = false; XAF.last = { ag, k, gun: k, ph: P.ph, clip: P.clip, u: P.u, rig: false }; return; }
   xAfShow(R); const M = xAfGunPose(R, k, P);
-  XAF.last = { ag, k, gun: k, ph: P.ph, clip: P.clip, u: P.u, item: M.g.visible, rig: true };
+  // The Tour De Force lens replaces its FP rig, just as the Operator lens replaces its viewmodel.
+  // Keep sampling the animation so unscoping doesn't restart the draw or shot.
+  if (k === "sn" && typeof ads !== "undefined" && ads === 2) R.root.visible = false;
+  XAF.last = { ag, k, gun: k, ph: P.ph, clip: P.clip, u: P.u, item: R.root.visible && M.g.visible, rig: true };
 }
 function xAfHideGun() { gun.visible = false; knife.visible = false; if (typeof XV !== "undefined" && XV.fp && XV.fp.root) XV.fp.root.visible = false; }
 function xAfOff() {
