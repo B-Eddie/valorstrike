@@ -118,7 +118,7 @@ var XAF_K = {
   Chamber: { c: { s: "trade", prop: "chamber-cards", sz: 0.22, coff: [0.52, 0.0025], rot: [-45, 25, -30], off: [-0.065, 0.11, -0.04] }, q: { s: "flick", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", sz: 0.21, coff: [0, 0.6025], rot: [0, 25, -30], off: [-0.075, 0.085, -0.045] }, e2: { s: "rdvtp", prop: "chamber-cards", sz: 0.21, coff: [0, 0], rot: [0, 40, -30], off: [-0.065, 0.07, -0.055] }, x: { s: "flick", orb: 0xd8b04a } },
   Astra: { c: { s: "gravwell", orb: 0xb26bff }, q: { s: "novapulse", orb: 0xb26bff }, e: { s: "nebula", orb: 0xb26bff }, x: { s: "cosmicdivide", orb: 0xb26bff } },
   Brimstone: { c: { s: "stimbeacon", prop: "stim-beacon", sz: 0.3 }, q: { s: "incendiary", orb: 0xff5a1f }, e: { s: "skysmoke", orb: 0xff8c42 }, x: { s: "orbitalstrike", orb: 0xff5a1f } },
-  Gekko: { c: { s: "moshpit", orb: 0xb8f53d }, q: { s: "wingman", orb: 0xb8f53d }, e: { s: "dizzy", orb: 0xd4ff6a }, x: { s: "thrash", orb: 0xb8f53d } },
+  Gekko: { c: { s: "moshpit", orb: 0xb8f53d }, q: { s: "wingman", orb: 0xb8f53d }, e: { s: "dizzy", orb: 0xd4ff6a }, x: { s: "thrash", prop: "baby-thrash", sz: 0.42 } }, // ult: the baby Thrash held in hand (gekko-fp.json HeldItem for the ult clips)
   Yoru: { c: { s: "flick", orb: 0x4f7cff }, q: { s: "nade", orb: 0x4f7cff }, e: { s: "gatecrash", orb: 0x4f7cff }, x: { s: "drift", prop: "dimensional-drift", sz: 0.25, off: [0, 0.04, 0.05], em: 0x3f6cff } },
   // No FP donor exists for these agents in the Rocklan pack (KayO's folder ships only revive / downed clips; Fade,
   // Harbor, Neon and Viper have no First Person folder at all) - explicit archetype entries so they never fall back
