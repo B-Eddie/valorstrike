@@ -2237,6 +2237,11 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
     #mSet #xSTab button.on{border-left-color:transparent;border-bottom-color:var(--st-red)}
     #mSet .st-c{padding:8px 16px 24px}
     #mSet .srow,#mSet .st-sl{grid-template-columns:1fr;padding:8px 0;gap:8px}
+    /* x-sr rows (label + right-aligned segment) are two-column on wide screens; on phones the segment was
+       crushed into the narrow right column and wrapped one button per line - stack them like every other row */
+    #mSet .srow.x-sr{grid-template-columns:1fr}
+    #mSet .srow.x-sr > .seg{justify-self:start}
+    #mSet .srow.x-sr .seg button{flex:1 1 auto}
     #mSet .srow > .seg,#mSet .srow > .sw,#mSet .srow > button{justify-self:start}
     #mSet .seg{justify-content:flex-start}
     #mSet .seg button{min-height:44px}
