@@ -162,12 +162,33 @@ function xPlaceTick() {
   if (!XPI.arrow) { const g = new THREE.ConeGeometry(0.22, 0.55, 12); g.rotateX(-Math.PI / 2); XPI.arrow = new THREE.Mesh(g, XPI.mat); XPI.arrow.name = "xPlaceArrow"; XPI.arrow.raycast = () => {}; } // Turret facing arrow (points along -z, turned by rotation.y)
   if (!s || s.wall || !Number.isFinite(s.face)) { if (XPI.arrow.parent) scene.remove(XPI.arrow); }
   else { if (!XPI.arrow.parent) scene.add(XPI.arrow); const d = Math.max(0.3, s.r) + 0.35; XPI.arrow.position.set(s.x - Math.sin(s.face) * d, s.y + 0.08, s.z - Math.cos(s.face) * d); XPI.arrow.rotation.set(0, s.face, 0); }
-  if (!s) { if (XPI.ring.parent) scene.remove(XPI.ring); if (XPI.line.parent) scene.remove(XPI.line); XPI.s = null; return; }
+  if (!s) { if (XPI.ring.parent) scene.remove(XPI.ring); if (XPI.line.parent) scene.remove(XPI.line); xPlaceDevHide(); XPI.s = null; return; }
   XPI.s = s; XPI.mat.color.setHex(s.ok ? s.c : 0xff4655);
-  if (s.wall) { if (XPI.ring.parent) scene.remove(XPI.ring); if (!XPI.line.parent) scene.add(XPI.line); XPI.line.scale.set(s.wall, 1, 1); XPI.line.position.set(s.x, s.y + 0.05, s.z); XPI.line.rotation.set(0, Number.isFinite(s.face) ? s.face : yaw, 0); }
-  else { if (XPI.line.parent) scene.remove(XPI.line); if (!XPI.ring.parent) scene.add(XPI.ring); XPI.ring.scale.setScalar(Math.max(0.3, s.r)); XPI.ring.position.set(s.x, s.y + 0.05, s.z); }
+  if (s.wall) { xPlaceDevHide(); if (XPI.ring.parent) scene.remove(XPI.ring); if (!XPI.line.parent) scene.add(XPI.line); XPI.line.scale.set(s.wall, 1, 1); XPI.line.position.set(s.x, s.y + 0.05, s.z); XPI.line.rotation.set(0, Number.isFinite(s.face) ? s.face : yaw, 0); }
+  else { if (XPI.line.parent) scene.remove(XPI.line);
+    const dn = XPDEV[J.pick + "." + q.k];
+    if (dn) { if (XPI.ring.parent) scene.remove(XPI.ring); xPlaceDev(J.pick + "." + q.k, s); }
+    else { xPlaceDevHide(); if (!XPI.ring.parent) scene.add(XPI.ring); XPI.ring.scale.setScalar(Math.max(0.3, s.r)); XPI.ring.position.set(s.x, s.y + 0.05, s.z); } }
 }
 (window.XHK || (window.XHK = [])).push(function xPlaceHook() { try { xPlaceTick(); } catch (e) { xE(e); } });
+// device placement ghosts: a hologram of the actual device model at the aim spot instead of a bare ring
+// (official: placing Trademark/Rendezvous/Alarmbot/Turret shows the device as a translucent ghost; zone abilities like Cyber Cage keep the ring)
+const XPDEV = { "Chamber.c": ["trademark", 0.42], "Chamber.e": ["rendezvous", 0.55], "Killjoy.q": ["alarmbot", 0.45], "Killjoy.e": ["turret", 0.95] };
+function xPlaceDev(name, s) { const D = XPI.dev || (XPI.dev = { key: "", g: null, mats: [], dy: 0 });
+  if (D.key !== name) { if (D.g && D.g.parent) D.g.parent.remove(D.g); D.key = name; D.g = null; D.mats = []; D.dy = 0;
+    const def = XPDEV[name]; xvLoad(def[0]).then((gl) => { if (D.key !== name) return; const o = THREE.SkeletonUtils.clone(gl.scene);
+      const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), m = Math.max(sz.x, sz.y, sz.z) || 1, k = def[1] / m;
+      o.scale.setScalar(k); const b2 = new THREE.Box3().setFromObject(o);
+      o.traverse((x) => { if (x.isMesh || x.isSkinnedMesh) { x.castShadow = x.receiveShadow = false; x.raycast = () => {}; x.frustumCulled = false;
+        const ms = [].concat(x.material).map((mm) => { const c = mm.clone(); c.map = null; c.transparent = true; c.opacity = 0.55; c.depthWrite = false; if ("emissive" in c) c.emissive = new THREE.Color(0); return c; });
+        x.material = ms.length === 1 ? ms[0] : ms; D.mats.push(...ms); } });
+      D.g = o; D.dy = -b2.min.y; }).catch((e) => { D.key = ""; }); return; }
+  if (!D.g) return;
+  if (!D.g.parent) scene.add(D.g);
+  D.g.position.set(s.x, s.y + D.dy + 0.02, s.z); D.g.rotation.y = Number.isFinite(s.face) ? s.face : yaw + Math.PI;
+  const tint = s.ok ? 0xbfe8ff : 0xff4655;
+  for (const mt of D.mats) { if (mt.color) mt.color.setHex(tint); if (mt.emissive) mt.emissive.setHex(tint).multiplyScalar(0.35); } }
+function xPlaceDevHide() { const D = XPI.dev; if (D && D.g && D.g.parent) D.g.parent.remove(D.g); }
 window.xPlace = { aim: xAimPlace, ok: xPlaceOk, spot: xPlaceSpot, tick: xPlaceTick, st: XPI, max: XPLACE };
 // ---- From the Shadows online: the trusted server roots Omen through the 1.5 s windup (origin) and the 2.5 s Shade (target) and sends him
 // back when the Shade is hit or X is pressed again (server tickShadows / shadeCancel; roundState channel {kind:'shadows', shade}). The page
