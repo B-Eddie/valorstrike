@@ -22,6 +22,7 @@ var XAF_SET = {
   bomb: { eq: "FP_Killjoy_S0_X_Bomb_Equip", idle: "FP_Killjoy_S0_X_Bomb_Idle", cast: "FP_Killjoy_S0_X_Bomb_Deploy", hand: "L", rel: 0.3 },
   trade: { eq: "FP_Deadeye_S0_4_WallTrap_Equip", idle: "FP_Deadeye_S0_4_WallTrap_Idle", cast: "FP_Deadeye_S0_4_WallTrap_Place", hand: "R", rel: 0.16 },
   rdv: { eq: "FP_Deadeye_S0_E_TetherTP_Equip", idle: "FP_Deadeye_S0_E_TetherTP_Idle", cast: "FP_Deadeye_S0_E_First_Place_ArmsDown", hand: "R", rel: 0.06 },
+  rdvtp: { eq: "FP_Deadeye_S0_E_TetherTP_Equip", idle: "FP_Deadeye_S0_E_TetherTP_Idle", cast: "FP_Deadeye_S0_E_TetherTP_TraptoTP", hand: "R", rel: 0.8 }, // the 1.3 s teleport flourish (business-card face, xAfSpec key e2)
   // Jett's own authored Rocklan sets (fp-rocklan-jett donor, local-only; absent clips fall back to the nade archetype).
   // Cloudburst smoke: Intro = draw, Loop = hold, Outro = the throw (release estimated mid-clip, no authored marker).
   smoke: { eq: "FP_Wushu_S0_4_Smoke_Grenade_Intro", idle: "FP_Wushu_S0_4_Smoke_Loop", cast: "FP_Wushu_S0_4_Smoke_Grenade_Outro", hand: "L", rel: 0.35 },
@@ -114,7 +115,7 @@ var XAF_K = {
   Skye: { c: { s: "regrowth", orb: 0x8aff5a }, q: { s: "wolf", orb: 0x8aff5a }, e: { s: "flick", orb: 0xc8ff8a }, x: { s: "seekers", orb: 0x8aff5a } },
   Breach: { c: { s: "aftershock", orb: 0xff8a3a }, q: { s: "flashpoint", orb: 0xffd36a }, e: { s: "faultline", orb: 0xff8a3a }, x: { s: "rollingthunder", orb: 0xff8a3a } },
   Cypher: { c: { s: "place", prop: "trapwire", sz: 0.12 }, q: { s: "cybercage", orb: 0xe8e8e8 }, e: { s: "spycam", prop: "spycam", sz: 0.12 }, x: { s: "neuraltheft", orb: 0xe8e8e8 } },
-  Chamber: { c: { s: "trade", prop: "chamber-cards", sz: 0.16, coff: [0.52, 0.0025], rot: [-25, 0, 0], off: [0, 0.05, 0.015] }, q: { s: "flick", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", sz: 0.16, coff: [0, 0.6025], rot: [0, 0, 0], off: [0, 0.035, 0.01] }, x: { s: "flick", orb: 0xd8b04a } },
+  Chamber: { c: { s: "trade", prop: "chamber-cards", sz: 0.16, coff: [0.52, 0.0025], rot: [-25, 0, 0], off: [0, 0.05, 0.015] }, q: { s: "flick", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", sz: 0.16, coff: [0, 0.6025], rot: [0, 0, 0], off: [0, 0.035, 0.01] }, e2: { s: "rdvtp", prop: "chamber-cards", sz: 0.16, coff: [0, 0], rot: [0, 0, 0], off: [0, 0.035, 0.01] }, x: { s: "flick", orb: 0xd8b04a } },
   Astra: { c: { s: "gravwell", orb: 0xb26bff }, q: { s: "novapulse", orb: 0xb26bff }, e: { s: "nebula", orb: 0xb26bff }, x: { s: "cosmicdivide", orb: 0xb26bff } },
   Brimstone: { c: { s: "stimbeacon", orb: 0xff8c42 }, q: { s: "incendiary", orb: 0xff5a1f }, e: { s: "skysmoke", orb: 0xff8c42 }, x: { s: "orbitalstrike", orb: 0xff5a1f } },
   Gekko: { c: { s: "moshpit", orb: 0xb8f53d }, q: { s: "wingman", orb: 0xb8f53d }, e: { s: "dizzy", orb: 0xd4ff6a }, x: { s: "thrash", orb: 0xb8f53d } },
