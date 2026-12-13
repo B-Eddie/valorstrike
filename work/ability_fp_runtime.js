@@ -257,7 +257,7 @@ function xAfProp(R, sp, set) { // the item held for this ability (cached per rig
   const hand = set.hand || "R", bone = sp.prop ? (sp.bone && xAfBone(R, sp.bone)) || xAfPalm(R, hand) : xAfPalm(R, hand);
   if (P.g.parent !== bone && bone) bone.add(P.g);
   for (const k in R.props) if (R.props[k] !== P) R.props[k].g.visible = false;
-  xAfBow(R, set === XAF_SET.bow);
+  xAfBow(R, /^bow/.test(sp.s) ? sp.s : false);
   return P;
 }
 function xAfBowMesh(gl) { // Sova's own bow: the Hunter_Bow primitives of his agent model (agents/sova.glb, skinned to the Bow_Static bone; no FP bow glb ships), baked static in that bone's space and centred on the grip
@@ -270,14 +270,30 @@ function xAfBowMesh(gl) { // Sova's own bow: the Hunter_Bow primitives of his ag
   const c = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()); g.children.forEach((m) => m.position.sub(c)); g.userData.size = box.isEmpty() ? 0 : box.getSize(new THREE.Vector3()).y;
   return g;
 }
-function xAfBow(R, on) { // the bow in Sova's left fist, upright in view (limbs along the view's up axis, curve toward the aim)
+function xAfBowMeshX(gl) { // Hunter's Fury bow (hunters-fury.glb): 3 skinned meshes (body, energy string, emissive wings), baked static at the bind pose, centred on the grip
+  const g = new THREE.Group(), box = new THREE.Box3();
+  gl.scene.updateMatrixWorld(true);
+  gl.scene.traverse((o) => { if (!o.isSkinnedMesh) return;
+    const geo = o.geometry.clone(); geo.deleteAttribute("skinIndex"); geo.deleteAttribute("skinWeight"); geo.applyMatrix4(o.matrixWorld);
+    const conv = (m) => new THREE.MeshLambertMaterial({ name: m.name, color: m.color, map: m.map, emissive: /Emissive|String/i.test(m.name) ? 0x3fb8ff : 0x000000, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, Array.isArray(o.material) ? o.material.map(conv) : conv(o.material)); geo.computeBoundingBox(); box.union(geo.boundingBox); g.add(mesh); });
+  const c = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()); g.children.forEach((m) => m.position.sub(c)); g.userData.size = box.isEmpty() ? 0 : box.getSize(new THREE.Vector3()).y;
+  return g;
+}
+function xAfBow(R, on) { // the bow in Sova's left fist, upright in view (limbs along the view's up axis, curve toward the aim).
+  // on: false to hide, else the set name ("bow" / "bowA" = his own bow baked from agents/sova.glb; "bowX" = the Hunter's Fury energy bow, hunters-fury.glb)
   let b = R.bow;
   if (!b && on) {
     b = R.bow = new THREE.Group(); b.name = "xaf-prop-bow"; const inner = new THREE.Group(); inner.rotation.y = Math.PI / 2; b.add(inner); // bow-bone x (limb curve) -> view forward, y (limbs) -> view up
-    xvLoad("agents/sova").then((gl) => { const m = xAfBowMesh(gl); if (!m.children.length) return; m.scale.setScalar(XAF.bowH / (m.userData.size || XAF.bowH)); m.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.raycast = XNR; x.renderOrder = 11; } }); inner.add(m); b.userData.ok = true; }).catch((e) => { XAF.err = String(e); });
+    b.userData.kinds = {};
+    const addBow = (m, k) => { if (!m.children.length) return; m.scale.setScalar(XAF.bowH / (m.userData.size || XAF.bowH)); m.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.raycast = XNR; x.renderOrder = 11; } }); m.visible = false; inner.add(m); b.userData.kinds[k] = m; b.userData.ok = true; };
+    xvLoad("agents/sova").then((gl) => addBow(xAfBowMesh(gl), "A")).catch((e) => { XAF.err = String(e); });
+    xvLoad("hunters-fury").then((gl) => addBow(xAfBowMeshX(gl), "X")).catch((e) => { XAF.err = String(e); });
     xAfPalm(R, "L").add(b);
   }
   if (!b) return; b.visible = !!on; if (!on) return;
+  const kind = on === "bowX" ? "X" : "A";
+  for (const k in b.userData.kinds) b.userData.kinds[k].visible = k === kind;
   const cam = R.root.parent; if (!cam || !b.parent) return; // keep the bow upright in the view whatever the fist's bone axes
   cam.updateMatrixWorld(true); const qc = cam.getWorldQuaternion(new THREE.Quaternion()), qp = b.parent.getWorldQuaternion(new THREE.Quaternion());
   b.quaternion.copy(qp.invert().multiply(qc).multiply(XAF.bowQ || (XAF.bowQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.75, 0.3))))); // canted and turned so the limbs read, as Valorant holds it
