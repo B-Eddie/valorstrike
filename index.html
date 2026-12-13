@@ -19162,12 +19162,14 @@ function asxNovaPulse(p, r, opts) { try { const R = r || 4.5, o = opts || {}, de
 // ---- Nebula sphere (visual only; asxNebulaSmoke keeps the J.smokes record) ----
 function asxNebula(p, r, life, opts) { try { const R = r || 4.1, o = opts || {}, G = asxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 1.7, p.z);
   const dome = new THREE.Mesh(G.sph, asxMat("nebula", asxNEBULA, Math.random() * 9)); dome.scale.setScalar(R * 0.25); grp.add(dome);
+  const oc = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0x2a1257, fog: false, toneMapped: false })); oc.scale.setScalar(R * 0.24); grp.add(oc); // opaque core shell: the translucent dome let the background leak through from outside; FrontSide culling keeps the interior view untouched
   const core = new THREE.Mesh(G.sph, asxBasic(0xff9a3a, 0.55, true)); core.scale.setScalar(R * 0.45); core.position.y = -1.0; grp.add(core);
   const oring = new THREE.Mesh(G.torus, asxBasic(0xff8a3a, 0.5, true)); oring.rotation.x = Math.PI / 2; oring.position.y = -1.45; grp.add(oring);
   const star = asxSprite(asxStarTex(), 0xffc98a, 0.7, 1.4); star.position.y = -1.0; grp.add(star);
   const ttl = Math.max(0.4, life || 14) + 0.7;
   return asxFx(ttl, [grp], (dt, age) => { const grow = o.fake ? 1 : Math.min(1, age / 0.5), die = Math.max(0, (age - (ttl - 0.7)) / 0.7), s = R * (0.25 + 0.75 * grow) * (1 - die * die);
     dome.scale.setScalar(Math.max(0.01, s)); dome.rotation.y += dt * 0.06; dome.material.uniforms.uP.value = die;
+    oc.scale.setScalar(Math.max(0.01, s * 0.96));
     core.material.opacity = 0.55 * (1 - die) * (0.8 + 0.2 * Math.sin(asxU.value * 2.4)); core.scale.setScalar(Math.max(0.01, s * 0.45));
     oring.scale.setScalar(Math.max(0.01, s * 0.6)); oring.position.y = -s * 0.82; oring.material.opacity = 0.5 * (1 - die) * (0.7 + 0.3 * Math.sin(asxU.value * 3.1));
     star.material.opacity = 0.7 * (1 - die); star.scale.setScalar(1.4 * (1 + die * 1.5)); }); } catch (e) { try { window.asxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
