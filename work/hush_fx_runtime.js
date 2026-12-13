@@ -121,8 +121,8 @@ function hushxFlashbulb(o, p, opts) { try { const G = hushxGeos(); opts = opts |
   const star = new THREE.Group(); star.position.copy(to); star.visible = false;
   const starGeo = new THREE.PlaneGeometry(1, 1);
   const rays = []; for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(starGeo, hushxBasic(i % 2 ? 0xff4ad8 : 0xff9af0, 0.9, true));
-    r.scale.set(1.7 - (i % 4) * 0.22, 0.07 + (i % 4) * 0.015, 1); r.rotation.z = i * Math.PI / 8; star.add(r); rays.push(r); }
-  const flash = new THREE.Mesh(G.sph, hushxBasic(0xff9ae0, 0.9, true)); flash.scale.setScalar(0.12); star.add(flash);
+    r.scale.set(2.1 - (i % 4) * 0.26, 0.07 + (i % 4) * 0.015, 1); r.rotation.z = i * Math.PI / 8; star.add(r); rays.push(r); }
+  const flash = new THREE.Mesh(G.sph, hushxBasic(0xffd8f4, 1.0, true)); flash.scale.setScalar(0.12); star.add(flash);
   const haze = new THREE.Mesh(G.sph, hushxBasic(0xd018b0, 0.24, true)); haze.scale.setScalar(0.4); star.add(haze);
   const fpoolGeo = new THREE.CircleGeometry(0.5, 24); const fpool = new THREE.Mesh(fpoolGeo, hushxBasic(0x7a1ac8, 0.6, false)); fpool.rotation.x = -Math.PI / 2; fpool.position.y = 0.06 - (to.y - (() => { try { return typeof xFy === "function" ? xFy(to.x, to.z, to.y + 0.2) : 0; } catch (e) { return 0; } })()); /* the pool lies on the floor under the pop (was world y 0.06) */ fpool.scale.setScalar(0.01); star.add(fpool); // pin pool to ground plane below the aerial pop
   const fx = hushxFx(flyT + 1.8, [orb, star], (dt, age) => {
@@ -133,7 +133,7 @@ function hushxFlashbulb(o, p, opts) { try { const G = hushxGeos(); opts = opts |
     if (orb.visible) { orb.visible = false; star.visible = true; }
     const ba = age - flyT, k = Math.min(1, ba / pop);
     star.quaternion.copy(camera.quaternion);
-    rays.forEach((r, i) => { const s = (1.7 - (i % 4) * 0.22) * (0.4 + k * 2.4); r.scale.set(s, (0.07 + (i % 4) * 0.015) * (1 - k * 0.4), 1); r.material.opacity = Math.max(0, 1 - k * 1.05); });
+    rays.forEach((r, i) => { const s = (2.1 - (i % 4) * 0.26) * (0.4 + k * 2.4); r.scale.set(s, (0.07 + (i % 4) * 0.015) * (1 - k * 0.4), 1); r.material.opacity = Math.max(0, 1 - k * 1.05); });
     const k2 = Math.min(1, ba / 1.6); fpool.scale.setScalar(0.2 + Math.min(1, ba / 0.4) * 2.6); fpool.material.opacity = 0.6 * (1 - k2 * k2);
     flash.scale.setScalar(0.12 + k * 0.65); flash.material.opacity = 0.9 * Math.max(0, 1 - k * 1.5);
     haze.scale.setScalar(0.4 + k * 2.4); haze.material.opacity = 0.3 * (1 - k);
