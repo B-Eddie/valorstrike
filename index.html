@@ -252,6 +252,10 @@ button{font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer
 #scope,#scope.o{background:linear-gradient(#000,#000) 50% 50%/1px 92vmin no-repeat,linear-gradient(#000,#000) 50% 50%/92vmin 1px no-repeat,linear-gradient(#000,#000) 50% calc(50% - 31vmin)/3px 30vmin no-repeat,linear-gradient(#000,#000) 50% calc(50% + 31vmin)/3px 30vmin no-repeat,linear-gradient(#000,#000) calc(50% - 31vmin) 50%/30vmin 3px no-repeat,linear-gradient(#000,#000) calc(50% + 31vmin) 50%/30vmin 3px no-repeat,var(--lens)} /* Operator: hairline cross, heavy outer posts */
 #scope.m{background:linear-gradient(#000,#000) 50% 50%/1px 92vmin no-repeat,linear-gradient(#000,#000) 50% 50%/92vmin 1px no-repeat,repeating-linear-gradient(to bottom,transparent 0 calc(6vmin - 1px),#000 calc(6vmin - 1px) 6vmin) 50% calc(50% + 12vmin)/2.4vmin 24vmin no-repeat,repeating-linear-gradient(to right,transparent 0 calc(6vmin - 1px),#000 calc(6vmin - 1px) 6vmin) calc(50% + 12vmin) 50%/24vmin 1.6vmin no-repeat,repeating-linear-gradient(to left,transparent 0 calc(6vmin - 1px),#000 calc(6vmin - 1px) 6vmin) calc(50% - 12vmin) 50%/24vmin 1.6vmin no-repeat,linear-gradient(#000,#000) 50% calc(50% + 38vmin)/2px 16vmin no-repeat,linear-gradient(#000,#000) calc(50% - 38vmin) 50%/16vmin 2px no-repeat,linear-gradient(#000,#000) calc(50% + 38vmin) 50%/16vmin 2px no-repeat,var(--lens)} /* Marshal: hairline cross, range ticks below and to the sides */
 #scope.l{background:linear-gradient(#000,#000) 50% calc(50% - 24.5vmin)/1px 43vmin no-repeat,linear-gradient(#000,#000) 50% calc(50% + 24.5vmin)/1px 43vmin no-repeat,linear-gradient(#000,#000) calc(50% - 24.5vmin) 50%/43vmin 1px no-repeat,linear-gradient(#000,#000) calc(50% + 24.5vmin) 50%/43vmin 1px no-repeat,linear-gradient(#000,#000) 50% calc(50% + 35vmin)/2px 22vmin no-repeat,linear-gradient(#000,#000) calc(50% - 35vmin) 50%/22vmin 2px no-repeat,linear-gradient(#000,#000) calc(50% + 35vmin) 50%/22vmin 2px no-repeat,radial-gradient(circle at 50% 50%,transparent calc(6vmin - 1px),rgba(0,0,0,.85) 6vmin,transparent calc(6vmin + 1px)),var(--lens)} /* Outlaw: open-centre cross, ring, side and bottom posts */
+#scope.tdf{background:none;overflow:hidden}
+#scope .chxVAim{display:none}
+#scope.tdf .chxVAim,#scope.tdf .chxVAim svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#scope.tdf #xScD{background:#fff0a3!important;transform:translate(-50%,-50%) scale(.65)}
 #xAdsT{inset:0;opacity:0;display:none;pointer-events:none;contain:strict}
 /* ADS holo frame (feel lane 2026-12-03): the GN_RedDot_S0 optic every VALORANT ADS rifle / SMG / LMG shares projects a yellow chamfered
    frame around the sight line. Measured on Riot's own 1920x1080 Vandal ADS frame (playvalorant.com "The State of Hit Registration",
@@ -12984,7 +12988,7 @@ function xBurst() { // Classic ALT FIRE (wiki.playvalorant.com/en-us/Classic, va
   xSCgo(z, !xSC.soft && !on); // right-click eases both ways; forced unscopes (reload, switch, death, round end, lobby) snap back to 75°
   if (!xSC.soft && !on) xAD.p = xAD.k = 0;
   const el = $("xAdsT"), c = ads === 1 && w !== "Bucky" ? XADC[w] || "" : ""; if (el) { if (ads === 1) { const cn = c ? "hud " + c : "hud"; if (el.className !== cn) el.className = cn; } xADov(); } // class kept through the ease-out so the falloff fades, not pops
-  const sc = $("scope"), sw = mode === "duel" || w === "Operator" ? "o" : w === "Marshal" ? "m" : w === "Outlaw" ? "l" : "o"; if (sc && ads === 2 && !sc.classList.contains(sw)) sc.className = "hud " + sw;
+  if (ads === 2) xScopeLook(mode !== "duel" && mode !== "aim" && xTdfOp() ? "Tour De Force" : w);
   hudS($("scope"), "display", ads === 2 ? "block" : "none"); hudS($("cross"), "display", ads === 2 ? "none" : ""); // only the sniper lens replaces the crosshair; rifles keep it on ADS, as in Valorant
   const dead = mode !== "duel" && player && player.hp <= 0;
   if (ads === 2) gun.visible = false; else if (mode !== "duel" && mode !== "aim") gun.visible = rw !== "knife" && !dead;
@@ -12997,13 +13001,19 @@ function xBurst() { // Classic ALT FIRE (wiki.playvalorant.com/en-us/Classic, va
 function xsdAcc() { if (ads !== 2 || xSC.t < 1) return false; if (xCU > performance.now()) return false; const P = player || {}; if (mode !== "duel" && typeof spray !== "undefined" && spray > 0) return false;
   return !P.air && !P.mv && !((P.sf || 0) > 0.3) && !((P.lp || 0) > 0); }
 (window.XHK = window.XHK || []).push(function xsdGate() { hudS(document.getElementById("xScD"), "visibility", xsdAcc() ? "visible" : "hidden"); });
+function xScopeLook(w) {
+  const sc = $("scope"), sw = w === "Tour De Force" ? "tdf" : w === "Marshal" ? "m" : w === "Outlaw" ? "l" : "o";
+  if (!sc || sc.classList.contains(sw)) return;
+  if (sw === "tdf") chxTdfAim(sc);
+  sc.className = "hud " + sw;
+}
 function xScopeT() { // right-click / zoom button: Operator 2.5x -> 5x -> off; everything else toggles
   const sc = mode === "duel" ? du.scoped : ads === 2;
   if (sc && (mode === "duel" || xSCw() === "Operator") && xSC.lv === 1) { xSC.lv = 2; xSCgo(XSZ.Operator[1], false); try { blip(900, 0.03, "square", 0.05); } catch (e) {} return; }
   xSC.soft = 1; try { setScope(mode === "duel" ? !du.scoped : !ads); } finally { xSC.soft = 0; }
 }
 function xSCw() { try { return mode === "duel" ? (du.w === "op" ? "Operator" : "Knife") : mode === "aim" ? aimW() : mode !== "surf" && player ? (xTdfOp() ? "Operator" : wName()) : ""; } catch (e) { return ""; } }
-function xTdfOp() { try { return J.pick === "Chamber" && BC.eq === "sn"; } catch (e) { return false; } } // Chamber holding Tour De Force scopes as the Operator (= server ULT.tdf.weapon)
+function xTdfOp() { try { return J.pick === "Chamber" && BC.eq === "sn"; } catch (e) { return false; } } // Chamber holding Tour De Force shares the Operator zoom values and spread (= server ULT.tdf.weapon), not its reticle
 { const g1 = gSpread; gSpread = function (w, W, B) { return !B && xAD.bs ? xClassicAlt(player) + (xCU > performance.now() ? 0.06 : 0) : g1(w, W, B); }; } // Classic ALT FIRE: the wiki Alt Fire spread row (xClassicAlt)
 { const m0 = moveP; moveP = function (dt, run, hold) { const kn = rw === "knife" || (mode === "aim" && aimW() === "Knife"); return m0(dt, mode === "duel" ? run : run * vRunK(kn ? "knife" : wName()), hold); }; } // weapon run speed (VRUN): knife 6.75, pistols/SMGs 5.73, rifles 5.4, heavies 5.13
 { const m1 = moveP; moveP = function (dt, run, hold) { return m1(dt, mode === "duel" ? run : ads === 1 ? run * 0.76 : ads === 2 ? run * 0.4 : run, hold); }; } // ADS x0.76, sniper scoped x0.4 (~2.7 m/s)
@@ -18198,7 +18208,7 @@ function kjxDetain(p, target, secs) { try { const G = kjxGeos(), P = kjxV3(p), T
 //     the caster's screen carries golden art-deco chevron side bars; teleport = gold
 //     card-shard burst at both ends + a gold-magenta ribbon swirl veil (~0.7-1 s, clip).
 //   Tour De Force: equip/idle gild as Headhunter (purple tint); ADS = gold chamfered
-//     octagonal screen frame (chxTdfAim(true/false)); shots = purple-magenta heavy tracer
+//     angular screen frame (chxTdfAim); shots = purple-magenta heavy tracer
 //     with a golden muzzle bloom; a kill bursts purple-gold shards over the victim, then
 //     the server slow field reuses the golden Trademark field.
 //
@@ -18267,7 +18277,6 @@ function chxCss() { if (document.getElementById("chxCss")) return; const s = doc
   ".chxV{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .3s}" +
   ".chxVAura{background:linear-gradient(90deg,rgba(255,196,64,.95) 0%,rgba(255,196,64,0) 2%,rgba(255,196,64,0) 98%,rgba(255,196,64,.95) 100%),repeating-linear-gradient(45deg,rgba(255,214,120,.5) 0 9px,rgba(255,214,120,0) 9px 24px),repeating-linear-gradient(-45deg,rgba(216,152,23,.45) 0 9px,rgba(216,152,23,0) 9px 24px);background-size:100% 100%,6.5vmin 100%,6.5vmin 100%;background-position:0 0,left 0,right 0;background-repeat:no-repeat,repeat-y,repeat-y;opacity:0}" +
   ".chxVAura.on{opacity:1}" +
-  ".chxVAim{transition:opacity .18s}" +
   "@keyframes chxVeilFlow{from{transform:translateX(-7%) scaleY(1.12);opacity:.2}30%{opacity:1}to{transform:translateX(0) scaleY(1);opacity:1}}" +
   ".chxVTp{background:radial-gradient(75% 75% at 50% 50%,rgba(70,30,10,.18) 0%,rgba(40,18,6,.42) 100%)}";
   (document.head || document.documentElement).appendChild(s); }
@@ -18275,12 +18284,26 @@ var chxAuraEl = null;
 function chxAnchorAura(on) { try { chxCss();
   if (on) { if (!chxAuraEl || !chxAuraEl.isConnected) { chxAuraEl = document.createElement("div"); chxAuraEl.className = "chxV chxVAura"; document.body.appendChild(chxAuraEl); requestAnimationFrame(() => { if (chxAuraEl) chxAuraEl.classList.add("on"); }); } return chxAuraEl; }
   if (chxAuraEl) { chxAuraEl.remove(); chxAuraEl = null; } return null; } catch (e) { chxErr(e); return null; } }
-var chxAimEl = null;
-function chxTdfAim(on) { try { chxCss();
-  if (on) { if (!chxAimEl || !chxAimEl.isConnected) { chxAimEl = document.createElement("div"); chxAimEl.className = "chxV chxVAim";
-      chxAimEl.innerHTML = "<svg viewBox='0 0 100 100' preserveAspectRatio='none' style='position:absolute;inset:0;width:100%;height:100%'><polygon points='20.5,10.7 79.8,10.7 84,23 84,30 86.8,33.5 86.8,65.5 84.1,68.5 84.1,77.5 77.3,88.1 23,88.1 16,77.5 16,68.5 13.2,65.5 13.2,33.5 16,30 16,23' fill='none' stroke='rgba(255,80,25,.45)' stroke-width='18' vector-effect='non-scaling-stroke' style='filter:drop-shadow(0 0 22px rgba(255,90,20,.95))'/><polygon points='20.5,10.7 79.8,10.7 84,23 84,30 86.8,33.5 86.8,65.5 84.1,68.5 84.1,77.5 77.3,88.1 23,88.1 16,77.5 16,68.5 13.2,65.5 13.2,33.5 16,30 16,23' fill='none' stroke='rgba(255,150,30,.9)' stroke-width='9' vector-effect='non-scaling-stroke' style='filter:drop-shadow(0 0 10px rgba(255,140,30,.9))'/><polygon points='20.5,10.7 79.8,10.7 84,23 84,30 86.8,33.5 86.8,65.5 84.1,68.5 84.1,77.5 77.3,88.1 23,88.1 16,77.5 16,68.5 13.2,65.5 13.2,33.5 16,30 16,23' fill='none' stroke='rgba(255,222,80,1)' stroke-width='4.2' vector-effect='non-scaling-stroke'/><polygon points='23.4,14.6 76.8,14.6 80.6,25.7 80.6,32.0 83.1,35.1 83.1,64.0 80.7,66.7 80.7,74.8 74.6,84.3 25.7,84.3 19.4,74.8 19.4,66.7 16.9,64.0 16.9,35.1 19.4,32.0 19.4,25.7' fill='none' stroke='rgba(216,152,23,.6)' stroke-width='1' vector-effect='non-scaling-stroke'/></svg>";
-      document.body.appendChild(chxAimEl); } chxAimEl.style.opacity = "1"; return chxAimEl; }
-  if (chxAimEl) chxAimEl.style.opacity = "0"; return null; } catch (e) { chxErr(e); return null; } }
+function chxTdfAim(scope) {
+  if (scope.querySelector(".chxVAim")) return;
+  const el = document.createElement("div"); el.className = "chxVAim"; el.setAttribute("aria-hidden", "true");
+  // Gold frame and hairlines, with muted peripheral vision instead of the Operator's black mask.
+  el.innerHTML = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <path id="chxTdfFrame" d="M365 98H595L608 102H992L1005 98H1235L1342 213V276L1388 323V577L1342 624V687L1235 802H1005L992 798H608L595 802H365L258 687V624L212 577V323L258 276V213Z"/>
+      <pattern id="chxTdfTicks" width="13" height="12" patternUnits="userSpaceOnUse"><ellipse cx="6.5" cy="6" rx="2.1" ry="1.5" fill="none" stroke="#ffb56d" stroke-width=".8"/></pattern>
+      <radialGradient id="chxTdfShade"><stop stop-color="#120b22" stop-opacity=".28"/><stop offset="1" stop-color="#130923" stop-opacity=".78"/></radialGradient>
+    </defs>
+    <path fill="url(#chxTdfShade)" fill-rule="evenodd" d="M-1600-900H3200V1800H-1600Z M365 98H595L608 102H992L1005 98H1235L1342 213V276L1388 323V577L1342 624V687L1235 802H1005L992 798H608L595 802H365L258 687V624L212 577V323L258 276V213Z"/>
+    <use href="#chxTdfFrame" fill="none" stroke="#c62a24" stroke-width="29" opacity=".44" style="filter:blur(10px)"/>
+    <use href="#chxTdfFrame" fill="none" stroke="#ff670d" stroke-width="17" opacity=".9" style="filter:blur(4px)"/>
+    <use href="#chxTdfFrame" fill="none" stroke="#ffad12" stroke-width="11" stroke-linejoin="round"/>
+    <use href="#chxTdfFrame" fill="none" stroke="#ffec50" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M303 450H1297M800 179V721" fill="none" stroke="#e4c654" stroke-opacity=".77" stroke-width="1.5"/>
+    <path d="M234 402L282 450L234 498ZM1366 402L1318 450L1366 498ZM758 772L800 737L842 772Z" fill="url(#chxTdfTicks)" opacity=".53"/>
+  </svg>`;
+  scope.prepend(el);
+}
 // ---- Trademark ----
 function chxTrademarkPlace(p) { try { const G = chxGeos(), P = chxV3(p), grp = new THREE.Group(); grp.position.copy(P);
   const ring = new THREE.Mesh(G.ringThin, chxBasic(0xffc24a, 0.7, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; ring.scale.setScalar(0.3); grp.add(ring);
@@ -31775,6 +31798,7 @@ function xspvBlind(v) { let el = XSPV.bl; if (!el && !(v > 0)) return; if (!el) 
 function xspvZoom(w, ads) { // the teammate's lens: 0 = hip, else the zoom the player's own setScope gives that weapon (2 = the Operator's second zoom, 5x)
   const sn = !!(typeof XSZ !== 'undefined' && XSZ[w]), z = !ads || w === 'Knife' || w === 'Classic' || w === 'Sheriff' || w === 'Frenzy' ? 1 : sn ? XSZ[w][Math.min(XSZ[w].length, ads) - 1] : (XZ[w] || 1.25), scope = !!ads && sn;
   const was = XSPV.zoom; XSPV.zoom = z; if (z !== 1 || (was && was !== 1)) { const f = xSCf(z !== 1 ? z : xSC.z); if (Math.abs(camera.fov - f) > 1e-4) { camera.fov = f; camera.updateProjectionMatrix(); } } // (xADu also re-heals the player's own lens every frame)
+  if (scope) { xScopeLook(w); hudS($('scope'), 'opacity', '1'); }
   if (scope !== XSPV.scope) { XSPV.scope = scope; hudS($('scope'), 'display', scope ? 'block' : 'none'); hudS($('cross'), 'display', scope ? 'none' : ''); } }
 function xspvOff() { if (XSPV.zoom && XSPV.zoom !== 1) { XSPV.zoom = 0; try { const f = xSCf(xSC.z); camera.fov = f; camera.updateProjectionMatrix(); } catch (e) {} } XSPV.zoom = 0; if (XSPV.scope) { XSPV.scope = false; hudS($('scope'), 'display', 'none'); hudS($('cross'), 'display', ''); } xspvBlind(0); }
 function xspvTick(dt) {

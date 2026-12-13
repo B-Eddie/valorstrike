@@ -15,7 +15,7 @@
 //     the caster's screen carries golden art-deco chevron side bars; teleport = gold
 //     card-shard burst at both ends + a gold-magenta ribbon swirl veil (~0.7-1 s, clip).
 //   Tour De Force: equip/idle gild as Headhunter (purple tint); ADS = gold chamfered
-//     octagonal screen frame (chxTdfAim(true/false)); shots = purple-magenta heavy tracer
+//     angular screen frame (chxTdfAim); shots = purple-magenta heavy tracer
 //     with a golden muzzle bloom; a kill bursts purple-gold shards over the victim, then
 //     the server slow field reuses the golden Trademark field.
 //
@@ -84,7 +84,6 @@ function chxCss() { if (document.getElementById("chxCss")) return; const s = doc
   ".chxV{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .3s}" +
   ".chxVAura{background:linear-gradient(90deg,rgba(255,196,64,.95) 0%,rgba(255,196,64,0) 2%,rgba(255,196,64,0) 98%,rgba(255,196,64,.95) 100%),repeating-linear-gradient(45deg,rgba(255,214,120,.5) 0 9px,rgba(255,214,120,0) 9px 24px),repeating-linear-gradient(-45deg,rgba(216,152,23,.45) 0 9px,rgba(216,152,23,0) 9px 24px);background-size:100% 100%,6.5vmin 100%,6.5vmin 100%;background-position:0 0,left 0,right 0;background-repeat:no-repeat,repeat-y,repeat-y;opacity:0}" +
   ".chxVAura.on{opacity:1}" +
-  ".chxVAim{transition:opacity .18s}" +
   "@keyframes chxVeilFlow{from{transform:translateX(-7%) scaleY(1.12);opacity:.2}30%{opacity:1}to{transform:translateX(0) scaleY(1);opacity:1}}" +
   ".chxVTp{background:radial-gradient(75% 75% at 50% 50%,rgba(70,30,10,.18) 0%,rgba(40,18,6,.42) 100%)}";
   (document.head || document.documentElement).appendChild(s); }
@@ -92,12 +91,26 @@ var chxAuraEl = null;
 function chxAnchorAura(on) { try { chxCss();
   if (on) { if (!chxAuraEl || !chxAuraEl.isConnected) { chxAuraEl = document.createElement("div"); chxAuraEl.className = "chxV chxVAura"; document.body.appendChild(chxAuraEl); requestAnimationFrame(() => { if (chxAuraEl) chxAuraEl.classList.add("on"); }); } return chxAuraEl; }
   if (chxAuraEl) { chxAuraEl.remove(); chxAuraEl = null; } return null; } catch (e) { chxErr(e); return null; } }
-var chxAimEl = null;
-function chxTdfAim(on) { try { chxCss();
-  if (on) { if (!chxAimEl || !chxAimEl.isConnected) { chxAimEl = document.createElement("div"); chxAimEl.className = "chxV chxVAim";
-      chxAimEl.innerHTML = "<svg viewBox='0 0 100 100' preserveAspectRatio='none' style='position:absolute;inset:0;width:100%;height:100%'><polygon points='20.5,10.7 79.8,10.7 84,23 84,30 86.8,33.5 86.8,65.5 84.1,68.5 84.1,77.5 77.3,88.1 23,88.1 16,77.5 16,68.5 13.2,65.5 13.2,33.5 16,30 16,23' fill='none' stroke='rgba(255,80,25,.45)' stroke-width='18' vector-effect='non-scaling-stroke' style='filter:drop-shadow(0 0 22px rgba(255,90,20,.95))'/><polygon points='20.5,10.7 79.8,10.7 84,23 84,30 86.8,33.5 86.8,65.5 84.1,68.5 84.1,77.5 77.3,88.1 23,88.1 16,77.5 16,68.5 13.2,65.5 13.2,33.5 16,30 16,23' fill='none' stroke='rgba(255,150,30,.9)' stroke-width='9' vector-effect='non-scaling-stroke' style='filter:drop-shadow(0 0 10px rgba(255,140,30,.9))'/><polygon points='20.5,10.7 79.8,10.7 84,23 84,30 86.8,33.5 86.8,65.5 84.1,68.5 84.1,77.5 77.3,88.1 23,88.1 16,77.5 16,68.5 13.2,65.5 13.2,33.5 16,30 16,23' fill='none' stroke='rgba(255,222,80,1)' stroke-width='4.2' vector-effect='non-scaling-stroke'/><polygon points='23.4,14.6 76.8,14.6 80.6,25.7 80.6,32.0 83.1,35.1 83.1,64.0 80.7,66.7 80.7,74.8 74.6,84.3 25.7,84.3 19.4,74.8 19.4,66.7 16.9,64.0 16.9,35.1 19.4,32.0 19.4,25.7' fill='none' stroke='rgba(216,152,23,.6)' stroke-width='1' vector-effect='non-scaling-stroke'/></svg>";
-      document.body.appendChild(chxAimEl); } chxAimEl.style.opacity = "1"; return chxAimEl; }
-  if (chxAimEl) chxAimEl.style.opacity = "0"; return null; } catch (e) { chxErr(e); return null; } }
+function chxTdfAim(scope) {
+  if (scope.querySelector(".chxVAim")) return;
+  const el = document.createElement("div"); el.className = "chxVAim"; el.setAttribute("aria-hidden", "true");
+  // Gold frame and hairlines, with muted peripheral vision instead of the Operator's black mask.
+  el.innerHTML = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <path id="chxTdfFrame" d="M365 98H595L608 102H992L1005 98H1235L1342 213V276L1388 323V577L1342 624V687L1235 802H1005L992 798H608L595 802H365L258 687V624L212 577V323L258 276V213Z"/>
+      <pattern id="chxTdfTicks" width="13" height="12" patternUnits="userSpaceOnUse"><ellipse cx="6.5" cy="6" rx="2.1" ry="1.5" fill="none" stroke="#ffb56d" stroke-width=".8"/></pattern>
+      <radialGradient id="chxTdfShade"><stop stop-color="#120b22" stop-opacity=".28"/><stop offset="1" stop-color="#130923" stop-opacity=".78"/></radialGradient>
+    </defs>
+    <path fill="url(#chxTdfShade)" fill-rule="evenodd" d="M-1600-900H3200V1800H-1600Z M365 98H595L608 102H992L1005 98H1235L1342 213V276L1388 323V577L1342 624V687L1235 802H1005L992 798H608L595 802H365L258 687V624L212 577V323L258 276V213Z"/>
+    <use href="#chxTdfFrame" fill="none" stroke="#c62a24" stroke-width="29" opacity=".44" style="filter:blur(10px)"/>
+    <use href="#chxTdfFrame" fill="none" stroke="#ff670d" stroke-width="17" opacity=".9" style="filter:blur(4px)"/>
+    <use href="#chxTdfFrame" fill="none" stroke="#ffad12" stroke-width="11" stroke-linejoin="round"/>
+    <use href="#chxTdfFrame" fill="none" stroke="#ffec50" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M303 450H1297M800 179V721" fill="none" stroke="#e4c654" stroke-opacity=".77" stroke-width="1.5"/>
+    <path d="M234 402L282 450L234 498ZM1366 402L1318 450L1366 498ZM758 772L800 737L842 772Z" fill="url(#chxTdfTicks)" opacity=".53"/>
+  </svg>`;
+  scope.prepend(el);
+}
 // ---- Trademark ----
 function chxTrademarkPlace(p) { try { const G = chxGeos(), P = chxV3(p), grp = new THREE.Group(); grp.position.copy(P);
   const ring = new THREE.Mesh(G.ringThin, chxBasic(0xffc24a, 0.7, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; ring.scale.setScalar(0.3); grp.add(ring);

@@ -1331,7 +1331,7 @@ if (!NO3) {
     const xe = vm.runInContext("__xe", context);
     xe('FV.pick = "ascent"; FV.srOn = 0; FV.dm = false; FV.tdm = false; window.xSwift = false; startFive(); clearTimeout(FV.to); FV.buy = 0; FV.menu = false; player.hp = 100; paused = false; running = true; true'); advance(100);
     const fz = (z) => +(2 * Math.atan(Math.tan(37.5 * Math.PI / 180) / z) * 180 / Math.PI).toFixed(2);
-    const st = () => JSON.parse(xe('JSON.stringify({ ads, fov: +camera.fov.toFixed(2), sc: document.getElementById("scope").style.display, cr: document.getElementById("cross").style.display, gun: !!gun.visible, lv: xSC.lv })'));
+    const st = () => JSON.parse(xe('JSON.stringify({ ads, fov: +camera.fov.toFixed(2), sc: document.getElementById("scope").style.display, cr: document.getElementById("cross").style.display, gun: !!gun.visible, lv: xSC.lv, lens: document.getElementById("scope").className })'));
     const arm = (w) => xe('xdArm("' + w + '"); player.hp = 100; reloading = 0; fcd = 0; VM.sw = 0; xCU = 0; running = true; paused = false; true');
     const settle = () => { xe("xADu(0.5); true"); }; // finish the eased FOV transition
     // Operator: right-click 2.5x, second right-click 5x, third off
@@ -1341,6 +1341,16 @@ if (!NO3) {
     if (a.ads !== 2 || a.lv !== 2 || Math.abs(a.fov - fz(5)) > 0.05) err.push("op 5x: " + JSON.stringify(a));
     xe("xScopeT(); true"); settle(); a = st();
     if (a.ads !== 0 || Math.abs(a.fov - 75) > 0.05 || a.sc !== "none" || a.cr === "none" || !a.gun) err.push("op off: " + JSON.stringify(a));
+    // Tour De Force uses both zoom levels but never inherits the Operator reticle, regardless of the underlying loadout.
+    arm("Vandal"); xe('J.pick = "Chamber"; BC.eq = "sn"; BC.td = 5; xScopeT(); true'); settle(); a = st();
+    if (a.ads !== 2 || a.lens !== "hud tdf" || a.lv !== 1 || Math.abs(a.fov - fz(2.5)) > 0.05) err.push("TDF 2.5x: " + JSON.stringify(a));
+    xe("xScopeT(); true"); settle(); a = st();
+    if (a.ads !== 2 || a.lens !== "hud tdf" || a.lv !== 2 || Math.abs(a.fov - fz(5)) > 0.05) err.push("TDF 5x: " + JSON.stringify(a));
+    xe('BC.eq = ""; BC.td = 0; setScope(false); true'); settle(); a = st();
+    if (a.ads !== 0 || a.sc !== "none" || a.cr === "none") err.push("TDF off: " + JSON.stringify(a));
+    arm("Operator"); xe("xScopeT(); true"); settle(); a = st();
+    if (a.lens !== "hud o") err.push("Operator after TDF: " + JSON.stringify(a));
+    xe("setScope(false); true"); settle();
     // eased in: mid-transition FOV sits between hip and target
     xe("xScopeT(); xADu(0.04); true"); a = st(); if (!(a.fov < 74.9 && a.fov > fz(2.5) + 0.05)) err.push("no eased zoom: " + a.fov);
     // sniper shot unscopes and restores FOV
@@ -1366,7 +1376,7 @@ if (!NO3) {
     if (a.ads !== 0 || Math.abs(a.fov - 75) > 0.05 || a.sc !== "none") err.push("lobby: " + JSON.stringify(a));
     ok = !err.length;
   } catch (e) { err.push(String(e.stack || e).slice(0, 300)); }
-  report.push({ label: "Scope pass: Operator 2.5x then 5x, eased FOV, unscope on sniper shot / reload / switch / death / lobby, lens only for snipers (rifles get the ADS edge falloff, crosshair kept), FOV restored to 75", el: true, handler: true, cond: ok, pass: ok, errs: err });
+  report.push({ label: "Scope pass: Operator and Tour De Force 2.5x then 5x with distinct reticles, eased FOV, unscope on sniper shot / reload / switch / death / lobby, lens only for snipers (rifles get the ADS edge falloff, crosshair kept), FOV restored to 75", el: true, handler: true, cond: ok, pass: ok, errs: err });
   try { toLobby(); } catch (e) {}
 }
 
