@@ -11,10 +11,11 @@
 // the hands reach its sockets (gripped in a hand sized for a 1.92 m agent). k / rot.scale works for any native model or skin,
 // including guns no table lists (Bandit, Warden). work/test_tp_gun_hold.cjs
 var XGRIP = { side: { Classic: 1, Shorty: 1, Frenzy: 1, Ghost: 1, Bandit: 1, Sheriff: 1 }, err: 0, k: 0.95 / 1.281,
-  // curl angles (rad) for joints 1..3 per finger
+  // Curl angles (rad) for joints 1..3 per finger. The support index rides along the fore-end instead
+  // of curling up through it; the sidearm support thumb folds against the firing hand.
   curl: { rifleR: { Index: [0.25, 0.55, 0.35], Middle: [1.15, 1.25, 0.8], Ring: [1.2, 1.25, 0.8], Pinky: [1.25, 1.2, 0.8], Thumb: [0.15, 0.35, 0.3] },
-    rifleL: { Index: [0.85, 0.95, 0.6], Middle: [0.9, 1.0, 0.7], Ring: [0.95, 1.0, 0.7], Pinky: [1.0, 1.0, 0.7], Thumb: [0.3, 0.35, 0.25] },
-    pistolL: { Index: [1.0, 1.1, 0.7], Middle: [1.05, 1.15, 0.8], Ring: [1.1, 1.15, 0.8], Pinky: [1.15, 1.15, 0.8], Thumb: [0.2, 0.3, 0.3] } } };
+    rifleL: { Index: [-0.6, 0.2, 0.6], Middle: [0.9, 1.0, 0.7], Ring: [0.95, 1.0, 0.7], Pinky: [1.0, 1.0, 0.7], Thumb: [0.3, 0.35, 0.25] },
+    pistolL: { Index: [1.0, 1.1, 0.7], Middle: [1.05, 1.15, 0.8], Ring: [1.1, 1.15, 0.8], Pinky: [1.15, 1.15, 0.8], Thumb: [1, 0.3, 0.3] } } };
 const XG_FINGERS = ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb'];
 // --- weapon sockets: read once per gun from the posed native skeleton, carried into the third-person template ---
 function xgSockets(gl) {
@@ -169,7 +170,8 @@ function xgPose(M, dt) {
   const toW = (a, out) => out.fromArray(a).multiplyScalar(gs).applyQuaternion(gq).add(gp), gl = (x, y, z, out) => out.set(x, y, z).applyQuaternion(gq);
   // right hand: knuckles forward-down along the grip, palm facing the gun's left
   const kR = gl(0, -0.45, -1, G.v[0]).normalize(), nR = gl(-1, 0, 0, G.v[1]), hq = G.q[4]; xgHandQ(G.R, kR, nR, hq);
-  const wt = toW(g.rh, G.v[2]).addScaledVector(kR, -0.06).addScaledVector(nR, -0.02);
+  // Keep the rifle wrist behind the thumb web instead of pushing the thumb into the receiver.
+  const wt = toW(g.rh, G.v[2]).addScaledVector(kR, -0.06).addScaledVector(nR, g.side ? -0.02 : 0);
   xgIK(G.R, G.t1.copy(wt), axis(g.side ? -0.5 : -0.7, -1, g.side ? 0 : -0.2, G.p1).normalize(), G); xgSetWorldQ(G.R.hand, hq); xgCurl(G.R, XGRIP.curl.rifleR, kR, nR);
   // the gun rides the solved right hand (unreachable targets keep the gun in the hand, not floating)
   const hw = XGRIP.hw || (XGRIP.hw = new THREE.Vector3()); xgWP(G.R.hand, hw); gp.add(hw.sub(wt));
@@ -178,7 +180,7 @@ function xgPose(M, dt) {
   // left hand: support under the handguard at the weapon's socket, or cupping the right hand on a sidearm
   let kL, nL, lt;
   if (g.side || !g.lh) { kL = gl(0, -0.6, -1, G.v[0]).normalize(); nL = gl(1, 0, 0, G.v[1]); lt = toW(g.rh, G.v[2]).addScaledVector(gl(-1, 0, 0, tmp), 0.035).addScaledVector(kL, -0.05); }
-  else { kL = gl(0.55, 0, -1, G.v[0]).normalize(); nL = gl(0.5, 1, 0, G.v[1]).normalize(); lt = toW(g.lh, G.v[2]).addScaledVector(kL, -0.06).addScaledVector(nL, -0.03); }
+  else { kL = gl(0.55, 0, -1, G.v[0]).normalize(); nL = gl(0.5, 1, 0, G.v[1]).normalize(); lt = toW(g.lh, G.v[2]).addScaledVector(kL, -0.06).addScaledVector(nL, -0.03).addScaledVector(gl(0, -1, 0, tmp), 0.02); }
   if (rw) xgReload(G, g, rp, rw, gs, kL, nL, lt, toW, gl);
   if (!g.side && g.lh) xgReach(G, lt); // the support shoulder comes forward (clavicle) when the handguard is out of reach
   if (!g.side && g.lh && rw < 0.5) { // short arms / long guns: slide the support hand back along the handguard until the arm reaches
