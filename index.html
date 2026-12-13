@@ -12172,8 +12172,11 @@ function xSmkInsideTick() {
   const u = best.m && best.m.material && best.m.material.uniforms, fu = F.material.uniforms;
   if (u && fu && u.uC && fu.uC) { fu.uC.value.copy(u.uC.value); if (u.uR && fu.uR) fu.uR.value.copy(u.uR.value); XSMI.cw.copy(u.uC.value).lerp(new THREE.Color(0xffffff), 0.35); }
   const br = best.r || 4;
+  const hid = !!(best.m && best.m.visible === false); // module dome (Nebula / Sky Smoke / Ruse / Cove): the engine body is hidden and the shader dome is translucent, so deep inside nothing else blocks outward sight
   if (bdist > br - 0.35) { // in the shell band: paint the wall over the near-plane hole
-    F.position.copy(best.p); F.scale.setScalar(Math.max(0.01, br / 4) * 1.002); F.visible = true; // smokeGeo is a 4 m sphere (xSmk scales by r/4)
+    F.material.depthTest = false; F.renderOrder = 40; F.position.copy(best.p); F.scale.setScalar(Math.max(0.01, br / 4) * 1.002); F.visible = true; // smokeGeo is a 4 m sphere (xSmk scales by r/4)
+  } else if (hid) { // deep inside a module smoke: restore the hidden shell as a depth-tested wall in the smoke's own colours - props inside still win the depth test, the world outside stays hidden, and the module's dome (rendered after, renderOrder 0) keeps its look on top
+    F.material.depthTest = true; F.renderOrder = -1; F.position.copy(best.p); F.scale.setScalar(Math.max(0.01, br / 4) * 1.002); F.visible = true;
   } else if (F.visible) F.visible = false;
   const T = XSU.value, cp = camera.position;
   for (let i = 0; i < W.length; i++) { const a = i * 2.39996 + T * (0.05 + (i % 3) * 0.02), rr = 1.1 + (i % 3) * 0.7, w = W[i];
