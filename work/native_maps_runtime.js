@@ -977,7 +977,7 @@ var XSBV={key:'',g:null,list:[],on:false,t:0,last:0,mat:null};
 function xSbMat(){if(XSBV.mat)return XSBV.mat;const fs='uniform float uT;uniform float uA;uniform float uG;uniform vec3 uC;varying vec2 vU;varying vec2 vM;'+
  'float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'+
  'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}'+
- 'float rd(vec2 p){float n=vn(p);return smoothstep(0.475,0.50,n)*smoothstep(0.525,0.50,n);}'+
+ 'float rd(vec2 p){float n=vn(p);return smoothstep(0.475,0.50,n)*(1.0-smoothstep(0.50,0.525,n));}'+
  'void main(){'+
  'float n1=vn(vec2(vU.x*6.0,vU.y*3.0-uT*0.06));float n2=vn(vec2(vU.x*9.0+uT*0.04,vU.y*5.0+uT*0.05));float cloud=n1*n2;'+
  'float gI=1.0-vU.y;'+

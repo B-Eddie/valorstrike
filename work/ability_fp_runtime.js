@@ -171,9 +171,9 @@ function xAfWarm(R) {
   R.warm = 1; const nr = typeof xNoRng === "function" ? xNoRng : (f) => f(); let fin = null; R.warmP = new Promise((r) => { fin = r; }); // the loading gate waits on this (capped there)
   nr(() => { try { for (const k of ["c", "q", "e", "x"]) { const sp = xAfSpec(R.ag, k); xAfProp(R, sp, XAF_SET[sp.s] || XAF_SET.nade); }
     if (R.bow) xAfBow(R, false); for (const k in R.props) R.props[k].g.visible = false;
-    for (const k in XAF_GUN) if (XAF_GUN[k].ag === R.ag) { const M = xAfGunModel(R, k); M.g.visible = false; if (M.k && !M.wd) { M.wd = []; for (let i = 0; i < M.k.length; i++) { const g = xAfWind(i); M.wd.push(g); M.g.add(g); } } } } catch (e) {} });
+    for (const k in XAF_GUN) if (XAF_GUN[k].ag === R.ag) { const M = xAfGunModel(R, k); M.g.visible = false; if (M.k && M.k.length && !M.wd) { M.wd = []; for (let i = 0; i < M.k.length; i++) { const g = xAfWind(i); M.wd.push(g); M.g.add(g); } } } } catch (e) {} });
   const dv = xAfDevs(R);
-  const t0 = performance.now(), done = () => { for (const k in R.props) if (!R.props[k].ok) return false; for (const k in R.guns || {}) if (!R.guns[k].ok) return false; for (const d of dv) if (!d.ok) return false; return !R.bow || !!R.bow.userData.ok; };
+  const t0 = performance.now(), done = () => { for (const k in R.props) if (!R.props[k].ok) return false; for (const k in R.guns || {}) if (!R.guns[k].ok) return false; for (const d of dv) if (!d.ok) return false; return !R.bow || R.bow.userData.pending === 0; };
   const go = () => { if (!done() && performance.now() - t0 < 20000) return setTimeout(go, 250); const ps = [];
     nr(() => { try { const roots = [R.root]; for (const k in R.guns || {}) if (!R.guns[k].g.parent) roots.push(R.guns[k].g); // the kunai ring floats in camera space, outside the rig
       if (dv.length) { R.dev = new THREE.Group(); R.dev.name = "xaf-warm-devices"; for (const d of dv) if (d.src) { const o = d.src.clone(true); o.userData.xdw = d.slug; o.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.raycast = XNR; } }); R.dev.add(o); } roots.push(R.dev); }
@@ -285,14 +285,14 @@ function xAfBow(R, on) { // the bow in Sova's left fist, upright in view (limbs 
   let b = R.bow;
   if (!b && on) {
     b = R.bow = new THREE.Group(); b.name = "xaf-prop-bow"; const inner = new THREE.Group(); inner.rotation.y = Math.PI / 2; b.add(inner); // bow-bone x (limb curve) -> view forward, y (limbs) -> view up
-    b.userData.kinds = {};
+    b.userData.kinds = {}; b.userData.pending = 2;
     const addBow = (m, k) => { if (!m.children.length) return; m.scale.setScalar(XAF.bowH / (m.userData.size || XAF.bowH)); m.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.raycast = XNR; x.renderOrder = 11; } }); m.visible = false; inner.add(m); b.userData.kinds[k] = m; b.userData.ok = true; };
-    xvLoad("agents/sova").then((gl) => addBow(xAfBowMesh(gl), "A")).catch((e) => { XAF.err = String(e); });
-    xvLoad("hunters-fury").then((gl) => addBow(xAfBowMeshX(gl), "X")).catch((e) => { XAF.err = String(e); });
+    xvLoad("agents/sova").then((gl) => addBow(xAfBowMesh(gl), "A")).catch((e) => { XAF.err = String(e); }).finally(() => { b.userData.pending--; });
+    xvLoad("hunters-fury").then((gl) => addBow(xAfBowMeshX(gl), "X")).catch((e) => { XAF.err = String(e); }).finally(() => { b.userData.pending--; });
     xAfPalm(R, "L").add(b);
   }
   if (!b) return; b.visible = !!on; if (!on) return;
-  const kind = on === "bowX" ? "X" : "A";
+  const kind = on === "bowX" && b.userData.kinds.X ? "X" : "A";
   for (const k in b.userData.kinds) b.userData.kinds[k].visible = k === kind;
   const cam = R.root.parent; if (!cam || !b.parent) return; // keep the bow upright in the view whatever the fist's bone axes
   cam.updateMatrixWorld(true); const qc = cam.getWorldQuaternion(new THREE.Quaternion()), qp = b.parent.getWorldQuaternion(new THREE.Quaternion());
@@ -547,15 +547,19 @@ function xAfSnd(ag, k, ph) {
 }
 function xAfTick(dt) {
   XAF.t += dt; const q = J.eq, live = running && player && player.hp > 0 && jOn(), ag = J.pick || "Jett";
-  const gk = live && !q ? xAfGunKey() : "", quick = live && !q && !gk && XCA.on, want = live && (q || quick || gk);
+  const yd = live && ag === "Yoru" && J.a18, ydPhase = yd && (yd.driftReturn > 0 ? "return" : yd.drift > 0 ? "active" : yd.driftWind > 0 ? "enter" : "");
+  const gk = live && !q && !ydPhase ? xAfGunKey() : "", quick = live && !q && !gk && XCA.on, want = live && (q || quick || gk || ydPhase);
   if (!want) { XAF.snd = ""; if (XAF.on) xAfOff(); return; }
   if (running) { xAfLoad(ag); xAfSndWarm(ag); }
   xAfHideGun(); // Valorant swaps straight from the gun to the ability arms: the gun is never drawn while an ability is out
   if (gk) return xAfGunTick(dt, gk, ag);
   if (XAF.cur && XAF.cur.guns) for (const x in XAF.cur.guns) { XAF.cur.guns[x].g.visible = false; if (XAF.cur.guns[x].l) XAF.cur.guns[x].l.visible = false; }
-  const k = q ? q.k : XAF.qk || "c", sp = xAfSpec(ag, k), set = XAF_SET[sp.s] || XAF_SET.nade;
+  const k = ydPhase ? "x" : q ? q.k : XAF.qk || "c", sp = xAfSpec(ag, k), set = XAF_SET[sp.s] || XAF_SET.nade;
   let P;
-  if (q) P = xAfPhase(set, q, XABT.rel, q.rec || XABT.rec); // rec: this ability's wiki unequip time (xUneqT)
+  if (ydPhase === "enter") P = { ph: "enter", clip: set.cast, u: Math.min(1, 1 - yd.driftWind / 0.4), item: false };
+  else if (ydPhase === "active") P = { ph: "active", clip: "FP_Stealth_S0_X_Invis_Activate_Idle", u: -1, item: false };
+  else if (ydPhase === "return") P = { ph: "return", clip: "FP_StealthPrototype_S0_X_DimensionalStep_DeCloak", u: Math.min(1, 1 - yd.driftReturn / 0.8), item: false };
+  else if (q) P = xAfPhase(set, q, XABT.rel, q.rec || XABT.rec); // rec: this ability's wiki unequip time (xUneqT)
   else { const T = XCA.D + XCA.G + XCA.U, u = Math.min(1, XCA.t / T), cl = set.dirs ? set.dirs[XAF.ddir || "N"] || set.cast : set.cast; P = { ph: "quick", clip: cl, u, item: u < set.rel }; }
   XAF.on = true; XAF.mode = P.ph; xAfSnd(ag, k, P.ph);
   const R = xAfReady(ag); if (!R) { if (XAF.cur) XAF.cur.root.visible = false; XAF.last = { ag, k, set: sp.s, ph: P.ph, clip: P.clip, u: P.u, item: false, rig: false }; return; } // still loading (or failed): no hands, never the old primitives
