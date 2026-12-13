@@ -112,6 +112,8 @@ export function cast18(sim,u,m,o,d,push){
  if(ag==='Yoru'&&k==='e'&&A.gate){if(sim.buy>0)return false;/* buy phase: placement only, no teleport / fake *//* Gatecrash (wiki): recast teleports in 1.2 s total (0.5 s windup + 0.7 s arrival); USE (m.fk) fakes it - the same audio cue, no teleport, the anchor survives, and a 30 s decal marks the fake (v4.04) */
   if(m.fk===1){fx(sim,u,'gatefake',[...A.gate.p],30,1.2,{at:sim.time});cast(sim,u,k,o,d,[...A.gate.p]);return true;}
   u.pendingTeleport={kind:'gatecrash',p:[...A.gate.p],at:sim.time+1.2};A.gate=null;cast(sim,u,k,o,d,[...u.pendingTeleport.p]);return true;}
+ if(ag==='Yoru'&&k==='x'&&(u.driftUntil||0)>sim.time){u.driftUntil=0;u.invulnerableUntil=0;A.cool.x=sim.time+.3;return true;}/* Dimensional Drift: REACTIVATE exits early (wiki), never a second spend */
+ if(ag==='Yoru'&&(u.driftUntil||0)>sim.time&&(k==='c'||k==='q'))return false;/* drifting: only Gatecrash and the early exit (the offline a18Key gate) */
  if(ag==='Astra'&&u.human){/* Astral Form (wiki Astral_Form/Stars/Cosmic_Divide): X opens the map view; a map click (k 's') places a persistent Star, or dissipates one clicked; c/q/e on the map activate the placed star nearest the click; X across two points places Cosmic Divide and exits, X alone exits */
   const mp=Array.isArray(m.p)&&m.p.length>=2&&m.p.slice(0,2).every(Number.isFinite)?[Math.max(-200,Math.min(200,m.p[0])),0,Math.max(-200,Math.min(200,m.p[1]))]:null;
   if(mp){const gy=sim.world.ground(mp[0],mp[2],3);mp[1]=Number.isFinite(gy)?gy:0;}/* stars and their activations sit on the map's real ground, not y=0 */
