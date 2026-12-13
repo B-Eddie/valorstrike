@@ -123,10 +123,13 @@ function brxFlipSheet(url, cols, rows, cb) {
   } catch (e) { s.cbs = []; }
 }
 function brxSheetMat(tex, cols, rows, o) {
-  var m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, color: (o && o.color) || 0xffffff, blending: o && o.add ? THREE.AdditiveBlending : THREE.NormalBlending });
+  // Each mesh gets its own copy of the texture: the frame lives in map.offset, so a shared map would
+  // move every flame and smoke puff to the same cell. clone() shares the decoded image, so it costs no upload.
+  var map = tex.clone(); map.needsUpdate = true;
+  var m = new THREE.MeshBasicMaterial({ map: map, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, color: (o && o.color) || 0xffffff, blending: o && o.add ? THREE.AdditiveBlending : THREE.NormalBlending });
   return m;
 }
-function brxSheetFrame(m, cols, rows, f) { var N = cols * rows, fr = (((f | 0) % N) + N) % N; m.map.offset.set((fr % cols) / cols, 1 - (((fr / cols) | 0) + 1) / rows); }
+function brxSheetFrame(m, cols, rows, f) { var N = cols * rows, fr = (((f | 0) % N) + N) % N, cw = 1 / cols, ch = 1 / rows, iw = cw * 0.985, ih = ch * 0.985; m.map.repeat.set(iw, ih); m.map.offset.set((fr % cols) * cw + (cw - iw) / 2, 1 - (((fr / cols) | 0) + 1) * ch + (ch - ih) / 2); }
 // ---- Incendiary: flame pool over ember glow, rising embers ----
 function brxIncendiary(p, r, life) { try { const R = r || 4.5, ttl = Math.max(1, life || 7), G = brxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.05, p.z);
   const glow = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: brxGlowTex(), color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, fog: false })); glow.rotation.x = -Math.PI / 2; glow.scale.setScalar(R * 1.05); grp.add(glow);
@@ -141,7 +144,7 @@ function brxIncendiary(p, r, life) { try { const R = r || 4.5, ttl = Math.max(1,
   // black smoke rising off the pool (the sheet's 8x8 puffs), billboards so they read from every side
   const smoke = [];
   brxFlipSheet("models/vfx/cloud01_8x8.webp", 8, 8, function (tex) {
-    for (let i = 0; i < 3; i++) { try { const s = new THREE.Mesh(G.plane, brxSheetMat(tex, 8, 8, { color: 0x2e2a26 })); s.material.opacity = 0; s.userData.ph = i / 3; s.frustumCulled = false; smoke.push(s); grp.add(s); } catch (e) {} }
+    for (let i = 0; i < 3; i++) { try { const s = new THREE.Mesh(G.plane, brxSheetMat(tex, 8, 8, { color: 0xd9d3c8 })); s.material.opacity = 0; s.userData.ph = i / 3; s.frustumCulled = false; smoke.push(s); grp.add(s); } catch (e) {} }
   });
   return brxFx(ttl, [grp], (dt, age) => { const t = brxU.value, die = Math.max(0, (age - (ttl - 0.6)) / 0.6), vis = 1 - die, grow = Math.min(1, age / 0.25);
     glow.material.opacity = 0.95 * vis * (0.85 + 0.15 * Math.sin(t * 7.3));
@@ -152,7 +155,7 @@ function brxIncendiary(p, r, life) { try { const R = r || 4.5, ttl = Math.max(1,
       s.position.set(Math.cos(a) * R * 0.35, 0.3 + ph * 2.8, Math.sin(a) * R * 0.35);
       s.scale.setScalar((1.0 + ph * 2.0) * Math.min(1, R / 4.5));
       s.quaternion.copy(camera.quaternion);
-      s.material.opacity = 0.34 * vis * grow * (1 - ph) * Math.min(1, ph * 5);
+      s.material.opacity = 0.42 * vis * grow * (1 - ph) * Math.min(1, ph * 5);
       brxSheetFrame(s.material, 8, 8, age * 10 + s.userData.ph * 64); });
     embers.forEach((s) => { const ph = (t * s.userData.sp * 0.4 + s.userData.off) % 1; s.position.set(Math.cos(s.userData.a + t * 0.3) * s.userData.r0, 0.2 + ph * 2.2, Math.sin(s.userData.a + t * 0.3) * s.userData.r0); s.material.opacity = 0.8 * vis * (1 - ph) * grow; });
     const pk = Math.min(1, age / 0.4); flash.scale.setScalar(0.5 + pk * R); flash.material.opacity = 0.9 * (1 - pk); }); } catch (e) { try { window.brxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
