@@ -79,6 +79,7 @@ try {
   var rs0 = SFX.roundStart, round0 = 0;
   SFX.roundStart = function () {
     round0++;
+    try { KARB.teamDeaths = 0; KARB.myKills = 0; KARB.lastKiller = ""; } catch (e) {}
     try {
       const ag = J && J.pick;
       if (ag) vlPlay(ag, round0 === 1 ? "match_start" : round0 % 2 ? "round_start" : "barrier_down", 0.7);
@@ -89,8 +90,55 @@ try {
 try {
   var fan0 = SFX.fanfare;
   SFX.fanfare = function (win) {
-    try { if (win && J && J.pick) vlPlay(J.pick, "match_win", 0.75); } catch (e) {}
+    try { if (win && J && J.pick) vlPlay(J.pick, isMvp() ? "match_win_mvp" : "match_win", 0.75); } catch (e) {}
     return fan0.apply(this, arguments);
+  };
+} catch (e) {}
+
+// ---------- round outcome lines: clutch / flawless / last kill / match MVP ----------
+// Four event types the pack carries but the first pass never played (all 87 files are already in the
+// audio manifest): ka/vl/<Agent>/clutch, /flawless, /last_kill, /match_win_mvp. At most one line per
+// round end, most specific first, so they never talk over each other or over the kill lines.
+var KARB = { teamDeaths: 0, myKills: 0, lastKiller: "" };
+function isMvp() {
+  try {
+    if (typeof sbTeams !== "function" || typeof sbAcs !== "function" || typeof SB === "undefined" || !SB) return false;
+    var t = sbTeams(), all = t[0].concat(t[1]);
+    if (!all.length) return false;
+    return all.slice().sort(function (a, b) { return sbAcs(SB[b]) - sbAcs(SB[a]); })[0] === "You";
+  } catch (e) { return false; }
+}
+try {
+  var kf1 = kfeed;
+  kfeed = function (k, v) {
+    try {
+      KARB.lastKiller = String(k || "");
+      var mates = [];
+      try { if (typeof allies !== "undefined" && allies) mates = allies.map(function (u) { return u && u.name; }); } catch (e) {}
+      try { if (typeof MATES !== "undefined" && MATES) mates = mates.concat(MATES); } catch (e) {}
+      if (v && mates.indexOf(v) >= 0) KARB.teamDeaths++;
+    } catch (e) {}
+    return kf1.apply(this, arguments);
+  };
+} catch (e) {}
+try {
+  var xr1 = xRes;
+  xRes = function (win, text, over) {
+    var r = xr1.apply(this, arguments);
+    try {
+      if (!win || over || !(J && J.pick) || !state.voices) return r;
+      if (typeof mode !== "undefined" && /^(dm|aim)$/.test(mode)) return r;
+      var alive = false, matesAlive = 0, enemies = 0;
+      try { alive = !!player && player.hp > 0; } catch (e) {}
+      try { matesAlive = (allies || []).filter(function (u) { return u && u.alive; }).length; } catch (e) {}
+      try { enemies = (bots || []).filter(function (b) { return b && b.alive; }).length; } catch (e) {}
+      var line = "";
+      if (KARB.myKills > 0 && enemies === 0 && KARB.lastKiller === "You") line = "last_kill";
+      else if (alive && KARB.teamDeaths === 0 && KARB.myKills > 0) line = "flawless";
+      else if (alive && KARB.teamDeaths > 0 && matesAlive === 0) line = "clutch";
+      if (line) vlPlay(J.pick, line, 0.7);
+    } catch (e) {}
+    return r;
   };
 } catch (e) {}
 
@@ -162,6 +210,7 @@ try {
     const n = (i | 0) + 1;
     try {
       kbShow(n, hs);
+      KARB.myKills = n;
       if (J && J.pick) vlPlay(J.pick, hs ? "headshot" : n >= 5 ? "ace" : n === 3 ? "triple" : "kill", 0.7);
     } catch (e) {}
     return hk0.apply(this, arguments);
