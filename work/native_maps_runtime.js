@@ -975,18 +975,19 @@ function nmOobWatch(C){if((typeof NET!=='undefined'&&NET.socket)||(typeof MP!=='
 // SpawnBarriers.DROP s (drop(t, height): alpha, sink by the wall's whole height, glow), then hide. Meshes are built once per map and reused every round.
 var XSBV={key:'',g:null,list:[],on:false,t:0,last:0,mat:null};
 function xSbMat(){if(XSBV.mat)return XSBV.mat;const fs='uniform float uT;uniform float uA;uniform float uG;uniform vec3 uC;varying vec2 vU;varying vec2 vM;'+
- 'float hx(vec2 p){p=abs(p);return max(dot(p,vec2(0.5,0.866025)),p.x);}'+
  'float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'+
  'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}'+
- 'void main(){vec2 p=vM*vec2(3.1,3.1);vec2 r=vec2(1.0,1.732);vec2 h=r*0.5;vec2 a=mod(p,r)-h;vec2 b=mod(p-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;'+
- 'float e=smoothstep(0.455,0.495,hx(g));float scan=smoothstep(0.0,0.35,fract(vM.y*0.14-uT*0.3))*(1.0-smoothstep(0.35,0.42,fract(vM.y*0.14-uT*0.3)));'+
- 'float ex=min(vU.x,1.0-vU.x)*uLen;float rim=1.0-smoothstep(0.0,0.07,ex);float top=1.0-smoothstep(0.0,0.10,(1.0-vU.y)*uH);'+
- 'float n1=vn(vM*0.7+vec2(uT*0.07,uT*0.03));float n2=vn(vM*2.3-vec2(uT*0.05,0.0));float n3=vn(vM*1.1+vec2(uT*0.12,uT*0.02));'+
- 'float haze=(0.10+0.10*n1)*(0.8+0.4*n1);float mist=pow(1.0-vU.y,2.2)*(0.28+0.30*n3);float fleck=smoothstep(0.80,0.93,n2)*0.20*(0.4+0.6*n1);'+
- 'float s=haze+mist+0.03*e+0.04*scan+0.55*rim+0.5*top+fleck;'+
- 'vec3 base=mix(uC,vec3(1.0),0.10);vec3 line=mix(uC,vec3(1.0),0.65);'+
- 'vec3 c=mix(base,line,clamp(e*0.5+rim+top+fleck*1.6+scan*0.3,0.0,1.0))*(1.0+uG*0.8);'+
- 'gl_FragColor=vec4(c,clamp(s*uA*(0.9+uG*0.2),0.0,0.95));}';
+ 'void main(){'+
+ 'float n1=vn(vec2(vU.x*6.0,vU.y*3.0-uT*0.06));float n2=vn(vec2(vU.x*9.0+uT*0.04,vU.y*5.0+uT*0.05));float cloud=n1*n2;'+
+ 'float gI=1.0-vU.y;'+
+ 'float sn=vn(vec2(vM.x*1.4+uT*0.15,vM.y*0.9));float streak=smoothstep(0.60,0.70,sn)*smoothstep(0.80,0.70,sn);'+
+ 'float band=smoothstep(0.35,0.55,vn(vec2(vU.x*2.0,uT*0.10)));'+
+ 'vec3 top=vec3(0.22,0.16,0.55);vec3 bot=vec3(0.90,0.95,1.0);'+
+ 'vec3 col=mix(bot,mix(uC,top,smoothstep(0.30,0.95,vU.y)),smoothstep(0.0,0.45,vU.y));'+
+ 'float ex=min(vU.x,1.0-vU.x)*uLen;float rim=1.0-smoothstep(0.0,0.08,ex);float topE=1.0-smoothstep(0.0,0.10,(1.0-vU.y)*uH);'+
+ 'float a=0.30+cloud*(0.35+gI*1.15)+streak*band*0.22+(rim+topE)*0.45;'+
+ 'col=mix(col,vec3(1.0),clamp(streak*band+rim*0.7+topE*0.7,0.0,1.0)*0.8);'+
+ 'gl_FragColor=vec4(col*(1.0+uG*0.8),clamp(a*uA*(0.9+uG*0.2),0.0,0.95));}';
  return XSBV.mat=fs;}
 function xSbBuild(C){for(const m of XSBV.list){if(m.parent)m.parent.remove(m);m.geometry.dispose();m.material.dispose();}XSBV.list=[];XSBV.key=C.key;
  for(const P of SpawnBarriers.pieces(C.key)){const h=P.y1-P.y0,geo=new THREE.PlaneGeometry(P.len,h),u={uT:{value:0},uA:{value:0},uG:{value:0},uC:{value:new THREE.Color(0x5fb4ee)},uLen:{value:P.len},uH:{value:h}};
