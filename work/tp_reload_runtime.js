@@ -20,8 +20,19 @@ var XRW_GUNS = {};
 // part names, Skeleton / Root stripped below), and the parts move in the gun's own space, so the third-person gun runs its real
 // magazine / bolt / cylinder motion instead of staying static.
 ['Ares', 'Bandit', 'Guardian', 'Odin', 'Outlaw', 'Shorty', 'Spectre', 'Warden'].forEach((w) => { XRW_GUNS[w] = { donor: 'animations/GN_' + w, src: w.toLowerCase(), gn: 1 }; });
+// Detachable box magazines on the third-person donor rigs. Per-round weapons and the revolving cylinder keep their authored tracks.
+const XRW_BOX = new Set(['Vandal', 'Phantom', 'Bulldog', 'Guardian', 'Spectre', 'Stinger', 'Odin', 'Ghost', 'Frenzy', 'Classic', 'Bandit', 'Operator', 'Warden', 'Ares', 'Judge']);
 var XRW_FIRE = { Bucky: 1, Marshal: 1, Operator: 1 }; // pump / lever / bolt: the action cycling is the visible part, one shot a second or slower
 var XRW_LOOP = { Stinger: 0.062, Ghost: 0.148, Judge: 0.285 }; // fire interval in seconds (server weapons.json): the action loops while shots land inside 1.6x it
+function xrwPartClip(clip, w) {
+  const c = clip.clone();
+  c.tracks = c.tracks.filter(tr => !/^(Skeleton|Root)(?:_\d+)?\./.test(tr.name));
+  // Ghost carries a second skeleton for its suppressor. GLTFLoader may name the
+  // donor's pistol muzzle Muzzle_1, which otherwise binds to the suppressor.
+  if (w === 'Warden') c.tracks = c.tracks.filter(tr => !/^Stat_TrackSocket\./.test(tr.name));
+  if (w === 'Ghost') for (const tr of c.tracks) if (/^Muzzle_1\./.test(tr.name)) tr.name = tr.name.replace(/^Muzzle_1/, 'Muzzle');
+  return c;
+}
 function xrwKick(w) { // start the donor + rigged source load once; undefined = in flight, null = unavailable
   if (XRWB.don[w] !== undefined || XRWB.load[w]) return;
   const D = XRW_GUNS[w];
@@ -31,8 +42,7 @@ function xrwKick(w) { // start the donor + rigged source load once; undefined = 
     // constant across all 12 donors and all clips) and a Root track (identity-equivalent): no motion, just a
     // conflicting absolute root pose that stood the whole gun muzzle-up in place of the held gun. Strip both;
     // the real motion lives on the part bones (Bolt, Magazine, Trigger, ...), which match the src rig's rest.
-    const stripRoot = (c) => { if (!c.userData) c.userData = {}; if (c.userData.xrwRootStripped) return c; c.tracks = c.tracks.filter((tr) => { const b = tr.name.split('.')[0]; return b !== 'Skeleton' && b !== 'Root'; }); c.userData.xrwRootStripped = 1; return c; };
-    const pick = (re, no) => { const c = A.find((x) => re.test(x.name) && !(no && no.test(x.name))) || null; return c && stripRoot(c); };
+    const pick = (re, no) => { const c = A.find((x) => re.test(x.name) && !(no && no.test(x.name))); return c ? xrwPartClip(c,w) : null; };
     // FireAdd clips bake as absolute poses (per-bone track magnitudes sit at rest scale with motion only on the
     // moving parts), so one is a fine fallback.
     const K = src && src.scene ? { src, reload: pick(/Reload/i), equip: pick(/Equip/i), fire: pick(/Fire(?!.*Add)/i, /Zoomed/i) || pick(/Fire/i, /Zoomed/i) } : null;
@@ -62,7 +72,17 @@ function xrwRig(M, S, K, w) { // (re)build the rigged stand-in for the gun w (mo
   const mode = S.mode; xrwDrop(M, S); S.mode = mode;
   const sc = THREE.SkeletonUtils.clone(K.src.scene);
   try { xvConstraints(sc, (typeof XV !== 'undefined' && XV.config && XV.config[w.toLowerCase()]) || null, false); } catch (e) {}
-  S.mx = new THREE.AnimationMixer(sc); S.act = null; S.clip = null; S.rig = sc; S.rigW = w;
+  // The held model is normalized under the template's inner transform (native -X to gun -Z,
+  // scaled and translated to the bore). Keep that frame when swapping to the animated mesh.
+  // Otherwise the gun appears away from the IK hands for the whole reload.
+  const container = new THREE.Group(), transform = new THREE.Group();
+  const current = M.gun.getObjectByName('xglb'), model = current?.children[0] || (typeof XGM !== 'undefined' && XGM.T[w]?.children[0]);
+  if (model) { transform.position.copy(model.position); transform.quaternion.copy(model.quaternion); transform.scale.copy(model.scale); }
+  container.add(transform); transform.add(sc);
+  if (current) for (const part of current.children) if (part.userData.xGmAdd) container.add(part.clone());
+  S.mx = new THREE.AnimationMixer(sc); S.act = null; S.clip = null; S.rig = container; S.rigW = w;
+  S.mag = XRW_BOX.has(w) ? sc.getObjectByName('Magazine_Main') : null; S.magLocal = null; S.judgeLoaded = false; S.magSeat = S.mag?.position.clone();
+  if (S.mag) { const extra = sc.getObjectByName('Magazine_Extra'); if (extra) extra.scale.setScalar(1e-5); }
 }
 function xrwPlay(S, clip, t) { if (S.clip !== clip) { S.mx.stopAllAction(); S.act = S.mx.clipAction(clip); S.act.play(); S.clip = clip; } S.act.time = Math.max(0, Math.min(clip.duration - 0.001, t)); S.mx.update(0); }
 function xrwShow(M, S) {
@@ -88,11 +108,38 @@ function xrwPose(M, dt) {
       else { if (S.mode !== 'fireloop') { S.mode = 'fireloop'; S.t = 0; } S.quiet = 0; S.stopAt = 0; }
     }
   }
+  // The detachable-magazine donors move the magazine away from the arm's reach.
+  // Let the solved support hand drive it; keep the other authored parts.
+  if (XRW_BOX.has(M.w) && K?.reload && !K.boxReload) {
+    const c = K.reload.clone(); c.tracks = c.tracks.filter(t => !/^Magazine(?:_Main|_Extra)?\./.test(t.name) && !(M.w === 'Judge' && /^(?:Bullet[1-6]?|Mag_Rotator)\./.test(t.name)));
+    K.boxReload = c;
+  }
   const rl = !!(D && K && K.reload && G && G.rl && G.rp >= 0 && !M.dead && M.gun && M.gun.parent);
   if (!S) { S = { rig: null, rigW: null, hid: false, mode: null, t: 0, shots: X ? X.shots : 0, clip: null, act: null, mx: null }; XRWB.state.set(M, S); }
   if (rl) {
     if (!S.rig || S.rigW !== M.w) xrwRig(M, S, K, M.w);
-    S.mode = 'reload'; xrwPlay(S, K.reload, G.rp * K.reload.duration); xrwShow(M, S); return;
+    S.mode = 'reload';
+    const clip = K.boxReload || K.reload;
+    xrwPlay(S, clip, G.rp * clip.duration);
+    xrwShow(M, S);
+    if (M.w === 'Judge' && S.mag && !S.judgeLoaded) {
+      // The donor animates the visible stack separately; keep it in the drum that the support hand carries.
+      const donorRoot = S.mag.parent;
+      for (let i=1;i<=6;i++) {
+        const shell=donorRoot.getObjectByName('Bullet'+i);
+        if (shell && shell.parent !== S.mag) S.mag.attach(shell);
+      }
+      S.judgeLoaded=true;
+    }
+    if (S.mag && G.magPath && xgGrip(M)?.mag) {
+      // IK and the magazine share a world-space path. Assign after the mixer
+      // has sampled its other parts and the animated holder has been placed.
+      const q = S.mag.parent, v = S.magLocal || (S.magLocal = new THREE.Vector3());
+      const blend=xgMagFollow(G.rp);
+      v.copy(G.magPath); q.worldToLocal(v);
+      S.mag.position.copy(S.magSeat).lerp(v,blend);
+    }
+    return;
   }
   if (S.mode === 'reload') xrwDrop(M, S); // reload over (or cut): the static gun comes back
   if (!D || !K || M.dead || !M.gun || !M.gun.parent) { if (S.rig) xrwDrop(M, S); return; }

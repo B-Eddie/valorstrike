@@ -11,9 +11,11 @@
 // the hands reach its sockets (gripped in a hand sized for a 1.92 m agent). k / rot.scale works for any native model or skin,
 // including guns no table lists (Bandit, Warden). work/test_tp_gun_hold.cjs
 var XGRIP = { side: { Classic: 1, Shorty: 1, Frenzy: 1, Ghost: 1, Bandit: 1, Sheriff: 1 }, err: 0, k: 0.95 / 1.281,
+  // Measured offsets in the weapon frame (metres, -Z muzzle), with per-finger curl overrides.
+  profiles: { Guardian: {"r":[0.0067,-0.0226,0.0206],"l":[0,0,0],"rk":[0.0968,-0.2916,-1],"rn":[-1,0.19,0.1596],"rr":{"Index":[0.1675,0.98,0.35],"Middle":[0.65,1.25,0.8],"Ring":[0.95,1.25,0.8],"Pinky":[0.7675,1.2,0.8],"Thumb":[0.04,0.1,0.3]},"rf":{"Index":[[-0.5332,0.0868,-0.31],[0.4619,-0.5332,-0.5487]],"Thumb":[[-0.0372,-0.31,-0.4464],[-0.5332,0.31,0.1519]]},"ll":{"Thumb":[-0.05,-0.098,0.25]},"lf":{"Thumb":[[0.46,0,-0.46],[0.3082,0,0.2254]]}}, Bandit: {"r":[-0.015,-0.015,0],"rk":[0.077,-0.7316,-1],"rn":[-1,0.24,-0.4872],"rr":{"Index":[0.53,0.55,0.35],"Middle":[1.15,1.25,0.8],"Ring":[1.2,1.25,0.8],"Pinky":[1.25,1.2,0.8],"Thumb":[0.15,0.35,0.3]},"rf":{"Index":[[-0.147,0,-0.693],[0.273,-0.42,-0.42]],"Thumb":[[0.42,-0.5796,-0.42],[0.0084,-0.5796,0]]},"l":[-0.03,-0.03,0.01],"lk":[0.528,-0.28,-1],"ln":[0.831,0,0.5226],"ll":{"Index":[-0.8695,0.9735,0.2745],"Middle":[0.3885,0.69,0.7],"Ring":[0.64,1.31,0.7],"Pinky":[0.69,1,0.7],"Thumb":[0.787,0.1805,0.56]},"lf":{"Index":[[0.46,0,0.2576],[-0.7912,1.0902,-0.46]],"Thumb":[[-0.4048,1.0902,-0.2254],[-0.9936,-0.0552,0.92]]}}, Classic: {"r":[-0.015,0,0.015],"rk":[0,-0.45,-1],"rn":[-1,0.24,0.24],"rr":{"Index":[0.25,0.83,0.28],"Middle":[0.8,1.25,0.8],"Ring":[1.2,1.25,0.8],"Pinky":[1.53,1.2,0.8],"Thumb":[0.43,0.35,0.3]},"rf":{"Index":[[-0.693,0,0],[0.273,-0.693,-0.798]],"Thumb":[[0.42,-0.42,-0.525],[0,-0.315,-0.315]]},"l":[-0.025,-0.033,0.028],"lk":[0,-0.3232,-1],"ln":[0.831,0.2782,0.1534],"ll":{"Index":[0.507,0.6818,-0.0038],"Middle":[0.4574,1,0.7],"Ring":[0.3788,1.1088,0.4688],"Pinky":[0.8674,1,0.7],"Thumb":[-0.172,-0.3538,0.3588]}}, Frenzy: {"r":[-0.015,-0.015,0.015],"rk":[0,-0.3136,-1],"rn":[-1,0,-0.1488],"rr":{"Index":[0.25,0.83,0.35],"Middle":[1.15,1.25,0.8],"Ring":[0.738,1.25,0.8],"Pinky":[1.25,1.2,0.8],"Thumb":[0.2564,0.35,0.3]},"rf":{"Index":[[-0.42,-0.42,0],[0,-0.42,-0.8526]],"Thumb":[[-0.105,-0.5796,0],[0,0,0]]},"l":[-0.029,-0.0144,0.01],"lk":[-0.1152,-0.1648,-1],"ln":[1,0,0.3536],"ll":{"Index":[-0.6,0.2,0.6],"Middle":[0.6985,1.2015,0.9015],"Ring":[1.0616,1,0.7],"Pinky":[1,1,0.7],"Thumb":[0.8115,0.66,0.25]}}, Spectre: {"r":[0.0049,-0.0248,0.0128],"rk":[0.225,0.232,-1],"rn":[-1,-0.0945,-0.03],"rr":{"Index":[-0.0384,1.1184,0.35],"Middle":[0.6964,1.25,0.8]},"rf":{"Index":[[0,0,0],[0.273,-0.798,-0.5796]]},"l":[0,0,0]}, Sheriff: { r:[0,0,0],l:[-.097,-.055,.017],lk:[0,-.29,-1],ll:{Middle:[.9,1,.7],Ring:[.95,1,.7],Pinky:[1,1,.7],Thumb:[.28,-.02,.30]} }, Marshal: { r:[0,0,0],l:[-.032,-.024,.008],lk:[.45,-.21,-1],ln:[.5,.808,.32],ll:{Middle:[.9,1,1.07],Thumb:[.28,.35,.30]} }, Outlaw: { r:[0,0,0],l:[-.019,-.044,-.010],lk:[.45,0,-1],ln:[1.012,1,0] }, Shorty: { l:[-.061,-.013,-.009], r:[-.015,-.024,.015], rk:[0,-.542,-1], rn:[-1,-.168,-.370], rr:{Thumb:[.47,.35,.30]} }, Bucky: { l:[-.010,-.067,-.035], r:[0,-.024,.019], rk:[0,-.358,-1], rn:[-1,-.28,.370], rr:{Index:[.16,.55,.35],Middle:[1.47,1.25,.80],Thumb:[.25,.35,.30]}, lk:[.15,0,-1], ln:[.4,1,0], ll:{Index:[-.12,.4,.5],Thumb:[.15,.35,.35]} }, Vandal: { r: [0,-.026,-.018], l: [0,.001,.006], rk: [0,-.09,-1], rn: [-1,-.36,.36], lk: [.55,-.12,-1], ln: [.74,1,.12], rr: { Index: [.47,.55,.35], Thumb: [.49,.35,.3] }, ll: { Middle: [.77,.75,.7], Thumb: [-.07,.35,.25] }, reload: [[0,0,0],[-.006,.031,-.043],[.037,-.043,-.019],[-.037,-.043,-.013],[.006,-.006,-.031],[.019,.031,0],[0,0,0]] } },
   // Curl angles (rad) for joints 1..3 per finger. The support index rides along the fore-end instead
   // of curling up through it; the sidearm support thumb folds against the firing hand.
-  curl: { rifleR: { Index: [0.25, 0.55, 0.35], Middle: [1.15, 1.25, 0.8], Ring: [1.2, 1.25, 0.8], Pinky: [1.25, 1.2, 0.8], Thumb: [0.15, 0.35, 0.3] },
+  curl: { mag:{Index:[.8,.90,.6],Middle:[.95,1.0,.68],Ring:[.98,1.0,.7],Pinky:[1.02,1.0,.72],Thumb:[.22,.60,.39]}, rifleR: { Index: [0.25, 0.55, 0.35], Middle: [1.15, 1.25, 0.8], Ring: [1.2, 1.25, 0.8], Pinky: [1.25, 1.2, 0.8], Thumb: [0.15, 0.35, 0.3] },
     rifleL: { Index: [-0.6, 0.2, 0.6], Middle: [0.9, 1.0, 0.7], Ring: [0.95, 1.0, 0.7], Pinky: [1.0, 1.0, 0.7], Thumb: [0.3, 0.35, 0.25] },
     pistolL: { Index: [1.0, 1.1, 0.7], Middle: [1.05, 1.15, 0.8], Ring: [1.1, 1.15, 0.8], Pinky: [1.15, 1.15, 0.8], Thumb: [1, 0.3, 0.3] } } };
 const XG_FINGERS = ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb'];
@@ -21,7 +23,7 @@ const XG_FINGERS = ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb'];
 function xgSockets(gl) {
   const sc = THREE.SkeletonUtils.clone(gl.scene), mx = new THREE.AnimationMixer(sc), idle = gl.animations.find((c) => c.name === 'Idle'); if (idle) { mx.clipAction(idle).play(); mx.update(0); }
   sc.updateMatrixWorld(true); const at = (n) => { const o = xvFind(sc, n); return o ? o.getWorldPosition(new THREE.Vector3()).toArray() : null; };
-  const s = { lh: at('Left_Hand_Target') || at('Left_Hand_TargetSocket'), tr: at('Trigger'), mz: at('MuzzlePoint') || at('Muzzle') }; mx.stopAllAction(); return s;
+  const s = { lh: at('Left_Hand_Target') || at('Left_Hand_TargetSocket'), tr: at('Trigger'), mag: at('Magazine_Main'), mz: at('MuzzlePoint') || at('Muzzle') }; mx.stopAllAction(); return s;
 }
 // Template space (the xGun group: muzzle toward -Z): right-hand grip just behind/below the trigger, left-hand socket, stock end. Authored support sockets, rather than a rifle offset, select each gun type's grip.
 function xgTemplate(T, w) {
@@ -30,7 +32,7 @@ function xgTemplate(T, w) {
   const tp = (p) => (p ? v.fromArray(p).applyMatrix4(inner.matrixWorld).toArray().map((n) => +n.toFixed(4)) : null);
   const len = box.max.z - box.min.z, tr = tp(s && s.tr) || [0, by - 0.03, box.min.z + len * (XGRIP.side[w] ? 0.62 : 0.6)];
   const rh = [tr[0], tr[1] - 0.035, tr[2] + 0.04], lh = tp(s && s.lh), rs = inner && inner.parent && inner.parent.scale.x;
-  T.userData.grip = { rh, lh: lh || (XGRIP.side[w] ? null : [0, by - 0.03, box.min.z + len * 0.3]), st: [0, by, box.max.z], mz: box.min.z, side: !!XGRIP.side[w], s: rs > 1e-6 ? +(XGRIP.k / rs).toFixed(4) : 1 };
+  T.userData.grip = { rh, mag: tp(s && s.mag), lh: lh || (XGRIP.side[w] ? null : [0, by - 0.03, box.min.z + len * 0.3]), st: [0, by, box.max.z], mz: box.min.z, side: !!XGRIP.side[w], s: rs > 1e-6 ? +(XGRIP.k / rs).toFixed(4) : 1 };
 }
 { const st = xvStatic; xvStatic = function (gl, config) { const out = st.apply(this, arguments); try { out.userData.sock = xgSockets(gl); } catch (e) {} return out; }; }
 { const tp = xGmTpl; xGmTpl = function (w) { const T = tp.apply(this, arguments); if (T && w !== 'Knife') try { xgTemplate(T, w); } catch (e) {} return T; }; }
@@ -77,9 +79,12 @@ function xgIK(A, target, pole, G) {
   q.setFromUnitVectors(K[7].subVectors(c, bb).normalize(), K[8].subVectors(t, bb).normalize()); xgSetWorldQ(A.lo, xgWorldQ(A.lo, qw).premultiply(q));
 }
 // Desired hand world rotation from knuckle direction k and palm normal n (world, orthonormalised here).
+// xrwPose and the hand solve share the same detach/seat window. The mag stays seated
+// until the support palm arrives, follows it during withdrawal, and seats before release.
+function xgMagFollow(u) { return THREE.MathUtils.smoothstep(u,.14,.24)*(1-THREE.MathUtils.smoothstep(u,.69,.83)); }
 function xgHandQ(A, k, n, out) { const t = XGRIP.t || (XGRIP.t = new THREE.Vector3()), m = XGRIP.hm || (XGRIP.hm = new THREE.Matrix4()); n.addScaledVector(k, -n.dot(k)).normalize(); t.crossVectors(k, n); m.makeBasis(k, n, t).multiply(A.basisT); return out.setFromRotationMatrix(m); }
-function xgCurl(A, set, k, n) { const axis = XGRIP.ax || (XGRIP.ax = new THREE.Vector3()), pq = XGRIP.cq || (XGRIP.cq = new THREE.Quaternion()), q = XGRIP.cq2 || (XGRIP.cq2 = new THREE.Quaternion()), la = XGRIP.la || (XGRIP.la = new THREE.Vector3());
-  axis.crossVectors(k, n).normalize(); for (const F of A.fingers) { const ang = (set[F.f] || [0, 0, 0])[F.j - 1]; F.bn.quaternion.copy(F.rest); xgWorldQ(F.bn.parent, pq); la.copy(axis).applyQuaternion(pq.invert()); q.setFromAxisAngle(la, ang); F.bn.quaternion.premultiply(q); F.bn.updateMatrixWorld(true); } }
+function xgCurl(A, set, k, n, override, blend = 0) { const axis = XGRIP.ax || (XGRIP.ax = new THREE.Vector3()), pq = XGRIP.cq || (XGRIP.cq = new THREE.Quaternion()), q = XGRIP.cq2 || (XGRIP.cq2 = new THREE.Quaternion()), la = XGRIP.la || (XGRIP.la = new THREE.Vector3());
+  axis.crossVectors(k, n).normalize(); for (const F of A.fingers) { const holding = (override?.[F.f] || set[F.f] || [0, 0, 0])[F.j - 1], ang = holding + ((XGRIP.curl.mag?.[F.f]?.[F.j-1] ?? holding) - holding) * blend; F.bn.quaternion.copy(F.rest); xgWorldQ(F.bn.parent, pq); la.copy(axis).applyQuaternion(pq.invert()); q.setFromAxisAngle(la, ang); F.bn.quaternion.premultiply(q).normalize(); F.bn.updateMatrixWorld(true); } }
 function xgTarget(M) { const X = M.sx; if (M.dead || X.dd || M.w === 'Knife' || X.uo === 'cast' || X.uo === 'throw' || (X.w && X.w.plant > 0.05)) return 0; return 1; }
 // Support-side shoulder reach: the run / crouch clips swing the left shoulder back, leaving a long gun's handguard socket out of
 // the arm's reach (the hand then slid back onto the magazine). Turn the left clavicle toward the target, up to XGRIP.clMax rad,
@@ -100,6 +105,63 @@ function xgReach(G, lt) {
 // hand (sidearms) for the magazine well, pulls the magazine down and away, comes back with the new one and returns.
 // rp: 0..1 through the reload. Offsets in metres in the gun's frame (+Y up, -Z muzzle), world size.
 XGRIP.rld = 2; XGRIP.rldL = { dip: 0.42, roll: -0.38 }; XGRIP.rldS = { dip: 0.3, roll: -0.3 };
+// Per-round reloads approach the loading area instead of pulling a box away.
+// Wrist keys use the trigger grip as origin so the same path follows model offsets.
+XGRIP.roundProfiles = {
+  Sheriff: { in:[.025,.18], out:[.71,.97], k:[.25,-.15,-1], n:[.40,-.85,-.04], curl:.55,
+    keys:[[.025,[-.228,-.018,.074]],[.09,[-.256,-.012,.036]],[.14,[-.258,.008,.012]],[.24,[-.226,.033,-.057]],[.56,[-.22,.035,-.065]],[.63,[-.247,.044,-.059]],[.73,[-.26,.043,-.044]],[.83,[-.272,.006,.024]],[.97,[-.242,-.009,.089]]] },
+  Marshal: { in:[.035,.20], out:[.80,.995], k:[.25,.12,-1], n:[.99,.1,.1], curl:.55,
+    keys:[[.035,[-.119,-.027,-.206]],[.13,[-.178,.001,-.197]],[.20,[-.152,.062,-.174]],[.30,[-.132,.088,-.125]],[.53,[-.13,.090,-.125]],[.63,[-.142,.062,-.099]],[.73,[-.148,.031,-.092]],[.83,[-.160,-.015,-.171]],[.91,[-.159,-.043,-.211]],[.995,[-.116,-.036,-.235]]] },
+  Outlaw: { in:[.025,.18], out:[.83,1], k:[.28,.05,-1], n:[.45,.8,.12], curl:.55,
+    keys:[[.025,[-.117,-.051,-.275]],[.135,[-.192,-.022,-.235]],[.205,[-.182,.027,-.193]],[.29,[-.155,.080,-.12]],[.55,[-.155,.085,-.11]],[.64,[-.151,.086,-.13]],[.72,[-.198,.055,-.173]],[.82,[-.197,-.033,-.225]],[.92,[-.179,-.068,-.26]],[1,[-.135,-.070,-.266]]] },
+  Shorty: { in:[.067,.27], out:[.55,.84], k:[.20,-.12,-1], n:[.96,.28,.14], curl:0,
+    keys:[[.06,[-.092,.014,.027]],[.17,[-.135,.018,-.030]],[.251,[-.147,.024,-.093]],[.31,[-.126,.056,-.116]],[.37,[-.106,.057,-.123]],[.50,[-.102,.060,-.123]],[.59,[-.106,.013,-.139]],[.71,[-.104,-.004,-.07]],[.84,[-.080,.016,.027]]] },
+  Bucky: { in:[.045,.16], out:[.90,1], k:[.16,.04,-1], n:[.04,1,.06], curl:.70,
+    keys:[[.045,[-.054,-.101,-.268]],[.13,[-.102,-.10,-.174]],[.26,[-.089,-.084,-.084]],[.51,[-.089,-.083,-.084]],[.563,[-.091,-.117,-.155]],[.61,[-.091,-.104,-.198]],[.69,[-.086,-.091,-.228]],[.78,[-.065,-.106,-.248]],[.92,[-.063,-.104,-.24]],[1,[-.060,-.100,-.247]]] },
+};
+function xgRoundReload(G, g, fit, rp, rw, gs, toW, gl, k, n, wrist, tmp) {
+  const ss=THREE.MathUtils.smoothstep, a=fit.keys;
+  const contact=rw*ss(rp,...fit.in)*(1-ss(rp,...fit.out));
+  let i=0; while (i<a.length-2 && rp>a[i+1][0]) i++;
+  const goal=G.roundGoal || (G.roundGoal=new THREE.Vector3()), t=ss(rp,a[i][0],a[i+1][0]);
+  goal.fromArray(a[i][1]).lerp(tmp.fromArray(a[i+1][1]),t);
+  gl(goal.x,goal.y,goal.z,goal).multiplyScalar(gs).add(toW(g.rh,tmp));
+  k.lerp(gl(...fit.k,tmp).normalize(),contact).normalize();
+  n.lerp(gl(...fit.n,tmp).normalize(),contact).normalize();
+  wrist.lerp(goal,contact);
+  return fit.curl*contact;
+}
+// Offsets in the weapon frame. Ease away from the receiver on approach,
+// lead under the seated magazine on release, then clear the handguard on return.
+XGRIP.magEdge = {Bandit:[-.06,-.06,-.06,-.06,-.06,-.018],Classic:[-.06,-.06,-.039,-.06,-.06,0],Frenzy:[-.060,-.060,.060,-.060,-.018,.060],"Guardian":[-.039,-.039,0,-.060,-.018,0],"Stinger":[-0.018,-0.06,-0.018,-0.06,-0.018,0],"Spectre":[-0.039,-0.018,-0.06,-0.06,-0.018,-0.018]};
+XGRIP.magGripWin = { Guardian:[.011,.065] }; XGRIP.magGrabWin = { Guardian:[.02,.12] };
+XGRIP.magFit = { Bandit:[.035,.100], Classic:[.035,.100], Frenzy:[.035,.100], Guardian:[.060,.100], Ares:[.038,.084], Judge:[.038,.084], Stinger:[.060,.094], Spectre:[.022,.085] };
+XGRIP.magClearance = {
+  Bandit:[[0,0.025,0.108,-0.045,-0.013,-0.029],[0.183,0.24,0.297,-0.036,-0.054,0.016],[0.585,0.665,0.735,-0.054,-0.054,0.054],[0.67,0.72,0.764,-0.054,0,0],[0.875,0.94,0.99,-0.054,-0.004,-0.054],[0.925,0.977,1.0,-0.045,-0.013,-0.029]],
+  Classic:[[0,0.025,0.108,-0.054,-0.004,-0.004],[0.183,0.24,0.297,-0.013,-0.038,0],[0.585,0.665,0.735,-0.054,-0.045,0.038],[0.67,0.72,0.764,-0.02,-0.004,0],[0.875,0.94,0.99,-0.054,-0.036,0.007],[0.925,0.977,1.0,-0.045,-0.013,0.016]],
+  Frenzy:[[0,0.025,0.108,-0.045,-0.045,0.013],[0.183,0.24,0.297,-0.02,-0.004,0],[0.585,0.665,0.735,-0.054,-0.054,0.02],[0.67,0.72,0.764,-0.02,-0.004,0],[0.875,0.94,0.99,-0.054,-0.029,0.054]],
+  Guardian:[[.105,.174,.26,0,-.02,0],[.62,.679,.736,-.054,-.054,0],[.67,.721,.785,-.02,-.004,0],[.88,.94,.98,-.029,-.054,.004],[.932,.976,1,.029,-.029,0]],
+  Stinger:[[0.13,0.186,0.245,-0.02,0,0],[0.65,0.706,0.761,-0.029,-0.02,0],[0.7,0.744,0.792,0,-0.016,0],[0.88,0.94,0.98,0.029,-0.038,0],[0.932,0.976,1,0,-0.029,0]],
+  Spectre:[[0.13,0.186,0.245,-0.029,-0.02,0],[0.65,0.706,0.761,-0.045,-0.036,-0.045],[0.7,0.744,0.792,-0.004,-0.004,0],[0.88,0.94,0.98,-0.029,-0.045,-0.045],[0.932,0.976,1,-0.004,-0.045,-0.036]],
+};
+// The pulled Spectre magazine passes ahead of the trigger glove in both directions.
+XGRIP.magTravel = { Spectre:[[.176,.257,.332,.011,-.002,-.018],[.56,.633,.704,.027,0,0]] };
+function xgMagClearance(keys, phase, target, frame, tmp) {
+  if (!keys) return;
+  const ss=THREE.MathUtils.smoothstep;
+  for (const [lo,at,hi,x,y,z] of keys) {
+    const v=ss(phase,lo,at)*(1-ss(phase,at,hi));
+    if (v) target.add(frame(x*v,y*v,z*v,tmp));
+  }
+}
+const XG_RELOAD_TIMES = [0, .16, .32, .48, .64, .82, 1];
+function xgReloadFit(to, gl, out, rp, rw, fit) {
+  if (!fit) return;
+  let i = 0; while (i < XG_RELOAD_TIMES.length - 2 && rp > XG_RELOAD_TIMES[i + 1]) i++;
+  const f = THREE.MathUtils.smoothstep(rp, XG_RELOAD_TIMES[i], XG_RELOAD_TIMES[i + 1]), a = fit[i], b = fit[i + 1];
+  const lerp = (j) => (a[j] + (b[j] - a[j]) * f) * rw;
+  to.add(gl(lerp(0), lerp(1), lerp(2), out));
+}
 function xgReload(G, g, rp, rw, gs, kL, nL, lt, toW, gl) {
   const T = XGRIP.rlv || (XGRIP.rlv = Array.from({ length: 4 }, () => new THREE.Vector3())), mw = toW(g.rh, T[0]);
   if (g.side) mw.add(gl(0, -0.085, 0.01, T[1])); else mw.add(gl(0, -0.07, -0.11, T[1])); // the magazine well: the grip's foot / ahead of the trigger guard
@@ -168,27 +230,94 @@ function xgPose(M, dt) {
   }
   if (eqw) gp.addScaledVector(up, -XGRIP.eqLow * eqw).addScaledVector(D, -XGRIP.eqPull * eqw);
   const toW = (a, out) => out.fromArray(a).multiplyScalar(gs).applyQuaternion(gq).add(gp), gl = (x, y, z, out) => out.set(x, y, z).applyQuaternion(gq);
+  const profile = XGRIP.profiles[M.w];
   // right hand: knuckles forward-down along the grip, palm facing the gun's left
-  const kR = gl(0, -0.45, -1, G.v[0]).normalize(), nR = gl(-1, 0, 0, G.v[1]), hq = G.q[4]; xgHandQ(G.R, kR, nR, hq);
+  const kR = gl(...(profile?.rk || [0,-.45,-1]), G.v[0]).normalize(), nR = gl(...(profile?.rn || [-1,0,0]), G.v[1]), hq = G.q[4]; xgHandQ(G.R, kR, nR, hq);
   // Keep the rifle wrist behind the thumb web instead of pushing the thumb into the receiver.
   const wt = toW(g.rh, G.v[2]).addScaledVector(kR, -0.06).addScaledVector(nR, g.side ? -0.02 : 0);
-  xgIK(G.R, G.t1.copy(wt), axis(g.side ? -0.5 : -0.7, -1, g.side ? 0 : -0.2, G.p1).normalize(), G); xgSetWorldQ(G.R.hand, hq); xgCurl(G.R, XGRIP.curl.rifleR, kR, nR);
+  if (profile) wt.add(gl(...profile.r, tmp));
+  xgIK(G.R, G.t1.copy(wt), axis(g.side ? -0.5 : -0.7, -1, g.side ? 0 : -0.2, G.p1).normalize(), G); xgSetWorldQ(G.R.hand, hq); xgCurl(G.R, XGRIP.curl.rifleR, kR, nR, profile?.rr);
+  // Local joint trim keeps the trigger digit inside the guard instead of crossing the receiver.
+  if (profile?.rf) {
+    const axis = G.fingerAxis || (G.fingerAxis = new THREE.Vector3());
+    for (const F of G.R.fingers) {
+      const turn = profile.rf[F.f]?.[F.j - 1];
+      if (!turn?.some(Boolean)) continue;
+      for (let i = 0; i < 3; i++) if (turn[i]) F.bn.rotateOnAxis(axis.set(0,0,0).setComponent(i,1), turn[i]);
+      F.bn.updateMatrixWorld(true);
+    }
+  }
+  // Only the Vandal reload index needs the extra inward bend. Leave the aim grip alone.
+  if (M.w === 'Vandal' && rw > .001) {
+    const v = G.indexAxis || (G.indexAxis = new THREE.Vector3());
+    const blend = rw * THREE.MathUtils.smoothstep(rp,0,.14) * (1-THREE.MathUtils.smoothstep(rp,.85,1));
+    for (const F of G.R.fingers) if (F.f === 'Index' && F.j <= 2) {
+      const a = F.j===1 ? [-.76,-.69,-.37] : [.21,-.88,-.88];
+      for (let i=0;i<3;i++) F.bn.rotateOnAxis(v.set(0,0,0).setComponent(i,1),a[i]*blend);
+      F.bn.updateMatrixWorld(true);
+    }
+  }
   // the gun rides the solved right hand (unreachable targets keep the gun in the hand, not floating)
   const hw = XGRIP.hw || (XGRIP.hw = new THREE.Vector3()); xgWP(G.R.hand, hw); gp.add(hw.sub(wt));
   if (!XGRIP.cur) M.gun.parent.updateWorldMatrix(true, false); const local = G.m[1].compose(gp, gq, XGRIP.one || (XGRIP.one = new THREE.Vector3(1, 1, 1))).premultiply(G.m[2].copy(M.gun.parent.matrixWorld).invert());
   local.decompose(M.gun.position, M.gun.quaternion, tmp); M.gun.scale.copy(G.gs).multiplyScalar(gs); M.gun.updateMatrixWorld(true);
   // left hand: support under the handguard at the weapon's socket, or cupping the right hand on a sidearm
   let kL, nL, lt;
-  if (g.side || !g.lh) { kL = gl(0, -0.6, -1, G.v[0]).normalize(); nL = gl(1, 0, 0, G.v[1]); lt = toW(g.rh, G.v[2]).addScaledVector(gl(-1, 0, 0, tmp), 0.035).addScaledVector(kL, -0.05); }
-  else { kL = gl(0.55, 0, -1, G.v[0]).normalize(); nL = gl(0.5, 1, 0, G.v[1]).normalize(); lt = toW(g.lh, G.v[2]).addScaledVector(kL, -0.06).addScaledVector(nL, -0.03).addScaledVector(gl(0, -1, 0, tmp), 0.02); }
-  if (rw) xgReload(G, g, rp, rw, gs, kL, nL, lt, toW, gl);
+  if (g.side || !g.lh) { kL = gl(...(profile?.lk || [0,-.6,-1]), G.v[0]).normalize(); nL = gl(...(profile?.ln || [1,0,0]), G.v[1]); lt = toW(g.rh, G.v[2]).addScaledVector(gl(-1, 0, 0, tmp), 0.035).addScaledVector(kL, -0.05); }
+  else { kL = gl(...(profile?.lk || [.55,0,-1]), G.v[0]).normalize(); nL = gl(...(profile?.ln || [.5,1,0]), G.v[1]).normalize(); lt = toW(g.lh, G.v[2]).addScaledVector(kL, -0.06).addScaledVector(nL, -0.03).addScaledVector(gl(0, -1, 0, tmp), 0.02); }
+  if (profile) lt.add(gl(...profile.l, tmp));
+  const roundFit = typeof XRWB !== 'undefined' && XRWB.don[M.w]?.reload && XGRIP.roundProfiles[M.w];
+  const fittedMag = !!XGRIP.magEdge[M.w] && g.mag && typeof XRWB !== 'undefined' && XRWB.don[M.w]?.reload;
+  if (rw && !roundFit && !fittedMag) { xgReload(G, g, rp, rw, gs, kL, nL, lt, toW, gl); xgReloadFit(lt, gl, tmp, rp, rw, profile?.reload); }
+  const magReload = rl && g.mag && typeof XRW_BOX !== 'undefined' && XRW_BOX.has(M.w) && XRWB.don[M.w]?.reload;
+  let magGrab = rl && roundFit ? xgRoundReload(G, g, roundFit, rp, rw, gs, toW, gl, kL, nL, lt, tmp) : 0;
+  if (magReload) {
+    const gw = XGRIP.magGripWin?.[M.w] || [.02,.16]; const grip = THREE.MathUtils.smoothstep(rp,gw[0],gw[1])*(1-THREE.MathUtils.smoothstep(rp,.83,.98));
+    const drop = THREE.MathUtils.smoothstep(rp,.16,.32)*(1-THREE.MathUtils.smoothstep(rp,.53,.79));
+    // During mag contact the palm faces inward, with the fingers curling round the magazine.
+    const mw2 = XGRIP.magGrabWin?.[M.w] || [.07,.18]; const grab = magGrab = THREE.MathUtils.smoothstep(rp,mw2[0],mw2[1])*(1-THREE.MathUtils.smoothstep(rp,.85,.98));
+    kL.lerp(gl(.1,.55,-.45,tmp).normalize(),grab).normalize();
+    nL.lerp(gl(.86,.12,.24,tmp).normalize(),grab).normalize();
+    const wl = G.magGoal || (G.magGoal = new THREE.Vector3());
+    toW(g.mag, wl).add(gl(-.018 * drop,-.155 * drop,.050 * drop,tmp));
+    xgMagClearance(XGRIP.magTravel[M.w],rp,wl,gl,tmp);
+    const fit = XGRIP.magFit?.[M.w];
+    const ss = THREE.MathUtils.smoothstep;
+    const edge = fittedMag ? 1 - ss(rp,.18,.32)*(1-ss(rp,.65,.78)) : 0;
+    wl.addScaledVector(kL,-(.047+edge*((fit?.[0] ?? .047)-.047))).addScaledVector(nL,-(.034+edge*((fit?.[1] ?? .034)-.034)));
+    lt.lerp(wl,grip);
+    if (fittedMag) {
+      const a=ss(rp,.00,.085)*(1-ss(rp,.085,.20)), b=ss(rp,.72,.85)*(1-ss(rp,.85,.995));
+      const arc=XGRIP.magEdge[M.w];
+      lt.add(gl(arc[0]*a+arc[3]*b,arc[1]*a+arc[4]*b,arc[2]*a+arc[5]*b,tmp));
+      xgMagClearance(XGRIP.magClearance[M.w],rp,lt,gl,tmp);
+    }
+  }
   if (!g.side && g.lh) xgReach(G, lt); // the support shoulder comes forward (clavicle) when the handguard is out of reach
   if (!g.side && g.lh && rw < 0.5) { // short arms / long guns: slide the support hand back along the handguard until the arm reaches
     const sh = xgWP(G.L.up, G.v[6]), reach = (G.reach || (G.reach = xgWP(G.L.up, G.v[7]).distanceTo(xgWP(G.L.lo, G.v[8])) + xgWP(G.L.lo, G.v[8]).distanceTo(xgWP(G.L.hand, G.v[7])))) * 0.985;
     const ax = gl(0, 0, 1, G.v[7]), rel = G.v[8].subVectors(lt, sh), bq = rel.dot(ax), cq = rel.lengthSq() - reach * reach;
     if (cq > 0) { const disc = bq * bq - cq, lim = Math.max(0, (g.rh[2] - g.lh[2]) * gs - 0.1); const sl = disc >= 0 ? Math.min(lim, -bq - Math.sqrt(disc) > 0 ? -bq - Math.sqrt(disc) : -bq + Math.sqrt(disc)) : Math.min(lim, Math.max(0, -bq)); if (sl > 0) lt.addScaledVector(ax, sl); G.slide = sl > 0 ? sl : 0; } else G.slide = 0;
   }
-  xgHandQ(G.L, kL, nL, hq); xgIK(G.L, G.t2.copy(lt), axis(g.side ? 0.5 : 0.4, -1, 0, G.p2).normalize(), G); xgSetWorldQ(G.L.hand, hq); xgCurl(G.L, g.side || !g.lh ? XGRIP.curl.pistolL : XGRIP.curl.rifleL, kL, nL);
+  xgHandQ(G.L, kL, nL, hq); xgIK(G.L, G.t2.copy(lt), axis(g.side ? 0.5 : 0.4, -1, 0, G.p2).normalize(), G); xgSetWorldQ(G.L.hand, hq);
+  xgCurl(G.L, g.side || !g.lh ? XGRIP.curl.pistolL : XGRIP.curl.rifleL, kL, nL, profile?.ll, magGrab);
+  // Keep the support digit tucked around the weapon. Fade the hold trim out as the hand takes the magazine.
+  if (profile?.lf && magGrab < 1) {
+    const axis = G.fingerAxis || (G.fingerAxis = new THREE.Vector3());
+    for (const F of G.L.fingers) {
+      const turn = profile.lf[F.f]?.[F.j - 1];
+      if (!turn?.some(Boolean)) continue;
+      for (let i = 0; i < 3; i++) if (turn[i]) F.bn.rotateOnAxis(axis.set(0,0,0).setComponent(i,1), turn[i] * (1 - magGrab));
+      F.bn.updateMatrixWorld(true);
+    }
+  }
+  if (magReload) {
+    const aim = G.magPath || (G.magPath = new THREE.Vector3());
+    // The wider box and drum sit against the cupped palm rather than inside the digits.
+    const fit = XGRIP.magFit?.[M.w];
+    // Use the solved support wrist, not the pre-clamp target or the trigger-hand anchor.
+    xgWP(G.L.hand, aim).addScaledVector(kL, fit?.[0] ?? .047).addScaledVector(nL, fit?.[1] ?? .034);
+  }
   if (G.w < 0.999) { for (const [bn, s] of G.saved) bn.quaternion.slerp(s, 1 - G.w); M.gun.position.lerp(G.gp, 1 - G.w); M.gun.quaternion.slerp(G.gq, 1 - G.w); X.mwOk = false; } // blended bones: matrices not refreshed
 }
 { const post = xUbPost; xUbPost = function (M) { post(M); if (M && M.valorant && M.sx && !M.dead) { const X = M.sx; XGRIP.cur = X.mwOk === true && typeof xvFresh === 'function' && xvFresh(M.m); try { xgPose(M, 1 / 60); } catch (e) { X.mwOk = false; if (!XGRIP.err++) console.warn('weapon grip disabled for a frame', e); } finally { XGRIP.cur = false; } } }; }

@@ -3,8 +3,7 @@
 //   Client: work/tp_reload_runtime.js turns a 0 -> >0 row edge into the xAmRn reload-start counter (remote reloads
 //   play for the server's own remaining time, replacing the every-N-shots guess), and stands a rigged clone of the
 //   held gun in for the static one while a reload runs, scrubbing the converted GNTP clip by grip progress (G.rp).
-//   Donor: models/valorant/animations/tp-rocklan-reload-sheriff.glb (LOCAL-ONLY converted asset, absent on a clean
-//   checkout: those assertions skip).
+//   The native Sheriff donor verifies the actual cylinder track when the fixture asset is present.
 //   node work/test_tp_reload.cjs
 const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert/strict');const root=path.join(__dirname,'..');
 let checks=0;const ok=(c,m)=>{assert(c,m);checks++;};
@@ -66,20 +65,28 @@ let checks=0;const ok=(c,m)=>{assert(c,m);checks++;};
  {const T=await import('file://'+path.join(root,'server/node_modules/three/build/three.module.js'));
   const arm=new T.Object3D();arm.name='Mag_Rotator';
   const srcScene=new T.Group();srcScene.add(arm);
-  const clip=new T.AnimationClip('GNTP_Core_Revolver_S0_Reload',2.5,[new T.NumberKeyframeTrack('Mag_Rotator.userData.spin',[0,1.25,2.5],[0,1,0])]);
-  const eq=new T.AnimationClip('GNTP_Core_Revolver_S0_Equip',1.0,[new T.NumberKeyframeTrack('Mag_Rotator.userData.spin',[0,1],[0,1])]);
-  const fr=new T.AnimationClip('GNTP_Core_PumpShotgun_S0_Fire',1.2,[new T.NumberKeyframeTrack('Mag_Rotator.userData.spin',[0,1.2],[0,1])]);
-  const fa=new T.AnimationClip('GNTP_Core_Luger_S0_FireAdd',0.97,[new T.NumberKeyframeTrack('Mag_Rotator.userData.spin',[0,0.97],[0,1])]);
-  const c={THREE:{SkeletonUtils:{clone:(o)=>{const g=new T.Group();g.add(new T.Object3D());return g;}},AnimationMixer:T.AnimationMixer},
+  const clip=new T.AnimationClip('GNTP_Core_Revolver_S0_Reload',2.5,[new T.NumberKeyframeTrack('Mag_Rotator.rotation[x]',[0,1.25,2.5],[0,1,0])]);
+  const eq=new T.AnimationClip('GNTP_Core_Revolver_S0_Equip',1.0,[new T.NumberKeyframeTrack('Mag_Rotator.rotation[x]',[0,1],[0,1])]);
+  const fr=new T.AnimationClip('GNTP_Core_PumpShotgun_S0_Fire',1.2,[new T.NumberKeyframeTrack('Mag_Rotator.rotation[x]',[0,1.2],[0,1])]);
+  const fa=new T.AnimationClip('GNTP_Core_Luger_S0_FireAdd',0.97,[new T.NumberKeyframeTrack('Mag_Rotator.rotation[x]',[0,0.97],[0,1])]);
+  const c={THREE:{Group:T.Group,SkeletonUtils:{clone:(o)=>o.clone(true)},AnimationMixer:T.AnimationMixer},
    XV:{config:{}},xvConstraints:()=>{},xvLoad:(n)=>Promise.resolve(n.indexOf('tp-rocklan')>=0?(n.indexOf('ghost')>=0?{animations:[clip,eq,fa]}:{animations:[clip,eq,fr]}):{scene:srcScene}),
    window:{},WEAP:{Sheriff:{rld:2.5}}};
   c.xgPose=function(){};c.xUbPost=function(){};c.xgHeldSync=function(M){M.w='Bucky';};vm.createContext(c);vm.runInContext(src,c);
   const parent=new T.Group(),gun=new T.Group();gun.visible=true;parent.add(gun);
+  const held=new T.Group(), transform=new T.Group(), attachment=new T.Object3D();
+  held.name='xglb'; transform.position.set(.03,.08,-.16); transform.rotation.y=-Math.PI/2; transform.scale.setScalar(.74);
+  attachment.userData.xGmAdd=1; attachment.name='TestAttachment'; held.add(transform,attachment); gun.add(held);
   const M={w:'Sheriff',gun,sx:{grip:{rl:1,rp:0.5},shots:0}};
   vm.runInContext('xrwPose('+JSON.stringify(null)+')',c);ok(true,'null model tolerated');
   for(let i=0;i<30;i++){c.xrwPose(M,1/60);await new Promise(r=>setImmediate(r));} // let the donor promise land
   ok(gun.visible===false,'reloading: static gun hidden');
-  ok(parent.children.find(x=>x!==gun),'rigged clone stood in');
+  const rig=parent.children.find(x=>x!==gun);
+  ok(!!rig,'rigged clone stood in');
+  const animated=rig.children[0];
+  ok(animated.position.equals(transform.position)&&animated.scale.equals(transform.scale)&&animated.quaternion.angleTo(transform.quaternion)<1e-6,'animated source preserves the held template transform');
+  ok(rig.getObjectByName('TestAttachment')!==attachment&&!!rig.getObjectByName('TestAttachment'),'separate held attachment survives the swap');
+  ok(Math.abs(rig.getObjectByName('Mag_Rotator').rotation.x-1)<1e-6,'part track still binds in the nested native rig');
   // cancel: server clock dropped to 0 mid-gesture -> the reload override is cut
   M.unit={xAmCut:1};c.xrwPose(M,1/60);
   ok(M.unit.xAmCut===0&&M.sx.uo===undefined,'cancel consumed');

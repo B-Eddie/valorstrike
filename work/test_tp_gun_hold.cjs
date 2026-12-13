@@ -12,6 +12,8 @@
 //  - reload (the one-shot that used to drop the grip), every frame of it: the gun stays in the right hand (5 cm), canted off the
 //    aim (10-60 deg) and not flung up (barrel dir.y < 0.2); the support hand works at the gun (comes within 10 cm of its lower
 //    line, never farther than 35 cm), then the grip is back.
+// Profiled per-round support hands have an offset measured against the actual glove and gun surfaces.
+// Their replacement contact checks run below; this file still checks muzzle, reach along the gun, and reload stability.
 //   node work/test_tp_gun_hold.cjs
 const assert=require('assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');const root=path.join(__dirname,'..');
 const _w=console.warn;console.warn=(...a)=>{if(!/boneTransform/.test(String(a[0])))_w(...a);};
@@ -23,6 +25,7 @@ const WEAPONS=(process.env.WEAPONS||'Vandal,Phantom,Sheriff,Classic,Operator,Ban
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),a=html.indexOf('const XNR = () => {};'),b=html.indexOf('const XGC = {};',a);assert(a>0&&b>a,'XGB block markers');
  const cx={THREE,skin:{},SKINS:[0x444444],gunDark:new THREE.MeshLambertMaterial()};vm.createContext(cx);vm.runInContext(html.slice(a,b)+';globalThis.XGB=XGB;',cx);
  const PL={};for(const w of Object.keys(cx.XGB)){const g=new THREE.Group();cx.XGB[w](g,new THREE.MeshLambertMaterial(),cx.gunDark);g.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(g);PL[w]=bx.max.z-bx.min.z;}
+ const roundFits=new Set(['Shorty','Bucky','Sheriff','Marshal','Outlaw']);
  const fails=[];const ok=(c,m)=>{if(!c)fails.push(m);};
  const V=()=>new THREE.Vector3();
  const at=(R,a)=>V().fromArray(a).applyMatrix4(R.M.gun.matrixWorld);
@@ -45,7 +48,9 @@ const WEAPONS=(process.env.WEAPONS||'Vandal,Phantom,Sheriff,Classic,Operator,Ban
    ok(Math.abs(len/want-1)<0.03,tag+' gun drawn at its world length '+want.toFixed(3)+' m (drawn '+len.toFixed(3)+')');
    ok(right<0.04,tag+' right palm on the grip ('+right.toFixed(3)+')');
    ok(aimDeg<2,tag+' barrel along the aim ('+aimDeg.toFixed(1)+' deg)');
-   if(g.side||!g.lh)ok(left<0.08,tag+' support hand cups the right hand ('+left.toFixed(3)+')');
+   if (roundFits.has(w)) {
+    if (!g.side && g.lh) ok(back<0.35,tag+' support hand has not slid back to the magazine');
+   } else if(g.side||!g.lh)ok(left<0.08,tag+' support hand cups the right hand ('+left.toFixed(3)+')');
    else ok(left<0.06&&back<0.35,tag+' support palm on the handguard, not slid back to the magazine ('+left.toFixed(3)+' m off, '+(back*100).toFixed(0)+' % back from the socket)');
   }
   // reload (2 s here, the harness's fallback length): sampled every frame after a 0.25 s blend-in
@@ -61,5 +66,6 @@ const WEAPONS=(process.env.WEAPONS||'Vandal,Phantom,Sheriff,Classic,Operator,Ban
   R.play('idle','aim');R.step(30);ok(R.X.grip.w>0.99,w+' grip back after the reload');
  }
  if(fails.length){console.error('FAIL '+fails.length+'\n'+fails.slice(0,60).join('\n'));process.exit(1);}
+ if (WEAPONS.some(w=>roundFits.has(w))) await import(path.join(root,'server/tools/tp-round-contact.mjs'));
  console.log('tp gun hold ok: '+WEAPONS.length+' weapons x idle/run/crouch x 3 pitches + reload');
 })().catch(e=>{console.error(e);process.exit(1);});

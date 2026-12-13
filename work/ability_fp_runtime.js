@@ -115,7 +115,7 @@ var XAF_K = {
   Skye: { c: { s: "regrowth", orb: 0x8aff5a }, q: { s: "wolf", orb: 0x8aff5a }, e: { s: "flick", orb: 0xc8ff8a }, x: { s: "seekers", orb: 0x8aff5a } },
   Breach: { c: { s: "aftershock", orb: 0xff8a3a }, q: { s: "flashpoint", orb: 0xffd36a }, e: { s: "faultline", orb: 0xff8a3a }, x: { s: "rollingthunder", orb: 0xff8a3a } },
   Cypher: { c: { s: "place", prop: "trapwire", sz: 0.12 }, q: { s: "cybercage", prop: "cyber-cage", sz: 0.12 }, e: { s: "spycam", prop: "spycam", sz: 0.12 }, x: { s: "neuraltheft", prop: "neural-theft", sz: 0.3 } },
-  Chamber: { c: { s: "trade", prop: "chamber-cards", sz: 0.22, coff: [0.52, 0.0025], rot: [-45, 25, -30], off: [-0.065, 0.11, -0.04] }, q: { s: "flick", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", sz: 0.21, coff: [0, 0.6025], rot: [0, 25, -30], off: [-0.075, 0.085, -0.045] }, e2: { s: "rdvtp", prop: "chamber-cards", sz: 0.21, coff: [0, 0], rot: [0, 40, -30], off: [-0.065, 0.07, -0.055] }, x: { s: "flick", orb: 0xd8b04a } },
+  Chamber: { c: { s: "trade", prop: "chamber-cards", coff: [0.52, 0.0025] }, q: { s: "flick", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", coff: [0, 0.6025] }, e2: { s: "rdvtp", prop: "chamber-cards", coff: [0, 0] }, x: { s: "flick", orb: 0xd8b04a } },
   Astra: { c: { s: "gravwell", orb: 0xb26bff }, q: { s: "novapulse", orb: 0xb26bff }, e: { s: "nebula", orb: 0xb26bff }, x: { s: "cosmicdivide", orb: 0xb26bff } },
   Brimstone: { c: { s: "stimbeacon", prop: "stim-beacon", sz: 0.3 }, q: { s: "incendiary", orb: 0xff5a1f }, e: { s: "skysmoke", orb: 0xff8c42 }, x: { s: "orbitalstrike", orb: 0xff5a1f } },
   Gekko: { c: { s: "moshpit", orb: 0xb8f53d }, q: { s: "wingman", orb: 0xb8f53d }, e: { s: "dizzy", orb: 0xd4ff6a }, x: { s: "thrash", orb: 0xb8f53d } },
@@ -228,6 +228,8 @@ function xAfIdleBase(R, name) { // some shipped Idle clips key bone positions at
   return R.lastEq && R.clips[R.lastEq] ? R.lastEq : null;
 }
 function xAfPose(R, name, u, rName, ru) { // sample clip `name` at fraction u (and, for the bow, the right arm from rName at ru)
+  // The mixer skips unchanged keys. Restore the raw pose before it samples again.
+  if (R.cardFingerBase) for (const entry of R.cardFingerBase.values()) if (entry.on) { entry.b.quaternion.copy(entry.q); entry.on = false; }
   if (!rName) { const eq = xAfIdleBase(R, name); if (eq) { name = eq; u = 0.999; } } // zero-position (additive-authored) idle clips: hold the end of the equip pose
   const a = xAfAct(R, name, rName ? "L" : ""), b = rName ? xAfAct(R, rName, "R") : null; if (!a) return false;
   if (/_Equip$/.test(name)) R.lastEq = name;
@@ -251,16 +253,90 @@ function xAfProp(R, sp, set) { // the item held for this ability (cached per rig
     P = R.props[key] = { g: new THREE.Group(), ok: false }; P.g.name = "xaf-prop-" + key; P.g.visible = false;
     if (sp.prop) xvLoad(sp.prop).then((gl) => { const o = THREE.SkeletonUtils.clone(gl.scene), b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), m = Math.max(s.x, s.y, s.z) || 1, c = b.getCenter(new THREE.Vector3());
       o.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.castShadow = x.receiveShadow = false; x.raycast = XNR; x.renderOrder = 11; if (sp.coff) { x.material = x.material.clone(); const mt = x.material; if (mt.map) { mt.map = mt.map.clone(); mt.map.wrapS = mt.map.wrapT = THREE.RepeatWrapping; mt.map.offset.set(sp.coff[0], sp.coff[1]); mt.map.needsUpdate = true; } } } }); // coff: card-face variant = UV offset into the shared atlas (chamber-cards: trademark 0.52,0.0025 / rendezvous 0,0.6025 / business 0,0, kingdomarchives.com/modelviewer/chamber-cards)
-      const k = (sp.sz || 0.15) / m; o.scale.setScalar(k); o.position.copy(c).multiplyScalar(-k); if (sp.rot) o.rotation.set(sp.rot[0] * Math.PI / 180, sp.rot[1] * Math.PI / 180, sp.rot[2] * Math.PI / 180); if (sp.em) o.traverse((x) => { if (x.isMesh || x.isSkinnedMesh) [].concat(x.material).forEach((m) => { m.emissive = new THREE.Color(sp.em); m.emissiveIntensity = sp.emi || 0.8; }); }); P.g.add(o); if (sp.off) P.g.position.set(sp.off[0], sp.off[1], sp.off[2]); P.ok = true; }).catch((e) => { XAF.err = String(e); });
+      // Chamber's prop is authored in the animated R_WeaponMaster frame, at native size.
+      // Keep that frame and its fold tracks instead of moving the card into the palm.
+      if (sp.prop === "chamber-cards") { P.card = { mixer: new THREE.AnimationMixer(o), clips: new Map(gl.animations.map(clip => [clip.name, clip])), action: null }; }
+      else {const k = (sp.sz || 0.15) / m; o.scale.setScalar(k); o.position.copy(c).multiplyScalar(-k); if (sp.rot) o.rotation.set(sp.rot[0] * Math.PI / 180, sp.rot[1] * Math.PI / 180, sp.rot[2] * Math.PI / 180); if (sp.em) o.traverse((x) => { if (x.isMesh || x.isSkinnedMesh) [].concat(x.material).forEach((m) => { m.emissive = new THREE.Color(sp.em); m.emissiveIntensity = sp.emi || 0.8; }); }); } P.g.add(o); if (sp.off) P.g.position.set(sp.off[0], sp.off[1], sp.off[2]); P.ok = true; }).catch((e) => { XAF.err = String(e); });
     else { const mat = new THREE.MeshBasicMaterial({ color: sp.orb || 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
         core = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), mat), halo = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), mat.clone());
       halo.material.opacity = 0.35; [core, halo].forEach((x) => { x.frustumCulled = false; x.raycast = XNR; x.renderOrder = 11; }); P.g.add(core, halo); P.halo = halo; P.ok = true; }
   }
-  const hand = sp.bolt ? "R" : set.hand || "R", bone = sp.prop ? (sp.bone && xAfBone(R, sp.bone)) || xAfPalm(R, hand) : xAfPalm(R, hand);
+  const hand = sp.bolt ? "R" : set.hand || "R", bone = sp.prop === "chamber-cards" ? xAfBone(R, "R_WeaponMaster") : sp.prop ? (sp.bone && xAfBone(R, sp.bone)) || xAfPalm(R, hand) : xAfPalm(R, hand);
   if (P.g.parent !== bone && bone) bone.add(P.g);
   for (const k in R.props) if (R.props[k] !== P) R.props[k].g.visible = false;
   xAfBow(R, /^bow/.test(sp.s) ? sp.s : false);
   return P;
+}
+// The first-person arms and card are separate assets, but their paired takes share timing.
+// Idle (and Trademark equip) has no separate prop take: use the flat hold pose.
+const XAF_CARD_CLIP = {
+  FP_Deadeye_S0_E_TetherTP_Equip: "AB_Deadeye_S0_E_TetherTP_Equip",
+  FP_Deadeye_S0_E_First_Place_ArmsDown: "AB_Deadeye_S0_E_TetherTP_First_Place",
+  FP_Deadeye_S0_E_TetherTP_TraptoTP: "AB_Deadeye_S0_E_TetherTP_TraptoTP",
+  FP_Deadeye_S0_4_WallTrap_Place: "AB_Deadeye_S0_4_WallTrap_Place"
+};
+// Tiny socket corrections in model space (metres/radians), fitted against the skinned glove.
+const XAF_CARD_FIT = {
+  trade: { eq: [.006,.002,-.006,0,.065,-.065], hold: [.006,-.004,0,-.065,0,.065], cast: [.006,-.002,0,.065,.065,0] },
+  rdv: { eq: [.006,.004,.004,-.065,.1,0], hold: [0,.004,.002,-.065,0,0], cast: [0,.004,.002,-.065,0,0] },
+  rdvtp: { cast: [.006,.004,.002,0,-.1,0] }
+};
+const XAF_C_CARD_FINGER = [["R_Thumb2",-.025,-.115,.17],["R_Thumb3",-.115,-.17,-.045],["R_Index1",-.03,-.17,.17],["R_Index2",0,-.1,.1],["R_Middle1",0,.17,.1]];
+const XAF_C_CARD_EARLY = [["R_Thumb2",-.055,-.17,.03],["R_Thumb3",-.025,-.115,.115],["R_Index1",-.17,-.1,.1]];
+const XAF_C_CARD_LATE = [["R_Index1",.17,-.17,.1],["R_Index2",.1,-.1,.1],["R_Middle1",-.1,.17,.1],["R_Middle2",-.1,.17,0]];
+const XAF_C_CARD_THUMB = [["R_Thumb1",-.07,-.17,.17],["R_Thumb2",0,-.1,.145],["R_Thumb3",-.045,-.1,.1]];
+const XAF_C_CARD_HANDOFF = [["R_Thumb1",-.037,-.09,.09],["R_Thumb2",.005,0,.058],["R_Index1",-.005,0,.175],["L_Thumb2",0,-.143,-.09],["L_Index1",-.09,0,-.09],["L_Middle1",0,.09,.09]];
+function xAfCardFingerFit(R, style, phase, u) {
+  if (style !== "trade" || phase !== "equip") return;
+  const early = u > .035 && u < .32, middle = u > .27 && u < .91;
+  const late = u > .74 && u < 1;
+  const thumb = u < .34;
+  if (!thumb && !early && !middle && !late) return;
+  const d = XAF.cardAxis || (XAF.cardAxis = new THREE.Vector3());
+  const a = early ? .75*Math.sin(Math.PI*(u-.035)/.285) : 0;
+  const m = middle ? .58*Math.sin(Math.PI*(u-.27)/.64) : 0;
+  const apply = (list, weight) => { for (const [name,x,y,z] of list) {
+    const b=xAfBone(R,name); if (!b) continue;
+    const saved=R.cardFingerBase || (R.cardFingerBase=new Map());
+    let e=saved.get(b); if(!e){e={b,q:new THREE.Quaternion(),on:false};saved.set(b,e);}
+    if (!e.on) { e.q.copy(b.quaternion); e.on=true; }
+    if(x)b.rotateOnAxis(d.set(1,0,0),weight*x);
+    if(y)b.rotateOnAxis(d.set(0,1,0),weight*y);
+    if(z)b.rotateOnAxis(d.set(0,0,1),weight*z);
+  } };
+  if (early) apply(XAF_C_CARD_EARLY,a);
+  if (thumb) apply(XAF_C_CARD_THUMB,.85*(1-THREE.MathUtils.smoothstep(u,.22,.34)));
+  if (u > .21 && u < .325) apply(XAF_C_CARD_HANDOFF,.85*Math.sin(Math.PI*(u-.21)/.115));
+  if (middle) apply(XAF_C_CARD_FINGER,m);
+  if (late) apply(XAF_C_CARD_LATE,.70*Math.sin(Math.PI*(u-.74)/.26));
+}
+function xAfCardPose(P, clipName, u, style, phase) {
+  const C = P.card, take = C && C.clips.get(XAF_CARD_CLIP[clipName]); if (!C) return;
+  const a = take ? C.mixer.clipAction(take) : null;
+  if (a !== C.action) { C.mixer.stopAllAction(); C.action = a; if (a) a.reset().play(); }
+  if (a) { a.time = Math.min(take.duration - 0.001, Math.max(0, u) * take.duration); C.mixer.update(0); }
+  const fit = XAF_CARD_FIT[style];
+  if (!fit) return;
+  const kind = phase === "equip" ? "eq" : (phase === "cast" || phase === "quick") ? "cast" : "hold";
+  const to = fit[kind] || fit.hold || fit.cast, from = kind === "eq" ? to : (fit.hold || to), end = kind === "eq" ? (fit.hold || to) : to;
+  const f = kind === "eq" ? THREE.MathUtils.smoothstep(u, 0.8, 1) : kind === "cast" && phase !== "quick" ? THREE.MathUtils.smoothstep(u, 0, 0.06) : 1;
+  P.g.position.set(THREE.MathUtils.lerp(from[0],end[0],f),THREE.MathUtils.lerp(from[1],end[1],f),THREE.MathUtils.lerp(from[2],end[2],f));
+  P.g.rotation.set(THREE.MathUtils.lerp(from[3],end[3],f),THREE.MathUtils.lerp(from[4],end[4],f),THREE.MathUtils.lerp(from[5],end[5],f));
+  if (style === "trade" && kind === "eq" && u < .34) {
+    const a = .8 * (1-THREE.MathUtils.smoothstep(u,.14,.34));
+    P.g.position.x += .0065*a; P.g.position.y -= .0035*a; P.g.position.z -= .0055*a;
+    P.g.rotation.x -= .065*a; P.g.rotation.y += .04*a;
+  }
+  if (style === "trade" && kind === "eq" && u > .21 && u < .325) {
+    const a = .8 * Math.sin(Math.PI*(u-.21)/.115);
+    P.g.position.x += .0065*a; P.g.position.y -= .0035*a; P.g.position.z += .0035*a;
+    P.g.rotation.y -= .04*a;
+  }
+  if (style === "trade" && kind === "eq" && u > .27 && u < .91) {
+    const a = Math.sin(Math.PI * (u - .27) / .64);
+    P.g.position.x -= .001 * a; P.g.position.y -= .0035 * a; P.g.position.z += .0035 * a;
+    P.g.rotation.x += .065 * a; P.g.rotation.y -= .025 * a;
+  }
 }
 function xAfBowMesh(gl) { // Sova's own bow: the Hunter_Bow primitives of his agent model (agents/sova.glb, skinned to the Bow_Static bone; no FP bow glb ships), baked static in that bone's space and centred on the grip
   const g = new THREE.Group(), box = new THREE.Box3();
@@ -582,15 +658,9 @@ function xAfTick(dt) {
       if (R.clips[cl]) { const sc = R.fs || 1; R.bowFrame = true; R.root.rotation.set(-Math.PI / 2, 0, 0); R.root.scale.set(sc, 1, sc); R.root.position.set(-1.66 * sc, (sp.s === "bowX" ? -0.28 : -0.25) * sc, -0.12); }
       played = cl; if (!xAfPose(R, cl, uu)) { played = XAF_SET.nade[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, P.u < 0 ? idleU(played) : u); } } }
   else if (!xAfPose(R, P.clip, u)) { played = XAF_SET.nade[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, u); } // requested clip not in the rig (e.g. the local-only Rocklan donor absent): archetype fallback
-  // The generic card asset has no animated grip socket. Keep its edge by the thumb pad,
-  // out of the palm, and soften the two last joints only while Chamber holds the card.
-  if (P.item && sp.prop === "chamber-cards") {
-    const straight = XAF.thumbStraight || (XAF.thumbStraight = new THREE.Quaternion());
-    for (const name of ["R_Thumb2", "R_Thumb3"]) {
-      const joint = xAfBone(R, name); if (joint) joint.quaternion.slerp(straight, 0.65);
-    }
-  }
-  const it = xAfProp(R, sp, set); it.g.visible = !!P.item && it.ok;
+  const it = xAfProp(R, sp, set);
+  it.g.visible = !!P.item && it.ok && (sp.prop !== "chamber-cards" || !!it.g.parent);
+  if (it.g.visible && it.card) { xAfCardPose(it, played, u, sp.s, P.ph); xAfCardFingerFit(R, sp.s, P.ph, u); }
   if (it.halo) it.halo.scale.setScalar(1 + 0.12 * Math.sin(XAF.t * 7));
   XAF.last = { ag, k, set: sp.s, ph: P.ph, clip: P.clip, played, u, item: it.g.visible, rig: true };
 }
