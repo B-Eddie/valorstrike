@@ -25298,6 +25298,7 @@ function xAfIdleBase(R, name) { // some shipped Idle clips key bone positions at
   const c = R.clips[name]; if (!c) return null;
   if (c.userData && c.userData.add === undefined || !c.userData) { c.userData = c.userData || {}; const t = c.tracks.find((x) => /_Hand\.position$/.test(x.name)); c.userData.add = !!t && t.values[0] === 0 && t.values[1] === 0 && t.values[2] === 0; }
   if (!c.userData.add) return null;
+  if (name === XAF_SET.bowA.idle && R.clips[XAF_SET.bowA.eq]) return XAF_SET.bowA.eq;
   const eq = name.replace(/_(Idle|EquipIdle|Loop)\w*$/, "_Equip"); if (eq !== name && R.clips[eq]) return eq;
   return R.lastEq && R.clips[R.lastEq] ? R.lastEq : null;
 }
@@ -25330,7 +25331,7 @@ function xAfProp(R, sp, set) { // the item held for this ability (cached per rig
         core = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), mat), halo = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), mat.clone());
       halo.material.opacity = 0.35; [core, halo].forEach((x) => { x.frustumCulled = false; x.raycast = XNR; x.renderOrder = 11; }); P.g.add(core, halo); P.halo = halo; P.ok = true; }
   }
-  const hand = set.hand || "R", bone = sp.prop ? (sp.bone && xAfBone(R, sp.bone)) || xAfPalm(R, hand) : xAfPalm(R, hand);
+  const hand = sp.bolt ? "R" : set.hand || "R", bone = sp.prop ? (sp.bone && xAfBone(R, sp.bone)) || xAfPalm(R, hand) : xAfPalm(R, hand);
   if (P.g.parent !== bone && bone) bone.add(P.g);
   for (const k in R.props) if (R.props[k] !== P) R.props[k].g.visible = false;
   xAfBow(R, /^bow/.test(sp.s) ? sp.s : false);
@@ -25362,7 +25363,7 @@ function xAfBow(R, on) { // the bow in Sova's left fist, upright in view (limbs 
   if (!b && on) {
     b = R.bow = new THREE.Group(); b.name = "xaf-prop-bow"; const inner = new THREE.Group(); inner.rotation.y = Math.PI / 2; b.add(inner); // bow-bone x (limb curve) -> view forward, y (limbs) -> view up
     b.userData.kinds = {}; b.userData.pending = 2;
-    const addBow = (m, k) => { if (!m.children.length) return; m.scale.setScalar(XAF.bowH / (m.userData.size || XAF.bowH)); m.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.raycast = XNR; x.renderOrder = 11; } }); m.visible = false; inner.add(m); b.userData.kinds[k] = m; b.userData.ok = true; };
+    const addBow = (m, k) => { if (!m.children.length) return; m.scale.setScalar((k === "X" ? 1.25 : 1) * XAF.bowH / (m.userData.size || XAF.bowH)); m.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.raycast = XNR; x.renderOrder = 11; } }); m.visible = false; inner.add(m); b.userData.kinds[k] = m; b.userData.ok = true; };
     xvLoad("agents/sova").then((gl) => addBow(xAfBowMesh(gl), "A")).catch((e) => { XAF.err = String(e); }).finally(() => { b.userData.pending--; });
     xvLoad("hunters-fury").then((gl) => addBow(xAfBowMeshX(gl), "X")).catch((e) => { XAF.err = String(e); }).finally(() => { b.userData.pending--; });
     xAfPalm(R, "L").add(b);
@@ -25372,7 +25373,8 @@ function xAfBow(R, on) { // the bow in Sova's left fist, upright in view (limbs 
   for (const k in b.userData.kinds) b.userData.kinds[k].visible = k === kind;
   const cam = R.root.parent; if (!cam || !b.parent) return; // keep the bow upright in the view whatever the fist's bone axes
   cam.updateMatrixWorld(true); const qc = cam.getWorldQuaternion(new THREE.Quaternion()), qp = b.parent.getWorldQuaternion(new THREE.Quaternion());
-  b.quaternion.copy(qp.invert().multiply(qc).multiply(XAF.bowQ || (XAF.bowQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.75, 0.3))))); // canted and turned so the limbs read, as Valorant holds it
+  const pose = on === "bowX" ? (XAF.bowQX || (XAF.bowQX = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.14, -1.40)))) : (XAF.bowQ || (XAF.bowQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.75, 0.3))));
+  b.quaternion.copy(qp.invert().multiply(qc).multiply(pose)); // canted and turned so the limbs read, as Valorant holds it
 }
 XAF.bowH = 0.78; // held bow height in view (m): the stowed model is 0.57 m on his back
 function xAfBowDraw(R, pw) { // HOLD FIRE: the right hand pulls the bolt back toward the cheek with the charge (0..1)
@@ -25608,7 +25610,7 @@ function xAfShowGun() { // the held weapon's own visibility, as the weapon-switc
   try { if (typeof mode !== "undefined" && (mode === "duel" || mode === "aim")) return; const dead = !player || player.hp <= 0, w = typeof rw !== "undefined" ? rw : "";
     knife.visible = w === "knife" && !dead; gun.visible = w !== "knife" && !dead && !(typeof ads !== "undefined" && ads === 2); } catch (e) {}
 }
-function xAfShow(R) { if (XAF.cur && XAF.cur !== R) { XAF.cur.root.visible = false; for (const x in XAF.cur.guns || {}) XAF.cur.guns[x].g.visible = false; } XAF.cur = R; if (R.root.parent !== camera) camera.add(R.root); R.root.visible = true; XAF.on = true; xAfFov(R, camera.fov); }
+function xAfShow(R) { if (XAF.cur && XAF.cur !== R) { XAF.cur.root.visible = false; for (const x in XAF.cur.guns || {}) XAF.cur.guns[x].g.visible = false; } XAF.cur = R; if (R.root.parent !== camera) camera.add(R.root); R.root.visible = true; XAF.on = true; if (R.bowFrame) { R.root.rotation.set(0, Math.PI / 2, 0); R.bowFrame = false; R.fs = null; } xAfFov(R, camera.fov); }
 // Cast sound of the 18 added agents (SpikeMedia first-person cast sample per slot, work/add_ability_sounds.py): played once when the
 // first-person cast / quick-cast gesture starts. The pack is warmed when the agent's ability rig loads; slots without a sample
 // (Neon C / Q / X have none in the archive) keep the generic effect sounds only.
@@ -25647,6 +25649,9 @@ function xAfTick(dt) {
   else if (sp.s === "bowA" || sp.s === "bowX") {
     if (!R.clips[set.eq]) { const bs = XAF_SET.bow, lc = P.ph === "equip" ? bs.eq : P.ph === "cast" || P.ph === "recover" || P.ph === "quick" ? bs.cast : bs.idle, rc = P.ph === "equip" ? bs.rEq : P.ph === "cast" || P.ph === "recover" || P.ph === "quick" ? bs.rCast : bs.rIdle; played = lc; xAfPose(R, lc, P.u < 0 ? idleU(lc) : u, rc, P.u < 0 ? idleU(rc) : u); if (q && P.ph === "hold") xAfBowDraw(R, xEqHoldPw(q)); } // no donor: the borrowed split
     else { let cl = P.clip, uu = u; if (q && P.ph === "hold") { const pw = xEqHoldPw(q); cl = pw < 1 ? set.draw : set.drawHold; uu = pw < 1 ? Math.min(0.999, Math.max(0.001, pw)) : idleU(set.drawHold); }
+      // The exported bow takes omit the camera track and use the donor's Z-up framing.
+      // Correct that basis in camera space before sampling; do not move the other Sova sets.
+      if (R.clips[cl]) { const sc = R.fs || 1; R.bowFrame = true; R.root.rotation.set(-Math.PI / 2, 0, 0); R.root.scale.set(sc, 1, sc); R.root.position.set(-1.66 * sc, (sp.s === "bowX" ? -0.28 : -0.25) * sc, -0.12); }
       played = cl; if (!xAfPose(R, cl, uu)) { played = XAF_SET.nade[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, P.u < 0 ? idleU(played) : u); } } }
   else if (!xAfPose(R, P.clip, u)) { played = XAF_SET.nade[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, u); } // requested clip not in the rig (e.g. the local-only Rocklan donor absent): archetype fallback
   const it = xAfProp(R, sp, set); it.g.visible = !!P.item && it.ok;
