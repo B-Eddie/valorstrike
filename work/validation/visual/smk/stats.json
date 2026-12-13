@@ -1,0 +1,142 @@
+{
+ "base": {
+  "mean": [
+   51,
+   48,
+   43
+  ],
+  "box": [
+   46,
+   37,
+   25
+  ],
+  "ins": false,
+  "scale": 1,
+  "fog": "#8a929a",
+  "smokes": []
+ },
+ "inside": {
+  "mean": [
+   59,
+   67,
+   75
+  ],
+  "box": [
+   59,
+   68,
+   76
+  ],
+  "ins": true,
+  "scale": 4.11,
+  "fog": "#8a929a",
+  "smokes": [
+   {
+    "r": 4.1,
+    "cyl": false,
+    "d": 0.1,
+    "vis": true
+   }
+  ]
+ },
+ "half": {
+  "mean": [
+   59,
+   67,
+   75
+  ],
+  "box": [
+   60,
+   68,
+   76
+  ],
+  "ins": true,
+  "scale": 4.11,
+  "fog": "#8a929a",
+  "smokes": [
+   {
+    "r": 4.1,
+    "cyl": false,
+    "d": 4.15,
+    "vis": true
+   }
+  ]
+ },
+ "outside9": {
+  "mean": [
+   56,
+   55,
+   54
+  ],
+  "box": [
+   60,
+   67,
+   75
+  ],
+  "ins": false,
+  "scale": 4.11,
+  "fog": "#8a929a",
+  "smokes": [
+   {
+    "r": 4.1,
+    "cyl": false,
+    "d": 9,
+    "vis": true
+   }
+  ]
+ },
+ "omen-inside": {
+  "mean": [
+   32,
+   29,
+   65
+  ],
+  "box": [
+   29,
+   25,
+   70
+  ],
+  "ins": false,
+  "scale": 4.11,
+  "fog": "#8a929a",
+  "smokes": []
+ },
+ "omen-half": {
+  "mean": [
+   30,
+   28,
+   71
+  ],
+  "box": [
+   27,
+   23,
+   67
+  ],
+  "ins": false,
+  "scale": 4.11,
+  "fog": "#8a929a",
+  "smokes": []
+ },
+ "jett-inside": {
+  "mean": [
+   124,
+   153,
+   180
+  ],
+  "box": [
+   133,
+   164,
+   193
+  ],
+  "ins": true,
+  "scale": 3.36,
+  "fog": "#c3d6e6",
+  "smokes": [
+   {
+    "r": 3.35,
+    "cyl": false,
+    "d": 0.3,
+    "vis": true
+   }
+  ]
+ }
+}

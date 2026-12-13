@@ -1,0 +1,3 @@
+map fracture pvs loaded: true cells 458
+views 100: in a PVS cell 100; views with any differing pixel 0 (0.0 %), above MAXPX=150: 0; triangles 1.15 M with the PVS vs 1.36 M without (15 % fewer)
+worst [px, view, pos, yaw, eyeH]: []

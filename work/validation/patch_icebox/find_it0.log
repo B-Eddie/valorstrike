@@ -1,0 +1,8 @@
+find: setup {"always":98,"mixedStrips":0,"nC":490,"strips":10,"others":33,"missing":0,"cells":598,"sig":"1973661657-490","stripChunks":457}
+find: view px 5743 pos -65.7,4.4,-28 yaw 3.99 eyeH 1.1: ids on 93 off 94, missing 1 [[105,11012]]
+find: view px 4696 pos -8.3,4.3,-34 yaw 4.17 eyeH 1.75: ids on 60 off 61, missing 1 [[105,8950]]
+find: view px 4258 pos 3.5,4.3,-40.1 yaw 5.49 eyeH 2.4: ids on 35 off 36, missing 1 [[105,8088]]
+find: view px 1385 pos -21.5,4.4,-31 yaw 5.31 eyeH 1.75: ids on 76 off 77, missing 1 [[105,2536]]
+find: view px 3877 pos -7.7,5,-42.6 yaw 4.06 eyeH 2.4: ids on 69 off 70, missing 1 [[105,7354]]
+find: view px 960 pos 0.2,4.3,-31.2 yaw 4.46 eyeH 1.75: ids on 46 off 47, missing 1 [[105,1682]]
+find: view px 534 pos -10.2,4.3,40.3 yaw 4.34 eyeH 1.1: ids on 37 off 38, missing 1 [[105,1022]]

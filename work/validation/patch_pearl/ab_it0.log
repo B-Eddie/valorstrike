@@ -1,0 +1,3 @@
+map pearl pvs loaded: true cells 550
+views 100: in a PVS cell 100; views with any differing pixel 1 (1.0 %), above MAXPX=150: 1; triangles 1.46 M with the PVS vs 1.69 M without (14 % fewer)
+worst [px, view, pos, yaw, eyeH]: [[11453,18,[43.8,8.5,9.8],5.68,1.1]]
