@@ -253,6 +253,7 @@ button{font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer
 #scope.m{background:linear-gradient(#000,#000) 50% 50%/1px 92vmin no-repeat,linear-gradient(#000,#000) 50% 50%/92vmin 1px no-repeat,repeating-linear-gradient(to bottom,transparent 0 calc(6vmin - 1px),#000 calc(6vmin - 1px) 6vmin) 50% calc(50% + 12vmin)/2.4vmin 24vmin no-repeat,repeating-linear-gradient(to right,transparent 0 calc(6vmin - 1px),#000 calc(6vmin - 1px) 6vmin) calc(50% + 12vmin) 50%/24vmin 1.6vmin no-repeat,repeating-linear-gradient(to left,transparent 0 calc(6vmin - 1px),#000 calc(6vmin - 1px) 6vmin) calc(50% - 12vmin) 50%/24vmin 1.6vmin no-repeat,linear-gradient(#000,#000) 50% calc(50% + 38vmin)/2px 16vmin no-repeat,linear-gradient(#000,#000) calc(50% - 38vmin) 50%/16vmin 2px no-repeat,linear-gradient(#000,#000) calc(50% + 38vmin) 50%/16vmin 2px no-repeat,var(--lens)} /* Marshal: hairline cross, range ticks below and to the sides */
 #scope.l{background:linear-gradient(#000,#000) 50% calc(50% - 24.5vmin)/1px 43vmin no-repeat,linear-gradient(#000,#000) 50% calc(50% + 24.5vmin)/1px 43vmin no-repeat,linear-gradient(#000,#000) calc(50% - 24.5vmin) 50%/43vmin 1px no-repeat,linear-gradient(#000,#000) calc(50% + 24.5vmin) 50%/43vmin 1px no-repeat,linear-gradient(#000,#000) 50% calc(50% + 35vmin)/2px 22vmin no-repeat,linear-gradient(#000,#000) calc(50% - 35vmin) 50%/22vmin 2px no-repeat,linear-gradient(#000,#000) calc(50% + 35vmin) 50%/22vmin 2px no-repeat,radial-gradient(circle at 50% 50%,transparent calc(6vmin - 1px),rgba(0,0,0,.85) 6vmin,transparent calc(6vmin + 1px)),var(--lens)} /* Outlaw: open-centre cross, ring, side and bottom posts */
 #scope.tdf{background:none;overflow:hidden}
+#xChHpSight{position:absolute;display:none;pointer-events:none;left:50%;top:50%;width:34.2vh;height:23.3vh;transform:translate(-50%,-50%);overflow:visible}
 #scope .chxVAim{display:none}
 #scope.tdf .chxVAim,#scope.tdf .chxVAim svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 #scope.tdf #xScD{background:#fff0a3!important;transform:translate(-50%,-50%) scale(.65)}
@@ -4599,7 +4600,7 @@ const xMD = (e) => {
   if (mode === "aim") { if (e.button === 2) { if (aimW() === "Knife") aimFire(true); else xScopeT(); } else if (e.button === 0) { AM.fire = true; aimFire(); } return; }
   if (mode === "surf") { if (e.button === 0 && kSwing <= 0) { kSwing = 0.45; kick = 1; blip(520, 0.06, "triangle", 0.15); } return; }
   if (e.button === 2 && J.pick === "Neon" && typeof xNeonSlide === "function" && xNeonSlide()) return;
-  if (e.button === 2 && mode !== "duel" && rw === "knife" && !J.dr && !(jOn() && J.bs > 0)) return shoot(true);
+  if (e.button === 2 && mode !== "duel" && rw === "knife" && !xChSightGun() && !J.dr && !(jOn() && J.bs > 0)) return shoot(true);
   if (e.button === 2 && mode !== "duel" && !J.dr && jOn() && J.bs > 0 && rw === "knife") return jBurst(); // Blade Storm ALT FIRE: all remaining knives
   if (e.button === 2) { if (mode === "duel" || !J.dr) xScopeT(); return; }
   if (e.button !== 0) return;
@@ -6147,7 +6148,7 @@ function loop(ts) {
   if (!(running && !paused)) try { jTick(0); } catch (e) { xE(e); }
   try { if (running) xHud(); } catch (e) { xE(e); }
   try { xAssist(dt); } catch (e) { xE(e); }
-  try { if (ads && mode !== "duel" && (reloading > 0 || !running || !player || player.hp <= 0 || rw === "knife")) setScope(false); } catch (e) { xE(e); }
+  try { if (ads && mode !== "duel" && (reloading > 0 || !running || !player || player.hp <= 0 || rw === "knife" && !xChSightGun())) setScope(false); } catch (e) { xE(e); }
   try { vmTick(Math.max(dt, rt)); } catch (e) { xE(e); } // equip / inspect timers on real time
   try { if (kSwing <= 0) kHv = 0; const kk = kHv ? Math.sin(Math.PI * Math.max(0, kSwing)) : kick; knife.rotation.x = 0.15 - kk * 0.9; knife.position.z = -0.38 - kick * 0.12; if (VM.ins > 0) xKnIns(); else if (knife.rotation.z || knife.rotation.y !== 0.25) { knife.rotation.y = 0.25; knife.rotation.z = 0; } } catch (e) { xE(e); }
   try { if (S.fps) { fr++; const now = performance.now(); if (xFpsL && now - xFpsL > xFpsW) xFpsW = now - xFpsL; xFpsL = now; if (now - fpsT > 500) { const i = renderer.info.render, el = renderer.domElement; $("fps").textContent = xFpsText(fr * 1000 / (now - fpsT), (now - fpsT) / fr, xFpsW, xPing(), i.calls, i.triangles, el.width, el.height, renderer.getPixelRatio(), devicePixelRatio || 1); fr = 0; fpsT = now; xFpsW = 0; } } else xFpsL = 0; } catch (e) { xE(e); }
@@ -6517,8 +6518,8 @@ const DB_FROM = new THREE.Vector3(), DB_EYE = new THREE.Vector3(); // duel bot p
 var ads = 0; // 0 hip, 1 light ADS (1.25x), 2 Operator scope; every mode but Surf
 function setScope(on) {
   du.scoped = !!on && running && mode === "duel" && du.w === "op" && du.reload <= 0 && du.wait <= 0;
-  const gm = mode !== "duel" && mode !== "surf", w = gm && player ? (xTdfOp() ? "Operator" : wName()) : "";
-  ads = du.scoped ? 2 : !!on && !(xCU > performance.now()) && running && gm && player && player.hp > 0 && rw !== "knife" && reloading <= 0 && !(mode === "five" && FV.buy > 0 && FV.menu) ? (w === "Operator" || w === "Marshal" || w === "Outlaw" ? 2 : { Vandal: 1, Phantom: 1, Spectre: 1, Stinger: 1, Sheriff: 1, Guardian: 1, Warden: 1, Bulldog: 1, Bucky: 1, Ares: 1, Odin: 1 }[w] || 0) : 0;
+  const gm = mode !== "duel" && mode !== "surf", w = gm && player ? (xChSightGun() || wName()) : "";
+  ads = du.scoped ? 2 : !!on && !(xCU > performance.now()) && running && gm && player && player.hp > 0 && (rw !== "knife" || xChSightGun()) && reloading <= 0 && !(mode === "five" && FV.buy > 0 && FV.menu) ? (w === "Operator" || w === "Marshal" || w === "Outlaw" ? 2 : { Vandal: 1, Phantom: 1, Spectre: 1, Stinger: 1, Sheriff: 1, Guardian: 1, Warden: 1, Bulldog: 1, Bucky: 1, Ares: 1, Odin: 1, Headhunter: 1 }[w] || 0) : 0;
   camera.fov = ads === 2 ? (w === "Operator" ? 33 : 24) : ads === 1 ? 63 : 75; camera.updateProjectionMatrix(); // fallback only: the SCOPE pass wrapper sets the real per-weapon zoom and eases it
   hudS($("scope"), "display", ads === 2 ? "block" : "none"); hudS($("cross"), "display", ads === 2 ? "none" : ""); // perf pass 145: diffed
   const dead = mode !== "duel" && player && player.hp <= 0;
@@ -11275,7 +11276,7 @@ function bcFire() {
     const lg = !hs && h.point.y - b.g.position.y < 0.9, G = sn ? XTDF : XHH, n = hs ? G.head : lg ? G.legs : G.body, q = b.g.position.clone(); // no falloff (both)
     hurt(b, n); vmHit(h.point, n, hs, b.hp <= 0.001, b); if (b.hp <= 0.001) { kill(b, hs, 0, w); if (sn) { bcField(q); try { chxTdfKill({ x: q.x, y: (q.y || 0) + 1, z: q.z }); } catch (er) {} } } else flash(b);
   }
-  if (BC.eq && (sn ? BC.td < 1 : J.q < 1)) { BC.eq = ""; if (sn) setScope(false); say(sn ? "Tour De Force spent" : "Headhunter empty", 700); }
+  if (BC.eq && (sn ? BC.td < 1 : J.q < 1)) { BC.eq = ""; setScope(false); say(sn ? "Tour De Force spent" : "Headhunter empty", 700); }
   return true;
 }
 function bcKey(code) {
@@ -11301,7 +11302,7 @@ function bcKey(code) {
     BC.tm.push({ m, p: new RV(tq.x, tq.y + 0.5, tq.z), arm: XAB_WIND.trademark, wu: 0 }); say("Trademark set · scans 10 m, slows 50 % in 6 m", 900); blip(620, 0.12, "triangle", 0.12);
   }
   if (code === "KeyQ") {
-    if (BC.eq === "hp") { BC.eq = ""; return say("Headhunter holstered", 600); }
+    if (BC.eq === "hp") { BC.eq = ""; setScope(false); return say("Headhunter holstered", 600); }
     if (J.q < 1) return no(), say("Headhunter · no rounds", 700); BC.eq = "hp"; BC.cd = Math.max(BC.cd, XHH.equip); /* 0.3 s equip (wiki) */ fireHeld = false; setScope(false); say("Headhunter · " + J.q + " rounds · click to fire · Q to holster", 1000); blip(500, 0.1, "square", 0.12);
   }
   if (code === "KeyE") {
@@ -11316,7 +11317,7 @@ function bcKey(code) {
     if (BC.rdv) return; BC.rdv = { t: XPAR2.rdvT, x: BC.an.x, y: BC.an.y || 0, z: BC.an.z, m: BC.an.m }; BC.an = null; J.cd.e = 30; SFX.tp(); say("Rendezvous", 600); try { XAF.qk = XAF.nk = "e2"; xCaStart("cast"); } catch (e) {} // business-card TP flourish (ABILITY FIRST PERSON rdvtp) // 1.3 s teleport (wiki; server pendingTeleport rendezvous)
   }
   if (code === "KeyX") {
-    if (BC.td > 0) { BC.eq = BC.eq === "sn" ? "" : "sn"; fireHeld = false; return; }
+    if (BC.td > 0) { BC.eq = BC.eq === "sn" ? "" : "sn"; fireHeld = false; setScope(false); return; }
     if (J.ult < K().u) return no(), say("Tour De Force " + J.ult + "/" + K().u, 800);
     J.ult = 0; BC.td = 5; BC.eq = "sn"; BC.cd = XAB_WIND.tourDeForce; /* 2.3 s equip (wiki windup) */ fireHeld = false; setScope(false); say("Tour De Force · 5 rounds · 150 body / 255 head", 1100); blip(880, 0.3, "triangle", 0.2);
   }
@@ -12942,7 +12943,7 @@ skGroups();
 }; }
 // FEEL pass: Valorant ADS. Per-weapon zoom, 0.12 s eased FOV + viewmodel, Vandal/Phantom edge tint, ADS fire rate x0.9, move x0.76, kick x0.85; Classic alt = 3-round burst, Sheriff no alt; Operator unchanged
 var xAD = { k: 0, p: 0, z: 63, f: 75, tint: false, bs: 0, bt: 0 };
-const XZ = { Vandal: 1.25, Phantom: 1.25, Bulldog: 1.25, Guardian: 1.5, Warden: 2, Spectre: 1.15, Stinger: 1.15, Bucky: 1.15, Ares: 1.25, Odin: 1.25 };
+const XZ = { Headhunter: 1.5, Vandal: 1.25, Phantom: 1.25, Bulldog: 1.25, Guardian: 1.5, Warden: 2, Spectre: 1.15, Stinger: 1.15, Bucky: 1.15, Ares: 1.25, Odin: 1.25 };
 // SCOPE pass: one zoom state owns camera.fov. xSC.z = current zoom (1 = 75° hip), eased to xSC.tz in 0.12 s in / 0.09 s out; forced unscopes snap
 var XSZ = { Operator: [2.5, 5], Marshal: [3.5], Outlaw: [3.5] }, xSC = { lv: 0, z: 1, z0: 1, tz: 1, t: 1, soft: 0 };
 function xSCf(z) { return (2 * Math.atan(Math.tan((37.5 * Math.PI) / 180) / z) * 180) / Math.PI; } // zoom -> vertical FOV
@@ -12961,6 +12962,9 @@ const XADC = {}; // guns lane 2026-12-03: no tunnel for the Warden either - VALO
 function xADov() {
   const el = $("xAdsT"); if (!el) return; const k = xAD.k > 0.004 && el.className !== "hud" ? xAD.k : 0; // a bare "hud" class = no tunnel for this gun: the layer stays display:none
   hudS(el, "display", k ? "block" : "none"); hudS(el, "opacity", String(Math.round(k * 100) / 100)); // CSSOM keeps "1" / "0.5", so the diffed write stays idle at rest
+  let hh = $("xChHpSight"); const hp = ads === 1 && xChSightGun() === "Headhunter";
+  if (hp && !hh) { hh = document.createElementNS("http://www.w3.org/2000/svg", "svg"); hh.id = "xChHpSight"; hh.setAttribute("viewBox", "0 0 246 168"); hh.innerHTML = '<path d="M33 2H213L236 26V39L244 52V116L236 129V142L213 166H33L10 142V129L2 116V52L10 39V26Z" fill="#2a2342" fill-opacity=".12" stroke="#ff944c" stroke-width="2.3" stroke-linejoin="round" style="filter:drop-shadow(0 0 2px #ff6414)"/>'; $("game").appendChild(hh); }
+  if (hh) { hudS(hh, "display", hp ? "block" : "none"); hudS(hh, "opacity", hp ? String(Math.max(0, (xAD.k - .35) / .65)) : "0"); }
   const sc = $("scope"); if (sc && ads === 2) hudS(sc, "opacity", xSC.t < 1 && xSC.z0 <= 1.001 && xSC.tz > 1 ? String(Math.round(Math.min(1, xSC.t / 0.6) * 100) / 100) : "1");
 }
 // Classic ALT FIRE spread (wiki.playvalorant.com/en-us/Classic "Spread values", Alt Fire row): 1.9 deg first burst (1.71 crouched,
@@ -12975,7 +12979,7 @@ function xBurst() { // Classic ALT FIRE (wiki.playvalorant.com/en-us/Classic, va
   xAD.bs = 1; try { for (let i = 0; i < XCLA.pellets; i++) { if (mode === "aim") { AM.cd = 0; aimFire(); } else { fcd = 0; shoot(); } } } catch (e) {} xAD.bs = 0; if (mode !== "aim") fcd = XCLA.cycle;
 }
 { const s1 = setScope; setScope = function (on) {
-  const w = mode === "aim" ? aimW() : mode !== "duel" && mode !== "surf" && player ? (xTdfOp() ? "Operator" : wName()) : "";
+  const w = mode === "aim" ? aimW() : mode !== "duel" && mode !== "surf" && player ? (xChSightGun() || wName()) : "";
   if (on && !ads && w === "Classic" && player && player.hp > 0 && rw !== "knife") return xBurst();
   const was = ads, sn = !!XSZ[mode === "duel" ? (du.w === "op" ? "Operator" : "") : w];
   if (on && sn && was !== 2 && (mode === "duel" ? du.bolt > 0 : mode === "aim" ? AM.cd > 0 : fcd > 0)) return; // no scoping in while the bolt cycles
@@ -13012,7 +13016,8 @@ function xScopeT() { // right-click / zoom button: Operator 2.5x -> 5x -> off; e
   if (sc && (mode === "duel" || xSCw() === "Operator") && xSC.lv === 1) { xSC.lv = 2; xSCgo(XSZ.Operator[1], false); try { blip(900, 0.03, "square", 0.05); } catch (e) {} return; }
   xSC.soft = 1; try { setScope(mode === "duel" ? !du.scoped : !ads); } finally { xSC.soft = 0; }
 }
-function xSCw() { try { return mode === "duel" ? (du.w === "op" ? "Operator" : "Knife") : mode === "aim" ? aimW() : mode !== "surf" && player ? (xTdfOp() ? "Operator" : wName()) : ""; } catch (e) { return ""; } }
+function xSCw() { try { return mode === "duel" ? (du.w === "op" ? "Operator" : "Knife") : mode === "aim" ? aimW() : mode !== "surf" && player ? (xChSightGun() || wName()) : ""; } catch (e) { return ""; } }
+function xChSightGun() { try { return J.pick === "Chamber" && BC.eq === "hp" ? "Headhunter" : xTdfOp() ? "Operator" : ""; } catch (e) { return ""; } }
 function xTdfOp() { try { return J.pick === "Chamber" && BC.eq === "sn"; } catch (e) { return false; } } // Chamber holding Tour De Force shares the Operator zoom values and spread (= server ULT.tdf.weapon), not its reticle
 { const g1 = gSpread; gSpread = function (w, W, B) { return !B && xAD.bs ? xClassicAlt(player) + (xCU > performance.now() ? 0.06 : 0) : g1(w, W, B); }; } // Classic ALT FIRE: the wiki Alt Fire spread row (xClassicAlt)
 { const m0 = moveP; moveP = function (dt, run, hold) { const kn = rw === "knife" || (mode === "aim" && aimW() === "Knife"); return m0(dt, mode === "duel" ? run : run * vRunK(kn ? "knife" : wName()), hold); }; } // weapon run speed (VRUN): knife 6.75, pistols/SMGs 5.73, rifles 5.4, heavies 5.13
@@ -14361,7 +14366,7 @@ html.xt-nocm .x-cmb{display:none!important}
     if (k === "drills") return rgOpen("xRg");
     if (k === "ping") { kd("KeyZ"); return ku("KeyZ"); }
     if (k === "drop") { kd("KeyG"); return ku("KeyG"); }
-    if (k === "zoom") { if (mode === "aim" && aimW() === "Knife") return aimFire(true); if (mode !== "duel" && !J.dr && jOn() && J.bs > 0 && rw === "knife") return jBurst(); if (mode !== "duel" && !J.dr && rw === "knife") return shoot(true); if (mode === "duel" || !J.dr) xScopeT(); return; } // Blade Storm out: the scope button is ALT FIRE (all remaining knives), as right-click
+    if (k === "zoom") { if (mode === "aim" && aimW() === "Knife") return aimFire(true); if (mode !== "duel" && !J.dr && jOn() && J.bs > 0 && rw === "knife") return jBurst(); if (mode !== "duel" && !J.dr && rw === "knife" && !xChSightGun()) return shoot(true); if (mode === "duel" || !J.dr) xScopeT(); return; } // Blade Storm out: the scope button is ALT FIRE (all remaining knives), as right-click
     if (k === "swap") {
       if (mode === "duel") return setWeap(du.w === "op" ? "knife" : "op");
       if (mode === "surf" || player.hp <= 0) return;
@@ -14501,7 +14506,7 @@ html.xt-nocm .x-cmb{display:none!important}
     if (wKey !== null && wk !== wKey && mode !== "surf" && mode !== "duel") insT = now + 3000; wKey = wk; // a new gun in hand: INSPECT for 3 s
     vis("buy", mode === "five" && FV.buy > 0);
     vis("plant", plantRel()); vis("use", useRel()); vis("inspect", now < insT && !fireHeld); vis("drills", mode === "aim");
-    vis("zoom", mode !== "surf" && !(rw === "knife" && mode !== "duel" && mode !== "aim") && !(mode === "duel" && du.w === "knife"));
+    vis("zoom", mode !== "surf" && !(rw === "knife" && !xChSightGun() && mode !== "duel" && mode !== "aim") && !(mode === "duel" && du.w === "knife"));
     vis("reload", reloadRel()); vis("fire2", TO.f2);
     ["c", "q", "e", "x"].forEach((k) => vis(k, ab));
     wSync(); if (T.classList.contains("mo")) mSync();
@@ -23550,7 +23555,7 @@ MP_V=2;
 // WebSocket is reliable and ordered: never queue obsolete movement behind a slow uplink. Keep click pulses until an
 // input can actually be sent. Commands stay reliable; only replaceable input/heartbeat traffic is skipped under pressure.
 function netSend(m){const ws=NET.socket;if(!ws||ws.readyState!==1)return false;if((m.t==='in'||m.t==='hb'||m.t==='pi')&&ws.bufferedAmount>16384){if(m.t==='in'){NET.firePend=NET.firePend||m.fire;NET.firePendH=NET.firePendH||m.kh;}return false;}try{if(Number.isSafeInteger(NET.ack)&&['in','hb','pi','ready'].includes(m.t))m={...m,q:NET.ack};ws.send(JSON.stringify(m));return true;}catch(e){return false;}}
-const netReset0=mpReset;mpReset=function(){const ws=NET.socket;NET.socket=null;clearTimeout(NET.retryTimer);NET.retryTimer=0;NET.epoch=(NET.epoch||0)+1;NET.reconnecting=false;NET.resume=null;NET.ack=null;NET.wireBase=null;NET.openAt=NET.lastSeen=NET.watchAt=NET.retryUntil=NET.loadAt=NET.lpAt=NET.hbAt=0;NET.recoverGame=NET.recoverLoading=false;NET.ready=false;NET.tab=0;NET.latest=null;NET.tw=null;NET.dashUntil=0;NET.inLog=[];NET.path=[];NET.correction=null;MP.snapClock=null;netSkyeState=null;netReyna=null;netChannel=null;netReynaClear();netClearEffects();const hud=mpEl('xMpHud');if(hud)hud.style.display='none';netWeapon='';netReload=false;NET.hid=0;if(ws)try{ws.close();}catch(e){}return netReset0();};
+const netReset0=mpReset;mpReset=function(){const ws=NET.socket;NET.socket=null;clearTimeout(NET.retryTimer);NET.retryTimer=0;NET.epoch=(NET.epoch||0)+1;NET.reconnecting=false;NET.resume=null;NET.ack=null;NET.wireBase=null;NET.openAt=NET.lastSeen=NET.watchAt=NET.retryUntil=NET.loadAt=NET.lpAt=NET.hbAt=0;NET.recoverGame=NET.recoverLoading=false;NET.ready=false;NET.tab=0;NET.latest=null;NET.tw=null;NET.tdfReadyAt=NET.hhReadyAt=0;NET.dashUntil=0;NET.inLog=[];NET.path=[];NET.correction=null;MP.snapClock=null;netSkyeState=null;netReyna=null;netChannel=null;netReynaClear();netClearEffects();const hud=mpEl('xMpHud');if(hud)hud.style.display='none';netWeapon='';netReload=false;NET.hid=0;if(ws)try{ws.close();}catch(e){}return netReset0();};
 let netSessionToken=null,netTokenRequest=null,netTokenPersistent=true;
 async function netProfileToken(){if(netSessionToken)return netSessionToken;try{netSessionToken=localStorage.getItem('vs.serverToken');}catch(e){}if(netSessionToken)return netSessionToken;if(!netTokenRequest)netTokenRequest=(async()=>{try{const r=await fetch(NET.url+'/profile',typeof AbortSignal!=='undefined'&&AbortSignal.timeout?{signal:AbortSignal.timeout(6000)}:undefined);if(!r.ok)return null;const p=await r.json();if(typeof p.token!=='string'||!p.token)return null;netSessionToken=p.token;try{localStorage.setItem('vs.serverToken',p.token);}catch(e){netTokenPersistent=false;}return p.token;}catch(e){return null;}finally{netTokenRequest=null;}})();return netTokenRequest;}
 // Server frames are shape-checked before anything stores or replays them (the frame loop re-reads NET.latest and round
@@ -23779,7 +23784,10 @@ function netTwReady(){const T=NET.tw;if(!T||J.dash)return false;const el=(perfor
 function netReconcile(e,ref){const ex=e[4]-ref.x,ey=e[5]-ref.y,ez=e[6]-ref.z,eh=Math.hypot(ex,ez);if(NET.dashUntil>performance.now()&&eh<2.5&&Math.abs(ey)<1){NET.correction=null;return 'dash';}/* predicted dash has a different tick phase: wait until it settles */if(eh>1||Math.abs(ey)>1){NET.correction=null;player.x+=ex;player.y+=ey;player.z+=ez;netShiftPath(ex,ey,ez);return 'snap';}NET.correction={x:eh<.05?0:ex,y:Math.abs(ey)<.15?0:ey,z:eh<.05?0:ez};if(!NET.correction.x&&!NET.correction.y&&!NET.correction.z){NET.correction=null;return 'kept';}return 'eased';}
 const netSelf0=mpCliSelf;mpCliSelf=function(e){if(Number.isFinite(e[13])&&e[13]>0)MP.ping=e[13];const seq=MP.sq;netSelf0(e);if(!NET.socket)return;const ref=seq===e[14]?netPredicted(e[19],e[20]):null;if(seq!==e[14]){player.x=e[4];player.y=e[5];player.z=e[6];NET.path.length=0;NET.correction=null;}else if(ref)NET.lastFix=netReconcile(e,ref);else{NET.correction=null;NET.lastFix='waiting';/* startup/resume/stall: wait for an acknowledged predicted sample; comparing a past snapshot with today's position reintroduces rubber-banding */}if(netEquipWant&&(e[11]===netEquipWant||performance.now()>netEquipUntil))netEquipWant=null;const held=rw==='knife'?'Knife':wName();/* a swap the server has not applied yet: its snapshots still name the old gun (and its ammo) for a round trip; reverting to it lost the swap (netWeapon was reset, so the equip was never sent) */
  /* TDM: a primary the current stage does not allow (the page's own start loadout) is not ours: 1 would equip a gun the server refuses *//* not in Escalation (it plays this TDM path with the server's level guns, none of them TDM stage guns) and never the gun the server says we hold (e[11]): dropping it made netAdoptWeapon put it back on every snapshot (20 Hz re-equip: the draw never finished, no shot, the viewmodel rebuilt each time) */if(typeof FV!=='undefined'&&FV.tdm&&!MP.m5&&MP.gm!=='esc'&&FV.pri&&FV.pri!==e[11]&&typeof tdmOk==='function'&&!tdmOk(FV.pri,tdmTier())&&!netEquipWant){const was=rw==='pri';FV.pri=null;if(was){netRec=true;try{swapW('pis');}finally{netRec=false;}}slots.pri={};}
- if(!netEquipWant&&e[11]&&WEAP[e[11]]&&wName()!==e[11]&&rw!=='knife'){netAdoptWeapon(e[11]);netWeapon=e[11];}const same=(rw==='knife'?'Knife':wName())===e[11];/* ammo only for the gun the server holds: mid-swap it was the other gun's, written into this slot */if(same&&e[16]!=null&&MP.m5){rsv=e[16];if(slots[rw])slots[rw].rsv=rsv;}if(same&&e[15]!=null&&!(reloading>0)){/* reloading > 0, not truthiness: a finished reload can leave it a hair below 0 */if(rw!=='knife')ammo=e[15];if(slots[rw])slots[rw].ammo=ammo;}updHud();};
+ if(!netEquipWant&&e[11]&&WEAP[e[11]]&&wName()!==e[11]&&rw!=='knife'){netAdoptWeapon(e[11]);netWeapon=e[11];}const same=(rw==='knife'?'Knife':wName())===e[11];/* ammo only for the gun the server holds: mid-swap it was the other gun's, written into this slot */if(same&&e[16]!=null&&MP.m5){rsv=e[16];if(slots[rw])slots[rw].rsv=rsv;}if(same&&e[11]==='Operator'&&BC.eq==='sn'&&J.pick==='Chamber'&&e[15]!=null){
+   if(e[15]<BC.td&&NET.tdfReadyAt){kick=1;vmFire();SFX.gun('Operator');try{xAfGunFire('sn',e[15]===0);}catch(er){}}
+   BC.td=e[15];
+ }if(same&&e[15]!=null&&!(reloading>0)){/* reloading > 0, not truthiness: a finished reload can leave it a hair below 0 */if(rw!=='knife')ammo=e[15];if(slots[rw])slots[rw].ammo=ammo;}updHud();};
 const netWalls=new Map(),netCbs=new Map();/* Jett Cloudburst rows (fx kind 'cb'): id -> {m: projectile mesh, s: smoked} */
 // Reveal shells have their own lifetime, not J.rv's shared offline timer. Rows are authoritative
 // state, so first sight reconstructs only remaining time. Four-field old-server rows stay minimap-only.
@@ -23899,7 +23907,16 @@ function netChamberAnchor(A,time){if(J.pick!=='Chamber')return;J.cd.e=Math.max(0
 function netShowstopperSync(st){if(typeof RS==='undefined')return;const now=performance.now(),su=+st.ssu||0;if(su>0){if(now-(NET.ssFiredAt||-1e9)<2000)return;NET.ssSrv=1;NET.ssWait=0;RS.ss=1;RS.ssd=Math.max(0,+st.ssr||0);RS.sst=su;return;}if(NET.ssSrv){NET.ssSrv=0;RS.ss=0;RS.ssd=0;return;}/* local X the server never confirmed: dropped after 3 s */if(RS.ss){if(!NET.ssWait)NET.ssWait=now;else if(now-NET.ssWait>3000){RS.ss=0;RS.ssd=0;NET.ssWait=0;}}else NET.ssWait=0;}
 // The rocket click goes through rsFire straight from the mouse / touch handlers (never shoot()), so online it sent no fire at
 // all: a click that launches the rocket locally is one pending fire pulse here.
-{const netRsFire0=rsFire;rsFire=function(){const ss=typeof RS!=='undefined'&&RS.ss,r=netRsFire0.apply(this,arguments);if(ss&&!RS.ss&&J.pick==='Raze'&&NET.socket&&MP.st==='game'){NET.firePulse=performance.now()+80;NET.fireHeavy=0;NET.firePend=1;NET.firePendH=0;NET.ssFiredAt=performance.now();}return r;};}
+{const netRsFire0=rsFire;rsFire=function(){
+ if(NET.socket&&MP.st==='game'&&J.pick==='Chamber'&&(BC.eq==='sn'||BC.eq==='hp')){
+   // Mouse and touch both reach rsFire before the base weapon. The server owns damage, ammo and the wind-up.
+   const ready=BC.eq==='sn'?NET.tdfReadyAt&&performance.now()>=NET.tdfReadyAt&&BC.td>0:NET.hhReadyAt&&performance.now()>=NET.hhReadyAt;
+   if(player.hp>0&&!netEquipWant&&ready&&!(FV.buy>0&&FV.menu)){
+     NET.firePend=1;NET.firePendH=NET.firePendA=0;
+   }
+   return true;
+ }
+ const ss=typeof RS!=='undefined'&&RS.ss,r=netRsFire0.apply(this,arguments);if(ss&&!RS.ss&&J.pick==='Raze'&&NET.socket&&MP.st==='game'){NET.firePulse=performance.now()+80;NET.fireHeavy=0;NET.firePend=1;NET.firePendH=0;NET.ssFiredAt=performance.now();}return r;};}
 const netRS0=mpCliRS;mpCliRS=function(m){netRS0(m);if(NET.socket){netChannel=m.channel||null;if(J.pick==='Reyna')netReynaSync(m.reyna);if(J.pick==='Raze'&&m.status)netShowstopperSync(m.status);}if(NET.socket&&Array.isArray(m.rv))netRevealSync(m.rv);if(NET.socket&&m.status){const st=m.status;if(st.detain>0&&!(netDetainAt>performance.now())){netDetainAt=performance.now()+st.detain*1000;say('Detained · '+Math.ceil(st.detain)+' s',1200);}if(st.concuss>0){if(xCU<=performance.now())xConStart(st.concuss*1000);else xCU=performance.now()+st.concuss*1000;player.tagT=Math.max(player.tagT||0,st.concuss);player.tagK=.35;}if(st.nearsight>0)pNs(Math.min(3,st.nearsight));netStatusChips(st);if(st.slow>0){player.tagT=Math.max(player.tagT||0,st.slow);player.tagK=.35;}else if(st.sslow>0){/* Skye Seekers: 60 % Slow (server seekSlowUntil, wiki) */if(!(player.tagT>0)||!(player.tagK<=.4)){player.tagK=.4;player.tagS=0;}player.tagT=Math.max(player.tagT||0,st.sslow);}else if(st.oslow>0){/* Sage Slow Orb field: half speed (server SLOW_ORB.factor), never weaker than a slow already on */if(!(player.tagT>0)||!(player.tagK<=.5)){player.tagK=.5;player.tagS=0;}player.tagT=Math.max(player.tagT||0,st.oslow);}const el=document.getElementById('netBlind')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'netBlind'}));netBlindCss(el,st.blind); }if(NET.socket&&m.ab){for(const k of ['c','q','e','ult'])if(Number.isFinite(m.ab[k]))J[k]=m.ab[k];netChamberAnchor(m.ab,m.tm||0);if(J.pick==='Jett'){const was=J.bsOn;J.bs=Math.max(0,m.ab.blades||0);J.bsOn=!!m.ab.bladesActive;if(J.bsOn&&!was)swapW('knife');if(was&&!J.bsOn&&rw==='knife')swapW(FV.pri?'pri':'pis');}if(J.pick==='Skye')netSkyeState={pool:Math.max(0,Math.min(100,m.ab.regrowthPool||0)),active:!!m.ab.regrowthActive,used:!!m.ab.regrowthUsed};if(J.pick==='Breach')J.cd.e=Math.max(0,(m.ab.cool?.e||0)-(m.tm||0),(m.ab.rechargeAt||0)-(m.tm||0));}};
 const netHud0=mpHud;mpHud=function(){netHud0();const h=mpEl('xMpHud');if(h&&NET.socket&&MP.st==='game')h.textContent='ONLINE · SERVER · '+MP.ping+' ms';};
 const netStyle=document.createElement('style');netStyle.textContent='.x-mphud{inset:auto!important;bottom:72px!important;left:12px!important;width:auto!important;height:auto!important;max-height:24px;transform:none!important;font-size:10px;opacity:.75}#feed .kf__n{max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#feed .kf__n.kf__n--at{max-width:300px}/* hud_b5: an ally death row ("SAGE DIED AT ATTACKER SIDE") was cut at the 145 px name cap with no ellipsis (flex box) */';document.head.append(netStyle);
@@ -23938,7 +23955,21 @@ const netFloorSnap0=mpCliSnap;mpCliSnap=function(m){const r=netFloorSnap0.apply(
 const netFloorRS0=mpCliRS;// The saved loadout (ld) is not the held gun while the server has swapped one in for an ult or device (Tour De Force's
 // Operator, Headhunter's Sheriff: rs.tw). Re-applying ld then took the swapped gun out of the page's hand and sent
 // 'equip' for the old one, which ended Tour De Force on the server the moment it started (ult points spent, no Operator).
-mpCliRS=function(m){const r=netFloorRS0.apply(this,arguments);if(NET.socket&&MP.m5&&Array.isArray(m.ld)&&player.hp>0){const tw=xWOwn(m.tw)?m.tw:null,p=xWOwn(m.ld[0])?m.ld[0]:null,sec=xWOwn(m.ld[1])?m.ld[1]:null;if(!(tw&&(FV.pri===tw||FV.sec===tw))&&(p!==FV.pri||(sec&&sec!==FV.sec)))mpCliLoad(m.ld);}return r;};
+mpCliRS=function(m){const r=netFloorRS0.apply(this,arguments);if(NET.socket&&MP.m5&&Array.isArray(m.ld)&&player.hp>0){const tw=xWOwn(m.tw)?m.tw:null,p=xWOwn(m.ld[0])?m.ld[0]:null,sec=xWOwn(m.ld[1])?m.ld[1]:null;
+  if(J.pick==='Chamber'){
+    if(tw==='Sheriff'&&!netEquipWant){
+      if(rw==='knife'||wName()!=='Sheriff'){netAdoptWeapon(tw);netWeapon=tw;}
+      if(!NET.hhReadyAt)NET.hhReadyAt=performance.now()+1000*XHH.equip;
+      BC.eq='hp';
+    }else if(tw!=='Sheriff'&&NET.hhReadyAt){NET.hhReadyAt=0;if(BC.eq==='hp'){BC.eq='';setScope(false);}}
+    // The server's temporary rifle is allowed to take over even from knife. Ordinary gun snapshots still respect a local swap.
+    if(tw==='Operator'&&!netEquipWant){
+      if(!NET.tdfReadyAt){NET.tdfReadyAt=performance.now()+1000*XAB_WIND.tourDeForce;BC.td=XTDF.rounds;}
+      if(rw==='knife'||wName()!=='Operator'){netAdoptWeapon(tw);netWeapon=tw;}
+      BC.eq='sn';BC.cd=Math.max(0,(NET.tdfReadyAt-performance.now())/1000);
+    }else if(tw!=='Operator'&&NET.tdfReadyAt){NET.tdfReadyAt=0;BC.eq='';BC.td=BC.cd=0;setScope(false);}
+  }
+  if(!(tw&&(FV.pri===tw||FV.sec===tw))&&(p!==FV.pri||(sec&&sec!==FV.sec)))mpCliLoad(m.ld);}return r;};
 const netFloorReset0=mpReset;mpReset=function(){netFloorClear();return netFloorReset0.apply(this,arguments);};
 addEventListener('keydown',e=>{if(!(NET.socket&&MP.st==='game'&&MP.m5)||xKbSkip(e)||e.repeat||!running||paused||player.hp<=0)return;
  if(e.code==='KeyF'){const d=xdLook([...netFloor.values()]);if(d){netSend({t:'pick',id:d.id});e.stopImmediatePropagation();}return;}
@@ -25628,12 +25659,51 @@ function xAfGunKey() { // the held ult / ability gun right now ("" none): Showst
 }
 function xAfGunFire(k, tail, alt) { let s = XAF.gs; if (!s || s.k !== k) s = XAF.gs = { k, t: 99, f: -1, n: 0, fired: 0, tail: 0 };
   s.f = 0; s.n++; s.fired = 1; const G = XAF_GUN[k]; s.alt = !!(alt && G.alt); if (tail) s.tail = Math.min(0.6, s.alt ? G.L.alt : G.L.fire[(s.n - 1) % G.fire.length]); }
+function xAfTdfHip(M, show) {
+  if (!M.ok) return;
+  if (!M.hip) {
+    // Bind the three projection panes to the rifle's authored optic bones, not to the HUD.
+    const root = M.g.getObjectByName("Root"), bones = ["A", "B", "C"].map(a => M.g.getObjectByName("Scope_" + a + "_Base"));
+    if (!root || bones.some(b => !b || b.parent !== root)) return;
+    M.hip = new THREE.Group(); M.hip.name = "tdf-hip-projection"; root.add(M.hip);
+    const corners = [[-.058,-.039],[.058,-.039],[.073,-.024],[.073,.024],[.058,.039],[-.058,.039],[-.073,.024],[-.073,-.024]];
+    for (let i=0;i<3;i++) {
+      const pane=new THREE.Group(); pane.position.copy(bones[i].position); pane.position.y += .073;
+      const edge = (width,color,opacity) => {
+        const g=new THREE.BufferGeometry(), xyz=[];
+        for(let j=0;j<corners.length;j++) {
+          const a=corners[j], b=corners[(j+1)%corners.length], A=[a[0]*(1+width),a[1]*(1+width)], B=[b[0]*(1+width),b[1]*(1+width)];
+          xyz.push(...a,0,...b,0,...A,0,...b,0,...B,0,...A,0);
+        }
+        g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+        return new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:true,opacity,depthWrite:false,toneMapped:false}));
+      };
+      const glow=edge(.08,0xff5f22,[.29,.21,.14][i]), rim=edge(.029,0xffa46c,[1,.83,.63][i]);
+      const glass=new THREE.Shape(corners.map(([x,y])=>new THREE.Vector2(x,y)));
+      const face=new THREE.Mesh(new THREE.ShapeGeometry(glass),new THREE.MeshBasicMaterial({color:0x545987,side:THREE.DoubleSide,transparent:true,opacity:[.095,.065,.05][i],depthWrite:false,toneMapped:false}));
+      face.renderOrder=12+i*3; glow.renderOrder=13+i*3; rim.renderOrder=14+i*3; pane.add(face,glow,rim); M.hip.add(pane);
+    }
+  }
+  M.hip.visible = show;
+}
 function xAfGunTick(dt, k, ag) {
   let s = XAF.gs; if (!s || s.k !== k) s = XAF.gs = { k, t: 0, f: -1, n: 0, fired: 0, tail: 0 };
   s.t += dt; if (s.f >= 0) s.f += dt; if (s.tail > 0) s.tail -= dt;
   const G = XAF_GUN[k], P = xAfGunPhase(G, s); XAF.on = true; XAF.mode = "gun-" + P.ph;
   const R = xAfReady(ag); if (!R) { if (XAF.cur) XAF.cur.root.visible = false; XAF.last = { ag, k, gun: k, ph: P.ph, clip: P.clip, u: P.u, rig: false }; return; }
   xAfShow(R); const M = xAfGunPose(R, k, P);
+  const eye = R.eye0;
+  if (eye) {
+    R.root.position.set(eye.x, eye.y * R.fs, eye.z);
+    if (k === "hp" && xAD.k > 0 && M.ok && xChSightGun() === "Headhunter") {
+      const socket = xAfBone(R, "WeaponADS") || M.g;
+      const aim = M.aim || (M.aim = new THREE.Vector3());
+      socket.getWorldPosition(aim); camera.worldToLocal(aim);
+      R.root.position.x -= aim.x * xAD.k;
+      R.root.position.y += (-Math.abs(aim.z) * .49 - aim.y) * xAD.k;
+    }
+  }
+  if (k === "sn") xAfTdfHip(M, ads === 0 && BC.eq === "sn" && (P.ph !== "equip" || P.u > .74));
   // The Tour De Force lens replaces its FP rig, just as the Operator lens replaces its viewmodel.
   // Keep sampling the animation so unscoping doesn't restart the draw or shot.
   if (k === "sn" && typeof ads !== "undefined" && ads === 2) R.root.visible = false;
@@ -25650,7 +25720,7 @@ function xAfShowGun() { // the held weapon's own visibility, as the weapon-switc
   try { if (typeof mode !== "undefined" && (mode === "duel" || mode === "aim")) return; const dead = !player || player.hp <= 0, w = typeof rw !== "undefined" ? rw : "";
     knife.visible = w === "knife" && !dead; gun.visible = w !== "knife" && !dead && !(typeof ads !== "undefined" && ads === 2); } catch (e) {}
 }
-function xAfShow(R) { if (XAF.cur && XAF.cur !== R) { XAF.cur.root.visible = false; for (const x in XAF.cur.guns || {}) XAF.cur.guns[x].g.visible = false; } XAF.cur = R; if (R.root.parent !== camera) camera.add(R.root); R.root.visible = true; XAF.on = true; if (R.bowFrame) { R.root.rotation.set(0, Math.PI / 2, 0); R.bowFrame = false; R.fs = null; } xAfFov(R, camera.fov); }
+function xAfShow(R) { if (XAF.cur && XAF.cur !== R) { XAF.cur.root.visible = false; for (const x in XAF.cur.guns || {}) XAF.cur.guns[x].g.visible = false; } XAF.cur = R; if (R.root.parent !== camera) camera.add(R.root); R.root.visible = true; XAF.on = true; if (R.bowFrame) { R.root.rotation.set(0, Math.PI / 2, 0); R.bowFrame = false; R.fs = null; } xAfFov(R, camera.fov); if (R.eye0 && R.fs != null) R.root.position.set(R.eye0.x, R.eye0.y * R.fs, R.eye0.z); }
 // Cast sound of the 18 added agents (SpikeMedia first-person cast sample per slot, work/add_ability_sounds.py): played once when the
 // first-person cast / quick-cast gesture starts. The pack is warmed when the agent's ability rig loads; slots without a sample
 // (Neon C / Q / X have none in the archive) keep the generic effect sounds only.
