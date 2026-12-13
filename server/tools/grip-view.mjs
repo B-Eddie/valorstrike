@@ -40,7 +40,7 @@ export function measure(R){const {M,bone}=R,g=M.gun.children[0].userData.grip||{
  const at=(a)=>v.fromArray(a).applyMatrix4(M.gun.matrixWorld).clone();const palm=(side)=>{const h=bone(side+'_Hand').getWorldPosition(new THREE.Vector3()),mid=bone(side+'_Middle1').getWorldPosition(new THREE.Vector3());return h.lerp(mid,.6);};
  const dir=new THREE.Vector3(0,0,-1).transformDirection(M.gun.matrixWorld),p=M.sx.pit||0,aim=new THREE.Vector3(0,Math.sin(p),Math.cos(p));
  const curl=bone('R_Middle2').quaternion.angleTo(bone('R_Middle2').userData.rest||bone('R_Middle2').quaternion);
- return {right:palm('R').distanceTo(at(g.rh)),left:g.lh?new THREE.Line3(at(g.lh),at(g.rh)).closestPointToPoint(palm('L'),true,w).distanceTo(palm('L')):palm('L').distanceTo(at(g.rh)),slide:M.sx.grip&&M.sx.grip.slide||0,aimErr:dir.angleTo(aim),gunY:at(g.rh).y,side:g.side};}
+ return {right:palm('R').distanceTo(at(g.fp?g.fp.at:g.rh)),left:g.lh?new THREE.Line3(at(g.lh),at(g.rh)).closestPointToPoint(palm('L'),true,w).distanceTo(palm('L')):palm('L').distanceTo(at(g.rh)),slide:M.sx.grip&&M.sx.grip.slide||0,aimErr:dir.angleTo(aim),gunY:at(g.rh).y,side:g.side};}
 // --- software rasteriser (orthographic) ---
 export function render(root,file,{W=900,H=420,zoom=0}={}){const img=new Float32Array(W*H*3).fill(.12),zb=new Float32Array(W*H).fill(-1e9);root.updateMatrixWorld(true);
  const views=[['side',new THREE.Matrix4().makeRotationY(-Math.PI/2)],['front',new THREE.Matrix4().makeRotationY(Math.PI)],['top',new THREE.Matrix4().makeRotationX(Math.PI/2)]],L=new THREE.Vector3(.3,.6,.7).normalize(),v=new THREE.Vector3();
