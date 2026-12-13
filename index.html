@@ -15931,7 +15931,7 @@ const MPC = { e: new THREE.Vector3(), d: new THREE.Vector3(), hl: [], bb: null, 
 // remote Paint Shells (display only): the grenade bursts XPS.fuse after the cast, its 4 sub-munitions XPS.subFuse later at xPsSubs (the server's paintSubs spots)
 function mpPaint(x, z, y) { MPC.ps.push({ p: new THREE.Vector3(x, y + 0.3, z), t: XPS.fuse, r: XPS.outer, c: 0xffb21f }); xPsSubs(x, z, y).forEach((q) => MPC.ps.push({ p: q, t: XPS.fuse + XPS.subFuse, r: XPS.subOuter, c: 0xff4fa0 })); }
 function mpPaintTick(dt) { const A = MPC.ps; let w = 0; for (let i = 0; i < A.length; i++) { const s = A[i]; if ((s.t -= dt) > 0) { A[w++] = s; continue; } const m = jM(smokeGeo, fireMat(s.c, 0.45)); m.scale.setScalar(s.r / 4); m.position.set(s.p.x, s.p.y + 0.2, s.p.z); jFx(m, 0.4); try { blip(80, 0.35, "sawtooth", 0.18); } catch (e) {} } A.length = w; }
-const MP_SMK = { Jett: [14, 2.5], Omen: [40, 15], Cypher: [10, 7] }; // smoke range, duration (Cloudburst 2.5 s, wiki)
+const MP_SMK = { Jett: [14, 2.5], Omen: [40, 15], Cypher: [10, 7.25] }; // smoke range, duration (Cloudburst 2.5 s, wiki)
 const mpR3 = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
 function mpV(a, def) { if (Array.isArray(a) && a.length === 3) { const x = +a[0], y = +a[1], z = +a[2]; if (isFinite(x) && isFinite(y) && isFinite(z)) return def.set(x, y, z); } return def; }
 function mpDir(a, u) { const v = mpV(a, new THREE.Vector3()); if (v.lengthSq() < 1e-6) { const r = u && u.g ? u.g.rotation.y : 0; v.set(Math.sin(r), 0, Math.cos(r)); } return v.normalize(); }
