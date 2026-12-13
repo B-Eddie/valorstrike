@@ -336,7 +336,7 @@ function xAfGunModel(R, k) { // the gun of key k in the agent rig's weapon slot 
   M = R.guns[k] = { g: new THREE.Group(), ok: false, gm: null, ga: {} }; M.g.name = "xaf-prop-gun-" + k; M.g.visible = false;
   const slot = xAfBone(R, G.bone || "R_WeaponMaster"); if (slot) slot.add(M.g); const r = G.rot || [0, 90, 0]; M.g.rotation.set(r[0] * Math.PI / 180, r[1] * Math.PI / 180, r[2] * Math.PI / 180);
   if (G.knives) { M.g.rotation.set(0, 0, 0); if (M.g.parent) M.g.parent.remove(M.g); M.k = []; // floating ring in camera space (xAfKnifeRing), not in the hands
-    try { for (let i = 0; i < XAF_KR.length; i++) { const w = xAfKnife(null, i); w.children[0].scale.setScalar(XAF_KS); M.k.push(w); M.g.add(w); } M.ok = true; } catch (e) { XAF.err = String(e); } } // the kunai are built here (xKunai), no model to load
+    try { xvLoad("blade-storm").then((gl) => { const kn = xBsKunai(gl); for (let i = 0; i < XAF_KR.length; i++) { const w = xAfKnife(kn, i); w.children[0].scale.setScalar(XAF_KS); M.k.push(w); M.g.add(w); } M.ok = true; }).catch((e) => { XAF.err = String(e); for (let i = 0; i < XAF_KR.length; i++) { const w = xAfKnife(null, i); w.children[0].scale.setScalar(XAF_KS); M.k.push(w); M.g.add(w); } M.ok = true; }); } catch (e) { XAF.err = String(e); } } // the real Blade Storm kunai (blade-storm.glb, one of the set per dagger; xKunai procedural fallback)
   else if (G.model) xvLoad(G.model).then((gl) => { const o = THREE.SkeletonUtils.clone(gl.scene);
     o.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.castShadow = x.receiveShadow = false; x.raycast = XNR; x.renderOrder = 11; x.material = Array.isArray(x.material) ? x.material.map((m) => m.clone()) : x.material.clone(); } });
     M.g.add(o); if (G.gun && gl.animations && gl.animations.length) { M.gm = new THREE.AnimationMixer(o); gl.animations.forEach((c) => { M.ga[c.name] = M.gm.clipAction(c); }); } M.ok = true; }).catch((e) => { XAF.err = String(e); });
@@ -425,8 +425,18 @@ function xKunai() { // one kunai group (local frame: tip +z, flat-face normal +x
   add(G.ring, m.metal, -0.087).rotation.z = Math.PI / 2; // lathe axis (y) -> x: the ring lies in the y-z plane, in line with the blade
   k.position.z = -0.027; return k; // blade tip 0.155 .. ring end -0.101
 }
+function xBsKunai(gl) { // one kunai out of blade-storm.glb: 5 separate meshes (one kunai each, blade along +x, ~0.38 m), parked in a row along z.
+  // Take the first, bake its node offset out, recentre, turn the blade axis to +z, scale to the xKunai length (0.256 m).
+  let mm = null; gl.scene.updateMatrixWorld(true); gl.scene.traverse((x) => { if (x.isMesh && !mm) mm = x; });
+  if (!mm) return xKunai();
+  const mesh = new THREE.Mesh(mm.geometry, Array.isArray(mm.material) ? mm.material[0].clone() : mm.material.clone());
+  const bb = new THREE.Box3().setFromObject(mm), ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+  mesh.position.copy(mm.getWorldPosition(new THREE.Vector3())).sub(ctr);
+  mesh.quaternion.copy(mm.getWorldQuaternion(new THREE.Quaternion())); mesh.scale.copy(mm.getWorldScale(new THREE.Vector3()));
+  const g = new THREE.Group(); g.add(mesh); g.rotation.y = -Math.PI / 2; // blade +x -> +z (flip to +pi/2 if the tip reads backward)
+  const wrap = new THREE.Group(); wrap.add(g); wrap.scale.setScalar(0.256 / (sz.x || 1)); return wrap; }
 function xAfKnife(gl, i) { // one dagger: the kunai, ~0.25 m, blade end along local +z, flat face along local +x
-  const w = new THREE.Group(), q = new THREE.Group(), k = xKunai(); q.rotation.z = XKUN.roll; q.add(k); w.add(q); w.name = "xaf-knife-" + i;
+  const w = new THREE.Group(), q = new THREE.Group(), k = gl ? THREE.SkeletonUtils.clone(gl) : xKunai(); q.rotation.z = XKUN.roll; q.add(k); w.add(q); w.name = "xaf-knife-" + i;
   k.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.castShadow = x.receiveShadow = false; x.raycast = XNR; x.renderOrder = 11; } });
   w.visible = false;
   return w;
