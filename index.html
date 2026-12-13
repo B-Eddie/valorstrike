@@ -33502,7 +33502,14 @@ function xRibKey(u) { const K = XRIB.K; u = Math.max(0, Math.min(1, u)); let i =
 function xRibV() { return XRIB.v || (XRIB.v = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3())); }
 function xRibQ() { return XRIB.q || (XRIB.q = [0, 1, 2].map(() => new THREE.Quaternion())); }
 // turn bone o so that world direction a maps onto world direction b (a premultiplied world rotation, written back in local space)
-function xRibTurn(o, a, b) { if (!o || !o.parent) return; const [q, wq, pq] = xRibQ(); q.setFromUnitVectors(a, b); o.getWorldQuaternion(wq).premultiply(q); o.parent.getWorldQuaternion(pq).invert(); o.quaternion.copy(pq.multiply(wq)); o.updateMatrixWorld(true); }
+function xRibTurn(o, a, b) { if (!o || !o.parent) return; const [q] = xRibQ(); // turn bone o so world direction a maps onto world direction b
+  // xAfFov scales the rig root (1, s, s): a premultiplied world rotation under that shear under-rotates and overshoots
+  // sideways and never lands (and getWorldQuaternion cannot represent a sheared world matrix). Solve in the parent's
+  // local space instead: N = parent world 3x3 maps local directions to world ones, so l = N^-1 * a is the feature's
+  // parent-space direction and one local-space turn l -> N^-1 * b lands on b exactly, at any rig scale.
+  const inv = XRIB.mi || (XRIB.mi = new THREE.Matrix4()); o.parent.updateWorldMatrix(true, false); inv.copy(o.parent.matrixWorld).invert();
+  const l = a.clone().transformDirection(inv).normalize(), t = b.clone().transformDirection(inv).normalize();
+  o.quaternion.premultiply(q.setFromUnitVectors(l, t)); o.updateMatrixWorld(true); }
 // two-bone IK (shoulder -> elbow -> hand) to world target t, elbow bent toward world pole direction p
 function xRibIK(R, side, t, p) { const up = xAfBone(R, side + "_Shoulder"), lo = xAfBone(R, side + "_Elbow"), h = xAfBone(R, side + "_Hand"); if (!up || !lo || !h) return;
   const [a, b, c, d, e, el] = xRibV(); up.getWorldPosition(a); lo.getWorldPosition(b); h.getWorldPosition(c);
