@@ -12163,15 +12163,21 @@ function xAbTm() { const T = xAbTmv(), E = xAbTm.e || (xAbTm.e = {}); // per fra
 // still there, the smoke only tints them (a smoke used to turn the room into one flat colour). Two things used to
 // paint over the map from inside: the cloud's own shell (an opaque ball, so its far wall covered everything past its
 // radius) and, in the shell band, this repaint sphere, whose shader ignored its alpha and so filled the screen with
-// the cloud colour. The shell is now hidden for the local eye while it is inside (xSmkInsideTick) and this one
-// reusable sphere draws the cloud's own colours over the world as a tint, without a depth test, so it also covers
-// the near-plane hole a half-in player sees at the shell. Cages are skipped: xCageHit keeps inside-to-inside sight
-// clear, so a cage must not fog you.
-const XSMI = { m: null };
+// the cloud colour. The shell is now hidden for the local eye while it is inside (xSmkInsideTick) and two reusable
+// spheres stand in for it: the cloud's far wall (XSMI.fw below, which keeps the real smoke's rule that you see within
+// the cloud but not out of it) and this tint, drawn without a depth test, so it also covers the near-plane hole a
+// half-in player sees at the shell. Cages are skipped: xCageHit keeps inside-to-inside sight clear, so a cage must
+// not fog you.
+const XSMI = { m: null, fw: null };
 // Tint density from inside: high enough that the view is clearly smoked and the far room is lost, low enough that
 // the near walls, floor and props keep their shape (0.6 keeps 40 % of the scene's contrast under the cloud colour).
 const XSMI_A = 0.6;
-function xSmkInsideM() { return new THREE.ShaderMaterial({ uniforms: { uT: XSU, uO: { value: XSMI_A }, uC: { value: new THREE.Color(0x8a929a) }, uR: { value: new THREE.Color(0xd0c8da) } }, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+// The cloud's far wall. Reference (wiki.playvalorant.com/en-us/Vision_Blocker; Riot, valorant-shaders-and-gameplay-clarity):
+// a smoke is a hard geometric sphere. You see within it, and nothing outside it. The shell above is culled for the
+// local eye, so this BackSide copy draws only the far side of the same sphere: the map inside the cloud keeps its
+// contrast, while a player across the cloud (which sits past its far wall) is 4 % visible, so it cannot be read.
+const XSMI_W = 0.96;
+function xSmkInsideM(alpha, side, depthTest) { return new THREE.ShaderMaterial({ uniforms: { uT: XSU, uO: { value: alpha }, uC: { value: new THREE.Color(0x8a929a) }, uR: { value: new THREE.Color(0xd0c8da) } }, transparent: true, depthTest: depthTest !== false, depthWrite: false, side: side || THREE.DoubleSide,
   vertexShader: "uniform float uT;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec3 p=position;vP=p;vec4 mv=modelViewMatrix*vec4(p,1.0);vV=-mv.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*mv;}",
   fragmentShader: "uniform float uT;uniform float uO;uniform vec3 uC;uniform vec3 uR;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.4);float n=sin(vP.x*1.9+uT*0.9)*sin(vP.y*2.3-uT*0.7)*sin(vP.z*1.7+uT*0.5);vec3 c=mix(uC,uR,f)*(0.92+0.1*n)+uR*f*0.55;gl_FragColor=vec4(c*0.78,uO);}" }); }
 // Inside-smoke look (reference: first-person footage from inside a real Cloudburst, youtube.com/watch?v=v64uVWnvegk
@@ -12187,7 +12193,8 @@ function xSmkWisps() {
   XSMI.w = w; XSMI.cw = new THREE.Color(); return w;
 }
 function xSmkInsideTick() {
-  if (!XSMI.m) { const m = new THREE.Mesh(smokeGeo, xSmkInsideM()); m.renderOrder = 40; m.frustumCulled = false; m.raycast = () => {}; m.visible = false; XSMI.m = m; scene.add(m); }
+  if (!XSMI.m) { const m = new THREE.Mesh(smokeGeo, xSmkInsideM(XSMI_A)); m.renderOrder = 40; m.frustumCulled = false; m.raycast = () => {}; m.visible = false; XSMI.m = m; scene.add(m); }
+  if (!XSMI.fw) { const fw = new THREE.Mesh(smokeGeo, xSmkInsideM(XSMI_W, THREE.BackSide, true)); fw.renderOrder = 39; fw.frustumCulled = false; fw.raycast = () => {}; fw.visible = false; XSMI.fw = fw; scene.add(fw); }
   const F = XSMI.m, W = xSmkWisps(); let best = null, bd = 0;
   if (camera) { const c = camera.position; for (const s of J.smokes) { if (s.cyl) continue; /* cage: inside-to-inside sight is clear, a cage wall must not fog you */ const r = s.r || 4, d = Math.hypot(c.x - s.p.x, c.y - s.p.y, c.z - s.p.z), k = r + 0.3 - d; if (k > bd) { bd = k; best = s; } } }
   // The cloud's shell is an opaque ball, so from inside it paints its own far wall over the room and the map
@@ -12195,15 +12202,18 @@ function xSmkInsideTick() {
   // the tint below stand in for it. The body is put back next frame; userData.xi marks only a body hidden here,
   // so a cast that hides its body for a module dome (Nebula / Sky Smoke / Ruse / Cove / Dark Cover) is left alone.
   if (XSMI.hm) { if (XSMI.hm.userData.xi) { XSMI.hm.visible = true; XSMI.hm.userData.xi = 0; } XSMI.hm = null; }
-  if (!best) { if (F.visible) F.visible = false; for (const w of W) if (w.visible) w.visible = false; return; }
+  if (!best) { if (F.visible) F.visible = false; if (XSMI.fw.visible) XSMI.fw.visible = false; for (const w of W) if (w.visible) w.visible = false; return; }
   if (best.m && best.m.visible) { best.m.visible = false; best.m.userData.xi = 1; XSMI.hm = best.m; }
-  const u = best.m && best.m.material && best.m.material.uniforms, fu = F.material.uniforms;
-  if (u && fu && u.uC && fu.uC) { fu.uC.value.copy(u.uC.value); if (u.uR && fu.uR) fu.uR.value.copy(u.uR.value); XSMI.cw.copy(u.uC.value).lerp(new THREE.Color(0xffffff), 0.35); }
+  const u = best.m && best.m.material && best.m.material.uniforms, fu = F.material.uniforms, wu = XSMI.fw.material.uniforms;
+  if (u && fu && u.uC && fu.uC) { fu.uC.value.copy(u.uC.value); if (u.uR && fu.uR) fu.uR.value.copy(u.uR.value); wu.uC.value.copy(fu.uC.value); wu.uR.value.copy(fu.uR.value); XSMI.cw.copy(u.uC.value).lerp(new THREE.Color(0xffffff), 0.35); }
   const br = best.r || 4;
   // One translucent sphere centred on the cloud, no depth test: it tints the room in the smoke's own colours and
   // covers the near-plane hole at the shell for a half-in player, while the map stays visible underneath it.
   // smokeGeo is a 4 m sphere (xSmk scales by r/4).
   F.material.depthTest = false; F.renderOrder = 40; F.position.copy(best.p); F.scale.setScalar(Math.max(0.01, br / 4) * 1.002); F.visible = true;
+  // far wall: same sphere, BackSide so only the inside of the far side is drawn, depth-tested so the map inside the
+  // cloud stays in front of it and anything outside the cloud is covered.
+  const FW = XSMI.fw; FW.position.copy(best.p); FW.scale.setScalar(Math.max(0.01, br / 4)); FW.visible = true;
   const T = XSU.value, cp = camera.position;
   for (let i = 0; i < W.length; i++) { const a = i * 2.39996 + T * (0.05 + (i % 3) * 0.02), rr = 1.1 + (i % 3) * 0.7, w = W[i];
     let x = cp.x + Math.cos(a) * rr, y = cp.y + (((i * 37 + 13) % 10) / 10 - 0.5) * 1.6 + Math.sin(T * 0.4 + i) * 0.2, z = cp.z + Math.sin(a) * rr;
