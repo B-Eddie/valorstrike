@@ -182,3 +182,32 @@ Group 4: 20 abilities checked, 12 already correct, 5 fixed, 2 close, 1 open.
 Frame time (`node work/bench_abil_anim_frame.cjs`, median ms/frame, idle / mid-cast): Waylay 37.86 / 40.16, Hush 36.04 / 43.05,
 Fade 43.37 / 36.18, Gekko 29.88 / 35.76, KAY/O 28.91 / 41.48. The spread between runs of one agent is large in this fake-DOM
 harness (KAY/O's idle samples alone read 25.97 / 28.91 / 51.00), so these numbers show "no regression" only, not a speed-up.
+
+### Group 5: Tejo, Brimstone, Viper, Astra, Harbor
+
+| Agent | Key | Ability | Real animation (FP / TP) and wiki timing | What this game did | Verdict |
+|---|---|---|---|---|---|
+| Tejo | C | Stealth Drone | The drone is thrown forward, then the view takes it over; equip 0.8 s, deploy 0.3 s, windup 0.4 s | TP throw, FP drone prop | correct |
+| Tejo | Q | Special Delivery | Sticky grenade launched overhand, ALT FIRE bounces it; equip 0.5 s, windup 0.9 s | TP throw | correct |
+| Tejo | E | Guided Salvo | Tactical map, markers placed and fired; equip 0.7 s, windup 1.25 s | TP wrist (the bracer / map worked with the hand) | correct |
+| Tejo | X | Armageddon | Tactical map, origin then direction, 16 segments; equip 0.6 s, windup 3.08 s | TP wrist | correct |
+| Brimstone | C | Stim Beacon | Instant toss forward, no equip; unequip 0.7 s | TP throw, FP Sarge throw clip | correct |
+| Brimstone | Q | Incendiary | Grenade launched from the hand, arcing with bounces; equip 1.1 s, unequip 0.7 s | TP was "cast" (push from the shoulder) | fixed TP: throw |
+| Brimstone | E | Sky Smoke | Tactical map: markers placed, then ALT FIRE casts the smokes; equip 0.8 s, deploy 1 s | TP was "cast" (arm pushed out) | fixed TP: wrist (map hand, no arm push) |
+| Brimstone | X | Orbital Strike | Tactical map, single placement, then the laser winds up; equip 0.74 s, windup 2 s | TP wrist | correct |
+| Viper | C | Snake Bite | The canister is launched forward from the chemical launcher, it shatters on the ground; equip 0.8 s, unequip 0.7 s | TP was "under" (low underhand toss) | fixed TP: cast (launcher pushed forward) |
+| Viper | Q | Poison Cloud | Emitter thrown (ALT FIRE the underhand lob), it sticks; equip 0.8 s, windup 0.75 s | TP was "cast" (push) | fixed TP: throw |
+| Viper | E | Toxic Screen | The launcher fires a projectile that drops emitters along its path; equip 0.8 s, windup 0.5 s | TP cast | correct |
+| Viper | X | Viper's Pit | The sprayer is raised and the cloud spreads from her; equip 0.5 s, 1 s channel + 5 s expansion, unequip 1.35 s | TP lift, FP fuel sprayer | correct |
+| Astra | C | Gravity Well | A placed star is activated from Astral Form; the body channels in place with a blue outline; windup 1.25 s | TP cast | correct |
+| Astra | Q | Nova Pulse | Star detonated from Astral Form; windup 1 s | TP cast | correct |
+| Astra | E | Nebula | Star dissolved into smoke (F recalls it); windup 0.75 s | TP cast | correct |
+| Astra | X | Cosmic Divide | Two placements in Astral Form, the wall drawn through the map; windup 2.667 s, unequip 0.4 s | TP lift | correct |
+| Harbor | C | Storm Surge | Overhand throw of the water sphere, it activates on the ground; equip 0.8 s, windup 0.6 s | TP was "cast" (push) | fixed TP: throw |
+| Harbor | Q | High Tide | Sphere sent forward and steered with the crosshair; equip 0.6 s, windup 2 s | TP cast, FP water sphere | correct |
+| Harbor | E | Cove | Phased targeting view, then the missile is released (64 m/s); equip 0.6 s, deploy 1 s | TP throw | correct |
+| Harbor | X | Reckoning | The wave spawns at his position and rolls forward; equip 0.8 s, cast 0.7 s | TP raise | correct |
+
+Group 5: 20 abilities checked, 15 already correct, 5 fixed.
+Frame time (`node work/bench_abil_anim_frame.cjs`, median ms/frame, idle / mid-cast): Tejo 37.97 / 38.76, Brimstone 37.55 / 38.64
+(before this group's edit, in the first run: 33.35 / 37.35), Viper 33.17 / 37.67, Astra 34.46 / 33.69, Harbor 37.20 / 35.10.
