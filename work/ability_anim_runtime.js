@@ -27,11 +27,11 @@ var XABA_TY = {
   Jett: { c: "throw", q: "buff", e: "buff" }, Phoenix: { c: "push2", q: "throw", e: "flick", x: "fists" }, Sova: { c: "gaunt", q: "bow", e: "bow", x: "bow" },
   Sage: { c: "place", q: "throw", e: "cast", x: "cast" }, Reyna: { c: "flick", q: "cast", e: "buff", x: "buff" }, Omen: { c: "claw", q: "throw", e: "throw", x: "wrist" },
   Killjoy: { c: "throw", q: "place", e: "place", x: "place" }, Raze: { c: "under", q: "throw", e: "throw", x: "cast" }, Skye: { c: "palm", q: "cast", e: "throw", x: "lift" },
-  Breach: { c: "gaunt", q: "gaunt", e: "gaunt", x: "gaunt" }, Cypher: { c: "place", q: "under", e: "throw", x: "throw" }, Chamber: { c: "place", q: "cast", e: "place", x: "cast" },
+  Breach: { c: "gaunt", q: "gaunt", e: "gaunt", x: "gaunt" }, Cypher: { c: "place", q: "throw", e: "throw", x: "mind" }, Chamber: { c: "place", q: "cast", e: "place", x: "cast" },
   // the wired a18 agents (0603915): Brimstone tosses the Stim Beacon and works the bracer for the smokes / strike,
   // Gekko throws Mosh Pit and Dizzy and releases Wingman / Thrash from his hands, Yoru sends the decoy and the
   // Gatecrash tether and flicks Blindside underhand (the drift mask is its own cast)
-  Brimstone: { c: "throw", q: "cast", e: "cast", x: "cast" }, Gekko: { c: "throw", q: "cast", e: "throw", x: "cast" }, Yoru: { c: "cast", q: "under", e: "throw", x: "cast" },
+  Brimstone: { c: "throw", q: "cast", e: "cast", x: "cast" }, Gekko: { c: "throw", q: "cast", e: "throw", x: "cast" }, Yoru: { c: "cast", q: "under", e: "throw", x: "mask" },
 };
 // Key poses per style: u (0..1 of T s) -> right / left hand offsets from that shoulder in the agent frame (+x the agent's left,
 // +y up, +z forward; m at the 1.92 m rig), torso twist (rad about up, + turns the chest left) and lean (rad, + forward),
@@ -51,7 +51,7 @@ var XABA_FADE = { in: 0.08, out: 0.16, gun: 0.25 };
 // Abilities that Valorant casts with NO hand / arm animation, so third person must show none either (the gun stays in the
 // hand and the generic one-shot is cancelled): Jett Tailwind, whose first activation the wiki documents as castable "while
 // holding a gun or another ability" with no animation.
-var XABA_NONE = { Jett: "e" };
+var XABA_NONE = { Jett: "e", Neon: "e" };
 function xAbaType(ag, k) { if (!XABA.nopp && typeof XABA_PO !== "undefined") { const o = XABA_PO[ag]; if (o && o[k]) return o[k]; } const t = XABA_TY[ag]; return (t && t[k]) || (k === "x" ? "cast" : "throw"); }
 // ---- THIRD-PERSON CAST POSES, per agent / key (data table; kill switch ?notppose) ----
 // What OTHER players see (relayed cast: mpFx -> xEqTpGo -> xAbaTp; offline bots: xBUse / ult poll). XABA_PO overrides the broad
@@ -80,12 +80,18 @@ Object.assign(XABA_ST, {
   // right hand raised with the fingers open and splayed, held: Omen Shrouded Step (wiki Shrouded Step previews: the claw
   // is up in front of the face while the targeting ring shows and through the 0.7 s windup, the shadow pools at the feet).
   claw: { T: 1.2, h: "o", K: [[0, XABA_REST], [0.3, { R: [-0.1, 0.16, 0.3], L: [0.05, -0.44, 0.18], tw: -0.05 }], [0.72, { R: [-0.1, 0.2, 0.28], tw: -0.05 }], [1, XABA_REST]] },
+  // right hand up at the temple and held: Cypher Neural Theft (wiki Neural Theft: he crouches over the fallen enemy and
+  // puts his hand to his head while the reveal winds up, 2 s then 4 s). Upper body only, the crouch is in the legs.
+  mind: { T: 1.1, K: [[0, XABA_REST], [0.3, { R: [-0.15, 0.3, 0.08], L: [0.05, -0.34, 0.2], tw: 0.08, pR: [-1, 0.4, 0.2] }], [0.76, { R: [-0.15, 0.32, 0.06], tw: 0.08, pR: [-1, 0.4, 0.2] }], [1, XABA_REST]] },
+  // right fist pulled up to the face and held: Yoru Dimensional Drift (wiki Dimensional Drift: he pulls the rift mask out
+  // of a rift and puts it on, mask visible through the 10 s, and the Oni mask with the Oni melee skin equipped).
+  mask: { T: 1.3, h: "f", K: [[0, XABA_REST], [0.35, { R: [-0.1, 0.26, 0.18], L: [0.05, -0.4, 0.2], pR: [-1, 0.3, 0.1] }], [0.74, { R: [-0.08, 0.3, 0.15], pR: [-1, 0.3, 0.1] }], [1, XABA_REST]] },
 });
 var XABA_PO = {
-  Breach: { e: "slam", x: "slam", q: "gaunt" }, Neon: { c: "cast", q: "throw", e: "buff", x: "palm" }, Sage: { c: "place", e: "cast", x: "channel" },
+  Breach: { e: "slam", x: "slam", q: "gaunt" }, Neon: { c: "push2", q: "throw", e: "buff", x: "palm" }, Sage: { c: "place", e: "cast", x: "channel" },
   Phoenix: { x: "raise" }, Reyna: { x: "lift" }, Omen: { x: "wrist" }, Astra: { c: "cast", q: "cast", e: "cast", x: "lift" }, Skye: { x: "lift" },
   Clove: { x: "lift" }, Harbor: { c: "cast", x: "raise" }, Miks: { x: "lift" }, Viper: { c: "under", q: "cast", e: "cast", x: "lift" }, Waylay: { x: "raise" },
-  Hush: { x: "lift" }, Iso: { c: "place", q: "cast", e: "cast", x: "palm" }, Yoru: { x: "channel" }, Gekko: { x: "raise" }, Fade: { x: "lift" },
+  Hush: { x: "lift" }, Iso: { c: "push2", q: "throw", e: "buff", x: "palm" }, Yoru: { x: "mask" }, Gekko: { x: "raise" }, Fade: { x: "lift" },
   "KAY/O": { x: "slam" }, Tejo: { x: "wrist" }, Deadlock: { c: "cast", q: "place", x: "lift" }, Veto: { c: "buff", q: "place", e: "buff", x: "lift" },
   Vyse: { c: "place", q: "cast", x: "slam" }, Brimstone: { x: "wrist" }, Raze: { x: "shoulder" }, Chamber: { x: "palm" },
 };
