@@ -24419,15 +24419,100 @@ function nmAselClose(){
 {const r0=mpReset;mpReset=function(){try{nmAselClose();}catch(e){}return r0.apply(this,arguments);};}
 
 // ---- END OF MATCH (online) ----
-// VALORANT: Victory / Defeat / DRAW, the score and every player's K/D/A, then a clear way out: Play Again (a new match with
-// the same players, mode and map: the room's rematch) or back to the lobby. The old online behaviour left the result screen
-// with a button that only left the room, and the room itself refused every connection after the match.
+// VALORANT's post-match screen: Victory / Defeat / DRAW, the match MVP as a card, both teams' scoreboards (agent,
+// name, K / D / A, combat score, average damage, economy, first bloods) with the winning team on top, who won each
+// round, then a clear way out: Play Again (a new match with the same players, mode and map: the room's rematch),
+// Back to Lobby or Leave. Every number is the server's: the worker's `end` frame carries `sum` (worker.js ->
+// Simulation.summary(), server/src/simulation.js) and the page computes nothing - no stat is guessed here.
 function nmEndLabels(){
  try{const b=document.getElementById('againBtn');if(b){b.textContent='Play Again';b.disabled=false;b.style.display='';}
   const l=document.getElementById('lobbyBtn');if(l)l.textContent='Back to Lobby';
  }catch(e){}
 }
-{const e0=mpCliMsg;mpCliMsg=function(m){const r=e0.apply(this,arguments);if(m&&m.t==='end'&&NET.socket)nmEndLabels();return r;};}
+// The result screen's own styles (VALORANT's end board: small uppercase column labels, team blocks, a round strip).
+function nmEndCss(){
+ if(document.getElementById('xEndCss'))return;
+ const s=document.createElement('style');s.id='xEndCss';
+ s.textContent='#xResB .x-endt{margin:12px auto;max-width:760px;text-align:left}'+
+  '#xResB .x-endt .h{display:flex;align-items:center;gap:10px;padding:6px 10px;background:rgba(255,255,255,.06);border-left:4px solid var(--c,#3ee6c1);font:800 12px var(--sans,sans-serif);letter-spacing:.16em}'+
+  '#xResB .x-endt .h b{margin-left:auto;font-size:20px;letter-spacing:0}'+
+  '#xResB .x-endt.en{--c:#ff4655}'+
+  '#xResB .x-endt table{width:100%;border-collapse:collapse;font:600 13px var(--sans,sans-serif)}'+
+  '#xResB .x-endt th{padding:5px 6px;font:700 10px var(--sans,sans-serif);letter-spacing:.1em;opacity:.7;text-align:center;white-space:nowrap}'+
+  '#xResB .x-endt th.n{text-align:left}#xResB .x-endt td{padding:5px 6px;text-align:center;border-top:1px solid rgba(255,255,255,.08)}'+
+  '#xResB .x-endt td.p{display:flex;align-items:center;gap:8px;text-align:left;text-transform:uppercase}'+
+  '#xResB .x-endt td.p .x-ag{flex:none;width:26px;height:26px;font-size:13px}'+
+  '#xResB .x-endt tr.me td{background:rgba(62,230,193,.1)}'+
+  '#xResB .x-endr{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:10px auto 0;max-width:760px}'+
+  '#xResB .x-endr i{display:flex;align-items:center;justify-content:center;min-width:22px;height:22px;font:700 10px var(--sans,sans-serif);font-style:normal;background:#ff4655;color:#fff}'+
+  '#xResB .x-endr i.w{background:#3ee6c1;color:#08221c}#xResB .x-endr i.hf{margin-left:10px}'+
+  '#xResB .x-endr i.x{-webkit-mask:linear-gradient(135deg,transparent 46%,#000 46%);mask:linear-gradient(135deg,transparent 46%,#000 46%)}';
+ document.head.append(s);
+}
+// One agent portrait tile (the page's own agent art: hudPortrait, index.html), with a letter when a name has none.
+function nmEndTile(ag){
+ const src=typeof hudPortrait==='function'?hudPortrait(ag):'';
+ return '<span class="x-ag" title="'+hudEscape(ag)+'">'+(src?'<img src="'+src+'" alt="'+hudEscape(ag)+'" draggable="false">':hudEscape(String(ag||'?')[0]))+'</span>';
+}
+// MATCH MVP / TEAM MVP card: label, portrait, name, team colour and ACS + K / D / A (the offline screen's .x-mvp look).
+function nmEndCard(lab,p,al){
+ if(!p)return'';
+ return '<div class="x-mvp '+(al?'al':'en')+'">'+nmEndTile(p.ag)+'<div><small>'+lab+'</small><b>'+hudEscape(p.n)+'</b><span>'+p.acs+' ACS \u00b7 '+p.k+' / '+p.d+' / '+p.a+'</span></div></div>';
+}
+// The scoreboard: one block per team (winning team first, then yours), each row the server's own numbers.
+function nmEndBoard(sum){
+ const mine=MP.team==null?0:MP.team|0,rd=Array.isArray(sum.rd)?sum.rd:[],sc=[0,0];
+ for(const w of rd)if(w===0||w===1)sc[w]++;
+ const teams=[0,1].filter(t=>sum.pl.some(p=>p.tm===t));
+ teams.sort((a,b)=>((b===sum.tw)-(a===sum.tw))||((a===mine?-1:1)-(b===mine?-1:1)));
+ let h='';
+ for(const t of teams){
+  const al=t===mine,rows=sum.pl.filter(p=>p.tm===t).slice().sort((a,b)=>b.cs-a.cs);
+  h+='<div class="x-endt '+(al?'al':'en')+'"><div class="h">'+(al?'YOUR TEAM':'ENEMY TEAM')+(rd.length?'<b>'+sc[t]+'</b>':'')+'</div><table><thead><tr><th></th><th class="n">NAME</th><th>K</th><th>D</th><th>A</th><th>COMBAT SCORE</th><th>AVG. DAMAGE</th><th>ECON</th><th>FIRST BLOODS</th></tr></thead><tbody>';
+  for(const p of rows)h+='<tr'+(p.i===MP.me?' class="me"':'')+'><td class="p">'+nmEndTile(p.ag)+'<span>'+hudEscape(p.n)+'</span></td><td>'+p.k+'</td><td>'+p.d+'</td><td>'+p.a+'</td><td>'+p.acs+'</td><td>'+p.dm+'</td><td>'+p.ec+'</td><td>'+p.fb+'</td></tr>';
+  h+='</tbody></table></div>';
+ }
+ return h;
+}
+// The round history strip: who won each round, in your team's colours (teal won / red lost, a slash for a draw),
+// the half line before round 13, 5v5 and its variants only (they are the modes with rounds).
+function nmEndRounds(rd){
+ if(!Array.isArray(rd)||!rd.length)return'';
+ const mine=MP.team==null?0:MP.team|0;
+ return '<div class="x-endr" aria-label="Round history">'+rd.map((w,i)=>{
+  const t=w===0||w===1?(w===mine?'w':''):'x';
+  return '<i class="'+t+(i===12?' hf':'')+'" title="Round '+(i+1)+': '+(w===0||w===1?(w===mine?'your team won':'enemy team won'):'draw')+'">'+(i+1)+'</i>';
+ }).join('')+'</div>';
+}
+function nmEndRender(sum){
+ const el=document.getElementById('xResB');if(!el)return;
+ if(!sum||!Array.isArray(sum.pl)||!sum.pl.length){el.innerHTML='';return;}
+ nmEndCss();
+ const by=id=>sum.pl.find(p=>p.i===id),mvp=by(sum.mvp),tmv=by(Array.isArray(sum.tm)?sum.tm[MP.team==null?0:MP.team|0]:null),mine=MP.team==null?0:MP.team|0;
+ let h='';
+ if(Array.isArray(sum.rd)&&sum.rd.length){const sc=[0,0];for(const w of sum.rd)if(w===0||w===1)sc[w]++;let gm='ONLINE';try{gm=String(NM_NAMES[MP.gm]||MP.gm||'Online').split(' \u00b7 ')[0].toUpperCase();}catch(e){}h+='<div class="x-sbbar"><b class="tl">'+sc[mine]+'</b><span>:</span><b class="rd">'+sc[1-mine]+'</b><small>'+hudEscape(gm)+'</small></div>';}
+ h+='<div class="x-mvps">'+nmEndCard('Match MVP',mvp,!!mvp&&mvp.tm===mine)+(tmv&&tmv!==mvp?nmEndCard('Team MVP',tmv,true):'')+'</div>';
+ h+=nmEndBoard(sum)+nmEndRounds(sum.rd);
+ el.innerHTML=h;
+}
+// Leave: close this room and go back to the lobby (Back to Lobby keeps its own behaviour).
+function nmEndLeave(){
+ try{const row=document.querySelector('#result .row');if(!row)return;
+  let b=document.getElementById('xLeave');
+  if(!b){b=document.createElement('button');b.id='xLeave';b.className='ghost';b.type='button';b.textContent='Leave';
+   b.onclick=function(){try{const r=document.getElementById('result');if(r)r.style.display='none';}catch(e){}if(typeof mpLeave==='function')mpLeave('You left the match');};row.append(b);}
+  b.style.display='';
+ }catch(e){}
+}
+function nmEndScreen(m){
+ if(!(m&&m.t==='end'&&NET.socket))return;
+ MP.sum=m.sum||null;nmEndLeave();nmEndLabels();
+ try{if(MP.sum)nmEndRender(MP.sum);}catch(e){xE(e);}
+ // the 5v5 handler writes its own labels 2.2 s after `end` (mpCli5): the cards and the labels go back on top of it
+ setTimeout(()=>{try{if(MP.sum)nmEndRender(MP.sum);}catch(e){}nmEndLabels();nmEndLeave();},2400);
+}
+{const e0=mpCliMsg;mpCliMsg=function(m){const r=e0.apply(this,arguments);nmEndScreen(m);return r;};}
+{const r0=mpReset;mpReset=function(){MP.sum=null;const b=document.getElementById('xResB');if(b)b.innerHTML='';const lv=document.getElementById('xLeave');if(lv)lv.style.display='none';return r0.apply(this,arguments);};}
 {const a0=document.getElementById('againBtn').onclick;document.getElementById('againBtn').onclick=function(e){
  if(NET.socket&&MP.on){if(MP.st!=='post'){if(MP.st==='game')nmNote('The match is still running');return;}
   if(this.disabled)return;
