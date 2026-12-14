@@ -266,10 +266,18 @@ function svxFuryBeam(o, d, hitPoint) {
     cone.lookAt(end);
     cone.raycast = () => {}; cone.renderOrder = 3;
     svxFxShader(cone, cone.material, 1.1, 0.62, { fade: 1 });
-    const hot = svxPart(svxC.beam, xAdd("svxFuryHot", 0x9fdcff, 0.7), o, 0.5, 0); // hot core inside the cone
+    const hot = svxPart(svxC.beam, xAdd("svxFuryHot", 0xeaf8ff, 0.85), o, 0.5, 0); // hot core inside the cone
     hot.scale.set(0.5, 0.5, L - 4);
     hot.position.copy(o).addScaledVector(dir, 4 + (L - 4) / 2);
     hot.lookAt(end);
+    for (const so of [-1, 1]) { // three beams: the main body plus one rail each side, all built along the aim
+      const side = new THREE.Vector3().crossVectors(dir, svxC.up).normalize().multiplyScalar(0.95 * so);
+      const rail = new THREE.Mesh(svxC.cone, svxMatPlasmaCone(0x62c4ff, 0xeaf7ff));
+      rail.scale.set(0.34, 0.34, L - 2.5);
+      rail.position.copy(o).addScaledVector(dir, 2.5 + (L - 2.5) / 2).add(side);
+      rail.lookAt(end.clone().add(side)); rail.raycast = () => {}; rail.renderOrder = 3;
+      svxFxShader(rail, rail.material, 1.1, 0.75, { fade: 1 });
+    }
     const mz = svxPart(svxC.sphHi, xAdd("svxFuryMz", 0x4fb8f8, 0.2), svxC.v0.copy(o).addScaledVector(dir, 2.0), 0.3, 0);
     mz.scale.setScalar(0.12);
     for (let i = 0; i < 5; i++) { // serpentine tendrils hugging the bolt, as the clip's tight arcs
