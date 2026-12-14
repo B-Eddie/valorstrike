@@ -286,3 +286,51 @@ a run is the second-world-in-one-process effect measured in section 8, not the f
 `work/test_ground_walk.mjs` runs `groundAudit` itself (no second copy of the logic) at every playable node and pins: every
 node on the collision floor (no nav-off), the float and invisible-floor clusters inside the budget above, and the A ramp
 pit clip still blocking. A collision or navigation change that makes the ground worse fails here.
+
+## 10. Paving rebuild: tried, measured, not shipped (0 of the 169)
+
+Eddie asked for the collision floor to be raised onto the visible paving. Tool: `work/paving_patch.mjs`. It samples a
+0.5 m height field over the playable area, takes the visible floor where it sits 0.12-0.7 m above the collision floor,
+tapers back to the old floor over about 1 m (a 30 deg ramp at the worst 0.58 m, so no new edge reaches the 0.45 m step
+height), and appends the triangles to `collision-patch.bin`, which `server/build-world.cjs` already appends to the
+collision world. The old flat floor stays underneath as a subfloor; no existing triangle is touched, so nothing can open.
+
+Two runs, both reverted:
+
+| run | paving points | triangles | Ascent float | Ascent sink | Ascent nav-off | Bind float | Bind sink |
+|---|---|---|---|---|---|---|---|
+| before | - | - | 135 | 0 | 0 | 34 | 0 |
+| any floor face over 0.45 flat, raise up to 0.7 m | 924 | 1,104 | 126 | **28** | **2** | - | - |
+| only flat floor faces over 0.7, raise up to 0.35 m, lowest of five samples | 694 | 144 | 135 | **6** | 0 | 33 | **4** |
+
+**Why it does not work.** The 169 "float" places are not paving slabs sitting above the floor. At those points the
+visible surface is a rough rubble/decor face with a normal of 0.25-0.4 (a slope of 66-76 deg), and the game's own floor
+rule - the motor's ground probe, `|normal.y| > 0.45` - does not treat such a face as floor. Raising collision to it
+therefore adds geometry the floor rule ignores, while the interpolated grid surface between samples lands slightly above
+the real paving: that is where the 28 and 6 new **sink** spots and the 2 new **nav-off** nodes come from. Net effect of
+both runs: float unchanged, up to 28 places made worse. The rule was "regressions must be 0", so nothing is shipped: the
+collision files are back to the committed state (Ascent's 4-triangle pit patch only, Bind none).
+
+The flat, walkable paving already sits at the collision floor height: `tools/map-collision-patch.mjs` (opaque floor,
+`|normal.y| > 0.7`, within a step of the node, no collision within 0.3 m) finds **0** mismatches in 85,725 Ascent and
+88,641 Bind samples. So the feet are on the floor for every surface the floor rule calls floor; the crests above are decor
+the game lets you walk through, as it does in VALORANT.
+
+**Undo / retry one command.** Nothing to undo now. To retry the rebuild (and undo it again):
+`WRITE=1 node work/paving_patch.mjs ascent bind && cd server && node build-world.cjs ascent && node build-world.cjs bind`
+then `git checkout HEAD -- models/valorant/maps/ascent/collision-patch.bin models/valorant/maps/bind/collision-patch.bin`
+(bind has no patch file: `rm -f models/valorant/maps/bind/collision-patch.bin`) and rebuild both worlds.
+
+**The 8 paving gaps** (x -1.25..0.25 z 71.8-72.2, 9.2-10.5 z 65, 16-20.5 z 49, 37.7-42.5 z -24/-25): every one is a
+sample 0.45 m off a node, and that node has floor (`work/test_ground_walk.mjs` measures 0 holes at the node points). The
+gap is narrower than the 0.8 m capsule, so the player bridges it: **hidden by the paving, left as it is.** Two of them are
+in the A ramp pit strip, where the clip already stops a player.
+
+**The Bind invisible floor** at (18.75, -27.75) is not fixed: its visible floor is 10.55, the navigation floor 10.0 (the
+probe's node fallback) and there is no collision in 20 m below. The pocket path of the tool needs three flat samples of
+five and got fewer there, and raising it to 10.55 is a 0.55 m step at its rim - the same rebuild that overshoots
+elsewhere. It stays counted in `work/test_ground_walk.mjs` (budget 1).
+
+**Frame time:** not re-measured on the patched state, because it was reverted. The patch added 144 triangles (6 KB) to a
+1.7 M triangle world - no per-frame change is possible from that; the shipped state is byte-identical to the measurement
+in section 9 (ground 2.1-2.2 us and capsule 1.3 us per query).
