@@ -47,8 +47,10 @@ const moveTo=async(x,z)=>{const c=xe(`xTac.canvas(${x},${z})`),s=xe('xTac.st.sen
  const ammo0=s.ammo;await click(0);s=st();check(s.on&&s.ftp&&s.ult===xe('K().u')&&!s.fts,'a click on an invalid spot casts nothing and keeps the map open');check(s.ammo===ammo0,'no shot fired from the map click');
  // 4. valid spot + click: cast
  await moveTo(T.x,T.z);await click(0);s=st();
- check(!s.on&&!H.shown('xTac'),'the map closes on the cast');check(s.fts&&Math.hypot(s.fts.x-T.x,s.fts.z-T.z)<1&&Math.abs(s.fts.y-xe(`nmHeight(nmActive(),${s.fts&&s.fts.x},${s.fts&&s.fts.z},${T.y})`))<0.05,'J.fts at the picked spot, floor height '+JSON.stringify(s.fts));
+ check(s.on&&xe('xTac.st.done')>0&&xe('document.getElementById("xTacH").textContent')==='Location confirmed','the click is accepted and shown: the map holds the confirmed spot for a beat '+JSON.stringify({on:s.on,done:xe('xTac.st.done'),hint:xe('document.getElementById("xTacH").textContent')}));
+ check(s.fts&&Math.hypot(s.fts.x-T.x,s.fts.z-T.z)<1&&Math.abs(s.fts.y-xe(`nmHeight(nmActive(),${s.fts&&s.fts.x},${s.fts&&s.fts.z},${T.y})`))<0.05,'J.fts at the picked spot, floor height '+JSON.stringify(s.fts));
  check(s.ult===0,'ult spent');check(s.ammo===ammo0,'the confirm click did not fire the gun');
+ await adv(400);s=st();check(!s.on&&!H.shown('xTac'),'the confirm beat ends and the map closes');
  await adv(xe('XPAR2.shadows')*1000+400);const P=xe('({x:player.x,y:player.y,z:player.z})');
  check(Math.hypot(P.x-T.x,P.z-T.z)<1.2&&Math.abs(P.y-T.floor)<0.6,'Omen arrives at the picked spot on the floor '+JSON.stringify(P));
  // 5. cancels: right click, Esc, X again (ult kept)
@@ -56,7 +58,7 @@ const moveTo=async(x,z)=>{const c=xe(`xTac.canvas(${x},${z})`),s=xe('xTac.st.sen
  // 6. touch: tap the map + CONFIRM
  ult();xe('document.pointerLockElement=null;true');await tap('KeyX');const T2=xe(`(()=>{const C=nmActive(),a=C.meta.sites.A;let best=null,bd=1e9;C.nav.nodes.forEach((n,i)=>{if(C.playable&&!C.playable[i])return;const d=Math.hypot(n[0]-a[0],n[2]-a[2]);if(d<bd&&okFtsValid(n[0],n[2])){bd=d;best=n;}});return {x:best[0],z:best[2]};})()`);
  const cl=xe(`xTac.client(${T2.x},${T2.z})`);H.dispatch(H.$('xTacC'),H.mkEvent('touchstart',{touches:[{clientX:cl[0],clientY:cl[1]}],changedTouches:[{clientX:cl[0],clientY:cl[1]}]}));await adv(60);
- s=st();check(s.v&&Math.hypot(s.v.x-T2.x,s.v.z-T2.z)<1,'a tap moves the reticle to the tapped spot');H.$('xTacOk').click();await adv(60);s=st();
+ s=st();check(s.v&&Math.hypot(s.v.x-T2.x,s.v.z-T2.z)<1,'a tap moves the reticle to the tapped spot');H.$('xTacOk').click();await adv(400);s=st();
  check(!s.on&&s.fts&&Math.hypot(s.fts.x-T2.x,s.fts.z-T2.z)<1,'CONFIRM casts at the tapped spot');
  // 8. online 5v5 intent
  xe('window.__qaSent=[];window.__qaNS=netSend;netSend=m=>__qaSent.push(m);NET.socket={readyState:1,send(){}};MP.st="game";MP.m5=true;FV.buy=0;true');ult();

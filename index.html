@@ -10111,6 +10111,10 @@ const smokeGeo = new THREE.SphereGeometry(4, 22, 16);
 // Smoke radius per ability (wiki.playvalorant.com, fetched 2026-10-25): Cloudburst 3.35 m, Dark Cover 4.1 m, Cyber Cage 3.72 m;
 // server abilities.js SMOKE.r is the same table. The 4 m sphere is scaled to it; sight (jBlock) and the minimap read s.r.
 const XSMR = { Jett: 3.35, Omen: 4.1, Cypher: 3.72 };
+// Dark Cover palette (wiki.playvalorant.com/en-us/Dark_Cover, checked 2026-12-14): the real cloud is a hollow, near-black
+// violet mass - from outside it reads as a dark silhouette, not a light grey ball. One palette for every Dark Cover body:
+// the owner's cast (okKey E), a bot's cast and the server's smoke rows (enSmoke with om), so no Dark Cover reads light grey.
+const XOMD = { c: 0x141020, r: 0x251d3e };
 function xSmk(m, r) { m.scale.setScalar(r / 4); return r; }
 // Cyber Cage (wiki.playvalorant.com/en-us/Cyber_Cage): a hollow, open-ended vertical cylinder, radius 3.72 m (XSMR.Cypher), centred on the
 // cage so its walls reach above and below it. Half-height CYCAGE.h (wiki gives none; 5 m, server DEV.cage.h). Sight is blocked where a line
@@ -10691,9 +10695,11 @@ function okFtsValid(x, z) {
 // commit a From the Shadows destination picked on the map (the tactical map's click / tap, or the legacy minimap); true when cast
 function okFtsAt(x, z) {
   if (!J.ftp || !running || player.hp <= 0) return false;
+  if (J.ult < K().u) return false; // no ult points, no cast: a stale map pick can never start From the Shadows for free
   const v = okFtsValid(x, z); if (!v) return sgNo(), say("Can't go there · pick an open spot", 900), false;
   J.ftp = false; MM.style.pointerEvents = ""; J.ult = 0; J.fts = { t: XPAR2.shadows, x: v.x, z: v.z, y: v.y, ox: player.x, oy: player.y, oz: player.z, shade: false, m: okMark(v.x, v.z, 0x6a4cff) }; J.fts.m.position.y = v.y + 0.06;
-  say("From the Shadows · " + XPAR2.shadows + " s", 1000); blip(300, 0.5, "sawtooth", 0.15); SFX.ab("shadows"); xPLock(); return true;
+  try { omxStepMark({ x: v.x, y: v.y, z: v.z }); } catch (e) {} // accepted: the spot is marked in the world too (wiki v1.0 "receives an in-world indicator of target location"), so the click has a visible result
+  say("From the Shadows · confirmed · " + XPAR2.shadows + " s", 1200); blip(660, 0.12, "square", 0.14); SFX.ab("shadows"); xPLock(); return true;
 }
 function okKey(code) {
   const P = player, om = J.pick === "Omen";
@@ -10712,7 +10718,7 @@ function okKey(code) {
       const o = pEye(), d = jAim(), mk = typeof XABT !== "undefined" && XABT.mark; let p;
       if (mk) p = new THREE.Vector3(mk.p.x, mk.p.y, mk.p.z); // Dark Cover marker (ability_equip_runtime.js XDARK / xDarkPt): on the aim line through walls, sunk to the floor below
       else { ray.set(o, d); ray.far = 30; const h = ray.intersectObjects(solids)[0]; p = h ? h.point.clone().addScaledVector(d, -0.5) : o.clone().addScaledVector(d, 30); p.y = Math.max(1.5, Math.min(p.y, 4)); }
-      const m = jM(smokeGeo, xSmokeM("s3x", 0x22183a, 0x8a5cff));
+      const m = jM(smokeGeo, xSmokeM("s3x", XOMD.c, XOMD.r));
       m.position.copy(p); scene.add(m); J.smokes.push({ m, p: m.position, t: 15, r: xSmk(m, XSMR.Omen), om: 1 }); try { m.visible = false; omxCoverDome(p, XSMR.Omen, 15); } catch (e) {} SFX.smoke(); // om: Dark Cover is hollow - the sight block is for the people outside, the view from inside stays clear
     }
     if (code === "KeyX") {
@@ -11706,7 +11712,7 @@ function drDart() {
 }
 // ---- enemy bot abilities: light and probabilistic ----
 function enSmoke(x, z, al, dur, y, r, cyl, om) { // y: smoke centre (default 1.8; a cage: its floor), r: radius (XSMR, default 4), cyl: Cyber Cage cylinder, om: hollow Dark Cover
-  const m = jM(cyl ? cageGeo : smokeGeo, al ? xSmokeM("s9a", 0x7fa6c2, 0xb8dcf2) : xSmokeM("s9x", 0x8a929a, 0xc9d2da)); // ally smokes take the team blue
+  const m = jM(cyl ? cageGeo : smokeGeo, om ? xSmokeM("s9om", XOMD.c, XOMD.r) : al ? xSmokeM("s9a", 0x7fa6c2, 0xb8dcf2) : xSmokeM("s9x", 0x8a929a, 0xc9d2da)); // ally smokes take the team blue; a Dark Cover body keeps its own near-black palette (an enemy Omen's cloud was the grey generic one)
   m.position.set(x, 1.8, z); scene.add(m); J.smokes.push({ m, p: m.position, t: dur || 7, r: cyl ? xCage(m, r || XSMR.Cypher) : xSmk(m, r || 4), cyl: cyl ? CYCAGE.h : 0, om: om ? 1 : 0 }); SFX.smoke(); if (Number.isFinite(y)) m.position.y = y; else if (cyl) m.position.y = 0;
 }
 function enPop(p, bl, bf) { try { xFlashAllies(p, bl || XCBF.blind); } catch (e) {} if (bf) { SFX.flash(); try { a18Flare(p, 7); } catch (e) {} if (player.hp > 0 && !J.dr) xFlashPlayer(p, 2.25, "breach"); return; }
@@ -16053,7 +16059,7 @@ function mpFx(u, ag, k, o, d, auth, p, quiet) { // u: caster unit, o/d: eye + ai
   if (!auth && typeof NET !== "undefined" && NET && NET.socket && MP_ROWFX[ag] && MP_ROWFX[ag].includes(k)) { if (!quiet) { try { feed(ag + " \u25b8 " + (KITS[ag].n["cqex".indexOf(k)] || "Ability")); } catch (e) {} } return; } /* trusted-server remote cast of an ability whose module look comes from its server row (a18NetSync / netSync*): the generic relayed copy (ring / orb / puff) would double it. P2P relays have no server rows, so they keep the generic copy. */
   const ty = ABI_M[ag][i] || "ult", al = allies.indexOf(u) >= 0, en = !al, nd = !auth, nm = KITS[ag].n[i] || "Ability", up = u.g.position, col = al ? 0x3fb4ff : 0xff4655;
   const tg = (far, back) => (p ? MPC.e.copy(p) : mpTgt(o, d, far, back));
-  if (ty === "smoke") { const S = MP_SMK[ag] || [14, 7], e = tg(S[0], 0.5), cg = ag === "Cypher"; enSmoke(e.x, e.z, al, S[1], cg ? groundAt(e.x, e.z, 0.2, (up.y || 0) + 1) : ag === "Jett" && p ? e.y : undefined, XSMR[ag], cg); } // Jett: at the Cloudburst's landing point
+  if (ty === "smoke") { const S = MP_SMK[ag] || [14, 7], e = tg(S[0], 0.5), cg = ag === "Cypher"; enSmoke(e.x, e.z, al, S[1], cg ? groundAt(e.x, e.z, 0.2, (up.y || 0) + 1) : ag === "Jett" && p ? e.y : undefined, XSMR[ag], cg, ag === "Omen"); } // Jett: at the Cloudburst's landing point; Omen: the hollow Dark Cover body (near-black palette)
   else if (ty === "flash" && nd && ag === "Yoru") { /* online remote Yoru Blindside: the server flash row draws the module orb (a18Net); the relayed generic cream orb + enPop disc duplicated it (ci27) */ }
   else if (ty === "flash" && nd && ag === "Omen" && typeof omxParanoiaBolt === "function") { try { omxParanoiaBolt(o, MPC.d.set(d.x, d.y || 0, d.z), 0); } catch (e) {} try { SFX.ab("paranoia", o); } catch (e) {} } /* remote Paranoia: the module bolt on the relayed cast event (a one-shot event, not a snapshot); the blind is the server's */
   else if (ty === "flash") { const ph = ag === "Phoenix", e = tg(ph ? 6 : 12, 0.4).clone(), m = ph ? xCbOrb(o) : jM(orbGeo, jMat("orb", () => new THREE.MeshBasicMaterial({ color: 0xfff2b0 }))); if (!ph) { m.position.copy(o); scene.add(m); } J.orbs.push({ m, a: o.clone(), b: e, t: 0, en, cb: ph ? 1 : 0 }); } // Curveball: the big flare (the blind itself is the server's)
@@ -23988,7 +23994,7 @@ const netShoot0=shoot;shoot=function(){if(NET.socket&&(netReyna?.dismiss>0||netC
 /* window, not document: the keymap layer re-sends a rebound key on window only (it never reaches document) */addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!xKbSkip(e)&&NET.socket&&MP.st==='game')NET.jumpPend=1;});addEventListener('keydown',e=>{if(e.code!=='KeyR'||!(NET.socket&&MP.st==='game')||xKbSkip(e)||e.repeat)return;netSend({t:'reload'});if(reloading>0)netReload=true;/* the page's own R handler already started the local reload: the loop must not send it again */});
 // Camera, server shots and bots all treat positive pitch as looking up; send it unchanged.
 function netInputMsg(kk,w){const seq=++NET.seq;const log=NET.inLog||(NET.inLog=[]);log.push({seq,t:performance.now()});if(log.length>240)log.shift();const fp=NET.firePend,fh=NET.firePendH,fa=NET.firePendA;NET.firePend=NET.firePendH=NET.firePendA=0;/* a pending click rides this message once */const jp=NET.jumpPend;NET.jumpPend=0;/* so does a jump press (a tap or scroll-wheel jump released before the 60 Hz send; the server latches it to its next step) */return {t:'in',seq,ct:Math.round(performance.now())/* send time on the page's clock: the room times its simulation by it (worker.js GameRoom.rtSample) */,view:typeof MP==='undefined'?100:Math.max(30,Math.min(220,MP.snapClock?.delay||MP.DELAY||100))/* the page's real interpolation delay: 50 ms in a 40 Hz room, 35 in a 60 Hz one (the server floors it at rewind.js REWIND.minView) */,r:yaw,p:pitch,f:(kk.KeyW?1:0)-(kk.KeyS?1:0),s:(kk.KeyD?1:0)-(kk.KeyA?1:0),j:kk.Space||jp?1:0,c:kk.ControlLeft||kk.ControlRight?1:0,w:kk.ShiftLeft||kk.ShiftRight?1:0,ads:ads?1:0,az:ads===2&&w==='Operator'&&typeof xSC!=='undefined'&&xSC.lv===2?1:0/* Operator second zoom (5x): teammates spectating see it (roundState pov ADS 2) */,h4:kk.Digit4||kk.Numpad4?1:0,hg:RS.hk&&RS.hk.hold&&RS.hk.w==null&&fireHeld?1:0/* Guiding Light HOLD FIRE steering (server hg) */,fire:(RS.hk&&RS.hk.hold&&RS.hk.w==null&&fireHeld)?0:(w!=='Knife'&&!WEAP[w]?.semi&&fireHeld&&!(FV.buy>0&&FV.menu))/* buy menu open: its clicks buy, never fire */||NET.firePulse>performance.now()||fp?1:0,kh:NET.fireHeavy>performance.now()||fh?1:0,alt:NET.altPulse>performance.now()||fa?1:0,cb:J.pick==='Jett'&&kk.KeyC?1:0/* Cloudburst steering: C held */,u:kk.KeyF?1:0/* Use held: grabs / lets go of a rope ascender (shared motor) */};} // a held knife click is one swing on the client, so it is a pulse (not held fire) online
-function netSyncSmokes(rows){const seen=new Set();for(const e of rows){if(e.kind!=='smoke'||!Number.isFinite(e.id)||!Array.isArray(e.p)||e.p.length!==3||!e.p.every(Number.isFinite)||!Number.isFinite(e.r)||e.r<=0||e.r>12||!Number.isFinite(e.tl)||!(e.tl>0))continue;seen.add(e.id);let S=J.smokes.find(s=>s.netId===e.id);if(!S){S=J.smokes.find(s=>s.netId==null&&!s.cb&&Math.hypot(s.p.x-e.p[0],s.p.y-e.p[1],s.p.z-e.p[2])<1);if(S)S.localSm=1;}if(!S){netSmoke0(e.p[0],e.p[2],false,e.tl,e.p[1],e.r,e.cyl);S=J.smokes[J.smokes.length-1];}for(const other of J.smokes)if(other!==S&&other.netId==null&&!other.cb&&Math.hypot(other.p.x-e.p[0],other.p.y-e.p[1],other.p.z-e.p[2])<1)other.t=0;if(e.ag==='Clove'&&!S.domeFx&&!S.localSm&&typeof cvxRuse==='function'){/* Ruse module dome bound to the row (persistent state at the row's age); a smoke already drawn by the local own cast is left alone; legacy smoke body stays as the occluder */try{const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=cvxRuse({x:e.p[0],y:e.p[1]-1.7,z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.cvx=1;/* the legacy smoke body stays visible as the human occluder until pixel-proven human-view replacement (same rule as Omen/Jett/Cypher); the dome is an unaccepted appearance layer */}}catch(er){}}if(e.ag==='Omen'&&!S.domeFx&&typeof omxCoverDome==='function'){/* Dark Cover module dome bound to the row: a persistent state, reconstructed at the row's current age (a late join / reconnect starts it past the placement grow, no transient replay); the legacy smoke body stays visible as the occluder until the dome is pixel-proven; ended with the row (below) or by omxReset on round reset */try{const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=omxCoverDome({x:e.p[0],y:e.p[1],z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.om=1;}}catch(er){}}
+function netSyncSmokes(rows){const seen=new Set();for(const e of rows){if(e.kind!=='smoke'||!Number.isFinite(e.id)||!Array.isArray(e.p)||e.p.length!==3||!e.p.every(Number.isFinite)||!Number.isFinite(e.r)||e.r<=0||e.r>12||!Number.isFinite(e.tl)||!(e.tl>0))continue;seen.add(e.id);let S=J.smokes.find(s=>s.netId===e.id);if(!S){S=J.smokes.find(s=>s.netId==null&&!s.cb&&Math.hypot(s.p.x-e.p[0],s.p.y-e.p[1],s.p.z-e.p[2])<1);if(S)S.localSm=1;}if(!S){netSmoke0(e.p[0],e.p[2],false,e.tl,e.p[1],e.r,e.cyl,e.ag==='Omen');S=J.smokes[J.smokes.length-1];}for(const other of J.smokes)if(other!==S&&other.netId==null&&!other.cb&&Math.hypot(other.p.x-e.p[0],other.p.y-e.p[1],other.p.z-e.p[2])<1)other.t=0;if(e.ag==='Clove'&&!S.domeFx&&!S.localSm&&typeof cvxRuse==='function'){/* Ruse module dome bound to the row (persistent state at the row's age); a smoke already drawn by the local own cast is left alone; legacy smoke body stays as the occluder */try{const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=cvxRuse({x:e.p[0],y:e.p[1]-1.7,z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.cvx=1;/* the legacy smoke body stays visible as the human occluder until pixel-proven human-view replacement (same rule as Omen/Jett/Cypher); the dome is an unaccepted appearance layer */}}catch(er){}}if(e.ag==='Omen'&&!S.domeFx&&typeof omxCoverDome==='function'){/* Dark Cover module dome bound to the row: a persistent state, reconstructed at the row's current age (a late join / reconnect starts it past the placement grow, no transient replay); the legacy smoke body stays visible as the occluder until the dome is pixel-proven; ended with the row (below) or by omxReset on round reset */try{const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=omxCoverDome({x:e.p[0],y:e.p[1],z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.om=1;}}catch(er){}}
 if(!S.domeFx&&!S.localSm&&typeof asxNebula==='function'&&e.r>3&&e.r<6&&e.tl>1){/* Astra Nebula, remote: the server row is a plain 'smoke' with no ag, so resolve the owner's agent from e.o (unit roster) and bind the module dome (hollow purple sphere + warm core) to the row; the smoke body stays as the occluder but is hidden so it does not z-fight the dome (as the local cast does). Kill switch ?notppose */try{let oag=e.ag;if(!oag&&e.o!=null&&typeof units!=='undefined'){const ou=units.get(e.o);oag=ou?xBAg(ou):null;}if(oag==='Astra'&&!XABA.nopp){const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=asxNebula({x:e.p[0],y:e.p[1]-1.7,z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.asx=1;S.m.visible=false;}}}catch(er){}}
 S.netId=e.id;S.t=e.tl;S.p.set(...e.p);S.a=1;S.m.scale.set(e.r/4,e.cyl?1:e.r/4,e.r/4);}J.smokes=J.smokes.filter(s=>{if(s.netId==null||seen.has(s.netId))return true;try{if(s.jx)cyxEnd(s.jx);}catch(e){}try{if(s.domeFx&&s.asx&&typeof asxEnd==='function')asxEnd(s.domeFx);else if(s.domeFx&&s.cvx&&typeof cvxEnd==='function')cvxEnd(s.domeFx);else if(s.domeFx&&typeof omxEnd==='function')omxEnd(s.domeFx);}catch(e){}jRel(s.m);return false;});}
 let netWeapon='',netReload=false,netEquipWant=null,netEquipUntil=0,netRec=false;
@@ -24020,7 +24026,7 @@ function netVisibility(){if(!MP.on||!NET.socket||NET.socket.readyState!==1)retur
 document.addEventListener('visibilitychange',netVisibility);
 // Online 5v5 Omen From the Shadows: the picked spot (tactical map, work/ability_target_runtime.js, or the legacy minimap) goes to the trusted
 // server as p [x, z] (it checks the nav mesh and lands Omen at the floor there); the page only checks the spot and closes the pick.
-const netOmenFts0=okFtsAt;okFtsAt=function(x,z){if(!(NET.socket&&MP.st==='game'&&(MP.m5||NET.tab)&&J.pick==='Omen'))return netOmenFts0(x,z);if(!J.ftp||!running||player.hp<=0||FV.buy>0)return false;const v=okFtsValid(x,z);if(!v){sgNo();say("Can't go there · pick an open spot",900);return false;}netSend({t:'ab',k:'x',p:[Math.round(v.x*100)/100,Math.round(v.z*100)/100]});J.ftp=false;MM.style.pointerEvents='';xPLock();return true;};
+const netOmenFts0=okFtsAt;okFtsAt=function(x,z){if(!(NET.socket&&MP.st==='game'&&(MP.m5||NET.tab)&&J.pick==='Omen'))return netOmenFts0(x,z);if(!J.ftp||!running||player.hp<=0||FV.buy>0)return false;const v=okFtsValid(x,z);if(!v){sgNo();say("Can't go there · pick an open spot",900);return false;}netSend({t:'ab',k:'x',p:[Math.round(v.x*100)/100,Math.round(v.z*100)/100]});J.ftp=false;MM.style.pointerEvents='';try{omxStepMark({x:v.x,y:v.y,z:v.z});}catch(e){}say("From the Shadows · location confirmed",1100);xPLock();return true;};
 // Anchor placement/return have no local charge delta. Send intent before legacy optimistic movement.
 // Chamber Headhunter (Q) is the server's: each press takes one charge and swaps in a 1-round Sheriff (Q again puts it
 // away and refunds the round). The local overlay (BC.eq 'hp') only drew the HUD; online fire went to the held gun.
@@ -26443,8 +26449,8 @@ const omxTENDRIL = "uniform float uT;uniform float uP;uniform float uSeed;unifor
 const omxFLAME = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float w=sin(vUv.y*7.0-uT*9.0+uSeed)*0.5+0.5;float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.2);vec3 c=mix(vec3(0.62,0.91,1.0),vec3(0.16,0.45,0.85),vUv.y)+vec3(0.2,0.5,0.9)*f;float a=smoothstep(0.0,0.25,vUv.y)*(1.0-smoothstep(0.6,1.0,vUv.y))*(0.55+0.45*w)*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // paranoia wave body: deep violet, bright violet fresnel rim, faint cyan top edge, slow swirl
 const omxWAVE = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.9);float w=sin(vP.x*2.1+uT*2.6)*sin(vP.y*2.7-uT*1.9)*sin(vP.z*1.7+uT*2.2);vec3 c=mix(vec3(0.10,0.05,0.22),vec3(0.42,0.26,0.95),f)*(0.88+0.24*w);c+=vec3(0.27,0.82,1.0)*pow(f,3.0)*0.5;float a=(0.62+0.3*f)*(1.0-uP);gl_FragColor=vec4(c,a);}";
-// dark cover dome: opaque deep purple with slow swirl and a violet fresnel rim (transparent only while growing/dying)
-const omxDOME = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\nfloat hash(vec3 p){p=fract(p*.3183099+vec3(.11,.23,.37));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}\nfloat cloud(vec3 p){float n=0.0;float a=.54;for(int i=0;i<4;i++){n+=a*noise(p);p=p*2.03+vec3(5.1,1.7,9.2);a*=.48;}return n;}\nvoid main(){float facing=abs(dot(normalize(vN),normalize(vV)));float rim=pow(1.0-facing,7.0);vec3 q=vP*vec3(2.4,6.5,2.4)+vec3(uT*.055,-uT*.045,uT*.035);float warp=cloud(vP*3.2+vec3(0,uT*.045,0));q.y+=warp*2.8;float n=cloud(q);float sheets=cloud(q*vec3(.70,1.75,.70)+vec3(3.0,warp,7.0));float mist=smoothstep(.22,.76,n*.76+sheets*.24);vec3 c=mix(vec3(.06,.05,.17),vec3(.15,.12,.34),mist);c+=vec3(.022,.030,.060)*cloud(q*2.3);c=mix(c,vec3(.42,.36,.88),rim*.55);float a=(0.995-0.03*(1.0-mist))*(1.0-uP);gl_FragColor=vec4(c,a);}";
+// dark cover dome: opaque near-black violet with slow swirl and a faint violet fresnel rim (transparent only while growing/dying)
+const omxDOME = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;\nfloat hash(vec3 p){p=fract(p*.3183099+vec3(.11,.23,.37));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}\nfloat cloud(vec3 p){float n=0.0;float a=.54;for(int i=0;i<4;i++){n+=a*noise(p);p=p*2.03+vec3(5.1,1.7,9.2);a*=.48;}return n;}\nvoid main(){float facing=abs(dot(normalize(vN),normalize(vV)));float rim=pow(1.0-facing,7.0);vec3 q=vP*vec3(2.4,6.5,2.4)+vec3(uT*.055,-uT*.045,uT*.035);float warp=cloud(vP*3.2+vec3(0,uT*.045,0));q.y+=warp*2.8;float n=cloud(q);float sheets=cloud(q*vec3(.70,1.75,.70)+vec3(3.0,warp,7.0));float mist=smoothstep(.22,.76,n*.76+sheets*.24);vec3 c=mix(vec3(.014,.011,.030),vec3(.045,.034,.080),mist);c+=vec3(.010,.012,.026)*cloud(q*2.3);c=mix(c,vec3(.17,.13,.32),rim*.45);float a=(0.995-0.03*(1.0-mist))*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // ringed dome edge (Dark Cover targeting): transparent shell, bright blue fresnel rim
 const omxEDGE = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.2);vec3 c=mix(vec3(0.10,0.08,0.24),vec3(0.30,0.24,0.62),f)*(0.85+0.3*f);float a=0.10+0.38*f;gl_FragColor=vec4(c,a*(1.0-uP));}";
 function omxMat(k, shader, seed) { const m = omxShader(k, shader).clone(); m.uniforms.uT = omxU; if (seed !== undefined) m.uniforms.uSeed.value = seed; return m; }
@@ -26521,7 +26527,7 @@ function omxReset(){omxCoverAim(false);while(omxLive.length)omxEnd({fx:omxLive[0
 function omxCoverDome(p, r, seconds) { try { const G = omxGeos(), R = r || 4.1, ttl = Math.max(0.8, seconds || 15);
   const dome = new THREE.Mesh(G.sph, omxMat("dome", omxDOME, 0)); dome.material.side = THREE.FrontSide; dome.position.set(p.x, p.y, p.z); dome.scale.setScalar(0.2 * R); // FrontSide on purpose: Dark Cover is hollow — outside is blocked, inside you see straight out
   const ring = new THREE.Mesh(G.torus, omxBasic(0x5ab6e8, 0.26, false)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(R); ring.position.set(p.x, p.y - R * 0.42 + 0.08, p.z); // near the ground contact
-  const wisps = []; for (let i = 0; i < 3; i++) { const wm = omxMat("ten" + i, omxTENDRIL, 7 + i * 1.7); wm.uniforms.uA.value = 0.5; const w = new THREE.Mesh(G.plane, wm); w.scale.set(R * 0.35, R * 0.5, 1); wisps.push(w); }
+  const wisps = []; for (let i = 0; i < 3; i++) { const wm = omxMat("ten" + i, omxTENDRIL, 7 + i * 1.7); wm.uniforms.uA.value = 0.3; const w = new THREE.Mesh(G.plane, wm); w.scale.set(R * 0.35, R * 0.5, 1); wisps.push(w); }
   wisps.forEach((w) => { w.position.set(p.x, p.y - R * 0.3, p.z); });
   const objs = [dome, ring].concat(wisps);
   return omxFx(ttl, objs, (dt, age, k) => { const grow = Math.min(1, age / 0.35), die = Math.max(0, (age - (ttl - 0.6)) / 0.6), s = R * (0.2 + 0.8 * grow) * (1 - die * die);
@@ -34363,7 +34369,8 @@ window.xOdFP = { XOD, key: xOdKey, tick: xOdTick, fp: xOdFp, beam: xOdBeamFrom, 
 //   Desktop: with pointer lock the reticle follows the mouse's movement (the OS cursor is hidden); without it, the cursor.
 //   Touch (iPhone): tap / drag on the map moves the reticle; CONFIRM casts, CANCEL closes. Movement keys still work (Valorant).
 // The map image and its world projection are the minimap's own (nmMapProjection + Riot's apiProjection), north-up.
-const XTAC = { on: false, o: null, cx: 512, cy: 512, W: 1024, el: null, cv: null, ctx: null, ok: null, no: null, msg: null, hint: null, v: null, drawT: 0, sens: 1024 / 650 };
+const XTAC = { on: false, o: null, cx: 512, cy: 512, W: 1024, el: null, cv: null, ctx: null, ok: null, no: null, msg: null, hint: null, v: null, drawT: 0, sens: 1024 / 650, done: 0, doneV: null };
+const XTAC_BEAT = 220; // ms the accepted map stays up on the confirmed spot (a click that closed the map in the same frame gave no sign that the placement was taken)
 function xTacEl() {
   if (XTAC.el) return XTAC.el;
   const d = document.createElement("div"); d.id = "xTac"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Tactical map");
@@ -34401,7 +34408,7 @@ function xTacEval() { // the live check of the spot under the reticle (range, th
   XTAC.v = v; XTAC.w = w; XTAC.why = why; if (XTAC.msg) XTAC.msg.textContent = why; return v;
 }
 function xTacOpen(o) {
-  const p = xTacProj(); if (!p) return false; xTacEl(); XTAC.o = o; XTAC.on = true; XTAC.touch = false;
+  const p = xTacProj(); if (!p) return false; xTacEl(); XTAC.o = o; XTAC.on = true; XTAC.touch = false; XTAC.done = 0; XTAC.doneV = null; if (XTAC.ok) XTAC.ok.textContent = "Confirm";
   const c = p.P, fx = o.from ? o.from[0] : player.x, fz = o.from ? o.from[1] : player.z; XTAC.cx = c.X(fx); XTAC.cy = c.Z(fz);
   XTAC.title.textContent = o.name || "Select a location"; XTAC.title.style.color = o.color || "#b9a7ff";
   XTAC.hint.textContent = xTouch ? "Tap the map, then Confirm" : "Click to confirm · Right-click / Esc / " + (o.key || "X") + " to cancel";
@@ -34409,9 +34416,12 @@ function xTacOpen(o) {
   xTacEval(); xTacDraw(true); return true;
 }
 function xTacClose() { XTAC.on = false; XTAC.o = null; if (XTAC.el) XTAC.el.style.display = "none"; }
-function xTacConfirm() { const o = XTAC.o; if (!XTAC.on || !o) return false; const v = xTacEval(); if (!v) { try { sgNo(); } catch (e) {} return false; }
-  let ok = false; try { ok = !!o.confirm(v.x, v.z, v.y); } catch (e) { xE(e); } if (ok) xTacClose(); return ok; }
-function xTacCancel(say1) { const o = XTAC.o; if (!XTAC.on) return; xTacClose(); try { o && o.cancel && o.cancel(say1); } catch (e) { xE(e); } }
+function xTacConfirm() { const o = XTAC.o; if (!XTAC.on || !o || XTAC.done) return false; const v = xTacEval(); if (!v) { try { sgNo(); } catch (e) {} return false; } // no valid spot: the map stays open and nothing is cast
+  let ok = false; try { ok = !!o.confirm(v.x, v.z, v.y); } catch (e) { xE(e); } if (!ok) return false;
+  XTAC.done = performance.now(); XTAC.doneV = { x: v.x, y: v.y, z: v.z }; // accepted: show the confirmed spot for one beat, then close
+  if (XTAC.hint) XTAC.hint.textContent = "Location confirmed"; if (XTAC.msg) XTAC.msg.textContent = ""; if (XTAC.ok) XTAC.ok.textContent = "Confirmed";
+  xTacDraw(true); return true; }
+function xTacCancel(say1) { const o = XTAC.o; if (!XTAC.on) return; if (XTAC.done) { xTacClose(); return; } xTacClose(); try { o && o.cancel && o.cancel(say1); } catch (e) { xE(e); } }
 // input while the map is open: it owns FIRE / ALT FIRE / Esc (capture, so the gun never fires and the pause menu stays shut)
 addEventListener("mousemove", (e) => { if (!XTAC.on) return; if (document.pointerLockElement) { XTAC.cx = Math.max(0, Math.min(XTAC.W, XTAC.cx + (e.movementX || 0) * XTAC.sens)); XTAC.cy = Math.max(0, Math.min(XTAC.W, XTAC.cy + (e.movementY || 0) * XTAC.sens)); xTacEval(); } else if (e.target === XTAC.cv) XTAC.at(e.clientX, e.clientY); e.stopImmediatePropagation(); }, true); // no camera turn while the map is up
 addEventListener("mousedown", (e) => { if (!XTAC.on) return; if (e.target === XTAC.ok || e.target === XTAC.no) return; e.preventDefault(); e.stopImmediatePropagation();
@@ -34435,14 +34445,18 @@ function xTacDraw(force) {
   try { const vis = typeof mmVis !== "undefined" ? mmVis : null, ec = (typeof XEC !== "undefined" && XEC.hex) || "#ff4655"; if (vis) for (const u of bots) if (u.alive && !u.fog && vis.has(u)) nmIcon(ctx, X(u.g.position.x), Z(u.g.position.z), 16, agOf(u), ec, face(u)); } catch (e) {}
   if (player && player.hp > 0) nmIcon(ctx, X(player.x), Z(player.z), 19, (typeof J !== "undefined" && J.pick) || "Jett", "#ffffff", Math.atan2(-Math.cos(yaw), -Math.sin(yaw)));
   // the reticle: the destination ring (Omen ~0.45 m body drawn at least 18 px), cross hairs, a line from the player
-  const ok = !!XTAC.v, rc = ok ? col : "#ff4655", cx = XTAC.cx, cy = XTAC.cy;
+  const done = !!XTAC.done, dv = XTAC.doneV, dq = done && dv ? xTacCanvas(dv.x, dv.z) : null; // after a confirm the ring sits on the spot that was taken, not under a moved reticle
+  const ok = done ? true : !!XTAC.v, rc = ok ? col : "#ff4655", cx = done && dq ? dq[0] : XTAC.cx, cy = done && dq ? dq[1] : XTAC.cy;
   if (player && player.hp > 0) { ctx.beginPath(); ctx.moveTo(X(player.x), Z(player.z)); ctx.lineTo(cx, cy); ctx.strokeStyle = rc; ctx.globalAlpha = 0.45; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
-  ctx.lineWidth = 4; ctx.strokeStyle = rc; ctx.beginPath(); ctx.arc(cx, cy, Math.max(18, 1.2 * s), 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = ok ? "rgba(185,167,255,.25)" : "rgba(255,70,85,.25)"; ctx.fill();
+  ctx.lineWidth = done ? 7 : 4; ctx.strokeStyle = rc; ctx.beginPath(); ctx.arc(cx, cy, Math.max(18, 1.2 * s), 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = done ? "rgba(185,167,255,.5)" : ok ? "rgba(185,167,255,.25)" : "rgba(255,70,85,.25)"; ctx.fill();
   ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 34, cy); ctx.lineTo(cx - 10, cy); ctx.moveTo(cx + 10, cy); ctx.lineTo(cx + 34, cy); ctx.moveTo(cx, cy - 34); ctx.lineTo(cx, cy - 10); ctx.moveTo(cx, cy + 10); ctx.lineTo(cx, cy + 34); ctx.stroke();
   if (!ok) { ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx - 9, cy - 9); ctx.lineTo(cx + 9, cy + 9); ctx.moveTo(cx + 9, cy - 9); ctx.lineTo(cx - 9, cy + 9); ctx.stroke(); }
-  if (XTAC.ok) { XTAC.ok.disabled = !ok; XTAC.ok.style.opacity = ok ? "1" : ".45"; }
+  if (done) { ctx.font = "bold 28px Arial"; ctx.textAlign = "center"; ctx.fillStyle = "#ffffff"; ctx.fillText("CONFIRMED", cx, cy + Math.max(18, 1.2 * s) + 40); }
+  if (XTAC.ok) { XTAC.ok.disabled = !ok || done; XTAC.ok.style.opacity = ok ? "1" : ".45"; }
 }
-(window.XHK || (window.XHK = [])).push(function xTacTick() { if (!XTAC.on) return; const o = XTAC.o; if (!running || paused || !player || player.hp <= 0 || (o && o.alive && !o.alive())) return xTacCancel(false); xTacEval(); xTacDraw(false); });
+(window.XHK || (window.XHK = [])).push(function xTacTick() { if (!XTAC.on) return; const o = XTAC.o;
+  if (XTAC.done) { if (performance.now() - XTAC.done > XTAC_BEAT) return xTacClose(); return xTacDraw(false); } // confirm beat: the accepted spot stays up, then the map closes
+  if (!running || paused || !player || player.hp <= 0 || (o && o.alive && !o.alive())) return xTacCancel(false); xTacEval(); xTacDraw(false); });
 window.xTac = { open: xTacOpen, close: xTacClose, confirm: xTacConfirm, cancel: xTacCancel, world: xTacWorld, canvas: xTacCanvas, client: xTacClient, eval: xTacEval, draw: xTacDraw, st: XTAC, on: () => XTAC.on };
 // Omen From the Shadows (X): the tactical map instead of the corner-minimap click (old non-native maps keep the minimap pick).
 // J.ftp stays the "map is up" flag the rest of the page reads (pause guard, ability FP / TP pose, okClear / round reset).
@@ -34453,9 +34467,10 @@ window.xTac = { open: xTacOpen, close: xTacClose, confirm: xTacConfirm, cancel: 
     if (J.ult < K().u) return ok0.apply(this, arguments);
     if (mode === "five" && FV.buy > 0) return sgNo(), say("From the Shadows · not in the buy phase", 900);
     J.ftp = true; MM.style.pointerEvents = "";
-    xTacOpen({ name: "From the Shadows · select a location", color: "#b9a7ff", range: 0, from: [player.x, player.z], key: (typeof xKbName === "function" && XS && XS.keys && XS.keys.abX ? xKbName(XS.keys.abX) : "X"),
+    const op = xTacOpen({ name: "From the Shadows · select a location", color: "#b9a7ff", range: 0, from: [player.x, player.z], key: (typeof xKbName === "function" && XS && XS.keys && XS.keys.abX ? xKbName(XS.keys.abX) : "X"),
       valid: (x, z) => okFtsValid(x, z), confirm: (x, z) => okFtsAt(x, z), alive: () => J.ftp,
       cancel: (loud) => { J.ftp = false; if (loud) say("From the Shadows cancelled", 700); } });
+    if (!op) { J.ftp = false; MM.style.pointerEvents = ""; say("From the Shadows · map not ready", 900); } // no map, no pick: the ult is never committed blind
     return;
   }
   return ok0.apply(this, arguments);
@@ -34517,15 +34532,17 @@ function xPlaceTick() {
   XPI.s = s; XPI.mat.color.setHex(s.ok ? s.c : 0xff4655);
   if (s.wall) { xPlaceDevHide(); if (XPI.ring.parent) scene.remove(XPI.ring); if (!XPI.line.parent) scene.add(XPI.line); XPI.line.scale.set(s.wall, 1, 1); XPI.line.position.set(s.x, s.y + 0.05, s.z); XPI.line.rotation.set(0, Number.isFinite(s.face) ? s.face : yaw, 0); }
   else { if (XPI.line.parent) scene.remove(XPI.line);
-    const dn = XPDEV[J.pick + "." + q.k];
-    if (dn) { if (XPI.ring.parent) scene.remove(XPI.ring); xPlaceDev(J.pick + "." + q.k, s); }
-    else { xPlaceDevHide(); if (!XPI.ring.parent) scene.add(XPI.ring); XPI.ring.scale.setScalar(Math.max(0.3, s.r)); XPI.ring.position.set(s.x, s.y + 0.05, s.z); } }
+    const dn = XPDEV[J.pick + "." + q.k], ghost = dn ? xPlaceDev(J.pick + "." + q.k, s) : (xPlaceDevHide(), false);
+    // the device ghost only takes over once its model is in the scene (it loads async): until then the ring is the indicator, so a
+    // slow or failed model load can never leave the ability in hand with no placement preview at all (test_place_indicator)
+    if (ghost) { if (XPI.ring.parent) scene.remove(XPI.ring); }
+    else { if (!XPI.ring.parent) scene.add(XPI.ring); XPI.ring.scale.setScalar(Math.max(0.3, s.r)); XPI.ring.position.set(s.x, s.y + 0.05, s.z); } }
 }
 (window.XHK || (window.XHK = [])).push(function xPlaceHook() { try { xPlaceTick(); } catch (e) { xE(e); } });
 // device placement ghosts: a hologram of the actual device model at the aim spot instead of a bare ring
 // (official: placing Trademark/Rendezvous/Alarmbot/Turret shows the device as a translucent ghost; zone abilities like Cyber Cage keep the ring)
 const XPDEV = { "Chamber.c": ["trademark", 0.42], "Chamber.e": ["rendezvous", 0.55], "Killjoy.q": ["alarmbot", 0.45], "Killjoy.e": ["turret", 0.95] };
-function xPlaceDev(name, s) { const D = XPI.dev || (XPI.dev = { key: "", g: null, mats: [], dy: 0 });
+function xPlaceDev(name, s) { const D = XPI.dev || (XPI.dev = { key: "", g: null, mats: [], dy: 0 }); /* true when the ghost is in the scene and drawn */
   if (D.key !== name) { if (D.g && D.g.parent) D.g.parent.remove(D.g); D.key = name; D.g = null; D.mats = []; D.dy = 0;
     const def = XPDEV[name]; xvLoad(def[0]).then((gl) => { if (D.key !== name) return; const o = THREE.SkeletonUtils.clone(gl.scene);
       const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), m = Math.max(sz.x, sz.y, sz.z) || 1, k = def[1] / m;
@@ -34533,12 +34550,12 @@ function xPlaceDev(name, s) { const D = XPI.dev || (XPI.dev = { key: "", g: null
       o.traverse((x) => { if (x.isMesh || x.isSkinnedMesh) { x.castShadow = x.receiveShadow = false; x.raycast = () => {}; x.frustumCulled = false;
         const ms = [].concat(x.material).map((mm) => { const c = mm.clone(); c.map = null; c.transparent = true; c.opacity = 0.55; c.depthWrite = false; if ("emissive" in c) c.emissive = new THREE.Color(0); return c; });
         x.material = ms.length === 1 ? ms[0] : ms; D.mats.push(...ms); } });
-      D.g = o; D.dy = -b2.min.y; }).catch((e) => { D.key = ""; }); return; }
-  if (!D.g) return;
+      D.g = o; D.dy = -b2.min.y; }).catch((e) => { D.key = ""; }); return false; }
+  if (!D.g) return false;
   if (!D.g.parent) scene.add(D.g);
   D.g.position.set(s.x, s.y + D.dy + 0.02, s.z); D.g.rotation.y = Number.isFinite(s.face) ? s.face : yaw + Math.PI;
   const tint = s.ok ? 0xbfe8ff : 0xff4655;
-  for (const mt of D.mats) { if (mt.color) mt.color.setHex(tint); if (mt.emissive) mt.emissive.setHex(tint).multiplyScalar(0.35); } }
+  for (const mt of D.mats) { if (mt.color) mt.color.setHex(tint); if (mt.emissive) mt.emissive.setHex(tint).multiplyScalar(0.35); } return true; }
 function xPlaceDevHide() { const D = XPI.dev; if (D && D.g && D.g.parent) D.g.parent.remove(D.g); }
 window.xPlace = { aim: xAimPlace, ok: xPlaceOk, spot: xPlaceSpot, tick: xPlaceTick, st: XPI, max: XPLACE };
 // ---- From the Shadows online: the trusted server roots Omen through the 1.5 s windup (origin) and the 2.5 s Shade (target) and sends him

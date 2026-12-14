@@ -7,7 +7,9 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),nm=fs.readFileSy
 assert(html.includes('let ka = me ? "1" : "0", ke = "";')&&html.includes('if (xHud.pa !== ka) { xHud.pa = ka; $("xPA").innerHTML = ph(ka); }'),'portrait pips keyed, markup only on change');
 assert(!html.includes('const xe = document.querySelector("#jX em")')&&html.includes('xe = xHud.em = document.querySelector("#jX em")'),'#jX em cached');
 assert(html.includes('if (!(t - (xHud.bt || 0) < 200)) { xHud.bt = t; board(); }'),'open scoreboard at 5 Hz');
-assert(!/xdPromptLoop\);\s*\}\)\(\);/.test(html)&&html.includes('(window.XHK || (window.XHK = [])).push(() => { try { xdPrompt(); } catch (e) {} });'),'floor-gun prompt on the shared loop, no own rAF chain');
+{const i=html.indexOf('(function xdPromptLoop()'),j=i<0?-1:html.indexOf('\n',i),line=i<0?'':html.slice(i,j),k=html.indexOf('function xdPrompt()'),body=k<0?'':html.slice(k,html.indexOf('\n}',k));
+  assert(i>0&&line.includes('(window.XHK || (window.XHK = [])).push(')&&line.includes('xdPrompt()')&&!line.includes('requestAnimationFrame'),'floor-gun prompt on the shared loop, no own rAF chain: '+(line?line.slice(0,120):'xdPromptLoop not found'));
+  assert(body&&!/requestAnimationFrame/.test(body),'the prompt itself schedules nothing');}
 assert(html.includes('let el = xdPrompt.el || (xdPrompt.el = document.getElementById("xdPrompt"));'),'prompt element cached');
 assert(nm.includes('d.nhC!==C||d.nhX!==d.x||d.nhZ!==d.z')&&!nm.includes('for(const d of XD.L)d.m.position.y=nmHeight('),'floor gun heights cached per spot');
 assert(!/px=W\/\(MM\.getBoundingClientRect\(\)\.width/.test(nm),'minimap width not read every draw');

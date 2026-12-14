@@ -12,7 +12,8 @@
 //   Desktop: with pointer lock the reticle follows the mouse's movement (the OS cursor is hidden); without it, the cursor.
 //   Touch (iPhone): tap / drag on the map moves the reticle; CONFIRM casts, CANCEL closes. Movement keys still work (Valorant).
 // The map image and its world projection are the minimap's own (nmMapProjection + Riot's apiProjection), north-up.
-const XTAC = { on: false, o: null, cx: 512, cy: 512, W: 1024, el: null, cv: null, ctx: null, ok: null, no: null, msg: null, hint: null, v: null, drawT: 0, sens: 1024 / 650 };
+const XTAC = { on: false, o: null, cx: 512, cy: 512, W: 1024, el: null, cv: null, ctx: null, ok: null, no: null, msg: null, hint: null, v: null, drawT: 0, sens: 1024 / 650, done: 0, doneV: null };
+const XTAC_BEAT = 220; // ms the accepted map stays up on the confirmed spot (a click that closed the map in the same frame gave no sign that the placement was taken)
 function xTacEl() {
   if (XTAC.el) return XTAC.el;
   const d = document.createElement("div"); d.id = "xTac"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Tactical map");
@@ -50,7 +51,7 @@ function xTacEval() { // the live check of the spot under the reticle (range, th
   XTAC.v = v; XTAC.w = w; XTAC.why = why; if (XTAC.msg) XTAC.msg.textContent = why; return v;
 }
 function xTacOpen(o) {
-  const p = xTacProj(); if (!p) return false; xTacEl(); XTAC.o = o; XTAC.on = true; XTAC.touch = false;
+  const p = xTacProj(); if (!p) return false; xTacEl(); XTAC.o = o; XTAC.on = true; XTAC.touch = false; XTAC.done = 0; XTAC.doneV = null; if (XTAC.ok) XTAC.ok.textContent = "Confirm";
   const c = p.P, fx = o.from ? o.from[0] : player.x, fz = o.from ? o.from[1] : player.z; XTAC.cx = c.X(fx); XTAC.cy = c.Z(fz);
   XTAC.title.textContent = o.name || "Select a location"; XTAC.title.style.color = o.color || "#b9a7ff";
   XTAC.hint.textContent = xTouch ? "Tap the map, then Confirm" : "Click to confirm · Right-click / Esc / " + (o.key || "X") + " to cancel";
@@ -58,9 +59,12 @@ function xTacOpen(o) {
   xTacEval(); xTacDraw(true); return true;
 }
 function xTacClose() { XTAC.on = false; XTAC.o = null; if (XTAC.el) XTAC.el.style.display = "none"; }
-function xTacConfirm() { const o = XTAC.o; if (!XTAC.on || !o) return false; const v = xTacEval(); if (!v) { try { sgNo(); } catch (e) {} return false; }
-  let ok = false; try { ok = !!o.confirm(v.x, v.z, v.y); } catch (e) { xE(e); } if (ok) xTacClose(); return ok; }
-function xTacCancel(say1) { const o = XTAC.o; if (!XTAC.on) return; xTacClose(); try { o && o.cancel && o.cancel(say1); } catch (e) { xE(e); } }
+function xTacConfirm() { const o = XTAC.o; if (!XTAC.on || !o || XTAC.done) return false; const v = xTacEval(); if (!v) { try { sgNo(); } catch (e) {} return false; } // no valid spot: the map stays open and nothing is cast
+  let ok = false; try { ok = !!o.confirm(v.x, v.z, v.y); } catch (e) { xE(e); } if (!ok) return false;
+  XTAC.done = performance.now(); XTAC.doneV = { x: v.x, y: v.y, z: v.z }; // accepted: show the confirmed spot for one beat, then close
+  if (XTAC.hint) XTAC.hint.textContent = "Location confirmed"; if (XTAC.msg) XTAC.msg.textContent = ""; if (XTAC.ok) XTAC.ok.textContent = "Confirmed";
+  xTacDraw(true); return true; }
+function xTacCancel(say1) { const o = XTAC.o; if (!XTAC.on) return; if (XTAC.done) { xTacClose(); return; } xTacClose(); try { o && o.cancel && o.cancel(say1); } catch (e) { xE(e); } }
 // input while the map is open: it owns FIRE / ALT FIRE / Esc (capture, so the gun never fires and the pause menu stays shut)
 addEventListener("mousemove", (e) => { if (!XTAC.on) return; if (document.pointerLockElement) { XTAC.cx = Math.max(0, Math.min(XTAC.W, XTAC.cx + (e.movementX || 0) * XTAC.sens)); XTAC.cy = Math.max(0, Math.min(XTAC.W, XTAC.cy + (e.movementY || 0) * XTAC.sens)); xTacEval(); } else if (e.target === XTAC.cv) XTAC.at(e.clientX, e.clientY); e.stopImmediatePropagation(); }, true); // no camera turn while the map is up
 addEventListener("mousedown", (e) => { if (!XTAC.on) return; if (e.target === XTAC.ok || e.target === XTAC.no) return; e.preventDefault(); e.stopImmediatePropagation();
@@ -84,14 +88,18 @@ function xTacDraw(force) {
   try { const vis = typeof mmVis !== "undefined" ? mmVis : null, ec = (typeof XEC !== "undefined" && XEC.hex) || "#ff4655"; if (vis) for (const u of bots) if (u.alive && !u.fog && vis.has(u)) nmIcon(ctx, X(u.g.position.x), Z(u.g.position.z), 16, agOf(u), ec, face(u)); } catch (e) {}
   if (player && player.hp > 0) nmIcon(ctx, X(player.x), Z(player.z), 19, (typeof J !== "undefined" && J.pick) || "Jett", "#ffffff", Math.atan2(-Math.cos(yaw), -Math.sin(yaw)));
   // the reticle: the destination ring (Omen ~0.45 m body drawn at least 18 px), cross hairs, a line from the player
-  const ok = !!XTAC.v, rc = ok ? col : "#ff4655", cx = XTAC.cx, cy = XTAC.cy;
+  const done = !!XTAC.done, dv = XTAC.doneV, dq = done && dv ? xTacCanvas(dv.x, dv.z) : null; // after a confirm the ring sits on the spot that was taken, not under a moved reticle
+  const ok = done ? true : !!XTAC.v, rc = ok ? col : "#ff4655", cx = done && dq ? dq[0] : XTAC.cx, cy = done && dq ? dq[1] : XTAC.cy;
   if (player && player.hp > 0) { ctx.beginPath(); ctx.moveTo(X(player.x), Z(player.z)); ctx.lineTo(cx, cy); ctx.strokeStyle = rc; ctx.globalAlpha = 0.45; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
-  ctx.lineWidth = 4; ctx.strokeStyle = rc; ctx.beginPath(); ctx.arc(cx, cy, Math.max(18, 1.2 * s), 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = ok ? "rgba(185,167,255,.25)" : "rgba(255,70,85,.25)"; ctx.fill();
+  ctx.lineWidth = done ? 7 : 4; ctx.strokeStyle = rc; ctx.beginPath(); ctx.arc(cx, cy, Math.max(18, 1.2 * s), 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = done ? "rgba(185,167,255,.5)" : ok ? "rgba(185,167,255,.25)" : "rgba(255,70,85,.25)"; ctx.fill();
   ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 34, cy); ctx.lineTo(cx - 10, cy); ctx.moveTo(cx + 10, cy); ctx.lineTo(cx + 34, cy); ctx.moveTo(cx, cy - 34); ctx.lineTo(cx, cy - 10); ctx.moveTo(cx, cy + 10); ctx.lineTo(cx, cy + 34); ctx.stroke();
   if (!ok) { ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx - 9, cy - 9); ctx.lineTo(cx + 9, cy + 9); ctx.moveTo(cx + 9, cy - 9); ctx.lineTo(cx - 9, cy + 9); ctx.stroke(); }
-  if (XTAC.ok) { XTAC.ok.disabled = !ok; XTAC.ok.style.opacity = ok ? "1" : ".45"; }
+  if (done) { ctx.font = "bold 28px Arial"; ctx.textAlign = "center"; ctx.fillStyle = "#ffffff"; ctx.fillText("CONFIRMED", cx, cy + Math.max(18, 1.2 * s) + 40); }
+  if (XTAC.ok) { XTAC.ok.disabled = !ok || done; XTAC.ok.style.opacity = ok ? "1" : ".45"; }
 }
-(window.XHK || (window.XHK = [])).push(function xTacTick() { if (!XTAC.on) return; const o = XTAC.o; if (!running || paused || !player || player.hp <= 0 || (o && o.alive && !o.alive())) return xTacCancel(false); xTacEval(); xTacDraw(false); });
+(window.XHK || (window.XHK = [])).push(function xTacTick() { if (!XTAC.on) return; const o = XTAC.o;
+  if (XTAC.done) { if (performance.now() - XTAC.done > XTAC_BEAT) return xTacClose(); return xTacDraw(false); } // confirm beat: the accepted spot stays up, then the map closes
+  if (!running || paused || !player || player.hp <= 0 || (o && o.alive && !o.alive())) return xTacCancel(false); xTacEval(); xTacDraw(false); });
 window.xTac = { open: xTacOpen, close: xTacClose, confirm: xTacConfirm, cancel: xTacCancel, world: xTacWorld, canvas: xTacCanvas, client: xTacClient, eval: xTacEval, draw: xTacDraw, st: XTAC, on: () => XTAC.on };
 // Omen From the Shadows (X): the tactical map instead of the corner-minimap click (old non-native maps keep the minimap pick).
 // J.ftp stays the "map is up" flag the rest of the page reads (pause guard, ability FP / TP pose, okClear / round reset).
@@ -102,9 +110,10 @@ window.xTac = { open: xTacOpen, close: xTacClose, confirm: xTacConfirm, cancel: 
     if (J.ult < K().u) return ok0.apply(this, arguments);
     if (mode === "five" && FV.buy > 0) return sgNo(), say("From the Shadows · not in the buy phase", 900);
     J.ftp = true; MM.style.pointerEvents = "";
-    xTacOpen({ name: "From the Shadows · select a location", color: "#b9a7ff", range: 0, from: [player.x, player.z], key: (typeof xKbName === "function" && XS && XS.keys && XS.keys.abX ? xKbName(XS.keys.abX) : "X"),
+    const op = xTacOpen({ name: "From the Shadows · select a location", color: "#b9a7ff", range: 0, from: [player.x, player.z], key: (typeof xKbName === "function" && XS && XS.keys && XS.keys.abX ? xKbName(XS.keys.abX) : "X"),
       valid: (x, z) => okFtsValid(x, z), confirm: (x, z) => okFtsAt(x, z), alive: () => J.ftp,
       cancel: (loud) => { J.ftp = false; if (loud) say("From the Shadows cancelled", 700); } });
+    if (!op) { J.ftp = false; MM.style.pointerEvents = ""; say("From the Shadows · map not ready", 900); } // no map, no pick: the ult is never committed blind
     return;
   }
   return ok0.apply(this, arguments);
@@ -166,15 +175,17 @@ function xPlaceTick() {
   XPI.s = s; XPI.mat.color.setHex(s.ok ? s.c : 0xff4655);
   if (s.wall) { xPlaceDevHide(); if (XPI.ring.parent) scene.remove(XPI.ring); if (!XPI.line.parent) scene.add(XPI.line); XPI.line.scale.set(s.wall, 1, 1); XPI.line.position.set(s.x, s.y + 0.05, s.z); XPI.line.rotation.set(0, Number.isFinite(s.face) ? s.face : yaw, 0); }
   else { if (XPI.line.parent) scene.remove(XPI.line);
-    const dn = XPDEV[J.pick + "." + q.k];
-    if (dn) { if (XPI.ring.parent) scene.remove(XPI.ring); xPlaceDev(J.pick + "." + q.k, s); }
-    else { xPlaceDevHide(); if (!XPI.ring.parent) scene.add(XPI.ring); XPI.ring.scale.setScalar(Math.max(0.3, s.r)); XPI.ring.position.set(s.x, s.y + 0.05, s.z); } }
+    const dn = XPDEV[J.pick + "." + q.k], ghost = dn ? xPlaceDev(J.pick + "." + q.k, s) : (xPlaceDevHide(), false);
+    // the device ghost only takes over once its model is in the scene (it loads async): until then the ring is the indicator, so a
+    // slow or failed model load can never leave the ability in hand with no placement preview at all (test_place_indicator)
+    if (ghost) { if (XPI.ring.parent) scene.remove(XPI.ring); }
+    else { if (!XPI.ring.parent) scene.add(XPI.ring); XPI.ring.scale.setScalar(Math.max(0.3, s.r)); XPI.ring.position.set(s.x, s.y + 0.05, s.z); } }
 }
 (window.XHK || (window.XHK = [])).push(function xPlaceHook() { try { xPlaceTick(); } catch (e) { xE(e); } });
 // device placement ghosts: a hologram of the actual device model at the aim spot instead of a bare ring
 // (official: placing Trademark/Rendezvous/Alarmbot/Turret shows the device as a translucent ghost; zone abilities like Cyber Cage keep the ring)
 const XPDEV = { "Chamber.c": ["trademark", 0.42], "Chamber.e": ["rendezvous", 0.55], "Killjoy.q": ["alarmbot", 0.45], "Killjoy.e": ["turret", 0.95] };
-function xPlaceDev(name, s) { const D = XPI.dev || (XPI.dev = { key: "", g: null, mats: [], dy: 0 });
+function xPlaceDev(name, s) { const D = XPI.dev || (XPI.dev = { key: "", g: null, mats: [], dy: 0 }); /* true when the ghost is in the scene and drawn */
   if (D.key !== name) { if (D.g && D.g.parent) D.g.parent.remove(D.g); D.key = name; D.g = null; D.mats = []; D.dy = 0;
     const def = XPDEV[name]; xvLoad(def[0]).then((gl) => { if (D.key !== name) return; const o = THREE.SkeletonUtils.clone(gl.scene);
       const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), m = Math.max(sz.x, sz.y, sz.z) || 1, k = def[1] / m;
@@ -182,12 +193,12 @@ function xPlaceDev(name, s) { const D = XPI.dev || (XPI.dev = { key: "", g: null
       o.traverse((x) => { if (x.isMesh || x.isSkinnedMesh) { x.castShadow = x.receiveShadow = false; x.raycast = () => {}; x.frustumCulled = false;
         const ms = [].concat(x.material).map((mm) => { const c = mm.clone(); c.map = null; c.transparent = true; c.opacity = 0.55; c.depthWrite = false; if ("emissive" in c) c.emissive = new THREE.Color(0); return c; });
         x.material = ms.length === 1 ? ms[0] : ms; D.mats.push(...ms); } });
-      D.g = o; D.dy = -b2.min.y; }).catch((e) => { D.key = ""; }); return; }
-  if (!D.g) return;
+      D.g = o; D.dy = -b2.min.y; }).catch((e) => { D.key = ""; }); return false; }
+  if (!D.g) return false;
   if (!D.g.parent) scene.add(D.g);
   D.g.position.set(s.x, s.y + D.dy + 0.02, s.z); D.g.rotation.y = Number.isFinite(s.face) ? s.face : yaw + Math.PI;
   const tint = s.ok ? 0xbfe8ff : 0xff4655;
-  for (const mt of D.mats) { if (mt.color) mt.color.setHex(tint); if (mt.emissive) mt.emissive.setHex(tint).multiplyScalar(0.35); } }
+  for (const mt of D.mats) { if (mt.color) mt.color.setHex(tint); if (mt.emissive) mt.emissive.setHex(tint).multiplyScalar(0.35); } return true; }
 function xPlaceDevHide() { const D = XPI.dev; if (D && D.g && D.g.parent) D.g.parent.remove(D.g); }
 window.xPlace = { aim: xAimPlace, ok: xPlaceOk, spot: xPlaceSpot, tick: xPlaceTick, st: XPI, max: XPLACE };
 // ---- From the Shadows online: the trusted server roots Omen through the 1.5 s windup (origin) and the 2.5 s Shade (target) and sends him

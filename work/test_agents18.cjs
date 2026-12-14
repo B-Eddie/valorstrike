@@ -24,8 +24,13 @@ const fails=[];const fail=s=>{fails.push(s);console.log('FAIL',s);};
   await tap('KeyX',120);await adv(200);
   if(xe('!!(J.dr&&J.dr.a18)'))xe('drEnd();true'); // Gekko Thrash is a controlled device now (work/test_a18_devices.cjs): leave control so C/Q/E reach the kit
   const ux=xe('J.ult');
-  const xUsed=ux===0||xe('J.pick==="Clove"')||xe('JSON.stringify([J.a18.pit||0,J.a18.od||0,J.a18.evo||0,J.a18.duel||0,J.a18.drift||0])')!=='[0,0,0,0,0]';
-  if(!xUsed)fail(a+': X did not fire (ult '+ux+')');
+  const ultState="JSON.stringify([J.a18.pit||0,J.a18.od||0,J.a18.evo||0,J.a18.duel||0,J.a18.drift||0])";
+  let xUsed=ux===0||xe('J.pick==="Clove"')||xe(ultState)!=='[0,0,0,0,0]';
+  // equip-then-fire ults (Yoru Dimensional Drift): X only equips it, FIRE casts - Valorant spends the ult on the shot, not the key.
+  // Was read as "Yoru: X did not fire": a test assumption, not a game bug (work/test_a18_yoru_drift.cjs covers the cast).
+  if(!xUsed&&xe('!!(J.eq&&J.eq.k==="x")')){await adv(400);H.mouse(0,true);await adv(60);H.mouse(0,false);await adv(600);xUsed=xe('J.ult')===0||xe(ultState)!=='[0,0,0,0,0]';}
+  if(xe('J.pick==="Yoru"&&J.a18.drift>0')){xe('jKey("KeyX");true');await adv(900);} // leave Dimensional Drift (X again returns early): while it runs the C/Q/E kit does nothing
+  if(!xUsed)fail(a+': X did not fire (ult '+xe('J.ult')+')');
   // basics: each spends its charge or records state
   for(const [code,slot] of [['KeyC','c'],['KeyQ','q'],['KeyE','e']]){
    xe(`J.${slot}=1;J.cd.${slot}=0;true`);if(a==='Clove'&&slot==='c')xe('J.lastKillT=performance.now()/1000;true');

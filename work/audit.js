@@ -259,6 +259,7 @@ const win = {
   KeyboardEvent: function (t, o) { return mkEvent(t, o); }, MouseEvent: function (t, o) { return mkEvent(t, o); }, PointerEvent: function (t, o) { return mkEvent(t, o); },
   Image: function () { return doc.createElement("img"); }, ResizeObserver: function () { return { observe() {}, disconnect() {}, unobserve() {} }; },
   IntersectionObserver: function () { return { observe() {}, disconnect() {}, unobserve() {} }; },
+  MutationObserver: function () { return { observe() {}, disconnect() {}, takeRecords() { return []; } }; }, // the page watches #result's style (index.html:278): without the stub a real-browser global was a load error in every harness page
   AudioContext: function () { return stub("AudioContext"); }, visualViewport: null, scrollTo() {}, focus() {}, blur() {}, open() {},
   URL, URLSearchParams, TextEncoder, TextDecoder, structuredClone, queueMicrotask, atob, btoa,
 };

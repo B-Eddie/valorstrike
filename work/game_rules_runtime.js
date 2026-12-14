@@ -277,6 +277,8 @@ if(!o.userData.ggGold){const cv=m=>{const c=m.clone();if(c.color)c.color.setHex(
 o.material=o.userData.ggGold;}
 else if(o.userData.ggOrig)o.material=o.userData.ggOrig;});}
 function srGoldenTintNow(on){if(typeof XV!=='undefined'&&XV.fp&&XV.fp.w==='Sheriff')srGoldenTint(XV.fp,on);}
+if(typeof xvFPSwap==='function'){const sw0=xvFPSwap;xvFPSwap=function(F){const r=sw0.apply(this,arguments);if(srGoldenOn()&&F&&F.w==='Sheriff')srGoldenTint(F,true);return r;};}
+
 // Golden Gun body: the downloaded golden-gun.glb (Kingdom Archives config models/valorant/golden-gun.json) replaces the
 // gold-tinted Sheriff viewmodel while the powerup runs. Its config carries no material colours in the GLB (white base, metallic 0),
 // so the Gold/Tritium materials from the JSON are applied here; the Ghost FP/GN clips it names (FP_Ghost, GN_Ghost) drive the
