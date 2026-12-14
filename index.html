@@ -10752,7 +10752,7 @@ function okHitBy(o, dt) { // enemies that see a placed device shoot it
   bots.forEach((b) => { if (!b.alive || b.blind > 0 || b.det > 0) return; const q = b.g.position; if (Math.hypot(q.x - e.x, q.z - e.z) < 30 && los(PF_A.set(q.x, (q.y || 0) + 1.7, q.z), e)) o.hp -= 12 * dt; });
 }
 function ftsPin(x, y, z) { const P = player; P.x = x; P.y = y; P.z = z; P.vx = P.vz = 0; P.vy = 0; }
-function ftsCancel(why) { const F = J.fts; if (!F || !F.shade) return false; try { omxEnd(F.veil); } catch (e) {} ftsPin(F.ox, F.oy, F.oz); okRm(F); J.fts = null; say(why || "Teleport stopped", 800); try { SFX.tp(); } catch (e) {} return true; } // back where he cast it; the ult stays spent (wiki v1.0)
+function ftsCancel(why) { const F = J.fts; if (!F || !F.shade) return false; try { omxEnd(F.veil); } catch (e) {} MM.style.filter = ""; ftsPin(F.ox, F.oy, F.oz); okRm(F); J.fts = null; say(why || "Teleport stopped", 800); try { SFX.tp(); } catch (e) {} return true; } // back where he cast it; the ult stays spent (wiki v1.0)
 function okTick(dt) {
   const P = player, alive = P.hp > 0, V = THREE.Vector3;
   if (J.abjx && (!J.ab || J.ab.jx !== J.abjx)) { try { kjxEnd(J.abjx); } catch (e) {} J.abjx = null; } // the body ends with its device
@@ -10760,11 +10760,12 @@ function okTick(dt) {
   bots.forEach((b) => { if (b.vul > 0) b.vul -= dt; if (b.det > 0) b.det -= dt; });
   if (J.om) { J.om.t -= dt; if (J.om.t <= 0) { if (alive) { try { omxStepVanish({ x: P.x, y: P.y, z: P.z }); omxStepArrive({ x: J.om.x, y: J.om.y || 0, z: J.om.z }); } catch (e) {} P.x = J.om.x; P.z = J.om.z; P.y = J.om.y || 0; P.vy = 0; SFX.tp(); } try { omxEnd(J.om.h); } catch (e) {} okRm(J.om); J.om = null; } }
   if (J.fts) { const F = J.fts; F.t -= dt; if (!Number.isFinite(F.ox)) { F.ox = P.x; F.oy = P.y; F.oz = P.z; F.shade = !!F.shade; } // From the Shadows (wiki): 1.5 s rooted windup at the origin, then 2.5 s as a rooted Shade at the target (a hit or X again sends him back: ftsCancel); real at 4 s
-    if (!alive) { try { omxEnd(F.veil); } catch (e) {} okRm(F); J.fts = null; }
+    try { if (F.veil) { /* the grey Shade vision widens as the Shade runs (--sh is the seeing hole) */ F.veil.style.setProperty("--sh", (8 + 38 * Math.min(1, Math.max(0, 1 - F.t / XPAR2.shadows))).toFixed(1) + "%"); MM.style.filter = "brightness(.22) saturate(.2)"; } } catch (e) {} /* while the Shade is up, the enemy minimap is blacked out */
+    if (!alive) { try { omxEnd(F.veil); } catch (e) {} MM.style.filter = ""; okRm(F); J.fts = null; }
     else if (!F.shade && XPAR2.shadows - F.t < XPAR2.shadeAt) ftsPin(F.ox, F.oy, F.oz);
     else if (!F.shade) { if (blocked(F.x, F.z, 0.43, F.y || 0)) { ftsPin(F.ox, F.oy, F.oz); okRm(F); J.fts = null; say("Teleport stopped", 700); } else { F.shade = true; try { omxShadowsTP({ x: F.ox, y: F.oy, z: F.oz }, { caster: false }); const hh = omxShadowsTP({ x: F.x, y: F.y || 0, z: F.z }, { caster: true, seconds: F.t }); F.veil = hh && hh.veil; window.__ftsEnter = { t: F.t, n: (window.__ftsEnter && window.__ftsEnter.n || 0) + 1 }; } catch (e) {} ftsPin(F.x, F.y || 0, F.z); SFX.tp(); SFX.ab("shadows"); say("Shade · a hit or X sends you back", 900); } }
     else if (F.t > 0) ftsPin(F.x, F.y || 0, F.z);
-    else { try { omxEnd(F.veil); } catch (e) {} ftsPin(F.x, F.y || 0, F.z); okRm(F); J.fts = null; say("From the Shadows", 700); } }
+    else { try { omxEnd(F.veil); } catch (e) {} MM.style.filter = ""; ftsPin(F.x, F.y || 0, F.z); okRm(F); J.fts = null; say("From the Shadows", 700); } }
   if (J.ftp && !alive) { J.ftp = false; MM.style.pointerEvents = ""; }
   if (J.pick === "Omen" && J.e < (J.oeM || 1)) { J.oe = (J.oe || 0) + dt; if (J.oe >= 40) { J.e++; J.oe = 0; say("Dark Cover charge ready", 700); } } // 40 s recharge, back up to the charges owned this round
   prune(J.par, (s) => {
@@ -26432,6 +26433,7 @@ function omxCss() { if (document.getElementById("omxCss")) return; const s = doc
   "@keyframes omxDriftA{0%{background-position:48% 48%,52% 52%,50% 50%}100%{background-position:52% 52%,48% 48%,51% 49%}}" +
   ".omxVStep{background:radial-gradient(60% 90% at 20% 30%,rgba(16,14,42,.96) 0%,rgba(16,14,42,0) 70%),radial-gradient(70% 80% at 80% 60%,rgba(8,7,22,.97) 0%,rgba(8,7,22,0) 72%),radial-gradient(90% 60% at 50% 90%,rgba(26,20,60,.9) 0%,rgba(26,20,60,0) 70%),rgba(7,6,18,.86);animation:omxDriftA 1.1s linear forwards}" +
   ".omxVShade{background:radial-gradient(70% 90% at 30% 40%,rgba(196,201,212,.9) 0%,rgba(196,201,212,0) 75%),radial-gradient(80% 80% at 75% 70%,rgba(176,182,196,.92) 0%,rgba(176,182,196,0) 70%),rgba(203,208,218,.72);animation:omxDriftA 2.3s linear forwards}" +
+  ".omxVShade{--sh:8%;background:radial-gradient(circle at 50% 55%,rgba(203,208,218,0) var(--sh),rgba(176,182,196,.5) calc(var(--sh) + 14%),rgba(164,170,186,.95) 100%)!important;animation:none!important;}",
   ".omxVPhase{background:radial-gradient(120% 120% at 50% 50%,rgba(10,9,30,0) 30%,rgba(10,9,30,.66) 100%),radial-gradient(60% 90% at 20% 30%,rgba(24,20,64,.35) 0%,rgba(24,20,64,0) 70%),rgba(14,12,38,.52);transition:opacity .25s;animation:omxDriftA 9s linear infinite}" +
   ".omxVPhase.on{opacity:1}";
   (document.head || document.documentElement).appendChild(s); }
@@ -26781,10 +26783,18 @@ function svxFuryBeam(o, d, hitPoint) {
     cone.lookAt(end);
     cone.raycast = () => {}; cone.renderOrder = 3;
     svxFxShader(cone, cone.material, 1.1, 0.62, { fade: 1 });
-    const hot = svxPart(svxC.beam, xAdd("svxFuryHot", 0x9fdcff, 0.7), o, 0.5, 0); // hot core inside the cone
+    const hot = svxPart(svxC.beam, xAdd("svxFuryHot", 0xeaf8ff, 0.85), o, 0.5, 0); // hot core inside the cone
     hot.scale.set(0.5, 0.5, L - 4);
     hot.position.copy(o).addScaledVector(dir, 4 + (L - 4) / 2);
     hot.lookAt(end);
+    for (const so of [-1, 1]) { // three beams: the main body plus one rail each side, all built along the aim
+      const side = new THREE.Vector3().crossVectors(dir, svxC.up).normalize().multiplyScalar(0.95 * so);
+      const rail = new THREE.Mesh(svxC.cone, svxMatPlasmaCone(0x62c4ff, 0xeaf7ff));
+      rail.scale.set(0.34, 0.34, L - 2.5);
+      rail.position.copy(o).addScaledVector(dir, 2.5 + (L - 2.5) / 2).add(side);
+      rail.lookAt(end.clone().add(side)); rail.raycast = () => {}; rail.renderOrder = 3;
+      svxFxShader(rail, rail.material, 1.1, 0.75, { fade: 1 });
+    }
     const mz = svxPart(svxC.sphHi, xAdd("svxFuryMz", 0x4fb8f8, 0.2), svxC.v0.copy(o).addScaledVector(dir, 2.0), 0.3, 0);
     mz.scale.setScalar(0.12);
     for (let i = 0; i < 5; i++) { // serpentine tendrils hugging the bolt, as the clip's tight arcs
@@ -34574,7 +34584,7 @@ const A18SET = new Set(["Astra", "Brimstone", "Clove", "Harbor", "Miks", "Viper"
 const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1, novaConcuss: 2.5, novaR: 4.5, nebulaLife: 14.25, nebulaR: 4.75, divideLife: 21, placeR: 2.5, selectR: 6, dissipateDelay: 35, fakeNebula: 0.75 },
  stim: { life: 12, r: 4 }, incend: { life: 7, r: 4.5, rate: 60 }, skysmoke: { life: 19.25, r: 4.15 }, orbital: { delay: 2, life: 3, r: 9, dps: 133 },
  pmu: { haste: 10, overheal: 50, window: 12 }, meddle: { r: 4, decay: 90, wind: 0.75 }, ruse: { life: 14, r: 4, deadLife: 6, range: 60, deadRange: 42.5, wind: 1 }, ndy: { channel: 1.5, window: 12 },
- surge: { r: 6, near: 2, slow: 2, wind: 0.6 }, tide: { dist: 45, life: 15, slow: 2, w: 2, speed: 6 }, cove: { life: 19.25, r: 4.6 }, reckon: { dist: 30, near: 3, slow: 2, speed: 10 },
+ surge: { r: 6, near: 2, slow: 2, wind: 0.6 }, tide: { dist: 45, life: 15, slow: 2, w: 2, speed: 6 }, cove: { life: 19.25, r: 4.6 }, reckon: { dist: 34, near: 3, slow: 2, speed: 8 },
  mpulse: { life: 6, r: 6, concuss: 2, heal: 40 }, harmon: { life: 8 }, waveform: { life: 16.75, r: 4.15 }, bassq: { dist: 40, w: 46, slow: 8, knock: 5, deafen: 8 }, /* wiki: 40 m 60 deg cone, 5 m knock, 8 s deafen + slow */
  snake: { life: 6.5, r: 4, rate: 12.5 }, fuel: { max: 100, drain: 8, regen: 20 }, pcloud: { r: 4.15 }, tscreen: { len: 30 }, pit: { r: 9, decay: 30 },
  flow: { delay: 0.75, speed: 22.5, dist: 17 }, flashb: { blind: 1.5, delay: 0.5 }, displ: { r: 5, pull: 6, delay: 1, concuss: 1.4 }, susp: { speed: 12, life: 2, lev: 4, r: 7 },
@@ -34734,10 +34744,14 @@ function a18FxClear() { const F = J.a18fx; if (!F || !F.length) return;
   F.length = 0; }
 function xOdShoot() { // Neon Overdrive: hitscan lightning beam (wiki: 40 rounds, 20/s, 18 dmg to 20 m falling to 10 by 43 m, head x3, legs x0.85, pierces agents, stops at terrain, refills energy per kill)
   try { const A = J.a18; if (!A) return; const now = performance.now() / 1000;
-    if (A.odRel > now) return; if (A.odRel && A.odRel <= now) { A.odRel = 0; A.odAmmo = 40; }
-    if (A.odAmmo === undefined) A.odAmmo = 40; if (A.odAmmo <= 0) { A.odRel = now + 0.5 + 0.05 * 40; return; }
+    // wiki Overdrive: 40 rounds, at least 10 to fire; reload = 0.5 s then one round every 0.05 s (not an instant refill)
+    if (A.odAmmo === undefined) A.odAmmo = 40;
+    if (A.odRelStart) { const n = Math.min(40, Math.floor((now - A.odRelStart - 0.5) / 0.05)); if (n > A.odAmmo) A.odAmmo = n; if (A.odAmmo >= 10) A.odRelStart = 0; }
+    if (A.odAmmo < 10) { if (!A.odRelStart) A.odRelStart = now; return; }
     A.odAmmo--; fcd = 0.05; since = 0; kick = 0.3; SFX.gun("Spectre");
     ray.setFromCamera(XC0, camera); const o = ray.ray.origin.clone(), dir = ray.ray.direction.clone(); ray.far = 300;
+    if (player && player.air) { /* wiki: perfectly accurate except while airborne (+7 deg) */ const sp = 7 * Math.PI / 180 * Math.random(), an = Math.random() * 6.2832, px = -dir.z, pz = dir.x, pl = Math.hypot(px, pz) || 1, t = Math.tan(sp);
+      dir.x += px / pl * Math.cos(an) * t; dir.z += pz / pl * Math.cos(an) * t; dir.y += Math.sin(an) * t; dir.normalize(); }
     XWH.length = 0; ray.intersectObjects(solids, true, XWH); const wall = XWH.length ? XWH[0].distance : 120;
     const tg = []; for (const b of bots) if (b.alive && !b.fog) { tg.push(b.body); tg.push(b.head); }
     const hs = []; ray.far = wall; ray.intersectObjects(tg, true, hs); ray.far = 200; const seen = new Set();

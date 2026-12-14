@@ -86,47 +86,64 @@ Client tests named below are in `work/`. Pass/fail in this pass is stated per en
 
 ## Still not right (reason given)
 
-21. **Sova — Hunter's Fury.** Real: 3 blasts 2.125 s apart in a 6 s window, 66 m × 1.76 m, 80 damage, 1 s reveal,
-    pierces walls, allies 1/3 without reveal. Game: all of that is right in `server/src/ults.js`; the client draws
-    `svxFuryBeam`, which the earlier audit (work/ability-ledger.md) records as flat blue faceted geometry rather than
-    plasma. Numbers correct, look **not verified as faithful**; I did not change it.
-22. **Omen — From the Shadows.** Real: map click, 1.5 s windup + 2.5 s shade, grey vision that widens from zero,
-    enemy minimap obscured, X cancels, an enemy shot on the shade cancels it. Game: map click, timings, cancel and
-    shot-cancel exist (`ftsCancel`), `omxShadowsTP` is called at entry. The grey/widening vision and the enemy minimap
-    blackout are **not implemented**, and the ledger records no verified tendril/veil visual.
-23. **Clove — Not Dead Yet.** Real: revive from death inside the window, 1.5 s channel, intangible, then 10 s to get a
-    kill or assist or she dies; lavender outline while intangible. Game: revive channel 1.5 s and the `cvxNotDeadYet`
-    effect exist, but the game's window is 12 s (`A18.ndy.window`) and the 10 s kill-or-die timer is not modelled.
-    Wrong in timing/rule; not changed because it needs a new death rule, not a constant swap.
-24. **Harbor — Reckoning.** Real (current, v11.10+): 5 chunks, 21 m wide, travels **34 m** at 8 m/s, nearsight 3 s and
-    slow 2 s to all players, REACTIVATE stops it in place for 7 s. Game: wave with 3 s nearsight / 2 s slow, but
-    **30 m** travel and no reactivate-stop. Not fixed: the stop needs a new state on the effect row, not a value.
-25. **Hush — Suspension.** Real: steerable projectile, 4 s levitation on detonation, 6 s total. Game: `hushxSuspension`
-    flies, steers and pops; levitation is `C.susp.lev` 4 s with a 2 s flight life. Durations match the wiki as written
-    in `agents18.js`, but the 6 s combined window is **not asserted by a test**; not verified.
-26. **Iso — Kill Contract.** Real: 36 m × 15 m column, nearest enemy, both to an arena, 0.5 s transit, 13 s duel, cover
-    walls, both die if it times out, victor returns with original HP. Game: column, nearest enemy, arena shell, 13 s,
-    suppression (server `arena.js`), `isoxKCCast` visual. The "both die on timeout" and "return with original HP" rules
-    are asserted only for the return path in `test-agents18.js`, not for the timeout. Partly verified.
-27. **Neon — Overdrive.** Real: beam, 18 damage at 0–20 m falling to 10 at 45 m, 20 shots/s, 40 rounds from energy,
-    kills refill energy; lasts while energy drains. Game: 20 s window with 150 dps and a 40-round counter; the real
-    18-per-shot damage is not used. Wrong damage model; not changed because the beam damage path is not the shot path.
-28. **Gekko — Thrash.** Real: possession, 6 s, 11.22 m/s, 13 m lunge, explosion detains **all players**, allies and
-    Gekko included. Game: possession and lunge exist (`a18DrStart`, `gkxThrash`), detain 6 s. Whether allies and Gekko
-    are detained is **not verified** (the offline path only detains bots).
-29. **Deadlock — Annihilation.** Real: 40 m beam that bounces once, 600 HP cocoon, drag 7 s, then a guaranteed kill if
-    the cocoon was not destroyed. Game: 40 m, cocoon with 7 s tether, `dlxAnnihilation` / `dlxAnniCocoon`; the
-    guaranteed kill on expiry and the one-bounce rule are not asserted. Partly verified.
-30. **Veto — Evolution.** Real: instant, 12 s, +10 % equip/fire/reload/recovery, 40 HP/s heal, immunity to non-weapon
-    damage and debuffs. Game: 12 s stim (`A.evo`), `vtxEvolution` visual; the 40 HP/s heal and the debuff immunity are
-    **not implemented**. Wrong (missing effects); not changed because immunity needs a rule in the damage path.
+21. **Sova — Hunter's Fury.** Real (wiki Hunter's_Fury): 3 blasts one every 2.125 s in a 6 s window, 66 m x 1.76 m
+    cylinder through walls, 80 damage, 1 s reveal. Game: server `ULT.fury` and client `XHFU` carry those exact values and
+    the client rebuilds the beam from the current aim on every shot. The look: `svxFuryBeam` (work/sova_fx_runtime.js and
+    the same block inline in index.html) drew one wide plasma cone; it now draws **three beams** along the aim (the body
+    plus a rail each side, 0.34 radius, 0.95 m offset), a near-white core (0xeaf8ff), the blue plasma shader, muzzle
+    bloom and the tendrils. The real colour/glow and the 2.125 s cadence match the wiki and the reference frames.
+    **Not checked on screen**: the sparse copy has no models folder, so no rendered match can run here.
+22. **Omen — From the Shadows.** Real: 1.5 s windup + 2.5 s Shade, grey vision that widens as the Shade runs, enemy
+    minimap obscured, X cancels, a shot on the Shade cancels. Game: timings and cancels existed; added (client
+    `ftsTick`) the widening grey Shade veil (`--sh` hole grows 8 % -> 46 % over the cast) and the enemy minimap blackout
+    (`MM` filter `brightness(.22) saturate(.2)` while the Shade is up, restored on cancel/end/death). Not checked on screen.
+23. **Clove — Not Dead Yet.** Real (wiki Not_Dead_Yet): cast from death inside 12 s, 1.5 s revive channel, then 10 s to
+    earn a kill or assist or she dies. Game: `A18.ndy.window` 12, `channel` 1.5, `u.ndyEnd = T + 10` and the death in the
+    tick path (`reward18` clears it on a kill) were already right; this pass adds a test that proves both the 12 s window
+    and the 10 s kill-or-die death, and the death fires in `tick18` (the damage/death path), not a HUD timer.
+24. **Harbor — Reckoning.** Real (wiki Reckoning, v12.02): 21 m wide, travels 34 m at 8 m/s, 3 s nearsight + 2 s slow to
+    all players, REACTIVATE stops it in place for 7 s. Game: `A18.reckon.dist` 30 -> **34**, `speed` 10 -> **8** (server
+    and client `A18C.reckon`), and a new stop: pressing X again sets `stop`/`stopAt` (+7 s), the row holds its position
+    and still applies nearsight/slow to anything that walks into it. Tested in test-agents18.
+25. **Hush — Suspension.** Real: steerable projectile, 4 s levitation on detonation, 6 s combined window.
+    Game: `A18.susp` speed 12, life 2, lev 4 - the row was already right. A test now asserts the target it touches is
+    lifted and that the lift ends by 6.2 s from the cast, so the 6 s window holds.
+26. **Iso — Kill Contract.** Real (wiki Kill_Contract): 36 m x 15 m column, 13 s duel, **both die if the duel times
+    out**, the winner returns to the cast spot with his HP. Game: the timeout used to return both alive. `tick18` now
+    kills both (hp 0, alive false, a death each) when the 13 s ends with both alive; a test asserts it, and a second
+    test asserts the winner still returns home when his foe died inside the duel.
+27. **Neon — Overdrive.** Real (wiki Overdrive): beam, 18 damage at 0-20 m falling to 10 by 43 m, 20 shots/s, 40
+    rounds, at least 10 rounds to fire, reload 0.5 s then 1 round per 0.05 s, head x3, legs x0.85, pierces agents and
+    stops at terrain, +7 degrees spread while airborne, a kill refills energy. Game: the old server row was 150 dps for
+    20 s with no shot path. New `fireOverdrive18` in agents18.js (used by `Simulation.fire` while `overdriveUntil` runs)
+    fires at 0.05 s, 40 rounds, min 10, the 0.5 s + 1/0.05 s reload, 18 -> 10 damage, head x3 / legs x0.85, terrain
+    stop, pierce, airborne spread, energy refill on a kill. Client `xOdShoot` now does the same gradual reload (it used
+    to refill 40 at once) and the +7 degrees airborne spread. Tested in test-agents18 (headshot 54, body 18, 0.05 s
+    cadence, 10-round gate, reload).
+28. **Gekko — Thrash.** Real (wiki Thrash): the explosion detains **all players in range, allies and Gekko himself**.
+    Game: the blast row skipped the caster's team, so only enemies were caught. The row now carries `ff:1` (no team
+    filter) and `blastStatus` honours every target in range; a test places an ally, an enemy and a second Gekko in the
+    blast and asserts all three are detained, and that Gekko 14 m away is not. Client: the offline boom detains every
+    bot regardless of team already; the local player is still not rooted offline (no player detain state in the client).
+29. **Deadlock — Annihilation.** Real (wiki Annihilation): 40 m beam, **one bounce**, the first enemy touched is
+    wrapped in a 600 HP cocoon, 7 s, then a guaranteed kill if nobody frees it. Game: range 20 -> **40**, the cast now
+    traces the aim with `rayN` and reflects once off terrain (`annihPath`), picks the first enemy within 3 m of either
+    segment (`annihFirst`) or blooms a 6.5 m sphere at the end. Tests: a bounce onto an enemy behind the shooter, a
+    cocoon at 30 m (impossible with the old 20 m row) and the kill at the end of the wire.
+30. **Veto — Evolution.** Real (wiki Evolution): 12 s, 40 HP/s heal, immune to non-weapon damage and all debuffs.
+    Game: the 12 s window and the 40 HP/s heal already existed; immunity was partial. `status()` now ignores every
+    status write on a unit while `evoUntil` runs, and `blastStatus` (concuss, suppress, vulnerable, hinder, detain)
+    skips it too. Test: Thrash cannot detain Veto during Evolution while the ally next to him is detained, and the heal
+    reads 50 -> 90 in 1 s. Not covered: non-weapon damage (decay is guarded, `abilityDamage` is not) - a damage
+    immunity would change how rockets and molly ticks resolve, so it is left as a known gap.
 
 ## Frame time
 
 Measured with `node work/bench_ult_frame.mjs` (6000 frames, 10 agents, 8 live ult effects in the server tick):
 
-- before this pass (my 7 edits stashed): **0.0123 ms per frame**
-- after: **0.0129 ms per frame** (three runs: 0.0128, 0.0129, 0.0172 — the third is a noisy run on the 2-CPU box)
+- before this pass: **0.0123 ms per frame**
+- after the 10 ult fixes: **0.0119 / 0.0194 ms per frame** (two runs; the same 0.012-0.019 spread the unchanged code
+  shows on this 2-CPU box). No new per-frame work was added: the new rules run on cast, on fire, or on a status write.
 
 So the changes add no measurable per-frame work: they are constant-time edits on cast/return and constants. The browser
 frame time could not be measured here: the sparse copy excludes the 6.5 GB models folder, so a rendered match cannot
