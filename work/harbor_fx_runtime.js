@@ -91,7 +91,7 @@ function hbxSurgeOrb(p0) { try { const G = hbxGeos(), grp = new THREE.Group(); i
   const trail = []; for (let i = 0; i < 4; i++) { const s = hbxSprite(hbxPuffTex(), 0x66d8e0, 0.5, 0.3 + i * 0.06); s.userData = { ph: i * 0.25 }; trail.push(s); grp.add(s); }
   const fx = hbxFx(600, [grp], (dt) => { const t = hbxU.value; orb.rotation.y += dt * 3;
     trail.forEach((s) => { const ph = (t * 2 + s.userData.ph) % 1; s.position.set(Math.sin(ph * 9) * 0.1, -ph * 0.5, Math.cos(ph * 7) * 0.1); s.material.opacity = 0.5 * (1 - ph); }); });
-  return { fx: fx.fx, setPos: function (p) { try { grp.position.set(p.x, p.y, p.z); } catch (e) {} }, end: function () { fx.end(); } }; } catch (e) { try { window.hbxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
+  return { fx: fx.fx, setPos: function (p) { try { grp.position.set(p.x, p.y, p.z); } catch (e) {} }, move: function (x, y, z) { try { grp.position.set(x, y, z); } catch (e) {} }, end: function () { fx.end(); } }; } catch (e) { try { window.hbxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 function hbxSurge(p, r, life) { try { const R = r || 4.5, ttl = Math.max(2, life || 6), G = hbxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.08, p.z);
   const pool = new THREE.Mesh(G.circle, hbxMat("pool", hbxPOOL, Math.random() * 9)); pool.rotation.x = -Math.PI / 2; pool.scale.setScalar(R * 0.2); grp.add(pool);
   const shock = new THREE.Mesh(G.torus, hbxBasic(0xffc860, 0.95, true)); shock.rotation.x = Math.PI / 2; shock.position.y = 0.15; grp.add(shock);

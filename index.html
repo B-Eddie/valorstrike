@@ -10732,12 +10732,12 @@ function okKey(code) {
   }
   if (code === "KeyQ") {
     if (J.q < 1) return sgNo(); J.q = 0; okRm(J.ab);
-    const m = okPlace(kjBox, 0xf2c230, 1.5); xKjAcc(m, 0.45); J.ab = { m, p: m.position, dep: XALB.deploy }; say("Alarmbot placed", 700); blip(600, 0.15, "triangle", 0.12); SFX.ab("alarm", m.position);
+    const m = okPlace(kjBox, 0xf2c230, 1.5); xKjAcc(m, 0.45); J.ab = { m, p: m.position, dep: XALB.deploy }; try { const g0 = { x: m.position.x, y: m.position.y - 0.225, z: m.position.z }; J.ab.jx = J.abjx = kjxAlarmbotBody(g0, m.rotation.y); if (J.ab.jx) m.visible = false; kjxAlarmbotPlace(g0, m.rotation.y); } catch (e) {} say("Alarmbot placed", 700); blip(600, 0.15, "triangle", 0.12); SFX.ab("alarm", m.position);
   }
   if (code === "KeyE") {
     if (J.e < 1) return sgNo(); J.e = 0; okRm(J.tur);
     const fy = typeof XABT !== "undefined" && Number.isFinite(XABT.face) ? XABT.face : yaw; // facing chosen in hand (E swap / HOLD ALT FIRE rotate: xRot*), else the view
-    const m = okPlace(kjTur, 0xf2c230, 1.5); m.rotation.y = fy; xKjAcc(m, 0.5); J.tur = { m, p: m.position, fx: -Math.sin(fy), fz: -Math.cos(fy), hp: 100, cd: XTUR.deploy }; say("Turret deploying · 100 HP", 800); /* wiki: 2.7 s deploy */ blip(500, 0.2, "square", 0.12); SFX.ab("turret", m.position);
+    const m = okPlace(kjTur, 0xf2c230, 1.5); m.rotation.y = fy; xKjAcc(m, 0.5); J.tur = { m, p: m.position, fx: -Math.sin(fy), fz: -Math.cos(fy), hp: 100, cd: XTUR.deploy }; try { const g0 = { x: m.position.x, y: m.position.y - 0.45, z: m.position.z }; J.tur.jx = J.turjx = kjxTurretBody(g0, fy); if (J.tur.jx) m.visible = false; kjxTurretDeploy(g0, fy); } catch (e) {} say("Turret deploying · 100 HP", 800); /* wiki: 2.7 s deploy */ blip(500, 0.2, "square", 0.12); SFX.ab("turret", m.position);
   }
   if (code === "KeyX") {
     if (J.ld) return say("Lockdown · " + Math.ceil(J.ld.t) + " s", 700);
@@ -10755,6 +10755,8 @@ function ftsPin(x, y, z) { const P = player; P.x = x; P.y = y; P.z = z; P.vx = P
 function ftsCancel(why) { const F = J.fts; if (!F || !F.shade) return false; try { omxEnd(F.veil); } catch (e) {} ftsPin(F.ox, F.oy, F.oz); okRm(F); J.fts = null; say(why || "Teleport stopped", 800); try { SFX.tp(); } catch (e) {} return true; } // back where he cast it; the ult stays spent (wiki v1.0)
 function okTick(dt) {
   const P = player, alive = P.hp > 0, V = THREE.Vector3;
+  if (J.abjx && (!J.ab || J.ab.jx !== J.abjx)) { try { kjxEnd(J.abjx); } catch (e) {} J.abjx = null; } // the body ends with its device
+  if (J.turjx && (!J.tur || J.tur.jx !== J.turjx)) { try { kjxEnd(J.turjx); } catch (e) {} J.turjx = null; }
   bots.forEach((b) => { if (b.vul > 0) b.vul -= dt; if (b.det > 0) b.det -= dt; });
   if (J.om) { J.om.t -= dt; if (J.om.t <= 0) { if (alive) { try { omxStepVanish({ x: P.x, y: P.y, z: P.z }); omxStepArrive({ x: J.om.x, y: J.om.y || 0, z: J.om.z }); } catch (e) {} P.x = J.om.x; P.z = J.om.z; P.y = J.om.y || 0; P.vy = 0; SFX.tp(); } try { omxEnd(J.om.h); } catch (e) {} okRm(J.om); J.om = null; } }
   if (J.fts) { const F = J.fts; F.t -= dt; if (!Number.isFinite(F.ox)) { F.ox = P.x; F.oy = P.y; F.oz = P.z; F.shade = !!F.shade; } // From the Shadows (wiki): 1.5 s rooted windup at the origin, then 2.5 s as a rooted Shade at the target (a hit or X again sends him back: ftsCancel); real at 4 s
@@ -10782,13 +10784,14 @@ function okTick(dt) {
   });
   if (J.ab) { // XALB (= server DEV.alarmbot, wiki v13.00): 5.5 m detection, 0.5 s alert, runs at 22.5 m/s, 0.5 s windup within 2 m, Vulnerable 4 s in 3 m
     const A = J.ab, e = new V(A.p.x, xFy(A.p.x, A.p.z, A.p.y) + 0.5, A.p.z), off = A.dep > 1e-9 ? (A.dep -= dt) > 1e-9 : player.hp <= 0 || Math.hypot(player.x - A.p.x, player.z - A.p.z) > XALB.active; // deploying 1.85 s / Killjoy dead or past 40 m: inactive (= server)
+    try { if (A.jx && A.jx.setPos) A.jx.setPos({ x: A.p.x, y: A.p.y - 0.225, z: A.p.z }); } catch (er) {}
     const sees = (b) => b.alive && Math.hypot(b.g.position.x - e.x, b.g.position.z - e.z) < XALB.sight && los(e, new V(b.g.position.x, (b.g.position.y || 0) + 1, b.g.position.z));
-    if (off) { A.tg = null; A.wu = null; } else if (A.wu == null) { if (!A.tg || !A.tg.alive) { A.tg = bots.filter(sees).sort((a, b) => Math.hypot(a.g.position.x - e.x, a.g.position.z - e.z) - Math.hypot(b.g.position.x - e.x, b.g.position.z - e.z))[0] || null; A.al = XALB.alert; }
+    if (off) { A.tg = null; A.wu = null; } else if (A.wu == null) { if (!A.tg || !A.tg.alive) { A.tg = bots.filter(sees).sort((a, b) => Math.hypot(a.g.position.x - e.x, a.g.position.z - e.z) - Math.hypot(b.g.position.x - e.x, b.g.position.z - e.z))[0] || null; A.al = XALB.alert; try { if (A.tg) kjxAlarmbotAlert({ x: e.x, y: e.y, z: e.z }); } catch (er) {} }
       if (A.tg) { if (A.al > 1e-9) A.al -= dt; else { const dx = A.tg.g.position.x - A.p.x, dz = A.tg.g.position.z - A.p.z, d = Math.hypot(dx, dz);
         if (d < XALB.trig) A.wu = XALB.windup; else { const st = Math.min(d, XALB.speed * dt); A.p.x += (dx / d) * st; A.p.z += (dz / d) * st; const fy = xFy(A.p.x, A.p.z, A.p.y); if (fy !== 0) A.p.y = fy + 0.225; } } } }
     else A.wu -= dt;
     const hit = A.wu != null && A.wu <= 1e-9 ? bots.filter((b) => b.alive && Math.hypot(b.g.position.x - e.x, b.g.position.z - e.z) < XALB.r && los(e, new V(b.g.position.x, (b.g.position.y || 0) + 1, b.g.position.z))) : [];
-    if (A.wu != null && A.wu <= 1e-9) { hit.forEach((b) => { b.vul = XALB.vul; drTag(b); }); if (hit.length) say("Alarmbot · " + hit.length + " Vulnerable 4 s", 900); blip(1000, 0.3, "square", 0.15); SFX.ab("alarm", e); { const m = jM(ringGeo, fireMat(0xf2c230, 0.85)); m.rotation.x = -Math.PI / 2; m.scale.setScalar(XALB.r); m.position.set(e.x, xFy(e.x, e.z, e.y + 0.3) + 0.08, e.z); jFx(m, 0.6); const c = jM(smokeGeo, fireMat(0xffe27a, 0.5)); c.scale.setScalar(0.3); c.position.copy(e); jFx(c, 0.25); } okRm(J.ab); J.ab = null; } /* the pop: a ground pulse over the Vulnerable radius + a small burst (was a 6 m translucent yellow ball) */
+    if (A.wu != null && A.wu <= 1e-9) { hit.forEach((b) => { b.vul = XALB.vul; drTag(b); }); if (hit.length) say("Alarmbot · " + hit.length + " Vulnerable 4 s", 900); blip(1000, 0.3, "square", 0.15); SFX.ab("alarm", e); { const m = jM(ringGeo, fireMat(0xf2c230, 0.85)); m.rotation.x = -Math.PI / 2; m.scale.setScalar(XALB.r); m.position.set(e.x, xFy(e.x, e.z, e.y + 0.3) + 0.08, e.z); jFx(m, 0.6); const c = jM(smokeGeo, fireMat(0xffe27a, 0.5)); c.scale.setScalar(0.3); c.position.copy(e); jFx(c, 0.25); } try { kjxAlarmbotBoom({ x: e.x, y: (A.p.y || 0) - 0.225, z: e.z }); } catch (er) {} okRm(J.ab); J.ab = null; } /* the pop: a ground pulse over the Vulnerable radius + a small burst (was a 6 m translucent yellow ball) */
   }
   if (J.tur) {
     const T = J.tur; if (T.hp <= 0) { okRm(T); J.tur = null; say("Turret destroyed", 800); blip(200, 0.3, "square", 0.12); }
@@ -10796,8 +10799,8 @@ function okTick(dt) {
       const e = new V(T.p.x, xFy(T.p.x, T.p.z, T.p.y) + 0.8, T.p.z), on = player.hp > 0 && Math.hypot(player.x - T.p.x, player.z - T.p.z) <= XTUR.active, ca = Math.cos(XTUR.cone / 2 * Math.PI / 180), tg = on && bots.filter((b) => { if (!b.alive) return false; const q = b.g.position, vx = q.x - e.x, vz = q.z - e.z, d = Math.hypot(vx, vz); return d < XTUR.range && vx * T.fx + vz * T.fz >= d * ca - 1e-6 && los(e, new V(q.x, (q.y || 0) + 1.2, q.z)); }).sort((a, b) => a.g.position.distanceTo(e) - b.g.position.distanceTo(e))[0];
       if (!tg) { T.lock = 0; T.shot = 0; T.cd = 0.15; break; }
       if (!T.lock) { T.lock = 1; T.shot = 0; T.cd = XTUR.windup; break; }
-      const q = new V(tg.g.position.x, (tg.g.position.y || 0) + 1.2, tg.g.position.z); T.m.rotation.y = Math.atan2(q.x - e.x, q.z - e.z);
-      const m = new THREE.Mesh(beamGeo, fireMat(0xffd23a, 0.85)); m.scale.set(0.3, 0.3, e.distanceTo(q)); m.position.lerpVectors(e, q, 0.5); m.lookAt(q); jFx(m, 0.08);
+      const q = new V(tg.g.position.x, (tg.g.position.y || 0) + 1.2, tg.g.position.z); const fy2 = Math.atan2(q.x - e.x, q.z - e.z); T.m.rotation.y = fy2;
+      try { if (T.jx && T.jx.setHead) T.jx.setHead(fy2); kjxTurretFire(e, { x: q.x - e.x, y: q.y - e.y, z: q.z - e.z }, Math.max(1, e.distanceTo(q))); } catch (er) {}
       jHit(tg, xTurDmg(Math.hypot(q.x - e.x, q.z - e.z)), "Turret"); if (tg.alive) flash(tg); SFX.ab("tShot", T.p);
       if (++T.shot >= XTUR.shots) { T.shot = 0; T.cd += XTUR.cycle - (XTUR.shots - 1) * XTUR.gap; } else T.cd += XTUR.gap;
     }
@@ -11387,6 +11390,7 @@ function cyWire(cx, cz, ax, az, own, ends) { // wire across (ax,az) between the 
 }
 function cyD(W, x, z) { const dx = W.b.x - W.a.x, dz = W.b.z - W.a.z, l = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - W.a.x) * dx + (z - W.a.z) * dz) / l)); return Math.hypot(W.a.x + dx * t - x, W.a.z + dz * t - z); }
 function cyTick(dt) {
+  if (BC.camJx && (!BC.cam || BC.cam.jx !== BC.camJx)) { try { cyxEnd(BC.camJx); } catch (e) {} BC.camJx = null; } // the camera body ends with its device
   if (BC.cv) { if (player.hp <= 0 || !BC.cam || J.pick !== "Cypher") BC.cv = false; else { player.x = BC.cvx; player.z = BC.cvz; } }
   cyCageTick(dt);
   if (BC.cam) { BC.cam.dep = Math.max(0, (BC.cam.dep || 0) - dt); BC.cam.dcd = Math.max(0, (BC.cam.dcd || 0) - dt); } // Spycam deploy (1.15 s) and dart cooldown (6 s)
@@ -11477,7 +11481,8 @@ function cyDart() {
   const vy = cyVy(), vp = cyVp(), dx = -Math.sin(vy) * Math.cos(vp), dy = Math.sin(vp), dz = -Math.cos(vy) * Math.cos(vp); let best = null, bd = 0.985;
   bots.forEach((b) => { if (!b.alive || !b.g) return; const q = new RV(b.g.position.x, 1.3, b.g.position.z), vx = q.x - C.p.x, vyy = q.y - C.p.y, vz = q.z - C.p.z, l = Math.hypot(vx, vyy, vz) || 1, c = (vx * dx + vyy * dy + vz * dz) / l;
     if (l < 60 && c > bd && los(C.p, q)) { bd = c; best = b; } });
-  blip(900, 0.08, "square", 0.1); if (best) { xDartLoop(best, XSPY.every, XSPY.reveal); say("Tracking dart · " + best.name + " tagged", 900); } else say("Tracking dart missed", 700);
+  try { cyxCamDart(C.p, { x: dx, y: dy, z: dz }, best && best.g ? Math.max(2, Math.hypot(best.g.position.x - C.p.x, best.g.position.y - C.p.y, best.g.position.z - C.p.z)) : 60); } catch (e) {} // the dart bolt
+  blip(900, 0.08, "square", 0.1); if (best) { try { cyxCamTag({ x: best.g.position.x, y: (best.g.position.y || 0) + 1.2, z: best.g.position.z }, best.g, XSPY.reveal); } catch (e) {} xDartLoop(best, XSPY.every, XSPY.reveal); say("Tracking dart · " + best.name + " tagged", 900); } else say("Tracking dart missed", 700);
 }
 // Cypher Spycam (wiki Spycam: "an indicator to place a spycam on vertical terrain ... A viable position must be a wall with enough verticality, though
 // the camera cannot be placed over a certain height above the altitude level Cypher is situated at"; max deploy distance 20 m, max deploy height 4.5 m):
@@ -11503,7 +11508,7 @@ function cyKey(code) {
       const cs = cyCamSpot(); if (!cs || !cs.ok) return no(), say("Spycam · aim at a wall within 20 m", 800); // vertical terrain only (wiki), refused elsewhere: stays in hand
       const p = new THREE.Vector3(cs.x, cs.y, cs.z);
       const m = new THREE.Mesh(xG("Box", 0.25, 0.25, 0.25), fireMat(0x3fd0c0, 0.9)); m.position.copy(p); scene.add(m);
-      BC.cam = { p: m.position, m, yw: yaw + Math.PI, y0: yaw, pp: 0, dcd: 0, dep: XSPY.deploy }; say("Spycam deploying · E to view", 800); return blip(700, 0.1, "sine", 0.12);
+      BC.cam = { p: m.position, m, yw: yaw + Math.PI, y0: yaw, pp: 0, dcd: 0, dep: XSPY.deploy }; try { BC.cam.jx = cyxCamPlace({ x: p.x, y: p.y, z: p.z }, yaw); if (BC.cam.jx) m.visible = false; BC.camJx = BC.cam.jx; } catch (e) {} say("Spycam deploying · E to view", 800); return blip(700, 0.1, "sine", 0.12);
     }
     if (!BC.cv && BC.cam.dep > 0) return say("Spycam deploying", 500); // wiki Spycam: 1.15 s deploy before it can be viewed
     if (!BC.cv) { BC.cv = true; BC.cam.y0 = yaw; BC.cam.pp = pitch; BC.cvx = P.x; BC.cvz = P.z; fireHeld = false; try { setScope(false); } catch (e) {} say("Spycam · F tracking dart · E to exit", 900); return; }
@@ -11512,7 +11517,7 @@ function cyKey(code) {
   if (code === "KeyX") {
     const u = K().u; if (J.ult < u) return no(), say("Neural Theft " + J.ult + "/" + u, 800);
     const c = bots.find((b) => !b.alive && b.g && Math.hypot(b.g.position.x - P.x, b.g.position.z - P.z) < CYNT.reach); if (!c) return no(), say("Neural Theft · no fallen enemy within " + CYNT.reach + " m", 900);
-    J.ult = 0; const g = CYNT.g, pulse = () => { if (!jOn() || g !== CYNT.g) return; const l = bots.filter((b) => b.alive && b.g); cyReveal(l, CYNT.reveal); say("Neural Theft · " + l.length + " revealed", 800); blip(500, 0.2, "triangle", 0.15); };
+    J.ult = 0; const g = CYNT.g, cp = { x: c.g.position.x, y: c.g.position.y || 0, z: c.g.position.z }; try { cyxTheftCast(cp); } catch (e) {} const pulse = () => { if (!jOn() || g !== CYNT.g) return; const l = bots.filter((b) => b.alive && b.g); for (const b of l) { try { cyxTheftReveal(cp, b.g, CYNT.reveal); } catch (e) {} } cyReveal(l, CYNT.reveal); say("Neural Theft · " + l.length + " revealed", 800); blip(500, 0.2, "triangle", 0.15); };
     say("Neural Theft · downloading", 700); for (const t of CYNT.at) setTimeout(pulse, t * 1000);
   }
 }
@@ -17879,10 +17884,16 @@ function cyxCage(p, r, halfH, secs) { try { const G = cyxGeos(), P = cyxV3(p), R
     base.material.opacity = 0.7 * grow * fx.fade * (0.7 + 0.3 * Math.sin(cyxU.value * 3));
     glow.material.opacity = 0.16 * grow * fx.fade; }); } catch (e) { cyxErr(e); return null; } }
 // ---- Spycam ----
-function cyxCamPlace(p, yaw) { try { const G = cyxGeos(), P = cyxV3(p), grp = new THREE.Group(); grp.position.copy(P);
+function cyxCamPlace(p, yaw) { try { const G = cyxGeos(), P = cyxV3(p), grp = new THREE.Group(); grp.position.copy(P); grp.rotation.y = yaw || 0;
+  // camera body (wiki Spycam: a small camera fixed on vertical terrain): housing, sun hood, lens ring, wall bracket, red status light
+  const body = new THREE.Mesh(G.box, cyxBasic(0x2b323a, 0.97, false)); body.scale.set(0.22, 0.16, 0.13); body.position.set(0, 0.06, 0.06); grp.add(body);
+  const hood = new THREE.Mesh(G.box, cyxBasic(0x1a1f25, 0.97, false)); hood.scale.set(0.24, 0.035, 0.16); hood.position.set(0, 0.155, 0.06); grp.add(hood);
+  const lring = new THREE.Mesh(G.cyl, cyxBasic(0x0d1114, 0.97, false)); lring.scale.set(0.058, 0.07, 0.058); lring.rotation.x = Math.PI / 2; lring.position.set(0, 0.06, 0.14); grp.add(lring);
+  const lens = new THREE.Mesh(G.sph, cyxBasic(0x35c0f0, 0.9, true)); lens.scale.setScalar(0.036); lens.position.set(0, 0.06, 0.17); grp.add(lens);
+  const arm = new THREE.Mesh(G.box, cyxBasic(0x3a424b, 0.97, false)); arm.scale.set(0.06, 0.06, 0.12); arm.position.set(0, -0.01, -0.08); grp.add(arm);
   const flash = new THREE.Mesh(G.sph, cyxBasic(0x7fdcff, 0.8, true)); flash.scale.setScalar(0.3); grp.add(flash);
   const ring = new THREE.Mesh(G.circle, cyxMat("scan", cyxSCAN, 0)); ring.rotation.x = -Math.PI / 2; ring.position.y = -0.2; ring.scale.setScalar(0.8); grp.add(ring);
-  const light = new THREE.Mesh(G.sph, cyxBasic(0x35c0f0, 0.85, true)); light.scale.setScalar(0.045); light.position.y = 0.05; grp.add(light);
+  const light = new THREE.Mesh(G.sph, cyxBasic(0xff3b30, 0.9, true)); light.scale.setScalar(0.03); light.position.set(0.085, 0.12, 0.03); grp.add(light);
   return cyxFx(1e9, [grp], (dt, age, k, fx) => { const F = fx.fade;
     flash.material.opacity = Math.max(0, 0.8 * (1 - age / 0.35)) * F; flash.scale.setScalar(0.3 + age * 0.5);
     ring.material.uniforms.uOp.value = Math.max(0, 1 - age / 1.15) * F; ring.scale.setScalar(0.8 + age * 1.4);
@@ -18194,6 +18205,34 @@ function kjxDetain(p, target, secs) { try { const G = kjxGeos(), P = kjxV3(p), T
     out.set(env); col.material.uniforms.uOp.value = env;
     rings.forEach((b, i) => { const ph = (age * 0.7 + i / 3) % 1; b.position.y = 0.15 + ph * 1.75; b.material.opacity = 0.75 * env * (1 - ph); b.scale.setScalar(0.45 - ph * 0.1); }); });
   const d0 = h.fx.done; h.fx.done = function () { out.dispose(); d0(); };
+  return h; } catch (e) { kjxErr(e); return null; } }
+// ---- Alarmbot / Turret device bodies: the placed models (wiki Alarmbot: a small yellow robot with legs; Turret: a yellow
+// tripod turret with a lens and a turning head). Long-lived: setPos / setYaw (turret: setHead) follow the caller's device;
+// end() disposes. The deploy flash, the alert, the boom and the tracers stay in kjxAlarmbotPlace / kjxTurretDeploy / kjxTurretFire.
+function kjxAlarmbotBody(p, yaw) { try { const G = kjxGeos(), P = kjxV3(p), grp = new THREE.Group(); grp.position.copy(P); grp.rotation.y = yaw || 0;
+  const hull = new THREE.Mesh(G.box, kjxBasic(0xd8a520, 0.97, false)); hull.scale.set(0.3, 0.2, 0.26); hull.position.y = 0.2; grp.add(hull);
+  const dome = new THREE.Mesh(G.sph, kjxBasic(0xf2c230, 0.97, false)); dome.scale.set(0.15, 0.1, 0.14); dome.position.y = 0.32; grp.add(dome);
+  const eye = new THREE.Mesh(G.sph, kjxBasic(0xff4fd8, 0.9, true)); eye.scale.setScalar(0.05); eye.position.set(0, 0.23, 0.15); grp.add(eye);
+  const band = new THREE.Mesh(G.box, kjxBasic(0x2a2a2a, 0.97, false)); band.scale.set(0.32, 0.03, 0.28); band.position.y = 0.11; grp.add(band);
+  for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.52, leg = new THREE.Mesh(G.box, kjxBasic(0x2a2a2a, 0.97, false));
+    leg.scale.set(0.035, 0.18, 0.035); leg.position.set(Math.cos(a) * 0.14, 0.09, Math.sin(a) * 0.14); leg.rotation.z = Math.cos(a) * 0.4; leg.rotation.x = -Math.sin(a) * 0.4; grp.add(leg); }
+  const h = kjxFx(1e9, [grp], () => { eye.material.opacity = 0.5 + 0.5 * Math.sin(kjxU.value * 5); });
+  h.setPos = function (q) { try { grp.position.set(q.x, q.y, q.z); } catch (e) {} };
+  h.setYaw = function (y) { try { grp.rotation.y = y; } catch (e) {} };
+  return h; } catch (e) { kjxErr(e); return null; } }
+function kjxTurretBody(p, yaw) { try { const G = kjxGeos(), P = kjxV3(p), grp = new THREE.Group(); grp.position.copy(P); grp.rotation.y = yaw || 0;
+  const base = new THREE.Mesh(G.cyl, kjxBasic(0xc99a1e, 0.97, false)); base.scale.set(0.16, 0.12, 0.16); base.position.y = 0.46; grp.add(base);
+  const ring = new THREE.Mesh(G.ringThin, kjxBasic(0xf2c230, 0.85, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.4; ring.scale.setScalar(0.17); grp.add(ring);
+  for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.52, leg = new THREE.Mesh(G.box, kjxBasic(0x2a2a2a, 0.97, false));
+    leg.scale.set(0.045, 0.52, 0.045); leg.position.set(Math.cos(a) * 0.13, 0.25, Math.sin(a) * 0.13); leg.rotation.z = Math.cos(a) * 0.42; leg.rotation.x = -Math.sin(a) * 0.42; grp.add(leg); }
+  const head = new THREE.Group(); head.position.y = 0.62; grp.add(head);
+  const hb = new THREE.Mesh(G.box, kjxBasic(0xf2c230, 0.97, false)); hb.scale.set(0.24, 0.17, 0.26); head.add(hb);
+  const lens = new THREE.Mesh(G.sph, kjxBasic(0xff4fd8, 0.9, true)); lens.scale.setScalar(0.05); lens.position.set(0, 0.02, 0.14); head.add(lens);
+  const gun = new THREE.Mesh(G.cyl, kjxBasic(0x2a2a2a, 0.97, false)); gun.scale.set(0.035, 0.22, 0.035); gun.rotation.x = Math.PI / 2; gun.position.set(0, -0.03, 0.22); head.add(gun);
+  const h = kjxFx(1e9, [grp], () => { lens.material.opacity = 0.45 + 0.55 * Math.sin(kjxU.value * 4); });
+  h.setPos = function (q) { try { grp.position.set(q.x, q.y, q.z); } catch (e) {} };
+  h.setYaw = function (y) { try { grp.rotation.y = y; } catch (e) {} };
+  h.setHead = function (y) { try { head.rotation.y = y - grp.rotation.y; } catch (e) {} };
   return h; } catch (e) { kjxErr(e); return null; } }
 // ---- END KILLJOY FX ----
 // ---- CHAMBER FX ----
@@ -19653,7 +19692,7 @@ function hbxSurgeOrb(p0) { try { const G = hbxGeos(), grp = new THREE.Group(); i
   const trail = []; for (let i = 0; i < 4; i++) { const s = hbxSprite(hbxPuffTex(), 0x66d8e0, 0.5, 0.3 + i * 0.06); s.userData = { ph: i * 0.25 }; trail.push(s); grp.add(s); }
   const fx = hbxFx(600, [grp], (dt) => { const t = hbxU.value; orb.rotation.y += dt * 3;
     trail.forEach((s) => { const ph = (t * 2 + s.userData.ph) % 1; s.position.set(Math.sin(ph * 9) * 0.1, -ph * 0.5, Math.cos(ph * 7) * 0.1); s.material.opacity = 0.5 * (1 - ph); }); });
-  return { fx: fx.fx, setPos: function (p) { try { grp.position.set(p.x, p.y, p.z); } catch (e) {} }, end: function () { fx.end(); } }; } catch (e) { try { window.hbxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
+  return { fx: fx.fx, setPos: function (p) { try { grp.position.set(p.x, p.y, p.z); } catch (e) {} }, move: function (x, y, z) { try { grp.position.set(x, y, z); } catch (e) {} }, end: function () { fx.end(); } }; } catch (e) { try { window.hbxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 function hbxSurge(p, r, life) { try { const R = r || 4.5, ttl = Math.max(2, life || 6), G = hbxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.08, p.z);
   const pool = new THREE.Mesh(G.circle, hbxMat("pool", hbxPOOL, Math.random() * 9)); pool.rotation.x = -Math.PI / 2; pool.scale.setScalar(R * 0.2); grp.add(pool);
   const shock = new THREE.Mesh(G.torus, hbxBasic(0xffc860, 0.95, true)); shock.rotation.x = Math.PI / 2; shock.position.y = 0.15; grp.add(shock);
@@ -34862,7 +34901,7 @@ function a18Key(code) {
       spend(); if (k === "q") { const eye=pEye(), fl=SovaBolt.orb([eye.x,eye.y,eye.z],[d.x,d.y,d.z],xBoltRay,(x,z,y)=>groundAt(x,z,0.05,y));p.set(...fl.end);const gen=J.medGen||0;a18Orb(p,fl.t+C.meddle.wind,()=>{ if((J.medGen||0)!==gen)return; const targets=bots.concat(typeof allies!=="undefined"?allies:[]).filter(b=>b&&b.alive&&b.g).map(b=>({u:b,p:b.g.position})); if(player.hp>0)targets.push({u:player,p:player});for(const t of targets)if(Math.hypot(t.p.x-p.x,t.p.z-p.z)<C.meddle.r&&Math.abs(t.p.y-p.y)<4&&los(new THREE.Vector3(p.x,p.y+.4,p.z),new THREE.Vector3(t.p.x,t.p.y+1,t.p.z)))MeddleDecay.begin(t.u,J.medClock||0);try{cvxMeddleBurst(p,C.meddle.r);}catch(e){} }); }
       else if (k === "e") { const pe = a18Aim(C.ruse.range); a18Ruse([pe.x, pe.z], false, 1); /* map unavailable on this map: crosshair fallback at the 60 m Ruse range, same 1 s windup / 14 s dome */ } return true; }
     case "Harbor": { spend();
-      if (k === "c") { const eye=pEye(), fl=SovaBolt.orb([eye.x,eye.y,eye.z],[d.x,d.y,d.z],xBoltRay,(x,z,y)=>groundAt(x,z,0.05,y)); p.set(...fl.end); const gen=J.medGen||0; a18Orb(p, fl.t + C.surge.wind, () => { if((J.medGen||0)!==gen)return; for (const b of bots.concat(typeof allies !== "undefined" ? allies : []).filter(b => b && b.alive && b.g && Math.hypot(b.g.position.x-p.x,b.g.position.z-p.z)<C.surge.r && Math.abs(b.g.position.y-p.y)<4)) { b.blind = Math.max(b.blind || 0, C.surge.near); b.tagT = Math.max(b.tagT || 0,C.surge.slow); b.tagK = 0.35; b.tagS = 0; } /* Storm Surge: all players, no LOS. Offline uses the same Class 3 arc and grounded windup/radius; arc physics remain project approximations. */ if (player.hp > 0 && Math.hypot(player.x - p.x, player.z - p.z) < C.surge.r && Math.abs((player.y || 0) - (p.y || 0)) < 4) { try { pNs(C.surge.near); player.tagT=Math.max(player.tagT||0,C.surge.slow); player.tagK=0.35; player.tagS=0; say("Nearsighted by Storm Surge", 900); } catch (e) {} } SFX.ab("cbPop", p); }); }
+      if (k === "c") { const eye=pEye(), fl=SovaBolt.orb([eye.x,eye.y,eye.z],[d.x,d.y,d.z],xBoltRay,(x,z,y)=>groundAt(x,z,0.05,y)); p.set(...fl.end); const gen=J.medGen||0; let sh=null; try { sh=hbxSurgeOrb({x:eye.x,y:eye.y,z:eye.z}); } catch(e) {} a18Orb(p, fl.t + C.surge.wind, () => { if((J.medGen||0)!==gen){ try { if(sh)sh.end(); } catch(e) {} return; } for (const b of bots.concat(typeof allies !== "undefined" ? allies : []).filter(b => b && b.alive && b.g && Math.hypot(b.g.position.x-p.x,b.g.position.z-p.z)<C.surge.r && Math.abs(b.g.position.y-p.y)<4)) { b.blind = Math.max(b.blind || 0, C.surge.near); b.tagT = Math.max(b.tagT || 0,C.surge.slow); b.tagK = 0.35; b.tagS = 0; } /* Storm Surge: all players, no LOS. Offline uses the same Class 3 arc and grounded windup/radius; arc physics remain project approximations. */ if (player.hp > 0 && Math.hypot(player.x - p.x, player.z - p.z) < C.surge.r && Math.abs((player.y || 0) - (p.y || 0)) < 4) { try { pNs(C.surge.near); player.tagT=Math.max(player.tagT||0,C.surge.slow); player.tagK=0.35; player.tagS=0; say("Nearsighted by Storm Surge", 900); } catch (e) {} } try { if(sh)sh.end(); hbxSurge({ x: p.x, y: p.y || 0, z: p.z }, C.surge.r, C.surge.near + 1.5); } catch(e) {} SFX.ab("cbPop", p); }, !!sh, sh || undefined); }
       else if (k === "q") { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), 2, 0x3fd0c0, 0.5); let jx = null; try { jx = hbxHighTide({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-d.x, -d.z), { life: C.tide.dist / C.tide.speed + 1 }); if (jx) m.visible = false; } catch (e) {} a18Fx({ kind: "tide", m, jx, ph: 0, p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: C.tide.dist / C.tide.speed }); }
       else if (k === "e") { const sm = a18Smoke(p, C.cove.life, C.cove.r, 0x2a8ac2, 0x9adcf2); try { if (hbxCove({ x: p.x, y: (p.y || 0) + 1.7, z: p.z }, C.cove.r, C.cove.life) && sm) sm.visible = false; /* body z-fought the dome */ } catch (e) {} }
       else { const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), 2.5, 0x3fd0c0, 0.7); try { jxBind(m, hbxReckoning({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-d.x, -d.z), C.reckon.dist), 1); } catch (e) {} a18Fx({ kind: "reckon", m, p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: C.reckon.dist / C.reckon.speed, hit: [] }); }

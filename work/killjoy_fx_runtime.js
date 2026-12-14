@@ -273,4 +273,32 @@ function kjxDetain(p, target, secs) { try { const G = kjxGeos(), P = kjxV3(p), T
     rings.forEach((b, i) => { const ph = (age * 0.7 + i / 3) % 1; b.position.y = 0.15 + ph * 1.75; b.material.opacity = 0.75 * env * (1 - ph); b.scale.setScalar(0.45 - ph * 0.1); }); });
   const d0 = h.fx.done; h.fx.done = function () { out.dispose(); d0(); };
   return h; } catch (e) { kjxErr(e); return null; } }
+// ---- Alarmbot / Turret device bodies: the placed models (wiki Alarmbot: a small yellow robot with legs; Turret: a yellow
+// tripod turret with a lens and a turning head). Long-lived: setPos / setYaw (turret: setHead) follow the caller's device;
+// end() disposes. The deploy flash, the alert, the boom and the tracers stay in kjxAlarmbotPlace / kjxTurretDeploy / kjxTurretFire.
+function kjxAlarmbotBody(p, yaw) { try { const G = kjxGeos(), P = kjxV3(p), grp = new THREE.Group(); grp.position.copy(P); grp.rotation.y = yaw || 0;
+  const hull = new THREE.Mesh(G.box, kjxBasic(0xd8a520, 0.97, false)); hull.scale.set(0.3, 0.2, 0.26); hull.position.y = 0.2; grp.add(hull);
+  const dome = new THREE.Mesh(G.sph, kjxBasic(0xf2c230, 0.97, false)); dome.scale.set(0.15, 0.1, 0.14); dome.position.y = 0.32; grp.add(dome);
+  const eye = new THREE.Mesh(G.sph, kjxBasic(0xff4fd8, 0.9, true)); eye.scale.setScalar(0.05); eye.position.set(0, 0.23, 0.15); grp.add(eye);
+  const band = new THREE.Mesh(G.box, kjxBasic(0x2a2a2a, 0.97, false)); band.scale.set(0.32, 0.03, 0.28); band.position.y = 0.11; grp.add(band);
+  for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.52, leg = new THREE.Mesh(G.box, kjxBasic(0x2a2a2a, 0.97, false));
+    leg.scale.set(0.035, 0.18, 0.035); leg.position.set(Math.cos(a) * 0.14, 0.09, Math.sin(a) * 0.14); leg.rotation.z = Math.cos(a) * 0.4; leg.rotation.x = -Math.sin(a) * 0.4; grp.add(leg); }
+  const h = kjxFx(1e9, [grp], () => { eye.material.opacity = 0.5 + 0.5 * Math.sin(kjxU.value * 5); });
+  h.setPos = function (q) { try { grp.position.set(q.x, q.y, q.z); } catch (e) {} };
+  h.setYaw = function (y) { try { grp.rotation.y = y; } catch (e) {} };
+  return h; } catch (e) { kjxErr(e); return null; } }
+function kjxTurretBody(p, yaw) { try { const G = kjxGeos(), P = kjxV3(p), grp = new THREE.Group(); grp.position.copy(P); grp.rotation.y = yaw || 0;
+  const base = new THREE.Mesh(G.cyl, kjxBasic(0xc99a1e, 0.97, false)); base.scale.set(0.16, 0.12, 0.16); base.position.y = 0.46; grp.add(base);
+  const ring = new THREE.Mesh(G.ringThin, kjxBasic(0xf2c230, 0.85, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.4; ring.scale.setScalar(0.17); grp.add(ring);
+  for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.52, leg = new THREE.Mesh(G.box, kjxBasic(0x2a2a2a, 0.97, false));
+    leg.scale.set(0.045, 0.52, 0.045); leg.position.set(Math.cos(a) * 0.13, 0.25, Math.sin(a) * 0.13); leg.rotation.z = Math.cos(a) * 0.42; leg.rotation.x = -Math.sin(a) * 0.42; grp.add(leg); }
+  const head = new THREE.Group(); head.position.y = 0.62; grp.add(head);
+  const hb = new THREE.Mesh(G.box, kjxBasic(0xf2c230, 0.97, false)); hb.scale.set(0.24, 0.17, 0.26); head.add(hb);
+  const lens = new THREE.Mesh(G.sph, kjxBasic(0xff4fd8, 0.9, true)); lens.scale.setScalar(0.05); lens.position.set(0, 0.02, 0.14); head.add(lens);
+  const gun = new THREE.Mesh(G.cyl, kjxBasic(0x2a2a2a, 0.97, false)); gun.scale.set(0.035, 0.22, 0.035); gun.rotation.x = Math.PI / 2; gun.position.set(0, -0.03, 0.22); head.add(gun);
+  const h = kjxFx(1e9, [grp], () => { lens.material.opacity = 0.45 + 0.55 * Math.sin(kjxU.value * 4); });
+  h.setPos = function (q) { try { grp.position.set(q.x, q.y, q.z); } catch (e) {} };
+  h.setYaw = function (y) { try { grp.rotation.y = y; } catch (e) {} };
+  h.setHead = function (y) { try { head.rotation.y = y - grp.rotation.y; } catch (e) {} };
+  return h; } catch (e) { kjxErr(e); return null; } }
 // ---- END KILLJOY FX ----
