@@ -60,17 +60,17 @@ export const A18={
  blindside:{blind:1.5,delay:.6},gcrash:{speed:12,life:20,range:30},/* Yoru */
  drift:{life:10},/* Dimensional Drift: invisible + intangible, Gatecrash stays up */
  prowler:{life:2.5,speed:9,near:2.75,r:6},seize:{r:4.5,tether:4.5,decay:75},haunt:{r:25,reveal:12,mark:2},/* Fade */
- nightfall:{dist:40,w:20,decay:75,mark:12},/* Nightfall wave: 40 m length x 20 m width (wiki, v11.08) */
+ nightfall:{dist:40,w:20,decay:80,mark:12},/* Nightfall wave: 40 m x 20 m (wiki v11.08), flat 80 decay, 12 s mark */
  mosh:{r:5,life:3,dps:10,boom:70},wing:{life:5,speed:9,concuss:2.5,r:3,run:6.3,hp:60,plant:4,defuse:7,aim:.9,lost:2.5}/* wiki Wingman: 60 HP, 6.3 m/s run speed; plant / defuse use the Spike's own 4 s / 7 s (the page gives no separate figure; spike.js); aim: cos of the 25 degree cone Gekko must hold on the site / Spike; lost: s stuck before the errand is dropped */,dizzy:{life:2.5,blind:1,r:15},thrash:{r:6,detain:6,dash:12},/* Gekko; globule reclaim: used basics return after 10 s at the drop point (lightweight: auto-return) */
  globule:{reclaim:15},/* wiki: globules are granted back after 15 s */
- frag:{r:4,inner:1,pulses:4,gap:1,dmg:60,dmgOut:25,wind:.5},fdrive:{blind:2.25,delay:1.6},zero:{r:15,supp:8},nullcmd:{life:12,pulse:3,r:20,supp:4},/* NULL/cmd: 4 s suppression per pulse (wiki) *//* KAY/O (downed state not modelled) */
+ frag:{r:4,inner:1,pulses:4,gap:1,dmg:60,dmgOut:25,wind:.5},fdrive:{blind:2.25,delay:1.6},zero:{r:15,supp:8},nullcmd:{life:12,pulse:3,r:42.5,supp:4},/* NULL/cmd: 4 s suppression per pulse, 42.5 m pulse radius (wiki) *//* KAY/O (downed state not modelled) */
  sdrone:{life:6,r:12,reveal:3,supp:8},sd:{r:4,concuss:2.5,dmg:35,dmgIn:20},/* Stealth Drone 8 s suppress; Special Delivery 20-35 falloff (wiki) */salvo:{r:4.5,inner:2.5,pulses:3,gap:.8,dmg:65,dmgOut:50,wind:1.25,fly:30},armag:{len:32,w:12,dmg:60,segs:16,seg:2,ticks:4,tick:.25,gap:.25,wind:3.08},/* Tejo */
  mesh:{life:30,len:7.5,h:3,hp:680},/* Barrier Mesh: nodes form movement-blocking segments */
  sensor:{life:30,r:8,concuss:2.5},gnet:{r:6,life:8,slowK:.35},/* Deadlock */
  annih:{range:20,w:3,detain:7,dmg:70},/* Annihilation (wiki): 600 HP cocoon - teammates shoot it to free the captive; the wire snaps on death / lost link, kills at the wire end */
  xcut:{range:25},choke:{life:30,r:6,decay:75,slow:2},cept:{life:30,r:10},/* Veto */
  evo:{life:12,hps:40},/* Evolution: stim + 40 HP/s heal + debuff immunity (wiki) */
- vine:{life:30,r:6,slowK:.4,dps:15},shear:{life:30,r:2.5,wall:8},rose:{life:30,blind:2,r:20},garden:{r:20,jam:8},/* Vyse */
+ vine:{life:30,r:6,slowK:.4,dps:15},shear:{life:30,r:2.5,wall:8},rose:{life:30,blind:2,r:20},garden:{r:28,jam:8},/* Vyse Steel Garden: 28 m radius (wiki v12.00), 8 s gun jam */
 };
 // Signature recharge: seconds per charge of the agents-18 E (wiki pages). The simulations' blanket recharge (abilities.js
 // tickAbilities) fills these back to the charge count owned this round; Omen keeps its own 40 s entry in kits.
@@ -316,7 +316,7 @@ export function tick18(sim,dt){
     if(on&&own.ability.fuel>0){own.ability.fuel=Math.max(0,own.ability.fuel-C.fuel.drain*dt);
      if(!e.live){e.live=true;if(e.kind0==='pcloud')fx(sim,own,'smoke',anchor,1e9,C.pcloud.r,{sub:'pcloud'});else fx(sim,own,'smoke',[anchor[0]+-Math.sin(anchor[3])*C.tscreen.len/2,anchor[1],anchor[2]+-Math.cos(anchor[3])*C.tscreen.len/2],1e9,C.tscreen.len/2,{sub:'tscreen',yaw:anchor[3],long:1});}}
     else if(e.live){e.live=false;sim.effects=sim.effects.filter(x=>!(x.sub===e.kind0&&x.owner===e.owner));}break;}
-   case 'pit':{for(const v of enemies(sim,own))if(v.alive&&inR(v,e.p,e.radius,6)){decay(sim,v,C.pit.decay*dt);status(v,'nearsightUntil',.5,sim);}if(own&&own.alive&&inR(own,e.p,e.radius,6)){own.hp=Math.min(own.mx,own.hp+8*dt);}break;}
+   case 'pit':{for(const v of enemies(sim,own))if(v.alive&&inR(v,e.p,e.radius,6)){decay(sim,v,C.pit.decay*dt);status(v,'nearsightUntil',.5,sim);}break;}/* wiki Viper's Pit: enemies decay and are nearsighted; Viper and her allies get no heal and no buff (the +8 HP/s self-heal was invented and is removed) */
    case 'pull':if(!e.done&&T>=e.at){e.done=true;for(const v of enemies(sim,own))if(inR(v,e.p,e.radius)){const d=[e.p[0]-v.x,e.p[2]-v.z],l=Math.hypot(...d)||1;v.x+=d[0]/l*Math.min(l,C.displ.pull);v.z+=d[1]/l*Math.min(l,C.displ.pull);concussUnit(sim,v,C.displ.concuss);}gone.push(e);}break;
    case 'susp':{{const w=aim(own||{look:0}),b=Math.min(1,5*dt);e.d=e.d.map((v,i)=>v+(w[i]-v)*b);const n=Math.hypot(...e.d)||1;e.d=e.d.map(v=>v/n);}/* steered with the crosshair (wiki Suspension) */e.p=[e.p[0]+e.d[0]*C.susp.speed*dt,Math.max(sim.world.ground(e.p[0],e.p[2],e.p[1]+2)+.5,e.p[1]+e.d[1]*C.susp.speed*dt),e.p[2]+e.d[2]*C.susp.speed*dt];const t=enemies(sim,own).find(v=>inR(v,e.p,C.susp.r));if(t||e.pop||T-(e.born||0)>=C.susp.life||e.p[1]<=sim.world.ground(e.p[0],e.p[2],e.p[1]+2)+.55){/* wiki Suspension: lifts every agent within ~7 m for 4 s, no suppression; detonates on contact or after 2 s of travel */for(const v of sim.units)if(v.alive&&v.id!==e.owner&&inR(v,e.p,C.susp.r)){v.levUntil=T+C.susp.lev;}gone.push(e);}break;}
    case 'conting':case 'tide':{e.p=[e.p[0]+e.d[0]*e.speed*dt,e.p[1],e.p[2]+e.d[2]*e.speed*dt];if(e.kind==='tide')for(const v of enemies(sim,own))if(inR(v,e.p,2))status(v,'hinderUntil',C.tide.slow,sim);break;}
