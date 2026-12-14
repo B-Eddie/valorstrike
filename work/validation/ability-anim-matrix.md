@@ -152,3 +152,33 @@ Group 3: 20 abilities checked, 9 already correct, 8 fixed, 3 close.
 Frame time (`node work/bench_abil_anim_frame.cjs`, median ms/frame, idle / mid-cast): Cypher 33.46 / 31.09, Chamber 36.96 / 32.40,
 Iso 33.53 / 35.06, Neon 35.71 / 35.28, Yoru 37.71 / 43.02 (that window caught a bot-cast frame; the same bench on this agent
 later read 28.6 / 30.3). No per-frame work was added: the new styles are entries in the same key-pose table.
+
+### Group 4: Waylay, Hush, Fade, Gekko, KAY/O
+
+| Agent | Key | Ability | Real animation (FP / TP) and wiki timing | What this game did | Verdict |
+|---|---|---|---|---|---|
+| Waylay | C | Saturate | A light cluster thrown forward, it sticks to the ground and winds up; equip not recorded, windup 0.6 s, unequip 0.3 s | TP throw (default style) | correct |
+| Waylay | Q | Lightspeed | A dash: no prop is drawn and no cast animation is documented; equip 0.8 s, 0.45 s per dash, unequip 0 | TP threw an overhand object on every dash press | fixed: no pose in TP (XABA_NONE) |
+| Waylay | E | Refract | **No cast animation at all** (wiki: it can be fired while holding a gun or another ability); a beacon drops at her feet, unequip 0.8 s | TP threw an object | fixed: no pose in TP (XABA_NONE) |
+| Waylay | X | Convergent Paths | Equip 0.7 s, then a 0.6 s channel with aim and movement briefly restricted, then the beam | TP raise (both hands up) | close: no documented arm pose; the raised channel stands in |
+| Hush | C | Flow | Instant, no equip: an anchor deploys 17 m out; windup 0.75 s, unequip 0.3 s | TP threw an object | fixed: no pose in TP (XABA_NONE) |
+| Hush | Q | Flashbulb | Overhand throw (ALT FIRE prepares the bulb in the hand); equip 0.8 s, windup 0.5 s | TP throw | correct |
+| Hush | E | Displacement | Throws the dice (prepared dice hover at her right); equip 0.8 s, windup 0.8 s, unequip 0.45 s | TP throw | correct |
+| Hush | X | Suspension | Summoned in hand, then launched forward as a guided missile; equip 1.0 s, reequip 0.4 s | TP threw it overhand | fixed TP: cast (pushed forward from the shoulder) |
+| Fade | C | Prowler | The prowler is released forward and steered with the crosshair; equip 1.1 s, search 2.5 s | TP throw | correct |
+| Fade | Q | Seize | Thrown (the patch notes name its throw animation); equip 0.8 s, windup 0.7 s, unequip 0.7 s | TP throw | correct |
+| Fade | E | Haunt | A watcher is thrown, it rises and lashes out; equip 0.85 s, windup 0.825 s | TP throw | correct |
+| Fade | X | Nightfall | A forward wave fired from her position; equip 0.7 s, windup 0.6 s, unequip 1 s | TP was "lift" (both hands raised overhead) | fixed TP: cast (pushed forward) |
+| Gekko | C | Mosh Pit | Overhand throw, ALT FIRE underhand; equip 0.9 s, unequip 0.85 s | TP throw, FP Bubbletov set with both throws | correct |
+| Gekko | Q | Wingman | Wingman is sent forward out of his hands; equip 0.9 s, cast delay 0.4 s | TP cast, FP baby spikebot set | correct |
+| Gekko | E | Dizzy | Thrown up and forward; equip 0.9 s, windup 0.65 s | TP throw, FP set | correct |
+| Gekko | X | Thrash | Thrash is released and FIRE takes control of it (possession); equip 0.9 s, deploy 0.6 s | TP raise (both fists up) | close: the real cast is a release forward; no authored release pose |
+| KAY/O | C | FRAG/ment | Overhand throw, ALT FIRE underhand lob; equip 0.7 s, windup 0.5 s, unequip 0.6 s | TP throw | correct |
+| KAY/O | Q | FLASH/drive | Overhand throw, ALT FIRE underhand; equip 0.8 s, windup 1.6 s, unequip 0.6 s | TP throw | correct |
+| KAY/O | E | ZERO/point | A suppression blade thrown at the first surface; equip 0.8 s, windup 1 s, unequip 0.5 s | TP throw | correct |
+| KAY/O | X | NULL/cmd | KAY/O overloads and pulses the dome; 1 s windup, no arm pose documented | TP slam (both fists driven into the ground) | open: a ground slam is not in the real cast and no reference pose was found; needs an owned pose |
+
+Group 4: 20 abilities checked, 12 already correct, 5 fixed, 2 close, 1 open.
+Frame time (`node work/bench_abil_anim_frame.cjs`, median ms/frame, idle / mid-cast): Waylay 37.86 / 40.16, Hush 36.04 / 43.05,
+Fade 43.37 / 36.18, Gekko 29.88 / 35.76, KAY/O 28.91 / 41.48. The spread between runs of one agent is large in this fake-DOM
+harness (KAY/O's idle samples alone read 25.97 / 28.91 / 51.00), so these numbers show "no regression" only, not a speed-up.

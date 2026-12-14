@@ -33804,6 +33804,9 @@ var XABA_TY = {
   // Gekko throws Mosh Pit and Dizzy and releases Wingman / Thrash from his hands, Yoru sends the decoy and the
   // Gatecrash tether and flicks Blindside underhand (the drift mask is its own cast)
   Brimstone: { c: "throw", q: "cast", e: "cast", x: "cast" }, Gekko: { c: "throw", q: "cast", e: "throw", x: "cast" }, Yoru: { c: "cast", q: "under", e: "throw", x: "mask" },
+  // Hush: Flow is instant with no equip and only deploys an anchor (XABA_NONE), the three others are thrown / launched
+  // (wiki Hush: Flashbulb is an overhand throw, Displacement throws dice, Suspension launches a guided missile forward).
+  Hush: { c: "throw", q: "throw", e: "throw", x: "cast" },
 };
 // Key poses per style: u (0..1 of T s) -> right / left hand offsets from that shoulder in the agent frame (+x the agent's left,
 // +y up, +z forward; m at the 1.92 m rig), torso twist (rad about up, + turns the chest left) and lean (rad, + forward),
@@ -33823,7 +33826,7 @@ var XABA_FADE = { in: 0.08, out: 0.16, gun: 0.25 };
 // Abilities that Valorant casts with NO hand / arm animation, so third person must show none either (the gun stays in the
 // hand and the generic one-shot is cancelled): Jett Tailwind, whose first activation the wiki documents as castable "while
 // holding a gun or another ability" with no animation.
-var XABA_NONE = { Jett: "e", Neon: "e" };
+var XABA_NONE = { Jett: "e", Neon: "e", Waylay: "qe", Hush: "c" };
 function xAbaType(ag, k) { if (!XABA.nopp && typeof XABA_PO !== "undefined") { const o = XABA_PO[ag]; if (o && o[k]) return o[k]; } const t = XABA_TY[ag]; return (t && t[k]) || (k === "x" ? "cast" : "throw"); }
 // ---- THIRD-PERSON CAST POSES, per agent / key (data table; kill switch ?notppose) ----
 // What OTHER players see (relayed cast: mpFx -> xEqTpGo -> xAbaTp; offline bots: xBUse / ult poll). XABA_PO overrides the broad
@@ -33863,7 +33866,7 @@ var XABA_PO = {
   Breach: { e: "slam", x: "slam", q: "gaunt" }, Neon: { c: "push2", q: "throw", e: "buff", x: "palm" }, Sage: { c: "place", e: "cast", x: "channel" },
   Phoenix: { x: "raise" }, Reyna: { x: "lift" }, Omen: { x: "wrist" }, Astra: { c: "cast", q: "cast", e: "cast", x: "lift" }, Skye: { x: "lift" },
   Clove: { x: "lift" }, Harbor: { c: "cast", x: "raise" }, Miks: { x: "lift" }, Viper: { c: "under", q: "cast", e: "cast", x: "lift" }, Waylay: { x: "raise" },
-  Hush: { x: "lift" }, Iso: { c: "push2", q: "throw", e: "buff", x: "palm" }, Yoru: { x: "mask" }, Gekko: { x: "raise" }, Fade: { x: "lift" },
+  Hush: { x: "lift" }, Iso: { c: "push2", q: "throw", e: "buff", x: "palm" }, Yoru: { x: "mask" }, Gekko: { x: "raise" }, Fade: { x: "cast" },
   "KAY/O": { x: "slam" }, Tejo: { x: "wrist" }, Deadlock: { c: "cast", q: "place", x: "lift" }, Veto: { c: "buff", q: "place", e: "buff", x: "lift" },
   Vyse: { c: "place", q: "cast", x: "slam" }, Brimstone: { x: "wrist" }, Raze: { x: "shoulder" }, Chamber: { x: "palm" },
 };
