@@ -334,3 +334,44 @@ elsewhere. It stays counted in `work/test_ground_walk.mjs` (budget 1).
 **Frame time:** not re-measured on the patched state, because it was reverted. The patch added 144 triangles (6 KB) to a
 1.7 M triangle world - no per-frame change is possible from that; the shipped state is byte-identical to the measurement
 in section 9 (ground 2.1-2.2 us and capsule 1.3 us per query).
+
+## 11. The Bind invisible floor, and whether the rubble touches a walk
+
+### 11a. Bind (18.75, -27.75): no invisible floor. Measured, no data change
+
+`work/invisible_floor_probe.mjs` and `work/fix_invisible_floor_bind.mjs` took the collision and visible triangles in the
+band y 7.0-8.3 within 1.6 m: **1,655 collision triangles, and every one has visible geometry within 0.12 m of its
+centroid (0 with nothing visible)**. At the point itself the flat collision face at y 7.60 sits **0.00 m** from the
+visible mesh: it is the top of the solar-panel kit (`ModernTech_7_M3_SolarPanelKitD_MI`), whose visible face there is the
+slanted panel (|normal.y| 0.14). The player stands on a visible frame, not on air.
+
+The audit had called it invisible because it only looked for a visible *floor* face (|normal.y| > 0.2) within +-0.6 m,
+and the nearest visible floor is 1.26 m lower. `work/ground_audit.mjs` now checks for visible geometry at all before it
+calls a collision face invisible (and `work/test_ground_walk.mjs` asserts the 0.00 m distance at this point, so it cannot
+silently become an invisible surface). Bind invisible-floor clusters: **1 -> 0**. No triangle was removed: there was
+nothing stray to remove, and removing the panel top would only drop the player into the panel array.
+
+### 11b. The 169 rubble spots: do they slow or stop a walk?
+
+`work/decor_walk.mjs`: every rubble (float) spot and a 200-point flat-paving control, walked 1.4 s at rifle run speed in
+8 directions with the shared motor.
+
+| map | set | spots | walks | avg distance | avg speed | walks stopped |
+|---|---|---|---|---|---|---|
+| Ascent | rubble (the float spots) | 736 samples | 5,888 | 4.17 m | **2.98 m/s** | 766 (13.0%) |
+| Ascent | flat paving control | 200 | 1,600 | 4.42 m | **3.16 m/s** | 253 (15.8%) |
+| Bind | rubble | 51 samples | 408 | 2.62 m | **1.87 m/s** | 224 (55%) |
+| Bind | flat paving control | 200 | 1,600 | 5.89 m | **4.21 m/s** | 18 (1.1%) |
+
+Ascent: the rubble walks like flat paving - 0.18 m/s slower on average and a **lower** stop rate than the control (13.0%
+against 15.8%): no spot needs a fix.
+
+Bind: the 51 rubble samples sit at the map edge (x -53..-63, z 20, 60, -69) where props and boundary geometry stop a
+player. The collision mesh has no rubble in it at all (the floor there is the flat walkable surface the audit measured,
+and the rubble is a render-only surface with normal 0.25-0.4 that the floor rule ignores), so rubble cannot change the
+walk physics; the stops are the boundary geometry that also stops a walk next to those points. No fix applied.
+
+**Tests:** `test_ground_walk.mjs` (budgets now float 154 / 4, invisible-floor 0 / 0, plus the panel check),
+`test_stairs_walk.mjs` and `test_collision_fit.cjs` all pass. No collision, navigation or engine file changed, so the
+world bundles are unchanged and no rebuild is needed. Frame time unchanged from section 9 (ground 2.1-2.2 us, capsule
+1.3 us per query).

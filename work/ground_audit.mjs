@@ -23,7 +23,7 @@ if (opt('step')) Motor.C.stepHeight = +opt('step');
 const WROOT = process.env.VS_WORLDS ? path.join(root, process.env.VS_WORLDS) : path.join(root, 'server/worlds');
 const W = await loadWorld({ fetch: async r => new Response(await fs.promises.readFile(path.join(WROOT, new URL(r.url).pathname.replace(/^\/worlds\//, '')))) }, map);
 const R = loadRender(map);
-const ray = new T.Ray();
+const ray = new T.Ray(), V0 = new T.Vector3();
 const FLOOR_TOL = 0.15, NEAR = 0.6, MOTOR_FLAT = 0.45, RENDER_FLAT = 0.2;
 
 // faces under a point, top first, up to 4 m down; 'flat' is the dot of the face normal on up
@@ -66,7 +66,15 @@ for (const i of playable) {
     const vis = V.find(f => f.ny > RENDER_FLAT && f.y <= at + NEAR && f.y >= at - NEAR) ?? null;
     let kind = null;
     if (col && vis) { const d = col.y - vis.y; if (d > FLOOR_TOL) kind = 'sink'; else if (d < -FLOOR_TOL) kind = 'float'; }
-    else if (col) kind = 'invisible-floor';
+    else if (col) {
+      // collision floor with no visible FLOOR at that height. Before calling it invisible, check there is no visible
+      // geometry at all at the collision point: a flat collision top on a slanted prop (Bind's solar-panel frame at
+      // 18.75, -27.75: the visible panel face there has |ny| 0.14 and sits 0.00 m from the collision) is visible
+      // geometry, not an invisible floor (work/invisible_floor_probe.mjs, work/fix_invisible_floor_bind.mjs).
+      V0.set(x, at, z);
+      const near = R.bvh.closestPointToPoint(V0, {});
+      if (near && near.distance > 0.12) kind = 'invisible-floor';
+    }
     else if (vis) kind = 'see-through';
     else {
       // nothing at the standing height: is the navigation claiming floor that neither mesh has?

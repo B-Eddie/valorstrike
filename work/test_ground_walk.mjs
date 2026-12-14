@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import * as T from '../server/node_modules/three/build/three.module.js';
 import { loadWorld } from '../server/src/world.js';
 import { loadRender } from './collision_audit.mjs';
 import { groundAudit } from './ground_audit.mjs';
@@ -19,7 +20,7 @@ import Motor from '../server/src/motor.cjs';
 const here = path.dirname(new URL(import.meta.url).pathname), root = path.join(here, '..');
 const WROOT = process.env.VS_WORLDS_ROOT ? path.join(root, process.env.VS_WORLDS_ROOT) : path.join(root, 'server/worlds');
 // measured with `node work/tmp_cnt.mjs` (groundAudit at the node points): ground may not get worse than this
-const BUDGET = { ascent: { float: 154, 'invisible-floor': 0 }, bind: { float: 4, 'invisible-floor': 1 } };
+const BUDGET = { ascent: { float: 154, 'invisible-floor': 0 }, bind: { float: 4, 'invisible-floor': 0 } };
 const NODE_TOL = 0.5;
 
 if (!fs.existsSync(path.join(WROOT, 'ascent/meta.json')) || !fs.existsSync(path.join(WROOT, 'bind/meta.json'))) {
@@ -41,6 +42,19 @@ for (const map of ['ascent', 'bind']) {
     `${map}: ${c[kind] || 0} ${kind} floor spots, budget ${BUDGET[map][kind]} (node work/ground_audit.mjs): the ground got worse`);
   console.log(map, 'ground:', samples, 'nodes,', JSON.stringify(c), '(budget', JSON.stringify(BUDGET[map]) + ')');
 }
-// 4. the A ramp pit stays closed
+// 4. Bind (18.75, -27.75): the flat collision top sits on the slanted solar-panel frame (visible at 0.00 m). If a
+//    change ever leaves collision there with nothing visible, this fails instead of shipping an invisible surface.
+{
+  const W = await loadWorld({ fetch: async r => new Response(await fs.promises.readFile(path.join(WROOT, 'bind', new URL(r.url).pathname.replace(/^\/worlds\/[^/]+\//, '')))) }, 'bind');
+  const R = loadRender('bind'), ray = new T.Ray(), q = new T.Vector3();
+  ray.origin.set(18.75, 9.6, -27.75); ray.direction.set(0, -1, 0); ray.near = 0; ray.far = Infinity;
+  const h = W.bvh.raycastFirst(ray, T.DoubleSide);
+  assert(h, 'Bind (18.75, -27.75): no collision surface at all');
+  q.copy(h.point);
+  const near = R.bvh.closestPointToPoint(q, {});
+  assert(near && near.distance <= 0.12, `Bind (18.75, -27.75): the collision surface at ${h.point.y.toFixed(2)} has nothing visible within ${near ? near.distance.toFixed(2) : 'any'} m`);
+  console.log('bind (18.75, -27.75): collision face at', +h.point.y.toFixed(2), 'is', +near.distance.toFixed(2), 'm from the visible mesh (solar-panel frame)');
+}
+// 5. the A ramp pit stays closed
 assert(Motor.clipBlocked('ascent', 43, -23.5, 0.4, 9.6, 1.8), 'Ascent A ramp pit clip no longer blocks');
 console.log('ground: every node on the collision floor, floor mismatches inside budget, A ramp pit clip holds');
