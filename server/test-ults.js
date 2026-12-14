@@ -48,6 +48,8 @@ assert.deepEqual([0,3.5,4,5.5,7,8].map(ssDamage),[150,150,150,90,0,0],'ssDamage:
  u.ability.ult=9;assert.equal(rocket(s,u,{d:[0,1,0]}),true);assert.equal(foe.hp,100,'rocket travels, no instant damage');tick(s,.25);assert.equal(foe.hp,100);tick(s,.4);
  assert.equal(foe.alive,false,'direct hit kills');assert.ok(near.hp>0&&near.hp<100,'splash falls off with distance: '+near.hp);assert.ok(mate.alive&&mate.hp<100&&mate.hp>=50,'ally beside the impact takes a third: '+mate.hp);assert.equal(hidden.hp,100);assert.equal(s.effects.some(e=>e.kind==='rocket'),false);}
 {const {s,u,list:[foe]}=setup('Raze',['foe']);Object.assign(foe,{x:0,y:.6,z:-20});u.ability.ult=9;wall=6;rocket(s,u);tick(s,.5);assert.equal(foe.hp,100,'wall stops the rocket short');assert.equal(s.effects.some(e=>e.kind==='rocket'),false);}
+// Showstopper self-damage (wiki Showstopper: "also damages Raze herself if in range"): the blast hurts the caster.
+{const {s,u,list:[foe]}=setup('Raze',['foe']);Object.assign(foe,{x:0,y:.6,z:-4,hp:1000,armor:0});Object.assign(u,{hp:100,armor:0});u.ability.ult=9;assert.equal(rocket(s,u),true);tick(s,.5);assert.equal(foe.alive,true);assert.ok(u.hp<100,'Raze inside the blast radius takes her own rocket damage: '+u.hp);}
 
 // Lockdown: 13 s windup, then every enemy within 32.5 m is detained for 8 s (no guns, no abilities, slowed);
 // it clears on the next round.
@@ -57,7 +59,7 @@ assert.deepEqual([0,3.5,4,5.5,7,8].map(ssDamage),[150,150,150,90,0,0],'ssDamage:
  tick(s,8.1);foe.fireAt=0;foe.triggerHeld=false;assert.equal(s.fire(foe),true,'detain expires');s.newRound();assert.equal(foe.detainUntil,0);}
 
 // Rolling Thunder (wiki Rolling_Thunder): after the 1 s fuse (1.2 s windup - 0.2 s release), a 32 m x 18 m strip starting 8 m in
-// front of Breach concusses enemies for 4 s through walls; nearer than 8 m, past 40 m, more than 9 m to the side, behind and allies are spared.
+// front of Breach concusses ALL players for 4 s through walls (wiki Rolling_Thunder: allies and Breach too, no damage); nearer than 8 m, past 40 m, more than 9 m to the side and behind are spared.
 {assert.deepEqual([ULT.quake.near,ULT.quake.length,ULT.quake.width,ULT.quake.concuss],[8,32,18,4],'ULT.quake strip');
  const {s,u,list:[a,b,c,mate,close,edge,side,past]}=setup('Breach',['foeIn'],['foeWide'],['foeBehind'],['mate'],['foeClose'],['foeEdge'],['foeSide'],['foePast']);
  Object.assign(a,{x:2,y:0,z:-12});Object.assign(b,{x:14,y:0,z:-6});Object.assign(c,{x:0,y:0,z:6});Object.assign(mate,{x:0,y:0,z:-12});
@@ -66,7 +68,8 @@ assert.deepEqual([0,3.5,4,5.5,7,8].map(ssDamage),[150,150,150,90,0,0],'ssDamage:
  assert.ok(!(a.concussUntil>s.time),'wiki chain: the 12 m slice has not blasted yet 0.1 s after the windup');tick(s,.4);
  assert.ok(a.concussUntil>s.time+3&&a.concussUntil<=s.time+4,'concussed through the wall for 4 s by its slice blast');assert.ok(!(edge.concussUntil>s.time),'wiki chain: the 38 m slice blasts last (8 blasts 0.255 s apart)');
  {const tr=[];for(let i=0;i<14;i++){tick(s,.1);tr.push([+s.time.toFixed(2),+a.z.toFixed(1),+(a.vy||0).toFixed(1),s.effects.find(e=>e.kind==='quake')?.i??8]);}if(process.env.QTRACE)console.log('quake trace [t,z,vy,blasts]',JSON.stringify(tr));assert.ok(Math.abs(a.vz+14)<1e-9&&a.vy>0&&a.air,'launched along the strip (7 m over the 0.5 s Force Duration) and up (wiki: displacement 7 m, knocks up), vz='+a.vz);}tick(s,.2);assert.ok(edge.concussUntil>s.time+1,'38 m ahead, 8.5 m aside: inside the strip, hit by the last blast');
- for(const v of [b,c,mate,close,side,past])assert.ok(!(v.concussUntil>s.time),v.name+' spared');}
+ assert.ok(mate.concussUntil>s.time&&!(s.damageEvents||[]).some(e=>e[0]===mate.id),'wiki Rolling Thunder: an ally inside the strip is concussed too (no damage)');
+ for(const v of [b,c,close,side,past])assert.ok(!(v.concussUntil>s.time),v.name+' spared');}
 
 // Seekers: the three nearest living enemies are nearsighted when their seeker arrives; a fourth is not.
 {const {s,u,list}=setup('Skye',['foe1'],['foe2'],['foe3'],['foe4']);list.forEach((v,i)=>Object.assign(v,{x:0,y:0,z:-(6+i*10)}));u.ability.ult=9;assert.equal(cast(s,u),true);assert.equal(s.effects.filter(e=>e.kind==='seeker').length,3);
@@ -104,7 +107,10 @@ assert.deepEqual([0,3.5,4,5.5,7,8].map(ssDamage),[150,150,150,90,0,0],'ssDamage:
 // eliminated by that death.
 {const {s,u,list:[foe]}=setup('Phoenix',['foe']);Object.assign(foe,{x:0,y:0,z:-30});u.hp=40;u.ability.ult=9;assert.equal(cast(s,u),true);assert.equal(cast(s,u),false);
  u.x=10;u.z=-10;u.hp=0;u.alive=false;s.step(.05);assert.equal(s.roundDelay,0,'round continues while Run It Back is pending');tick(s,.05);assert.equal(u.alive,true);assert.equal(u.hp,100);assert.deepEqual([u.x,u.z],[0,0]);assert.equal(u.runItBack,null);
- u.ability.ult=9;s.time+=.5;assert.equal(cast(s,u),true);u.x=7;u.hp=55;tick(s,ULT.rib.window+.1);assert.deepEqual([u.x,u.hp],[0,100],'window end returns to the mark');}
+ u.ability.ult=9;s.time+=.5;assert.equal(cast(s,u),true);u.x=7;u.hp=55;tick(s,ULT.rib.window+.1);assert.deepEqual([u.x,u.hp],[0,100],'window end returns to the mark');
+ // wiki Run_it_Back: shields come back only up to the amount held at the cast; armour gained after it is not kept
+ Object.assign(u,{armor:0,hp:100});u.ability.ult=9;s.time+=.5;assert.equal(cast(s,u),true);u.armor=50;u.x=7;u.hp=20;tick(s,ULT.rib.window+.1);assert.equal(u.alive,true);assert.equal(u.armor,0,'armour gained after the cast is not restored');
+ Object.assign(u,{armor:25,hp:100});u.ability.ult=9;s.time+=.5;assert.equal(cast(s,u),true);u.armor=0;u.x=7;u.hp=20;tick(s,ULT.rib.window+.1);assert.equal(u.armor,25,'shields held at the cast return');}
 // Run It Back death drops nothing (soak, ults scenario): the death drop handed Phoenix's rifle to the floor and he came
 // back without it; a round that ends while he is down does not strip his gear either.
 {const {s,u,list:[foe]}=setup('Phoenix',['foe']);Object.assign(foe,{x:0,y:0,z:-30});Object.assign(u,{primary:'Vandal',weapon:'Vandal',ammo:25,armor:50});u.ability.ult=9;assert.equal(cast(s,u),true);
@@ -272,7 +278,7 @@ const ab=(s,u,k,m={})=>{s.time+=.5;return s.command(u,{t:'ab',k,...m});};
 // Friendly fire (wiki.playvalorant.com/en-us/Abilities: "abilities that damage allies deal 1/3 damage"; per ability, Paint Shells /
 // Shock Bolt / Hot Hands / Blaze / Nanoswarm / Showstopper / Hunter's Fury: friendlyfire "Yes (damage reduced)", Turret / Boom
 // Bot: "No"): an ally in a damaging ability takes a third; a teamkill is the ally's death with no kill, credits, ult point or score
-// for the caster; the caster's own utility never hurts the caster.
+// for the caster; the caster's own utility never hurts the caster (except Raze's Showstopper rocket, wiki: it damages Raze too).
 {const {s,u,list:[foe,mate]}=setup('Raze',['foe'],['mate']);for(const v of [foe,mate,u])Object.assign(v,{x:0,y:0,z:-5,armor:0,hp:100});
  const fx=(kind,extra)=>s.effects.push({id:++s.effectSeq,kind,owner:u.id,ag:u.agent,team:u.team,p:[0,.1,-5],until:s.time+5,radius:4,...extra});
  fx('blast',{damage:75,at:s.time});tick(s,.05);assert.equal(foe.hp,25,'enemy full 75');assert(Math.abs(mate.hp-75)<1e-9,'ally a third: '+mate.hp);assert.equal(u.hp,100,'caster untouched');s.effects.length=0;
