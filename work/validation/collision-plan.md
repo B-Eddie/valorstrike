@@ -221,3 +221,68 @@ per-frame work is added: nothing new is queried unless a move is already blocked
 tick and no embedded capsule, the 0.43 m step that only walks at 0.45, a 0.61 m ledge that must still need a jump, and
 the A ramp pit clip. It fails on the old value: "ascent 0.43 m step by the north tunnel: stuck for 421 ticks on a step
 edge" (checked by setting the step height back to 0.40).
+
+## 9. Ground (Eddie: "there are also more than stairs and ramps; ground also has issues")
+
+Tool: `work/ground_audit.mjs`. Under every playable node and four points 0.45 m around it, a downward ray on the visible
+mesh and one on the collision mesh, both from just above the floor, with the motor's own floor rule (a face flatter than
+63 deg from vertical). Classes: **see-through** (a visible floor with no collision at that height: you fall through it),
+**invisible-floor** (collision with nothing visible), **float** (the visible floor is above the collision floor, so the
+feet sink into it), **hole** (the navigation has floor and neither mesh does), **nav-off** (a navigation node off the
+collision floor). Seams that stop a walking player come from the walk sweep (`work/stairs_audit.mjs`, stops on flat open
+ground).
+
+### Measured (14 Dec 2026, after the fix below)
+
+| map | samples | floor faults (clusters) | see-through | float | hole | invisible-floor | nav-off |
+|---|---|---|---|---|---|---|---|
+| Ascent | 47,785 | 149 | 6 | 135 | 8 | 0 | 0 |
+| Bind | 49,955 | 35 | 0 | 34 | 0 | 1 | 0 |
+
+`server/tools/map-collision-patch.mjs` (the existing scan for a visible floor with no collision under it): 0 mismatches in
+85,725 Ascent and 88,641 Bind samples, so no place needs a collision floor added.
+
+**Seam stops:** the walk sweep finds 16 (Ascent) and 22 (Bind) stops on flat ground. Every one was traced: all sit beside
+map-edge geometry (`standFree` false, a prop or a wall at the boundary), not on a seam between floor slabs. No seam catch.
+
+### Fixed: 3 navigation nodes standing off the floor
+
+Bots, the leash grid and the A* take node heights as the floor, so a node above the floor puts them in the air.
+
+```
+ascent  node [-11.75, 9.02, -59.5]  -> [-11.75, 8.07, -59.5]   (0.95 m above the floor)
+bind    node [-53.25, 7.56, 21]    -> [-53.25, 6.90, 21]      (0.66 m)
+bind    node [-7.5,  7.61, 21.75]  -> [-7.5,  6.93, 21.75]    (0.68 m)
+```
+
+nav-off clusters 1 + 2 -> 0. Worlds rebuilt for both maps (the navigation changed). Every other check still passes:
+`test_collision_fit.cjs` (29 nav spots), `test_stairs_walk.mjs` (stair runs), `test-map-bounds.js` (0 holes, escapes
+contained, 0 perches).
+
+### Not fixed, and why
+
+* **float: 169 places** (135 Ascent, 34 Bind) where the visible paving crests 0.15-0.58 m above the flat collision floor,
+  e.g. Ascent (-2.75, 7.06, 12.2), (23.2, 10.55, -29.5), Bind (12, 4.56, 60.75). The player's feet follow the collision
+  plane, so on the crest of a paving bump the feet are inside the visible ground. The fix is to rebuild the collision floor
+  from the render surface for those patches (the `collision-patch` pipeline copies render triangles in, it does not raise
+  existing collision), and that needs a visual check of the result. **Not done: it changes the walkable surface.**
+* **see-through: 6 clusters** on Ascent, all on the A ramp pit strip (x 37.4-55.8, z -22.4..-26.2): the visible ramp deck
+  over the hole. The A ramp pit clip stops a player there and stays (Eddie: no walking near drops).
+* **hole: 8 clusters** on Ascent, all samples 0.45 m off a node at a paving gap (x -1.25..0.25 z 71.8-72.2, 9.2-10.5 z 65,
+  16-20.5 z 49, 37.7-42.5 z -24/-25): a gap narrower than the 0.8 m capsule, so a player bridges it; the pit ones are the
+  clip again. No player fault found at these points.
+* **invisible-floor: 1** on Bind at (18.75, -27.75): collision floor with nothing visible. A 1.5 m wide pocket; the fix is
+  the same render-to-collision rebuild. **Not done.**
+
+### Frame time
+
+No engine change in this job: only three navigation node heights. The ground probe and the collision surface are
+untouched, so there is no new per-frame work. `work/perf_collision.mjs` (200,000 ground queries, old vs new navigation in
+one process): ground 2.1-2.2 us per query and capsule 1.3 us before and after; the small delta between the two halves of
+a run is the second-world-in-one-process effect measured in section 8, not the fix.
+
+### Test
+
+`work/test_ground_walk.mjs` runs `groundAudit` itself (no second copy of the logic) at every playable node and pins: every
+node on the collision floor (no nav-off), the float and invisible-floor clusters inside the budget above, and the A ramp
+pit clip still blocking. A collision or navigation change that makes the ground worse fails here.
