@@ -161,7 +161,7 @@ function brxIncendiary(p, r, life) { try { const R = r || 4.5, ttl = Math.max(1,
     const pk = Math.min(1, age / 0.4); flash.scale.setScalar(0.5 + pk * R); flash.material.opacity = 0.9 * (1 - pk); }); } catch (e) { try { window.brxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Sky Smoke sphere (visual only; brxSkySmokeAt keeps the J.smokes record) ----
 function brxSkySmoke(p, r, life) { try { const R = r || 4.15, ttl = Math.max(1, life || 19) + 1, G = brxGeos();
-  const dome = new THREE.Mesh(G.sph, brxMat("smoke", brxSMOKE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 1.7, p.z); dome.scale.setScalar(R * 0.2);
+  const dome = new THREE.Mesh(G.sph, brxMat("smoke", brxSMOKE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 1.7, p.z); dome.scale.setScalar(R * 0.2); dome.material.side = THREE.FrontSide; // FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick)
   return brxFx(ttl, [dome], (dt, age) => { const grow = Math.min(1, age / 0.7), g2 = 1 - (1 - grow) * (1 - grow) * (1 - grow), die = Math.max(0, (age - (ttl - 1)) / 1);
     dome.scale.setScalar(Math.max(0.01, R * (0.2 + 0.8 * g2))); dome.rotation.y += dt * 0.05; dome.material.uniforms.uP.value = die; }); } catch (e) { try { window.brxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 function brxSkySmokeAt(p, dur, r) { let m = null; try { m = a18Smoke(p, dur, r, 0x8a929a, 0xd0c8b8); m.visible = false; } catch (e) { try { xE(e); } catch (e2) {} }

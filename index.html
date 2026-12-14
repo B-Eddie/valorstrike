@@ -12158,19 +12158,25 @@ function xAbTm() { const T = xAbTmv(), E = xAbTm.e || (xAbTm.e = {}); // per fra
     const p = Math.max(0, Math.min(1, v.p)).toFixed(3); if (el.style.getPropertyValue("--tm") !== p) el.style.setProperty("--tm", p);
     if (!el.classList.contains("x-tmon")) el.classList.add("x-tmon"); if (el.classList.contains("x-tmw") !== !!v.w) el.classList.toggle("x-tmw", !!v.w); }
   return T; }
-// A smoke's own wall is farther than the room around it, and at the boundary it is clipped by the near plane, so a
-// depth-tested sphere lets the world punch through: standing in a cloud showed none of it. One reusable sphere
-// repaints the cloud's own shader over the world without a depth test - full screen while the eye is inside a
-// cloud, and exactly the cloud's silhouette while the eye is within 0.3 m of its wall (the half a half-in player
-// is inside). Cages are skipped: xCageHit keeps inside-to-inside sight clear, so a cage must not fog you.
+// Inside a smoke the map stays visible, dimmed: in a real cloud the walls, the floor and the props around you are
+// still there, the smoke only tints them (a smoke used to turn the room into one flat colour). Two things used to
+// paint over the map from inside: the cloud's own shell (an opaque ball, so its far wall covered everything past its
+// radius) and, in the shell band, this repaint sphere, whose shader ignored its alpha and so filled the screen with
+// the cloud colour. The shell is now hidden for the local eye while it is inside (xSmkInsideTick) and this one
+// reusable sphere draws the cloud's own colours over the world as a tint, without a depth test, so it also covers
+// the near-plane hole a half-in player sees at the shell. Cages are skipped: xCageHit keeps inside-to-inside sight
+// clear, so a cage must not fog you.
 const XSMI = { m: null };
-function xSmkInsideM() { const m = xSmokeM("xsmi", 0x8a929a, 0xd0c8da); m.transparent = true; m.depthTest = false; m.depthWrite = false; return m; }
+// Tint density from inside: high enough that the view is clearly smoked and the far room is lost, low enough that
+// the near walls, floor and props keep their shape (0.6 keeps 40 % of the scene's contrast under the cloud colour).
+const XSMI_A = 0.6;
+function xSmkInsideM() { return new THREE.ShaderMaterial({ uniforms: { uT: XSU, uO: { value: XSMI_A }, uC: { value: new THREE.Color(0x8a929a) }, uR: { value: new THREE.Color(0xd0c8da) } }, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: "uniform float uT;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec3 p=position;vP=p;vec4 mv=modelViewMatrix*vec4(p,1.0);vV=-mv.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*mv;}",
+  fragmentShader: "uniform float uT;uniform float uO;uniform vec3 uC;uniform vec3 uR;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.4);float n=sin(vP.x*1.9+uT*0.9)*sin(vP.y*2.3-uT*0.7)*sin(vP.z*1.7+uT*0.5);vec3 c=mix(uC,uR,f)*(0.92+0.1*n)+uR*f*0.55;gl_FragColor=vec4(c*0.78,uO);}" }); }
 // Inside-smoke look (reference: first-person footage from inside a real Cloudburst, youtube.com/watch?v=v64uVWnvegk
 // t=5-9 s; wiki Cloudburst "vision within the smoke is obscured", not removed): from inside you still see the floor
-// and nearby objects, soft white wisps drift across the view, and the dome edge reads as a soft boundary; the world
-// beyond the shell stays hidden. So deep inside there is NO full-screen veil - the opaque shell alone blocks outward
-// sight and nearby geometry wins the depth test - while nine drifting wisp sprites supply the interior haze. The
-// no-depth-test veil only paints while the eye is in the shell band, where the near plane would clip the wall open.
+// and nearby objects, soft white wisps drift across the view, and the dome edge reads as a soft boundary. The tint
+// above supplies the haze; nine drifting wisp sprites supply the interior movement.
 function xSmkWisps() {
   if (XSMI.w) return XSMI.w;
   const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
@@ -12181,18 +12187,22 @@ function xSmkWisps() {
 }
 function xSmkInsideTick() {
   if (!XSMI.m) { const m = new THREE.Mesh(smokeGeo, xSmkInsideM()); m.renderOrder = 40; m.frustumCulled = false; m.raycast = () => {}; m.visible = false; XSMI.m = m; scene.add(m); }
-  const F = XSMI.m, W = xSmkWisps(); let best = null, bd = 0, bdist = 0;
-  if (camera) { const c = camera.position; for (const s of J.smokes) { if (s.cyl || s.om) continue; /* cage: inside-to-inside sight is clear; Dark Cover: hollow by design */ const r = s.r || 4, d = Math.hypot(c.x - s.p.x, c.y - s.p.y, c.z - s.p.z), k = r + 0.3 - d; if (k > bd) { bd = k; best = s; bdist = d; } } }
+  const F = XSMI.m, W = xSmkWisps(); let best = null, bd = 0;
+  if (camera) { const c = camera.position; for (const s of J.smokes) { if (s.cyl) continue; /* cage: inside-to-inside sight is clear, a cage wall must not fog you */ const r = s.r || 4, d = Math.hypot(c.x - s.p.x, c.y - s.p.y, c.z - s.p.z), k = r + 0.3 - d; if (k > bd) { bd = k; best = s; } } }
+  // The cloud's shell is an opaque ball, so from inside it paints its own far wall over the room and the map
+  // vanishes. Hide the shell for this frame while the local eye is inside it (other players still see it) and let
+  // the tint below stand in for it. The body is put back next frame; userData.xi marks only a body hidden here,
+  // so a cast that hides its body for a module dome (Nebula / Sky Smoke / Ruse / Cove / Dark Cover) is left alone.
+  if (XSMI.hm) { if (XSMI.hm.userData.xi) { XSMI.hm.visible = true; XSMI.hm.userData.xi = 0; } XSMI.hm = null; }
   if (!best) { if (F.visible) F.visible = false; for (const w of W) if (w.visible) w.visible = false; return; }
+  if (best.m && best.m.visible) { best.m.visible = false; best.m.userData.xi = 1; XSMI.hm = best.m; }
   const u = best.m && best.m.material && best.m.material.uniforms, fu = F.material.uniforms;
   if (u && fu && u.uC && fu.uC) { fu.uC.value.copy(u.uC.value); if (u.uR && fu.uR) fu.uR.value.copy(u.uR.value); XSMI.cw.copy(u.uC.value).lerp(new THREE.Color(0xffffff), 0.35); }
   const br = best.r || 4;
-  const hid = !!(best.m && best.m.visible === false); // module dome (Nebula / Sky Smoke / Ruse / Cove): the engine body is hidden and the shader dome is translucent, so deep inside nothing else blocks outward sight
-  if (bdist > br - 0.35) { // in the shell band: paint the wall over the near-plane hole
-    F.material.depthTest = false; F.renderOrder = 40; F.position.copy(best.p); F.scale.setScalar(Math.max(0.01, br / 4) * 1.002); F.visible = true; // smokeGeo is a 4 m sphere (xSmk scales by r/4)
-  } else if (hid) { // deep inside a module smoke: restore the hidden shell as a depth-tested wall in the smoke's own colours - props inside still win the depth test, the world outside stays hidden, and the module's dome (rendered after, renderOrder 0) keeps its look on top
-    F.material.depthTest = true; F.renderOrder = -1; F.position.copy(best.p); F.scale.setScalar(Math.max(0.01, br / 4) * 1.002); F.visible = true;
-  } else if (F.visible) F.visible = false;
+  // One translucent sphere centred on the cloud, no depth test: it tints the room in the smoke's own colours and
+  // covers the near-plane hole at the shell for a half-in player, while the map stays visible underneath it.
+  // smokeGeo is a 4 m sphere (xSmk scales by r/4).
+  F.material.depthTest = false; F.renderOrder = 40; F.position.copy(best.p); F.scale.setScalar(Math.max(0.01, br / 4) * 1.002); F.visible = true;
   const T = XSU.value, cp = camera.position;
   for (let i = 0; i < W.length; i++) { const a = i * 2.39996 + T * (0.05 + (i % 3) * 0.02), rr = 1.1 + (i % 3) * 0.7, w = W[i];
     let x = cp.x + Math.cos(a) * rr, y = cp.y + (((i * 37 + 13) % 10) / 10 - 0.5) * 1.6 + Math.sin(T * 0.4 + i) * 0.2, z = cp.z + Math.sin(a) * rr;
@@ -19233,7 +19243,7 @@ function asxNovaPulse(p, r, opts) { try { const R = r || 4.5, o = opts || {}, de
     scorch.material.opacity = 0.55 * Math.max(0, 1 - k); }); } catch (e) { try { window.asxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Nebula sphere (visual only; asxNebulaSmoke keeps the J.smokes record) ----
 function asxNebula(p, r, life, opts) { try { const R = r || 4.1, o = opts || {}, G = asxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 1.7, p.z);
-  const dome = new THREE.Mesh(G.sph, asxMat("nebula", asxNEBULA, Math.random() * 9)); dome.scale.setScalar(R * 0.25); grp.add(dome);
+  const dome = new THREE.Mesh(G.sph, asxMat("nebula", asxNEBULA, Math.random() * 9)); dome.scale.setScalar(R * 0.25); dome.material.side = THREE.FrontSide; /* FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick) */ grp.add(dome);
   const oc = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0x2a1257, fog: false, toneMapped: false })); oc.scale.setScalar(R * 0.24); grp.add(oc); // opaque core shell: the translucent dome let the background leak through from outside; FrontSide culling keeps the interior view untouched
   const core = new THREE.Mesh(G.sph, asxBasic(0xff9a3a, 0.55, true)); core.scale.setScalar(R * 0.45); core.position.y = -1.0; grp.add(core);
   const oring = new THREE.Mesh(G.torus, asxBasic(0xff8a3a, 0.5, true)); oring.rotation.x = Math.PI / 2; oring.position.y = -1.45; grp.add(oring);
@@ -19423,7 +19433,7 @@ function brxIncendiary(p, r, life) { try { const R = r || 4.5, ttl = Math.max(1,
     const pk = Math.min(1, age / 0.4); flash.scale.setScalar(0.5 + pk * R); flash.material.opacity = 0.9 * (1 - pk); }); } catch (e) { try { window.brxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Sky Smoke sphere (visual only; brxSkySmokeAt keeps the J.smokes record) ----
 function brxSkySmoke(p, r, life) { try { const R = r || 4.15, ttl = Math.max(1, life || 19) + 1, G = brxGeos();
-  const dome = new THREE.Mesh(G.sph, brxMat("smoke", brxSMOKE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 1.7, p.z); dome.scale.setScalar(R * 0.2);
+  const dome = new THREE.Mesh(G.sph, brxMat("smoke", brxSMOKE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 1.7, p.z); dome.scale.setScalar(R * 0.2); dome.material.side = THREE.FrontSide; // FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick)
   return brxFx(ttl, [dome], (dt, age) => { const grow = Math.min(1, age / 0.7), g2 = 1 - (1 - grow) * (1 - grow) * (1 - grow), die = Math.max(0, (age - (ttl - 1)) / 1);
     dome.scale.setScalar(Math.max(0.01, R * (0.2 + 0.8 * g2))); dome.rotation.y += dt * 0.05; dome.material.uniforms.uP.value = die; }); } catch (e) { try { window.brxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 function brxSkySmokeAt(p, dur, r) { let m = null; try { m = a18Smoke(p, dur, r, 0x8a929a, 0xd0c8b8); m.visible = false; } catch (e) { try { xE(e); } catch (e2) {} }
@@ -19581,7 +19591,7 @@ function cvxMeddleBurst(p, r) { try { const R = r || 4.5, ttl = 4.8, G = cvxGeos
     frags.forEach((f) => { const d = Math.min(age * f.userData.v, R * 0.9); f.position.set(Math.cos(f.userData.a) * d, Math.max(0.05, 0.4 + f.userData.vy * age - 4.9 * age * age), Math.sin(f.userData.a) * d); f.rotation.z = t * 3 + f.userData.ph; f.rotation.y = f.userData.a; f.material.opacity = (1 - die) * Math.max(0, 1 - age / 3.4); }); }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Ruse sphere (visual only; cvxRuseAt keeps the J.smokes record) ----
 function cvxRuse(p, r, life) { try { const R = r || 4.15, ttl = Math.max(1, life || 12.75) + 1, G = cvxGeos();
-  const dome = new THREE.Mesh(G.sph, cvxMat("ruse", cvxRUSE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 0.05, p.z); /* video: grounded half dome, lower half under the floor */ dome.scale.setScalar(R * 0.2);
+  const dome = new THREE.Mesh(G.sph, cvxMat("ruse", cvxRUSE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 0.05, p.z); /* video: grounded half dome, lower half under the floor */ dome.scale.setScalar(R * 0.2); dome.material.side = THREE.FrontSide; // FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick)
   return cvxFx(ttl, [dome], (dt, age) => { const grow = Math.min(1, age / 0.7), g2 = 1 - (1 - grow) * (1 - grow) * (1 - grow), die = Math.max(0, (age - (ttl - 1)) / 1);
     dome.scale.setScalar(Math.max(0.01, R * (0.2 + 0.8 * g2))); dome.rotation.y += dt * 0.05; dome.material.uniforms.uP.value = die; }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 function cvxRuseAt(p, dur, r) { let m = null; try { m = a18Smoke(p, dur, r, 0xb9a8d8, 0xe8e0f4); m.visible = false; } catch (e) { try { xE(e); } catch (e2) {} }
@@ -19723,7 +19733,7 @@ function hbxHighTide(p0, yaw0, opts) { try { const o = opts || {}, ttl = Math.ma
   return { fx: fx.fx, obj: grp, setPos: function (p) { try { grp.position.set(p.x, p.y != null ? p.y : grp.position.y, p.z); } catch (e) {} }, setDir: function (yaw) { try { grp.rotation.y = yaw; } catch (e) {} }, end: function () { fx.end(); } }; } catch (e) { try { window.hbxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Cove: water dome + foam rim + golden shield shimmer; hbxCoveAt keeps the J.smokes record ----
 function hbxCove(p, r, life) { try { const R = r || 4.1, ttl = Math.max(1, life || 12) + 1, G = hbxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0), p.z);
-  const dome = new THREE.Mesh(G.sph, hbxMat("cove", hbxCOVE, Math.random() * 9)); dome.scale.setScalar(R * 0.2); dome.position.y = 0; grp.add(dome);
+  const dome = new THREE.Mesh(G.sph, hbxMat("cove", hbxCOVE, Math.random() * 9)); dome.scale.setScalar(R * 0.2); dome.material.side = THREE.FrontSide; /* FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick) */ dome.position.y = 0; grp.add(dome);
   const rim = new THREE.Mesh(G.ring, new THREE.MeshBasicMaterial({ map: hbxFoamTex(), transparent: true, opacity: 0.9, depthWrite: false, fog: false, side: THREE.DoubleSide })); { const f = hbxFoamTex(), v = f.source.version; rim.material.map = f.clone(); f.source.version = v; } /* the clone shares the foam's Source: no re-upload (svxMatTex note) */ rim.material.map.repeat.set(5, 1); rim.material.map.wrapS = THREE.RepeatWrapping; rim.rotation.x = -Math.PI / 2; rim.scale.setScalar(R * 1.02); rim.position.y = 0.1; grp.add(rim);
   const foams = []; for (let fi = 0; fi < 10; fi++) { const fs = hbxSprite(hbxFoamBlobTex(), 0xffffff, 0.9, 1.0 + (fi % 3) * 0.35); fs.material.rotation = fi * 1.7; fs.userData = { a: fi / 10 * Math.PI * 2, off: fi * 0.31 }; foams.push(fs); grp.add(fs); }
   const state = { shielded: false };
@@ -21051,7 +21061,7 @@ function mkxHarmonize(selfP, allyP, seconds, opts) { try { const G = mkxGeos(), 
   return fx; } catch (e) { try { window.mkxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Waveform smoke: iridescent teal-green swirling dome (wiki clip), grows in, holds, fades
 function mkxWaveformSmoke(p, r, seconds) { try { const G = mkxGeos(), R = r || 4.15, ttl = Math.max(1, seconds || 14);
-  const dome = new THREE.Mesh(G.sph, mkxMat("smoke", mkxSMOKE, Math.random() * 7)); dome.position.set(p.x, (p.y || 0) + R * 0.42, p.z); dome.scale.setScalar(0.2 * R);
+  const dome = new THREE.Mesh(G.sph, mkxMat("smoke", mkxSMOKE, Math.random() * 7)); dome.position.set(p.x, (p.y || 0) + R * 0.42, p.z); dome.scale.setScalar(0.2 * R); dome.material.side = THREE.FrontSide; // FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick)
   const ring = new THREE.Mesh(G.torus, mkxBasic(0x7fe8c8, 0.4, true)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(R); ring.position.set(p.x, (p.y || 0) + 0.1, p.z);
   return mkxFx(ttl, [dome, ring], (dt, age) => { const g = Math.min(1, age / 0.4), die = Math.max(0, (age - (ttl - 0.7)) / 0.7);
     const s = R * (0.2 + 0.8 * (1 - Math.pow(1 - g, 3))) * (1 - die * 0.4);

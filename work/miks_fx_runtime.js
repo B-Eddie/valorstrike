@@ -95,7 +95,7 @@ function mkxHarmonize(selfP, allyP, seconds, opts) { try { const G = mkxGeos(), 
   return fx; } catch (e) { try { window.mkxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Waveform smoke: iridescent teal-green swirling dome (wiki clip), grows in, holds, fades
 function mkxWaveformSmoke(p, r, seconds) { try { const G = mkxGeos(), R = r || 4.15, ttl = Math.max(1, seconds || 14);
-  const dome = new THREE.Mesh(G.sph, mkxMat("smoke", mkxSMOKE, Math.random() * 7)); dome.position.set(p.x, (p.y || 0) + R * 0.42, p.z); dome.scale.setScalar(0.2 * R);
+  const dome = new THREE.Mesh(G.sph, mkxMat("smoke", mkxSMOKE, Math.random() * 7)); dome.position.set(p.x, (p.y || 0) + R * 0.42, p.z); dome.scale.setScalar(0.2 * R); dome.material.side = THREE.FrontSide; // FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick)
   const ring = new THREE.Mesh(G.torus, mkxBasic(0x7fe8c8, 0.4, true)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(R); ring.position.set(p.x, (p.y || 0) + 0.1, p.z);
   return mkxFx(ttl, [dome, ring], (dt, age) => { const g = Math.min(1, age / 0.4), die = Math.max(0, (age - (ttl - 0.7)) / 0.7);
     const s = R * (0.2 + 0.8 * (1 - Math.pow(1 - g, 3))) * (1 - die * 0.4);
