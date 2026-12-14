@@ -2608,12 +2608,12 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
 <script src="models/valorant/manifest.js?v=5d36e5960c"></script>
 <script src="vendor/hit-impact.js?v=c88a22aa17"></script>
 <script src="models/valorant/agents/manifest.js?v=2388cd394f"></script>
-<script src="vendor/valorant-feel.js?v=61344cb821"></script>
+<script src="vendor/valorant-feel.js?v=8e2061114a"></script>
 <script>/* polish-aircontrol (2026-12-11): feel-test overrides for air control, client only, default unchanged.
- ?airacc=<m/s^2>  sets ValorantFeel.C.airAcceleration for this page (shared motor default 30 (Unreal-rule/footage midpoint),
+ ?airacc=<m/s^2>  sets ValorantFeel.C.airAcceleration for this page (shared motor default 51, the footage fit,
    work/validation/air-control/POOLED-2026-12-03.md; Unreal stock AirControl x MaxAcceleration can never exceed the ground
    acceleration, 23.4 m/s^2 knife). ?airturn=0 steers toward the key target instead of keeping speed while turning.
-   Offline / practice only: an online server keeps 30, so a different value here causes prediction corrections. */
+   Offline / practice only: an online server keeps 51, so a different value here causes prediction corrections. */
 (function(){try{var q=new URLSearchParams(location.search),F=window.ValorantFeel;if(!F||!F.C)return;var o={},a=parseFloat(q.get("airacc"));
  if(isFinite(a)&&a>=1&&a<=200){F.C.airAcceleration=a;o.airacc=a;}if(q.get("airturn")==="0"){F.C.airKeepSpeed=0;o.airturn=0;}
  if(o.airacc!=null||o.airturn!=null){window.VS_AIR_OVERRIDE=o;console.info("[air] override",o);}}catch(e){}})();</script>
