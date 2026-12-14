@@ -78,6 +78,50 @@ gravity therefore still rest on STARK's 240 fps frame counting, not on this clip
 | Jump from a dead stop, key held after take-off | not measured from footage | — | 0.40 m/s after one step, 2.79 m/s at 50 ms, cap 5.4 m/s at 150 ms, 3.34 m of travel | **unverified** |
 | Drift on a strafe jump (knife run, jump, hold A) | not measured from footage | — | 3.91 m sideways, 1.42 m forward over the 0.672 s jump | **unverified** |
 
+## Second clip hunt (2026-12-14, evening) — no clip beats the fit
+
+Goal: narrow the 42–54 m/s² window and answer the three open questions. Five more clips were downloaded and probed.
+
+Hosts that work from this machine: Streamable (direct CDN mp4) and Twitch clips (`yt-dlp`). Hosts that are **blocked**,
+so footage from them could not be fetched: youtube.com (every player client: "Sign in to confirm you're not a bot"),
+bilibili (HTTP 412), reddit.com and v.redd.it (HTTP 403), Invidious and Piped mirrors (403 / 410 / 502). A YouTube or
+Reddit-only clip therefore cannot be used here even when it looks ideal.
+
+| Clip | Source | Duration / resolution | fps | Weapon | Key overlay | Camera | Fit |
+|---|---|---|---|---|---|---|---|
+| `bu7ua2` | https://streamable.com/bu7ua2 (r/ValorantCompetitive "How do people peek like this?") | 23.74 s, 1280×720 | 50 | knife | yes, bottom-left keyboard + mouse graphic | level, no mouse turn | **42–48 best, flat to 54** (unchanged) |
+| `qye7le` | https://streamable.com/qye7le (same thread, "smoother with the mouse") | 16.52 s, 1280×720 | 50 | knife | yes, same layout | **turns with every strafe** | not identifiable — see below |
+| `ntmctz` | https://streamable.com/ntmctz (same thread, beginner attempt) | 8.00 s, 1280×720 | **60** | knife / fists | **no** | heavy turn | not usable (no key data, camera moving) |
+| shroud wallbang | Twitch clip (VALORANT clips list) | 17.70 s, 852×480 | 30 | Vandal | no (facecam) | spectate | unusable |
+| configs | Twitch clip (VALORANT clips list) | 18.10 s, 852×480 | 30 | — | no | settings menu | unusable |
+
+### Why `qye7le` cannot identify the value
+
+It is the only new clip with a key overlay (same layout, cells verified at W 70,351 · A 50,373 · S 71,373 · D 91,373 ·
+Space 106,417 in 1280×720). It has 31 Space presses in 826 frames, but **none** of them happens without a movement key
+held within ±0.24 s, and the camera yaws while strafing: image flow in a distant patch is **7.57 px/frame median**
+against 4.03 px/frame in the near patch, and there is **no frame** where the distant patch is still (< 0.35 px). Camera
+rotation and player translation therefore cannot be separated, which is the same reason the 2023 pooled run gave this
+kind of clip no weight (`POOLED-2026-12-03.md`).
+
+`ntmctz` is the only 60 fps clip found. It has no key overlay and the camera moves throughout, so the model cannot be
+driven from it. Clips from YouTube, Bilibili and Reddit — where most practice-range footage with input overlays lives —
+could not be downloaded at all from this machine.
+
+### Outcome
+
+**No new clip beats the existing fit, so the value stays at 51 m/s² and the window stays 42–54 m/s².** No code changed
+in this round. To narrow it further, the method needs a clip with (a) a still crosshair, (b) a key overlay, and (c) a
+rifle as well as a knife, which needs a working YouTube or Reddit route or a direct file from a movement player.
+
+### The three open questions after this round
+
+| Question | Status | Numbers |
+|---|---|---|
+| 1. Air acceleration, and does it scale with the speed cap? | **still open**. Knife-only footage gives 42–54 m/s²; **no rifle clip with a still camera and a key overlay exists in the material reachable here**, so the rifle case (≈ 41 if it scales) is untested | game: 51 m/s² |
+| 2. Jump from a dead stop: drift with and without a strafe key | **still unmeasured from footage.** Neither usable clip has a jump with no movement key held | game: no key 0 m drift; key held after take-off 0.40 m/s after one 128 Hz step, 2.79 m/s at 50 ms, 5.4 m/s cap at 150 ms, 3.34 m of travel |
+| 3. Strafe jump: sideways distance over the airtime | **still unmeasured from footage** (needs a ground track under a still camera) | game: knife run, jump, hold A for the whole jump → 3.91 m sideways, 1.42 m forward, 0.672 s airtime |
+
 ## Frame time
 
 `node work/validation/movement/frame_time.cjs` runs 8 s of run / strafe / jump / land / crouch / walk through the motor
@@ -91,8 +135,8 @@ and reports the median cost of one movement step. Raw output: `frame_time.json`.
 | ms of movement work per 60 Hz frame (3 internal substeps) | 0.0070 | 0.0061 |
 | ms of movement work per 128 / 240 Hz frame | 0.0025 / 0.0024 | 0.0021 / 0.0022 |
 
-The change is a constant plus one boolean test that only fires when `airKeepSpeed` is 0 (`?airturn=0`), which the
-default never is. Both builds are the same within run-to-run noise (the after build measured *faster*); no work was
+The 30 → 51 change was a constant plus one boolean test that only fires when `airKeepSpeed` is 0 (`?airturn=0`), which
+the default never is. The second clip round changed no code, so these numbers still hold. Both builds are the same within run-to-run noise (the after build measured *faster*); no work was
 added per frame. This is movement-code time, not a rendered frame — no browser was available in this workspace
 (`playwright` is not installed, no Chromium binary), so total frame time was not measured.
 
