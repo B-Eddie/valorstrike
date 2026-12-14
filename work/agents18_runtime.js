@@ -16,7 +16,7 @@ const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1, no
  fakeout: { life: 10, speed: 4.5, blind: 2 }, blindside: { blind: 1.5, delay: 0.6, air: 2, v: 30 }, gcrash: { life: 20, range: 30 }, drift: { life: 10 },
  prowler: { life: 2.5, speed: 9, near: 2.75 }, seize: { r: 6.58, tether: 4.5, decay: 75 }, haunt: { r: 30, reveal: 12 }, nightfall: { dist: 40, w: 20, decay: 75 },
  mosh: { r: 5.5, ro: 6.2, life: 3, dps: 10, boom: 150, boomOut: 75 }, wing: { life: 5, speed: 6.3, concuss: 2.5 }, dizzy: { life: 2.5, blind: 2, r: 2.5, range: 45, acq: 0.35 }, thrash: { r: 5, detain: 6, life: 6, speed: 11.22, lunge: 13, lungeT: 0.8 }, globule: { reclaim: 15 },
- frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6, altDelay: 1.0 }, zero: { r: 15, supp: 8 }, nullcmd: { life: 12, pulse: 3, r: 42.5, supp: 4 },
+ frag: { r: 4, inner: 1, pulses: 4, gap: 1, dmg: 60, dmgOut: 25, wind: 0.5 }, fdrive: { blind: 2.25, delay: 1.6, altDelay: 1.0 }, zero: { r: 15, supp: 8, wind: 1 }, nullcmd: { life: 12, pulse: 3, r: 42.5, supp: 4 },
  sdrone: { life: 6, r: 16, reveal: 3, supp: 8, speed: 7 }, sd: { r: 5.25, inner: 1.25, concuss: 2.5, dmg: 35, dmgIn: 20 }, salvo: { r: 4.5, inner: 2.5, pulses: 3, gap: 0.8, dmg: 65, dmgOut: 50, wind: 1.25, fly: 30 }, armag: { len: 32, w: 12, dmg: 60, segs: 16, seg: 2, ticks: 4, tick: 0.25, gap: 0.25, wind: 3.08 },
  mesh: { life: 30, len: 7.5 }, sensor: { life: 30, r: 8, concuss: 2.5 }, gnet: { r: 6.5, life: 8, wind: 0.4, slow: 0.3, rm: 1.5 }, annih: { range: 40, detain: 7 },
  xcut: { range: 30, cast: 20, wind: 1.6 }, choke: { life: 30, r: 6.58, decay: 75, slow: 2 }, cept: { act: 9, r: 18, place: 7, recall: 20 }, evo: { life: 12, hps: 40 },
@@ -516,8 +516,8 @@ function a18Key(code) {
     case "KAY/O": { spend();
       if (k === "c") a18Frag(p);
       else if (k === "q") a18Orb(p, J.abAlt ? C.fdrive.altDelay : C.fdrive.delay, () => { a18Imp("KAYO_Flash_pop", p); try { const fp = p.clone(); fp.y += 1.3; a18Flare(fp, 7); /* showcase: a white-yellow starburst at the pop */ } catch (e) {} a18Blind(p, C.fdrive.blind); });
-      else if (k === "e") a18Orb(p, 0.4, () => { for (const b of a18BotsIn(p, C.zero.r)) b.supp = C.zero.supp; a18Imp("KAYO_ZeroPoint_pop", p); a18KRing(p, C.zero.r, 0xb070ff, 0.5); });
-      else { a18Imp("KAYO_NullCmd_pulse", P); A.stim = C.nullcmd.life; A.ncmd = C.nullcmd.life; const m = a18Ring(new THREE.Vector3(P.x, 0, P.z), C.nullcmd.r, 0x8a2af0, 0.06); a18KRing(P, C.nullcmd.r, 0xb070ff, 0.8); a18Fx({ kind: "ncmd", m, t: C.nullcmd.life, next: C.nullcmd.pulse }); }
+      else if (k === "e") a18ZeroPoint(p, d);
+      else a18NullCmd(P);
       return true; }
     case "Tejo": { spend();
       if (k === "c") a18DrStart("sdrone"); /* wiki Stealth Drone: "FIRE to take control. FIRE again to reveal and suppress nearby enemies in range and line of sight" (a18DrStart / a18DrFire); was a pop at the 14 m crosshair point */
@@ -641,6 +641,7 @@ function a18Tick(dt) {
   if (!J.a18) return; const A = J.a18, C = A18C, P = player, T = dt;
   A.haste = Math.max(0, A.haste - dt); A.stim = Math.max(0, A.stim - dt); A.jam = Math.max(0, A.jam - dt); A.supp = Math.max(0, A.supp - dt);
   for (const b of bots) if (b && b.jamB > 0) b.jamB -= dt; /* Steel Garden: weapon jam runs down */
+  for (const b of bots) if (b && b.supp > 0) b.supp -= dt; /* KAY/O suppression runs down (ZERO/point 8 s, NULL/cmd 4 s) */
   for (const b of bots) if (b && b.vine > 0) b.vine -= dt; /* Razorvine slow window, refreshed while inside an active zone */
   for (const b of bots) if (b && b.gnet) { if (!b.alive) { b.gnet = null; continue; } b.cr = true; const g = b.gnet; g.rm = a18GnetFree(b) ? g.rm + dt : 0; if (g.rm >= C.gnet.rm - 1e-9) { b.gnet = null; say(b.name + " removed the GravNet", 700); } } /* GravNet: crouched (pose), slowed (botK), the removal channel runs while the bot has no enemy in sight (the Spycam dart rule) and restarts when it sees one */
   if (A.lsN > 0 && !J.dash) { A.lsN--; if (P.hp > 0 && running && J.pick === "Waylay") { const dk = jDashKeys(); J.dash = window.ValorantFeel.dash(dk.f, dk.s, yaw, C.ls.dash, C.ls.time); SFX.ab("dash"); } } /* Lightspeed FIRE: the second dash */
@@ -656,7 +657,7 @@ function a18Tick(dt) {
     if (J.eq?.k === "x" && J.eq.st === "rec") J.eq = null;
     try { yoxDriftEnter({ x: P.x, y: P.y, z: P.z }); A.driftV = yoxDriftVeil(C.drift.life); } catch (e) {}
   } if (A.od > 0) A.od -= dt; a18OdEdge(A.od > 0 && P.hp > 0);  if (A.evo > 0) { A.evo -= dt; if (P.hp > 0) P.hp = Math.min(100, P.hp + C.evo.hps * dt); if (A.evo <= 0 && A._evoWas) { A._evoWas = false; try { a18EvoFPRefresh(false); } catch (er) {} } }
-  if (A.ncmd > 0) A.ncmd -= dt;
+  if (A.ncmd > 0) { A.ncmd -= dt; if (A.ovl) A.ovl.position.set(P.x, (P.y || 0), P.z); if (A.ncmd <= 0 && A.ovl) { a18KFree(A.ovl); A.ovl = null; } }
   if (A.shieldT > 0 && (A.shieldT -= dt) <= 0) A.shield = 0;
   if (A.ndy > 0) { A.ndy -= dt; if (A.ndy <= 0 && P.hp <= 0) { P.hp = 100; A.ndyK = 10; say("Back · get a kill or assist in 10 s", 1400); } }
   if (A.ndyK > 0 && (A.ndyK -= dt) <= 0 && P.hp > 0) { A.ndyK = 0; say("Not Dead Yet ended", 900); try { pDie("Not Dead Yet", "Ability"); } catch (e) { P.hp = 0; } } /* wiki: a kill or assist after the revive keeps you alive, else you die again */
@@ -691,7 +692,7 @@ function a18Tick(dt) {
       case "pull": if (e.t <= 0) { for (const b of a18BotsIn(e.p, C.displ.r)) { const d = [e.p.x - b.g.position.x, e.p.z - b.g.position.z], l = Math.hypot(d[0], d[1]) || 1; b.g.position.x += d[0] / l * Math.min(l, C.displ.pull); b.g.position.z += d[1] / l * Math.min(l, C.displ.pull); xConcuss(b, C.displ.concuss); } keep = false; } break;
       case "susp": { const A = J.a18; if (e.jx && e.jx.pos) e.p.copy(e.jx.pos); else { e.d.lerp(jAim(), Math.min(1, 5 * dt)).normalize(); e.p.addScaledVector(e.d, C.susp.speed * dt); } const fl = (typeof xFy === "function" ? xFy(e.p.x, e.p.z, e.p.y + 0.5) : 0), t = a18BotsIn(e.p, 1.2)[0]; if (t || e.t <= 0 || A.suspPop || e.p.y <= fl + 0.25) { /* wiki Suspension: detonates on an agent, a horizontal surface, REACTIVATE or after 2 s; lifts every agent within ~7 m for 4 s (no suppression); Hush is not lifted */ A.levs = A.levs || []; for (const b of a18BotsIn(e.p, C.susp.r)) if (b.alive && !A.levs.some((l) => l.b === b)) { A.levs.push({ b, y0: b.g.position.y, t: C.susp.lev }); b.teth = Math.max(b.teth || 0, C.susp.lev); } try { if (e.jx && e.jx.end) e.jx.end(); } catch (er) {} A.suspOn = false; A.suspPop = false; keep = false; } break; }
       case "div": case "wallg": case "meshw": case "paths": case "garden": if (e.kind === "paths" && !e.done && e.t <= 0) { e.done = true; for (const b of a18StripBots(e.p, e.d, C.cpaths.len, C.cpaths.w)) b.hind = C.cpaths.hinder; } if (e.kind === "garden" && !e.done && e.t <= 0) { e.done = true; for (const b of a18BotsIn(e.p, C.garden.r)) b.jamB = C.garden.jam; } if (e.t <= 0) { if (e.m) jRel(e.m); keep = false; } break;
-      case "pulses": if (e.t <= 0) { const fall = d => e.inner == null ? e.dmg : d <= e.inner ? e.dmg : e.dmg - (e.dmg - e.dmgOut) * (d - e.inner) / (e.r - e.inner); for (const b of a18BotsIn(e.p, e.r)) jHit(b, fall(Math.hypot(b.g.position.x - e.p.x, b.g.position.z - e.p.z)), e.name); if (e.inner != null) { for (const al of allies) if (al && al.alive) { const dd = Math.hypot(al.g.position.x - e.p.x, al.g.position.z - e.p.z); if (dd <= e.r) jHit(al, fall(dd) / 3, e.name); } const dp = Math.hypot(P.x - e.p.x, P.z - e.p.z); if (P.hp > 0 && dp <= e.r) hurt(P, fall(dp), e.name); try { const gy0 = groundAt(e.p.x, e.p.z, 0.3, typeof player !== "undefined" ? player.y : 3); a18ArmagBoom(e.p.x, Number.isFinite(gy0) ? gy0 : 0, e.p.z, 1.3); } catch (err) {} } if (e.name === "FRAG/ment") a18Imp("KAYO_Frag_pop", e.p, 400); else SFX.ab("cbPop", e.p); const bm = a18Ring(e.p, e.r, e.name === "Guided Salvo" ? 0xff6a3a : 0xffa03a, 0.75); try { const gy = groundAt(e.p.x, e.p.z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(gy)) bm.position.y = gy + 0.06; } catch (err) {} a18Fx({ kind: "burst", m: bm, t: 0.45 }); if (--e.left > 0) e.t = e.gap; else keep = false; } break;
+      case "pulses": if (e.led) e.led.material.opacity = e.t < 0.22 ? 1 : 0.1; if (e.t <= 0) { const fall = d => e.inner == null ? e.dmg : d <= e.inner ? e.dmg : e.dmg - (e.dmg - e.dmgOut) * (d - e.inner) / (e.r - e.inner); for (const b of a18BotsIn(e.p, e.r)) jHit(b, fall(Math.hypot(b.g.position.x - e.p.x, b.g.position.z - e.p.z)), e.name); if (e.inner != null) { for (const al of allies) if (al && al.alive) { const dd = Math.hypot(al.g.position.x - e.p.x, al.g.position.z - e.p.z); if (dd <= e.r) jHit(al, fall(dd) / 3, e.name); } const dp = Math.hypot(P.x - e.p.x, P.z - e.p.z); if (P.hp > 0 && dp <= e.r) hurt(P, fall(dp), e.name); try { const gy0 = groundAt(e.p.x, e.p.z, 0.3, typeof player !== "undefined" ? player.y : 3); a18ArmagBoom(e.p.x, Number.isFinite(gy0) ? gy0 : 0, e.p.z, 1.3); } catch (err) {} } if (e.name === "FRAG/ment") a18Imp("KAYO_Frag_pop", e.p, 400); else SFX.ab("cbPop", e.p); const bm = a18Ring(e.p, e.r, e.name === "Guided Salvo" ? 0xff6a3a : 0xffa03a, 0.75); try { const gy = groundAt(e.p.x, e.p.z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(gy)) bm.position.y = gy + 0.06; } catch (err) {} a18Fx({ kind: "burst", m: bm, t: 0.45 }); if (e.name === "FRAG/ment") { a18KRing(e.p, e.r, 0xe6f8ff, 0.55); a18KRing(e.p, e.inner * 1.6, 0x9ff0ff, 0.3); } if (--e.left > 0) e.t = e.gap; else { if (e.can) a18KFree(e.can); keep = false; } } break;
       case "kring": { e.age += dt; const k = e.age / e.life; if (k >= 1) { jRel(e.m); keep = false; } else { e.m.scale.setScalar(Math.max(0.01, e.r * (1 - (1 - k) * (1 - k)))); e.m.material.opacity = 0.7 * (1 - k); } break; }
       case "crack": { e.age += dt; const u = Math.min(1, e.age / e.life); e.m.material.opacity = 0.95 * Math.pow(1 - u, 1.2); if (u >= 1) { scene.remove(e.m); e.m.geometry.dispose(); e.m.material.dispose(); keep = false; } break; }
       case "burst": if (e.t <= 0) { jRel(e.m); keep = false; } break; /* short-lived impact ring (Guided Salvo / FRAG/ment detonations had no mesh at all) */
@@ -724,10 +725,12 @@ function a18Tick(dt) {
         if (e.st === "gone" || e.t <= 0) { jRel(e.m); keep = false; const A2 = J.a18; if (A2 && A2.cept === e) { A2.cept = null; if (!(A2.rcT > 0)) A2.rcT = A18RC.Veto || 45; } } break; /* ended (9 s): the 45 s cooldown; recalled ("gone"): xdUse set 20 s */
       case "blindside": { e.age += dt; const q = SovaBolt.at(e.tr, Math.min(e.age, e.hit ? Math.max(0, e.bounce[3] - 0.01) : e.at), [0, 0, 0]); e.p = q; try { const o = e.jo && e.jo.fx && e.jo.fx.objs && e.jo.fx.objs[0]; if (o) o.position.set(q[0], q[1], q[2]); } catch (er) {} /* the fragment flies the arc to its first surface and winds up there for 0.6 s (wiki: after the collision it becomes visible, winds up, detonates), held ~0.3 m off the surface on its way in */
         if (e.age >= e.at) { try { if (e.jx) e.jx.end(); } catch (er) {} if (e.hit) { try { yoxBlindsidePop({ x: q[0], y: q[1], z: q[2] }); } catch (er) {} a18Blind(new THREE.Vector3(q[0], q[1] - 1.3, q[2]), C.blindside.blind); } keep = false; } break; } /* a18Blind lifts its point 1.3 m (floor points): the air point goes in 1.3 m lower */
-      case "ncmd": { e.next -= dt; if (e.next <= 0) { e.next = C.nullcmd.pulse; a18KRing(P, C.nullcmd.r, 0xb070ff, 0.8); for (const b of a18BotsIn(new THREE.Vector3(P.x, 0, P.z), C.nullcmd.r)) b.supp = C.nullcmd.supp; } if (e.t <= 0) { jRel(e.m); keep = false; } break; }
+      case "kncmd": { e.age += dt; e.next -= dt; if (e.next <= 0 && e.left > 0) { e.left--; e.next = C.nullcmd.pulse; a18KEmp(P, C.nullcmd.r); } if (e.t <= 0) { if (e.left > 0) a18KEmp(P, C.nullcmd.r); keep = false; } /* the 5th tick lands on the 12 s mark (wiki) */ break; } /* 5 pulses x 3 s out of KAY/O (wiki) */
+      case "kzero": { e.age += dt; if (!e.fired) { if (e.age < e.wind) { e.knife.visible = (e.age % 0.25) < 0.15; } else { e.fired = 1; e.knife.visible = true; e.sph = a18KSphere(e.p, e.r); for (const b of a18BotsIn(e.p, e.r)) b.supp = Math.max(b.supp || 0, e.supp); a18Imp("KAYO_ZeroPoint_pop", e.p); a18KRing(e.p, e.r, 0xb070ff, 0.55); } } else { const t = e.age - e.wind, u = Math.min(1, t / 0.35); e.sph.scale.setScalar(Math.max(0.4, e.r * (0.22 + 0.78 * u))); e.sph.material.uniforms.uT.value = t; e.sph.material.uniforms.uOp.value = Math.min(1, u) * (t > e.supp - 1 ? Math.max(0, e.supp - t) : 1); if (t >= e.supp + 0.6) { a18KFree(e.sph); a18KFree(e.knife); keep = false; } } if (e.dead) { a18KFree(e.sph); a18KFree(e.knife); keep = false; } break; } /* ZERO/point: 1 s windup, 15 m sphere, 8 s suppression */
+      case "kemp": { e.age += dt; const u = Math.min(1, e.age / e.life); if (e.dome) { const g = Math.min(1, e.age / 0.16), rr = e.r * (0.2 + 0.8 * g); e.dome.scale.set(rr, 6 + 5 * u, rr); e.dome.material.uniforms.uT.value = e.age; e.dome.material.uniforms.uOp.value = 0.9 * Math.max(0, 1 - u * u); } if (e.bolts) e.bolts.material.opacity = 0.9 * Math.max(0, 1 - u * 1.7); if (u >= 1) { if (e.dome) { a18KFree(e.dome); e.dome.material.dispose(); } if (e.bolts) { a18KFree(e.bolts); e.bolts.geometry.dispose(); e.bolts.material.dispose(); } keep = false; } break; }
       case "anni": { const t = e.tg; if (!t || !t.alive || e.t <= 0) { if (t && t.alive && e.t <= 0) jHit(t, 999, "Annihilate"); keep = false; break; } const d = [P.x - t.g.position.x, P.z - t.g.position.z], l = Math.hypot(d[0], d[1]) || 1; if (l > 1.2) { t.g.position.x += d[0] / l * 2.5 * dt; t.g.position.z += d[1] / l * 2.5 * dt; } break; }
       case "star": if (e.t <= 0 || e.gone) { if (e.m) jRel(e.m); keep = false; } break;
-      default: if (e.pop) { if (e.m && e.from && e.to) { const u = Math.min(1, Math.max(0, 1 - e.t / e.T)); e.m.position.lerpVectors(e.from, e.to, u); e.m.position.y += Math.sin(u * Math.PI) * 0.9 + u * 0.2; if (e.fly) { try { e.fly.move(e.m.position.x, e.m.position.y, e.m.position.z); } catch (er) {} } } if (e.t <= 0) { e.pop(); if (e.m) jRel(e.m); keep = false; } } else if (e.t <= 0) keep = false;
+      default: if (e.pop) { if (e.m && e.from && e.to) { const u = Math.min(1, Math.max(0, 1 - e.t / e.T)); e.m.position.lerpVectors(e.from, e.to, u); e.m.position.y += Math.sin(u * Math.PI) * 0.9 + u * 0.2; if (e.fly) { try { e.fly.move(e.m.position.x, e.m.position.y, e.m.position.z); } catch (er) {} } } if (e.t <= 0) { e.pop(); if (e.m && !e.popped) jRel(e.m); keep = false; } } else if (e.t <= 0) keep = false;
     }
     if (e.jx) { try { const o0 = e.jx.fx && e.jx.fx.objs && e.jx.fx.objs[0]; if (keep) { if (e.kind === "seeker") { if (e.jx.move) { const q = e.jxl || e.p; const yw = (Math.abs(e.p.x - q.x) + Math.abs(e.p.z - q.z) > 1e-4) ? Math.atan2(e.p.x - q.x, e.p.z - q.z) : (e.jyw || 0); e.jyw = yw; e.jxl = { x: e.p.x, z: e.p.z }; e.jx.move(e.p.x, (Number.isFinite(e.jy) ? e.jy : e.p.y - 1), e.p.z, yw); } else if (o0) o0.position.set(e.p.x, o0.position.y, e.p.z); } } else { if (e.jxEnd) e.jxEnd(e); else if (e.kind === "seeker") fdxProwlerBurst({ x: e.p.x, y: e.p.y - 0.5, z: e.p.z }); e.jx.end(); e.jx = null; } } catch (er) {} }
     if (keep) F[w++] = e; else if (e.m && !e.popped && e.kind === undefined) jRel(e.m);
@@ -1014,6 +1017,90 @@ function a18ArmagBoom(x, gy, z, size) {
 }
 // KAY/O (showcase video, Kayo Abilities Explained): ZERO/point and NULL/cmd read violet; an expanding ring marks the ZERO/point pulse (15 m) and each NULL/cmd pulse (42.5 m)
 function a18KRing(p, r, col, life) { const m = a18Ring(p, 0.01, col, 0.7); m.material = m.material.clone(); return a18Fx({ kind: "kring", m, r, age: 0, life }); }
+// ---- KAY/O VFX (real abilities: wiki.playvalorant.com/en-us/FRAG-ment, ZERO-point, NULL-cmd + in-game captures) ----
+// FRAG/ment: a stick grenade that lands, blinks cyan and pulses 4 times 1 s apart (60 -> 25 damage, 1 m / 4 m).
+// ZERO/point: a knife that sticks to the first surface, 1 s windup, then a 15 m violet suppression sphere for 8 s.
+// NULL/cmd: 5 violet EMP pulses 3 s apart out of KAY/O; each is a shockwave ring, a dome blooming over the floor and
+// lightning crawling outward, 4 s suppression; the Overloaded state runs 12 s with the +10 % combat stim.
+// Shared geometries and materials are built once; a canister / knife / sphere / dome is freed by a18KFree (not pooled).
+let a18KG = null;
+function a18KGeos() {
+  if (a18KG) return a18KG;
+  const lam = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || 0x000000 });
+  a18KG = {
+    can: { body: new THREE.CylinderGeometry(0.075, 0.085, 0.23, 10), cap: new THREE.CylinderGeometry(0.09, 0.09, 0.05, 10), stick: new THREE.CylinderGeometry(0.021, 0.021, 0.46, 8), band: new THREE.TorusGeometry(0.083, 0.013, 6, 14), led: new THREE.SphereGeometry(0.042, 10, 8) },
+    knife: { blade: new THREE.BoxGeometry(0.014, 0.26, 0.075), tip: new THREE.ConeGeometry(0.052, 0.12, 4), guard: new THREE.BoxGeometry(0.022, 0.022, 0.13), grip: new THREE.CylinderGeometry(0.017, 0.021, 0.12, 8) },
+    sph: new THREE.SphereGeometry(1, 44, 26), dome: new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2), glow: new THREE.SphereGeometry(0.07, 10, 8),
+    m: { body: lam(0x2b323a, 0x0a2f3a), steel: lam(0x1a1f27, 0x2a1450),
+      band: new THREE.MeshBasicMaterial({ color: 0x8ee8ff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+      led: new THREE.MeshBasicMaterial({ color: 0xc8f6ff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }),
+      edge: new THREE.MeshBasicMaterial({ color: 0x9a5cff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }),
+      bolt: new THREE.LineBasicMaterial({ color: 0xc9a4ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }) } };
+  a18KG.shell = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uT: { value: 0 }, uOp: { value: 1 } },
+    vertexShader: "varying vec3 vP;varying vec3 vN;varying vec3 vV;void main(){vP=position;vec4 mv=modelViewMatrix*vec4(position,1.0);vV=-mv.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*mv;}",
+    fragmentShader: "varying vec3 vP;varying vec3 vN;varying vec3 vV;uniform float uT;uniform float uOp;void main(){vec3 n=normalize(vP);float lat=asin(clamp(n.y,-1.0,1.0));float lon=atan(n.z,n.x);vec2 q=vec2(lon,lat)*3.2;vec2 f=abs(fract(q)-0.5);float grid=smoothstep(0.40,0.5,max(f.x,f.y));float rim=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.4);float sweep=smoothstep(0.09,0.0,abs(fract(lat*0.9-uT*0.55)-0.5)-0.06);float a=(0.05+grid*0.5+rim*0.7+sweep*0.3)*uOp;gl_FragColor=vec4(mix(vec3(0.42,0.16,0.95),vec3(0.88,0.74,1.0),rim),a);}" });
+  return a18KG;
+}
+function a18KFy(x, z) { try { const g = groundAt(x, z, 0.3, typeof player !== "undefined" ? (player.y || 0) + 1 : 3); if (Number.isFinite(g)) return g; } catch (e) {} return typeof player !== "undefined" ? (player.y || 0) : 0; }
+function a18KFree(o) { if (!o) return; try { scene.remove(o); } catch (e) {} }
+function a18KCanister() {
+  const K = a18KGeos(), g = new THREE.Group();
+  const body = new THREE.Mesh(K.can.body, K.m.body); body.position.y = 0.19; g.add(body);
+  const cap = new THREE.Mesh(K.can.cap, K.m.body); cap.position.y = 0.33; g.add(cap);
+  const stick = new THREE.Mesh(K.can.stick, K.m.body); stick.position.y = -0.06; g.add(stick);
+  for (const y of [0.1, 0.25]) { const b = new THREE.Mesh(K.can.band, K.m.band); b.rotation.x = Math.PI / 2; b.position.y = y; g.add(b); }
+  const led = new THREE.Mesh(K.can.led, K.m.led.clone()); led.position.y = 0.375; g.add(led); g.userData.led = led;
+  return g;
+}
+function a18KKnife(yaw) {
+  const K = a18KGeos(), g = new THREE.Group();
+  const blade = new THREE.Mesh(K.knife.blade, K.m.steel); blade.position.y = 0.2; g.add(blade);
+  const tip = new THREE.Mesh(K.knife.tip, K.m.steel); tip.position.y = 0.4; g.add(tip);
+  const edge = new THREE.Mesh(K.knife.blade, K.m.edge); edge.scale.set(1.7, 1, 1.02); edge.position.y = 0.2; g.add(edge);
+  const guard = new THREE.Mesh(K.knife.guard, K.m.steel); guard.position.y = 0.07; g.add(guard);
+  const grip = new THREE.Mesh(K.knife.grip, K.m.steel); g.add(grip);
+  const glow = new THREE.Mesh(K.glow, K.m.edge.clone()); glow.position.y = 0.06; glow.scale.setScalar(1.5); g.add(glow);
+  g.rotation.y = Number.isFinite(yaw) ? yaw : 0; g.rotation.x = -1.15; g.userData.glow = glow;
+  return g;
+}
+function a18KSphere(p, r) { const K = a18KGeos(), m = new THREE.Mesh(K.sph, K.shell()); m.position.set(p.x, (p.y || 0) + 0.2, p.z); m.scale.setScalar(Math.max(0.4, r * 0.22)); scene.add(m); return m; }
+function a18KBolts(cx, cz, r) {
+  const pos = [], R = Math.random, N = 26;
+  for (let i = 0; i < N; i++) { const a = R() * Math.PI * 2, L = r * (0.22 + R() * 0.7);
+    let px = cx + Math.cos(a) * r * 0.05, pz = cz + Math.sin(a) * r * 0.05, py = a18KFy(px, pz) + 0.08;
+    for (let k = 1; k <= 6; k++) { const f = k / 6, ja = a + (R() - 0.5) * 0.14, rr = r * 0.05 + L * f * 0.95;
+      const nx = cx + Math.cos(ja) * rr, nz = cz + Math.sin(ja) * rr, ny = a18KFy(nx, nz) + 0.06 + (R() - 0.5) * 0.45 * (1 - f);
+      pos.push(px, py, pz, nx, ny, nz); px = nx; py = ny; pz = nz; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  const m = new THREE.LineSegments(g, a18KGeos().m.bolt.clone()); m.frustumCulled = false; scene.add(m); return m;
+}
+function a18KEmp(P, r) {
+  const gy = a18KFy(P.x, P.z), N = A18C.nullcmd;
+  a18KRing(P, r, 0xb070ff, 0.85); a18KRing(P, r * 0.4, 0xe0ccff, 0.4);
+  const dome = new THREE.Mesh(a18KGeos().dome, a18KGeos().shell());
+  dome.position.set(P.x, gy + 0.04, P.z); dome.scale.set(r * 0.2, 6, r * 0.2); scene.add(dome);
+  a18Fx({ kind: "kemp", age: 0, life: 1.15, dome, bolts: a18KBolts(P.x, P.z, r), r });
+  a18Imp("KAYO_NullCmd_pulse", P, 500);
+  for (const b of a18BotsIn(new THREE.Vector3(P.x, 0, P.z), r)) b.supp = Math.max(b.supp || 0, N.supp);
+}
+function a18KOverload() { const g = new THREE.Group(), m = new THREE.Mesh(a18KGeos().sph, a18KGeos().m.edge.clone()); m.scale.setScalar(0.62); m.position.y = 1.05; g.add(m); scene.add(g); return g; }
+function a18ZeroPoint(p, d) {
+  const Z = A18C.zero, yaw = d && Number.isFinite(d.x) ? Math.atan2(-d.x, -d.z) : 0, gy = a18KFy(p.x, p.z);
+  const knife = a18KKnife(yaw); scene.add(knife);
+  let from = null; try { const f = jAim(); from = pEye().clone().addScaledVector(f, 0.8); from.y -= 0.2; } catch (e) {}
+  const to = new THREE.Vector3(p.x, gy + 0.02, p.z);
+  knife.position.copy(from || to);
+  a18Fx({ m: knife, t: 0.32, T: 0.32, from, to, pop: () => {}, popped: 1 });
+  a18Fx({ kind: "kzero", age: 0, fired: 0, p: to, knife, r: Z.r, wind: Z.wind, supp: Z.supp });
+}
+function a18NullCmd(P) {
+  const N = A18C.nullcmd, A = J.a18;
+  A.stim = N.life; A.ncmd = N.life;
+  try { if (A.ovl) a18KFree(A.ovl); A.ovl = a18KOverload(); } catch (e) {}
+  say("NULL/cmd \\u00b7 overloaded", 900);
+  a18Fx({ kind: "kncmd", age: 0, t: N.life, next: 0, left: 5 }); /* 5 ticks in the 12 s (wiki) */
+}
 // Guided Salvo (wiki Guided_Salvo): missile flight (speed unsourced, 30 m/s placeholder) + 1.25 s windup, then 3 pulses 0.8 s apart; inner 2.5 m 65, outer 4.5 m 65->50;
 // affects allies (1/3) and self. A flat inner + outer marker shows the target through the windup.
 function a18Salvo(p) {
@@ -1024,8 +1111,11 @@ function a18Salvo(p) {
 }
 // KAY/O FRAG/ment (wiki): 0.5 s windup after landing, 4 pulses 1 s apart, inner 1 m 60 falling to 25 at 4 m; allies (1/3) and self too.
 function a18Frag(p) {
-  const F = A18C.frag;
-  const o = a18Fx({ kind: "pulses", p, t: F.wind, gap: F.gap, left: F.pulses, r: F.r, inner: F.inner, dmg: F.dmg, dmgOut: F.dmgOut, name: "FRAG/ment" });
+  const F = A18C.frag, gy = a18KFy(p.x, p.z), can = a18KCanister();
+  scene.add(can); let from = null; try { const f = jAim(); from = pEye().clone().addScaledVector(f, 0.8); from.y -= 0.2; } catch (e) {}
+  can.position.copy(from || new THREE.Vector3(p.x, gy + 0.2, p.z));
+  a18Fx({ m: can, t: 0.45, T: 0.45, from, to: new THREE.Vector3(p.x, gy + 0.14, p.z), pop: () => {}, popped: 1 }); /* the throw arc, then it sticks */
+  const o = a18Fx({ kind: "pulses", p, t: F.wind, gap: F.gap, left: F.pulses, r: F.r, inner: F.inner, dmg: F.dmg, dmgOut: F.dmgOut, name: "FRAG/ment", can, led: can.userData.led });
   for (const [r, op] of [[F.r, 0.3], [F.inner, 0.5]]) { const m = a18Ring(p, r, 0xffa03a, op); try { const gy = groundAt(p.x, p.z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(gy)) m.position.y = gy + 0.05; } catch (err) {} a18Fx({ kind: "burst", m, t: F.wind }); }
   return o;
 }
@@ -1068,7 +1158,7 @@ function a18NetMesh(kind, e) {
   if (kind === "pit") { try { a18Petals(m); } catch (er) {} }
   scene.add(m); return m;
 }
-function a18NetFree(r, cleared) { if (r.kind === "neonr") return; /* Relay Bolt: the fx runs its own course (burst + scorch) */ if (r.kind === "agentseeker") { try { (r.ag === "Fade" ? fdxEnd : gkxEnd)(r.h); } catch (e) {} return; } if (r.kind === "skseekLocal") return; if (r.kind === "harmon0") return; if (r.kind === "harmon") { try { mkxEnd(r.h); } catch (e) {} return; } if (r.kind === "skpop") return; /* burst only on the server dn:1 signal, never on a drop */ if (r.kind === "skhawk") { try { if (r.jx) skxEnd(r.jx); } catch (e) {} return; } if (r.kind === "haunt0") return; if (r.kind === "anni0") return; if (r.kind === "anni") { try { dlxEnd(r.h); } catch (e) {} return; } if (r.kind === "fdhaunt") { try { if (r.h) fdxEnd(r.h); } catch (e) {} return; } /* the pop is driven only by the server dn flag, never by the drop */ if (r.kind === "skseek") { try { skxEnd(r.h); } catch (e) {} return; } if (r.kind === "yoxd" || r.kind === "yoxf") { try { yoxEnd(r.h); (r.kind === "yoxd" ? yoxFakeoutPop : yoxBlindsidePop)(r.p); } catch (e) {} return; } if (r.kind === "blazeNet") { if (r.w) r.w.t = 0; return; } if (r.kind === "acid") { a18AcidFree(r.ac); return; } if (r.kind === "phxhh") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "phxrib") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "salvo") { for (const m of r.ms) jRel(m); return; } if (r.kind === "armag") { a18ArmagFree(r.ag); return; } if (!r.m) return; if (r.kind === "duel") a18ArenaFree(r.m); else jRel(r.m); }
+function a18NetFree(r, cleared) { if (r.kind === "neonr") return; /* Relay Bolt: the fx runs its own course (burst + scorch) */ if (r.kind === "agentseeker") { try { (r.ag === "Fade" ? fdxEnd : gkxEnd)(r.h); } catch (e) {} return; } if (r.kind === "skseekLocal") return; if (r.kind === "harmon0") return; if (r.kind === "harmon") { try { mkxEnd(r.h); } catch (e) {} return; } if (r.kind === "skpop") return; /* burst only on the server dn:1 signal, never on a drop */ if (r.kind === "skhawk") { try { if (r.jx) skxEnd(r.jx); } catch (e) {} return; } if (r.kind === "haunt0") return; if (r.kind === "anni0") return; if (r.kind === "anni") { try { dlxEnd(r.h); } catch (e) {} return; } if (r.kind === "fdhaunt") { try { if (r.h) fdxEnd(r.h); } catch (e) {} return; } /* the pop is driven only by the server dn flag, never by the drop */ if (r.kind === "skseek") { try { skxEnd(r.h); } catch (e) {} return; } if (r.kind === "yoxd" || r.kind === "yoxf") { try { yoxEnd(r.h); (r.kind === "yoxd" ? yoxFakeoutPop : yoxBlindsidePop)(r.p); } catch (e) {} return; } if (r.kind === "blazeNet") { if (r.w) r.w.t = 0; return; } if (r.kind === "acid") { a18AcidFree(r.ac); return; } if (r.kind === "phxhh") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "phxrib") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "salvo") { for (const m of r.ms) jRel(m); if (r.can) a18KFree(r.can); return; } if (r.kind === "kzeroNet" || r.kind === "kncmdNet") { const e = r.fx; if (e) { e.dead = 1; a18KFree(e.sph); a18KFree(e.knife); const i = (J.a18fx || []).indexOf(e); if (i >= 0) J.a18fx.splice(i, 1); } return; } if (r.kind === "armag") { a18ArmagFree(r.ag); return; } if (!r.m) return; if (r.kind === "duel") a18ArenaFree(r.m); else jRel(r.m); }
 function a18NetSync(rows) {
   const seen = new Set();
   for (const e of rows) { if (!e || e.kind !== "blast" || e.ag !== "Neon" || !Number.isFinite(e.id) || !Array.isArray(e.p) || e.p.length !== 3 || !e.p.every(Number.isFinite)) continue; seen.add(e.id); if (a18Net.has(e.id)) continue;
@@ -1101,8 +1191,10 @@ function a18NetSync(rows) {
     else if (!r.popped && r.h && r.h.move) { const k = Math.min(1, Math.max(0, (r.t0 - e.tl) / 0.4)); r.h.move(r.s0[0] + (e.p[0] - r.s0[0]) * k, r.s0[1] + (e.p[1] + 1.4 - r.s0[1]) * k, r.s0[2] + (e.p[2] - r.s0[2]) * k); } }
   for (const e of rows) { if (e && e.kind === "duel" && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3) { seen.add(e.id); if (!a18Net.has(e.id)) a18Net.set(e.id, { m: a18ArenaShell(e.p[0]), kind: "duel" }); continue; }
     if (e && e.kind === "armag" && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3 && Number.isFinite(e.yaw) && Number.isFinite(e.tl)) { seen.add(e.id); let r = a18Net.get(e.id); if (!r) { r = { kind: "armag", ag: a18ArmagGroup(e.p[0], e.p[2], -Math.sin(e.yaw), -Math.cos(e.yaw), true) }; a18Net.set(e.id, r); } const AG = A18C.armag, el = AG.wind + (AG.segs - 1) * AG.gap + AG.ticks * AG.tick + 0.2 - e.tl; let spawned = 0; for (let i = 0; i < AG.segs; i++) for (let j = 0; j < AG.ticks; j++) { const id = i * AG.ticks + j, dt0 = el - (AG.wind + i * AG.gap + j * AG.tick); if (dt0 < 0 || r.ag.fired[id]) continue; r.ag.fired[id] = 1; if (dt0 > 0.6 || spawned > 6) continue; spawned++; const fw = [-Math.sin(e.yaw), -Math.cos(e.yaw)]; for (let b = 0; b < 2; b++) { const f = (i + Math.random()) * AG.seg, sd = (Math.random() - 0.5) * (AG.w - 2), x = e.p[0] + fw[0] * f - fw[1] * sd, z = e.p[2] + fw[1] * f + fw[0] * sd; let gy = 0; try { const g = groundAt(x, z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(g)) gy = g; } catch (err) {} a18ArmagBoom(x, gy, z); } } continue; }
-    if (e && (e.kind === "salvo" || e.kind === "frag") && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3 && Number.isFinite(e.tl)) { seen.add(e.id); const S = e.kind === "frag" ? A18C.frag : A18C.salvo; let r = a18Net.get(e.id); if (!r) { const ms = []; for (const [rad, op] of [[S.r, 0.35], [S.inner, 0.55]]) { const m = a18Ring({ x: e.p[0], z: e.p[2] }, rad, e.kind === "frag" ? 0xffa03a : 0xff6a3a, op); try { const gy = groundAt(e.p[0], e.p[2], 0.3, e.p[1] + 1); if (Number.isFinite(gy)) m.position.y = gy + 0.05; } catch (err) {} ms.push(m); } r = { kind: "salvo", ms, n: 0 }; a18Net.set(e.id, r); }
-      const el = e.w > 0 ? -e.w : S.pulses * S.gap + 1 - e.tl; /* both rows last pulses*gap+1 s after landing */ while (r.n < S.pulses && el >= r.n * S.gap) { r.n++; let gy = e.p[1]; try { const g = groundAt(e.p[0], e.p[2], 0.3, e.p[1] + 1); if (Number.isFinite(g)) gy = g; } catch (err) {} a18ArmagBoom(e.p[0], gy, e.p[2], e.kind === "frag" ? 0.8 : 1.3); if (e.kind === "frag") a18Imp("KAYO_Frag_pop", { x: e.p[0], y: gy, z: e.p[2] }, 400); } continue; }
+    if (e && e.kind === "zero" && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3) { seen.add(e.id); if (!a18Net.has(e.id)) { const Z = A18C.zero, gy = a18KFy(e.p[0], e.p[2]), knife = a18KKnife(Number.isFinite(e.yaw) ? -e.yaw : 0), p0 = new THREE.Vector3(e.p[0], gy + 0.02, e.p[2]); knife.position.copy(p0); scene.add(knife); const fx0 = a18Fx({ kind: "kzero", age: Math.max(0, (Z.wind + Z.supp + 0.6) - e.tl), fired: 0, p: p0, knife, r: Z.r, wind: Z.wind, supp: Z.supp }); a18Net.set(e.id, { kind: "kzeroNet", fx: fx0 }); } continue; }
+    if (e && e.kind === "nullcmd" && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3 && Number.isFinite(e.tl)) { seen.add(e.id); const N = A18C.nullcmd; let r = a18Net.get(e.id); if (!r) { const fx0 = a18Fx({ kind: "kncmd", age: 0, t: Math.min(N.life, e.tl), next: 0, left: Math.min(5, Math.max(1, Math.ceil(e.tl / N.pulse))) }); r = { kind: "kncmdNet", fx: fx0 }; a18Net.set(e.id, r); } else if (r.fx) r.fx.t = Math.max(r.fx.t, Math.min(e.tl, N.life)); continue; }
+    if (e && (e.kind === "salvo" || e.kind === "frag") && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3 && Number.isFinite(e.tl)) { seen.add(e.id); const S = e.kind === "frag" ? A18C.frag : A18C.salvo; let r = a18Net.get(e.id); if (!r) { const ms = []; for (const [rad, op] of [[S.r, 0.35], [S.inner, 0.55]]) { const m = a18Ring({ x: e.p[0], z: e.p[2] }, rad, e.kind === "frag" ? 0xffa03a : 0xff6a3a, op); try { const gy = groundAt(e.p[0], e.p[2], 0.3, e.p[1] + 1); if (Number.isFinite(gy)) m.position.y = gy + 0.05; } catch (err) {} ms.push(m); } r = { kind: "salvo", ms, n: 0 }; if (e.kind === "frag") { r.can = a18KCanister(); r.can.position.set(e.p[0], a18KFy(e.p[0], e.p[2]) + 0.14, e.p[2]); scene.add(r.can); } a18Net.set(e.id, r); }
+      const el = e.w > 0 ? -e.w : S.pulses * S.gap + 1 - e.tl; /* both rows last pulses*gap+1 s after landing */ while (r.n < S.pulses && el >= r.n * S.gap) { r.n++; let gy = e.p[1]; try { const g = groundAt(e.p[0], e.p[2], 0.3, e.p[1] + 1); if (Number.isFinite(g)) gy = g; } catch (err) {} a18ArmagBoom(e.p[0], gy, e.p[2], e.kind === "frag" ? 0.8 : 1.3); if (e.kind === "frag") { a18Imp("KAYO_Frag_pop", { x: e.p[0], y: gy, z: e.p[2] }, 400); a18KRing({ x: e.p[0], z: e.p[2] }, S.r, 0xe6f8ff, 0.55); } } continue; }
     if (e && e.kind === "paths" && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3 && Number.isFinite(e.yaw)) { seen.add(e.id); let r = a18Net.get(e.id); if (!r) { const L = e.len || A18C.cpaths.len, W = e.w || A18C.cpaths.w, m = new THREE.Mesh(new THREE.PlaneGeometry(W, L), new THREE.MeshBasicMaterial({ color: 0xf0c04a, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.rotation.set(-Math.PI / 2, 0, 0); m.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), e.yaw); m.position.set(e.p[0] - Math.sin(e.yaw) * L / 2, (e.p[1] || 0) + 0.1, e.p[2] - Math.cos(e.yaw) * L / 2); scene.add(m); r = { m, kind: "paths", t0: performance.now() }; a18Net.set(e.id, r); } const age = (performance.now() - r.t0) / 1000; r.m.visible = age < 2; r.m.material.opacity = 0.35 * Math.max(0, 1 - age / 2); continue; }
     if (e && e.kind === "fire" && e.ag === "Phoenix" && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3 && e.p.every(Number.isFinite) && Number.isFinite(e.tl)) { seen.add(e.id); /* Phoenix Hot Hands (server row: fu full radius, gr spread time, age since cast, tl left): persistent row-bound module pool rebuilt at the row's current age (late join / reconnect: no placement replay), ended when the row drops (cancel / reset / expiry). The caster's own cast already drew its local pool. */ if (!a18Net.has(e.id)) { const own = typeof MP !== "undefined" && MP && e.o != null && e.o === MP.me; let h = null; if (!own && typeof phxHotHands === "function") { try { const ag0 = Number.isFinite(e.age) && e.age > 0 ? Math.min(e.age, 30) : 0, gy = groundAt(e.p[0], e.p[2], 0.3, e.p[1] + 1); h = phxHotHands({ x: e.p[0], y: Number.isFinite(gy) ? gy : e.p[1], z: e.p[2] }, e.fu || 4.5, ag0 + e.tl, e.gr || 0.75); if (h && h.fx) h.fx.age = ag0; } catch (er) {} } a18Net.set(e.id, { kind: "phxhh", h }); } continue; }
     if (e && e.kind === "rib" && Number.isFinite(e.id) && Array.isArray(e.p) && e.p.length === 3 && e.p.every(Number.isFinite) && Number.isFinite(e.tl)) { seen.add(e.id); if (e.o != null && typeof MP !== "undefined" && MP && e.o === MP.me && typeof xRibNet === "function") xRibNet(e.tl); /* own Run It Back: the screen-edge glow + 10 s bar and the FP cast (xRibTick) */ /* Phoenix Run It Back marker (server state row: p = the cast point, lives until the return / death / reset): row-bound, rebuilt for a late join, ended with the row. The return / death bursts are the server's 'return' / 'retdeath' cast events (mpCastFx). Own: the local ult draws its own. */ if (!a18Net.has(e.id)) { const own = typeof MP !== "undefined" && MP && e.o != null && e.o === MP.me; let h = null; if (typeof phxRibMarker === "function") { try { h = phxRibMarker({ x: e.p[0], y: e.p[1], z: e.p[2] }, Math.max(0.5, e.tl)); } catch (er) {} } a18Net.set(e.id, { kind: "phxrib", h }); } continue; }
@@ -1124,6 +1216,10 @@ function a18NetSync(rows) {
     else if (r.m) { const k = A18VIS[e.kind][0]; if (k === "orb" || k === "wave" || k === "dev" || k === "star") r.m.position.set(e.p[0], k === "orb" ? (e.p[1] || 0) + 1 : k === "star" ? (e.p[1] || 0) + 1.4 : r.m.position.y === 1.1 ? 1.1 : (e.p[1] || 0) + .3, e.p[2]); else r.m.position.x = e.p[0], r.m.position.z = e.p[2]; if (Number.isFinite(e.yaw) && k === "wall") r.m.rotation.y = -e.yaw; } }
   for (const [id, r] of a18Net) if (!seen.has(id)) { a18NetFree(r); a18Net.delete(id); }
 }
+// KAY/O suppression on the bots (wiki Suppress): a suppressed bot cannot cast or equip any ability while the timer runs.
+{ if (typeof botAb === "function") { const ba0 = botAb; botAb = function (b) { if (b && b.supp > 0) return; return ba0.apply(this, arguments); }; } }
+// NULL/cmd Overloaded: the wiki Combat Stim, +10 % fire rate / reload / equip (xStimK feeds xRT, xEq and vfRateK)
+{ if (typeof xStimK === "function") { const k0 = xStimK; xStimK = function () { try { if (player.hp > 0 && J.pick === "KAY/O" && J.a18 && J.a18.ncmd > 0) return 1.1; } catch (e) {} return k0.apply(this, arguments); }; } }
 const a18FxSync0 = netSyncEffects; netSyncEffects = function (rows) { a18FxSync0(rows); try { a18NetSync(rows); } catch (e) { xE(e); } };
 // ---- Impact sounds of the 18 added agents (work/ability_impact_plan.json -> audio/ability-a18i_<Agent>_<Ability>_<dep|pop|end|tp|on|zap|pulse>) ----
 // The visual modules (asx/brx/... above) are the shared offline + online effect layer, so each is wrapped once here: it plays its deploy / pop / expire
@@ -1343,6 +1439,7 @@ function a18DriftSync(st) { // Dimensional Drift online: the server's driftUntil
 const a18ClearFx0 = netClearEffects; netClearEffects = function () { a18ClearFx0(); if (a18EvoVeil) { a18EvoVeil.end(); a18EvoVeil = null; } for (const [, r] of netTb) { try { skxEnd(r.h); } catch (e) {} } netTb.clear(); for (const [, h] of netWf) { try { mkxEnd(h); } catch (e) {} } netWf.clear(); for (const [, r] of a18Net) a18NetFree(r, true); a18Net.clear(); };
 // rs status: suppress (abilities locked), jam (devices jammed), hinder (slow), haste, stim, decaying HP
 const a18Chips0 = netStatusChips; netStatusChips = function (st) {
+  try { if (J.pick === "KAY/O" && J.a18 && st && st.stim > 0) { let el0 = document.getElementById("netKayo"); if (!el0) { el0 = document.body.appendChild(document.createElement("div")); el0.id = "netKayo"; el0.className = "x-nst"; } el0.textContent = "OVERLOADED " + st.stim.toFixed(1) + "s"; el0.style.display = "block"; } } catch (e) {}
   a18EvoSync(st); a18DriftSync(st); const on = a18Chips0(st); let el = document.getElementById("netSt");
   if (st.supp > 0) on.push("SUPPRESSED " + st.supp.toFixed(1) + "s");
   if (st.jam > 0) on.push("JAMMED " + st.jam.toFixed(1) + "s");
