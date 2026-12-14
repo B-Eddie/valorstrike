@@ -215,7 +215,7 @@ export function sightClear(sim,o,p){const q=p.map((n,i)=>n-o[i]),len=Math.hypot(
 // Status payload of a 'blast' row (the 18 added agents: Neon Relay Bolt / Tejo Special Delivery concuss, Iso Undercut suppress + vulnerable,
 // KAY/O ZERO/point suppress, Waylay Saturate hinder, Gekko Thrash detain). These rows used to land with no effect online. Enemies in the
 // radius with a clear line from the burst; e.ff: every agent, the caster and allies too; e.noLos: through terrain (Relay Bolt, wiki).
-function blastStatus(sim,e,targets){if(!(e.concuss||e.supp||e.vuln||e.hinder||e.detain))return;for(const v of targets){if(!e.ff&&(v.id===e.owner||v.team===e.team))continue;if(!e.noLos&&!clearEffect(sim,e,v))continue;
+function blastStatus(sim,e,targets){if(!(e.concuss||e.supp||e.vuln||e.hinder||e.detain))return;for(const v of targets){if(v.evoUntil>sim.time)continue;/* wiki Evolution: Veto is immune to every debuff while it runs */if(!e.ff&&(v.id===e.owner||v.team===e.team))continue;if(!e.noLos&&!clearEffect(sim,e,v))continue;
  if(e.concuss)concussUnit(sim,v,e.concuss);const st=(k,n)=>{if(n>0)v[k]=Math.max(v[k]||0,sim.time+n);};st('suppressUntil',e.supp);st('vulnerableUntil',e.vuln);st('hinderUntil',e.hinder);st('detainUntil',e.detain);}}
 function clearEffect(sim,e,v){const o=[e.p[0],e.p[1]+.4,e.p[2]],q=[v.x-o[0],v.y+1-o[1],v.z-o[2]],len=Math.hypot(...q);return sim.world.ray(o,q.map(n=>n/Math.max(.01,len)),Math.max(0,len-.4))===Infinity;}
 const eyeOf=v=>[v.x,v.y+1.6-(v.ch||0),v.z];
