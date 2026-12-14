@@ -34,7 +34,7 @@ export const A18={
  surge:{r:6,near:2,slow:2,wind:.6},/* Storm Surge (wiki /Storm_Surge, current): radius 6 m, 0.6 s windup after landing, nearsight 2 s + slow 2 s, no line of sight needed (v12), affects allies/self. Flight uses the shared Class 3 orb model (SovaBolt.orb); its speed/gravity are project approximations, not wiki stats. */
  tide:{dist:45,life:15,slow:2,w:2},/* High Tide: vision wall that travels and slows on touch */
  cove:{life:19.25,r:4.6,shieldHp:680},/* Cove: smoke, then destructible shield (wiki 680 HP); 30 s recharge */
- reckon:{dist:30,near:3,slow:2,speed:10},/* Reckoning: a wall that pushes forward, 3 s nearsight + 2 s slow on touch; speed 10 m/s (v12.02) */
+ reckon:{dist:34,near:3,slow:2,speed:8,stop:7},/* Reckoning (wiki v12.02): 21 m wide, travels 34 m at 8 m/s, 3 s nearsight + 2 s slow to ALL players; REACTIVATE stops it in place for 7 s */
  mpulse:{life:6,pulse:2,r:6,concuss:2,heal:40},/* M-pulse: concuss OR heal pulses */
  harmon:{life:8,k:1.15},/* Harmonize: stim+haste on a targeted ally and self */
  waveform:{life:16.75,r:4.15,max:2},/* Waveform smokes */
@@ -52,7 +52,7 @@ export const A18={
  dtap:{channel:1,life:12},/* Double Tap: 1 s Focus, shield blocks one hit; 12 s Focus (v9.01) */
  kc:{range:36,w:4,life:8,duel:13,supp:4},/* Kill Contract (wiki): the caught duelist is revealed to Iso and suppressed on entry; the duel runs 13 s in the pocket arena (arena.js) */
  fastlane:{dist:45,gap:3.5,life:4},relay:{r:5,concuss:2.5,wind:1},/* Neon; Relay Bolt (wiki Relay_Bolt, v11.00 / v11.08): 1 bounce, a 5 m zone on the floor under each impact after a 1.0 s windup, 2.5 s concuss on ALL agents (friendly fire: yes, the caster too), through terrain */
- gear:{drain:6.25,regen:1.67,k:1.2},od:{life:20,dps:150,range:30},/* High Gear fuel: 16 s to drain 100, 60 s to refill (wiki Battery); Overdrive 20 s min (wiki) */
+ gear:{drain:6.25,regen:1.67,k:1.2},od:{life:20},/* Overdrive window is 20 s min (wiki); the beam itself is fireOverdrive18 (OD row): 20 shots/s, 18 -> 10 damage, 40 rounds *//* High Gear fuel: 16 s to drain 100, 60 s to refill (wiki Battery); Overdrive 20 s min (wiki) */
  satur:{r:4.5,hinder:3},ls:{dash:9,time:.45},/* Waylay Saturate / Lightspeed (0.45 s per dash, wiki) */
  refract:{life:8,travel:.6},/* Refract marker + immune return (8 s when charged, wiki) */
  cpaths:{len:36,w:13.5,ahead:3,wind:1.6,haste:7,hinder:6},/* Convergent Paths (wiki: 36 x 13.5 m, 3 m ahead, 1 s windup, buff 7 s, debuff 6 s; whether 3 m is the near edge or centre is not stated, near edge used) */
@@ -67,7 +67,7 @@ export const A18={
  sdrone:{life:6,r:12,reveal:3,supp:8},sd:{r:4,concuss:2.5,dmg:35,dmgIn:20},/* Stealth Drone 8 s suppress; Special Delivery 20-35 falloff (wiki) */salvo:{r:4.5,inner:2.5,pulses:3,gap:.8,dmg:65,dmgOut:50,wind:1.25,fly:30},armag:{len:32,w:12,dmg:60,segs:16,seg:2,ticks:4,tick:.25,gap:.25,wind:3.08},/* Tejo */
  mesh:{life:30,len:7.5,h:3,hp:680},/* Barrier Mesh: nodes form movement-blocking segments */
  sensor:{life:30,r:8,concuss:2.5},gnet:{r:6,life:8,slowK:.35},/* Deadlock */
- annih:{range:20,w:3,detain:7,dmg:70},/* Annihilation (wiki): 600 HP cocoon - teammates shoot it to free the captive; the wire snaps on death / lost link, kills at the wire end */
+ annih:{range:40,w:3,detain:7,dmg:70,bloom:6.5},/* Annihilation (wiki): 40 m beam, one bounce, first enemy cocooned (600 HP, teammates shoot it free, wire end = kill), otherwise a 6.5 m bloom at the end */
  xcut:{range:25},choke:{life:30,r:6,decay:75,slow:2},cept:{life:30,r:10},/* Veto */
  evo:{life:12,hps:40},/* Evolution: stim + 40 HP/s heal + debuff immunity (wiki) */
  vine:{life:30,r:6,slowK:.4,dps:15},shear:{life:30,r:2.5,wall:8},rose:{life:30,blind:2,r:20},garden:{r:28,jam:8},/* Vyse Steel Garden: 28 m radius (wiki v12.00), 8 s gun jam */
@@ -84,7 +84,7 @@ const los=(sim,a,b)=>{const q=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...q)
 function fx(sim,u,kind,p,seconds,radius,extra={}){const e={id:++sim.effectSeq,kind,owner:u.id,ag:u.agent,team:u.team,p:[...p],until:sim.time+seconds,radius,...extra};sim.effects.push(e);return e;}
 function dmg(sim,u,v,n){/* lazy import cycle guard: abilities.js passes its abilityDamage through dmg18 */return dmg18.f(sim,u,v,n);}
 export const dmg18={f:null};
-function status(v,key,seconds,sim){v[key]=Math.max(v[key]||0,sim.time+seconds);}
+function status(v,key,seconds,sim){if(v.evoUntil>sim.time)return;/* wiki Evolution: Veto is immune to all debuffs while it runs (slow, suppress, nearsight, deafen, hinder, detain, mark) */v[key]=Math.max(v[key]||0,sim.time+seconds);}
 // Concuss (wiki Status_Effect, Concuss / Daze): 'severely slowed', lower fire rate, no ADS / scopes, blurry grayscale vision. Every source
 // goes through here so the slow rides along (the client predicts movement from status.slow); fire rate / ADS key off concussUntil (simulation.js fire).
 export function concussUnit(sim,v,seconds){if(!v||!(seconds>0))return;status(v,'concussUntil',seconds,sim);status(v,'slowUntil',seconds,sim);}
@@ -101,6 +101,7 @@ export function cast18(sim,u,m,o,d,push){
  if(ag==='Neon'&&k==='e'&&u.gearOn&&m.alt===true){if((A.slides||0)<1)return false;if(!(sim.buy>0))A.slides--;/* buy phase: the slide charge is not consumed (wiki) */u.gearOn=false;{const [sf,ss]=slideIn(m);u.dash=slide18(Motor.dash(sf,ss,u.look,7,.6));}A.cool.e=sim.time+.3;cast(sim,u,k,o,d,[u.x,u.y,u.z]);return true;}/* High Gear ALT FIRE: slide (wiki High_Gear: 1 charge v9.11, 2-kill reset, deactivates High Gear; Neon can fire during the slide, v8.11) */
  // Hush (wiki): REACTIVATE releases a prepared (ALT FIRE) Flashbulb / Displacement toward the crosshair; REACTIVATE Suspension detonates it
  if(ag==='Hush'&&(k==='q'||k==='e')&&u.hushHov&&u.hushHov.k===k&&sim.time<u.hushHov.until){u.hushHov=null;const pp=land(sim,u,40);if(k==='q')fx(sim,u,'flash',[...pp],C.flashb.delay+.2,30,{at:sim.time+C.flashb.delay,blind:C.flashb.blind});else fx(sim,u,'pull',pp,C.displ.delay,C.displ.r,{at:sim.time+C.displ.delay,pull:C.displ.pull});A.cool[k]=sim.time+.3;cast(sim,u,k,o,d,pp);return true;}
+ if(ag==='Harbor'&&k==='x'){const se=sim.effects.find(e=>e.kind==='reckon'&&e.owner===u.id);if(se&&!se.stop){se.stop=sim.time;se.stopAt=sim.time+C.reckon.stop;return true;}}/* wiki v12.02: REACTIVATE stops the wave in place for 7 s */
  if(ag==='Hush'&&k==='x'){const se=sim.effects.find(e=>e.kind==='susp'&&e.owner===u.id);if(se){se.pop=true;return true;}}
  // recasts / toggles that spend nothing
  if(ag==='Viper'&&k==='q'&&A.cloud){if(sim.buy>0)return false;/* buy phase: placement only */A.cloudOn=!A.cloudOn;A.cool.q=sim.time+.3;return true;}
@@ -177,7 +178,7 @@ export function cast18(sim,u,m,o,d,push){
    if(k==='c'){const W=sim.world,rayN=W.rayN?(a,b,c)=>W.rayN(a,b,c):(a,b,c)=>{const t=W.ray(a,b,c);return Number.isFinite(t)&&t<=c?{distance:t,normal:null}:null;},flight=SovaBolt.orb(o,d,rayN,(x,z,y)=>W.ground(x,z,y)),fl=flight.t;p.splice(0,3,...flight.end);fx(sim,u,'blast',p,fl+C.surge.wind+.1,C.surge.r,{surge:1,landAt:sim.time+fl,nearsight:C.surge.near,slow:C.surge.slow,at:sim.time+fl+C.surge.wind,dnLinger:1});}
    else if(k==='q')fx(sim,u,'tide',[u.x,u.y,u.z],C.tide.dist/6,C.tide.w,{d:[aim(u)[0],0,aim(u)[2]],speed:6,life:C.tide.life});
    else if(k==='e')fx(sim,u,'cove',p,C.cove.life,C.cove.r,{hp:C.cove.shieldHp});
-   else fx(sim,u,'reckon',[u.x,u.y,u.z],C.reckon.dist/C.reckon.speed,C.reckon.w,{d:[aim(u)[0],0,aim(u)[2]],speed:C.reckon.speed,born:sim.time,s:0,hit:[]});
+   else fx(sim,u,'reckon',[u.x,u.y,u.z],C.reckon.dist/C.reckon.speed,C.reckon.w,{d:[aim(u)[0],0,aim(u)[2]],speed:C.reckon.speed,born:sim.time,s:0,hit:[],stop:0,stopAt:0});
    cast(sim,u,k,o,d,p);return true;}
   case 'Miks':{spend();
    if(k==='c')fx(sim,u,'mpulse',p,C.mpulse.life,C.mpulse.r,{heal:m.alt===true,at:sim.time+.5,next:sim.time+.5});
@@ -208,7 +209,7 @@ export function cast18(sim,u,m,o,d,push){
    if(k==='c')fx(sim,u,'fastlane',[u.x,u.y,u.z],C.fastlane.life,C.fastlane.dist/2,{yaw:u.look});
    else if(k==='q'){const W=sim.world,rayN=W.rayN?(a,b,c)=>W.rayN(a,b,c):(a,b,c)=>{const t=W.ray(a,b,c);return Number.isFinite(t)&&t<=c?{distance:t,normal:null}:null;},R=SovaBolt.relay(o,d,rayN,(x,z,y)=>W.ground(x,z,y));R.hits.forEach((h,i)=>fx(sim,u,'blast',h.g,h.t+C.relay.wind+.1,C.relay.r,{relay:1,ff:1,noLos:1,concuss:C.relay.concuss,hit:h.p,fr:i?R.hits[i-1].p:[...o],ft:sim.time+(i?R.hits[i-1].t:0),n:i,landAt:sim.time+h.t,at:sim.time+h.t+C.relay.wind,dnLinger:1}));if(R.hits.length)p.splice(0,3,...R.hits[R.hits.length-1].g);}/* Relay Bolt: the shared bolt flight with one bounce (vendor/sova-bolt.cjs relay), one blast row per impact */
    else if(k==='e'){if(u.gearOn&&m.alt===true&&(A.slides||0)>0){A.slides--;u.gearOn=false;{const [sf,ss]=slideIn(m);u.dash=slide18(Motor.dash(sf,ss,u.look,7,.6));}/* slide: ends High Gear (wiki) */}else if(u.gearOn&&m.alt!==true)u.gearOn=false;/* REACTIVATE cancels (wiki) */else u.gearOn=true;/* High Gear: haste while fuel lasts, 16 s drain / 60 s refill; ALT slides (1 charge v9.11, 2 kills reset) */}
-   else{u.overdriveUntil=sim.time+C.od.life;u.stimUntil=sim.time+C.od.life;}
+   else{u.overdriveUntil=sim.time+C.od.life;u.stimUntil=sim.time+C.od.life;u.odAmmo=OD.mag;u.odReloadStart=0;u.fireAt=Math.max(u.fireAt||0,sim.time+OD.wind);/* wiki Overdrive: 1 s initial windup, 40 rounds, no reserve */}
    cast(sim,u,k,o,d,p);return true;}
   case 'Waylay':{spend();
    if(k==='c')fx(sim,u,'blast',p,.6,C.satur.r,{hinder:C.satur.hinder,at:sim.time+.5});
@@ -233,7 +234,7 @@ export function cast18(sim,u,m,o,d,push){
    else if(k==='q'&&wingSpike(sim,u,o,d,enemies(sim,u).length>0)){A.globules++;}
    else if(k==='q'){/* wiki: chases the first enemy it sees - no wallhack targeting */const t=enemies(sim,u).filter(v=>los(sim,eye(u),[v.x,v.y+1,v.z])).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(t)fx(sim,u,'seeker',[u.x,u.y+1,u.z],Math.min(C.wing.life,Math.hypot(t.x-u.x,t.z-u.z)/C.wing.speed)+.05,0,{target:t.id,at:sim.time+Math.hypot(t.x-u.x,t.z-u.z)/C.wing.speed,wing:1});A.globules++;}
    else if(k==='e'){fx(sim,u,'dizzy',p,.6,C.dizzy.r,{at:sim.time+.5});A.globules++;}
-   else fx(sim,u,'blast',p,.8,C.thrash.r,{detain:C.thrash.detain,at:sim.time+.7});
+   else fx(sim,u,'blast',p,.8,C.thrash.r,{detain:C.thrash.detain,ff:1,at:sim.time+.7});/* wiki Thrash: the explosion detains ALL players, allies and Gekko himself (ff: no team filter) */
    cast(sim,u,k,o,d,p);return true;}
   case 'KAY/O':{spend();
    if(k==='c')fx(sim,u,'frag',p,C.frag.wind+C.frag.pulses*C.frag.gap+1,C.frag.r,{at:sim.time+C.frag.wind,next:sim.time+C.frag.wind,left:C.frag.pulses});
@@ -250,7 +251,9 @@ export function cast18(sim,u,m,o,d,push){
   case 'Deadlock':{if(k==='c'){const W=sim.baseWorld||sim.world;if(typeof W.rayN!=='function')return false;const plan=BarrierMesh.flight(o,d,W,SovaBolt);if(!plan)return false;spend();fx(sim,u,'meshflight',o,plan.t+BarrierMesh.C.life,0,{plan,born:sim.time,landAt:sim.time+plan.t,yaw:u.look});cast(sim,u,k,o,d,plan.end);return true;}spend();
    if(k==='q')fx(sim,u,'sensor',p,C.sensor.life,0,{armR:C.sensor.r});
    else if(k==='e')fx(sim,u,'gnet',p,C.gnet.life,C.gnet.r,{at:sim.time+.5});
-   else{const t=enemies(sim,u).filter(v=>los(sim,eye(u),[v.x,v.y+1,v.z])&&Math.hypot(v.x-u.x,v.z-u.z)<C.annih.range).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0];if(t){t.anni={by:u.id,at:sim.time+C.annih.detain,hp:600};/* wiki Annihilate: 600 HP cocoon - teammates shoot it to free them */status(t,'tetheredUntil',C.annih.detain,sim);fx(sim,u,'anni',[t.x,t.y,t.z],C.annih.detain,1.5);/* the cocoon, rendered online */}}
+   else{/* wiki Annihilation: a 40 m beam that bounces once off terrain; the first enemy it touches is wrapped in the 600 HP cocoon, otherwise a 6.5 m sphere blooms at the end of the path */const plan=annihPath(sim,eye(u),aim(u),C.annih.range),t=annihFirst(sim,u,plan,C.annih.w);
+     if(t){t.anni={by:u.id,at:sim.time+C.annih.detain,hp:600};/* wiki Annihilate: 600 HP cocoon - teammates shoot it to free them */status(t,'tetheredUntil',C.annih.detain,sim);fx(sim,u,'anni',[t.x,t.y,t.z],C.annih.detain,1.5);p.splice(0,3,t.x,t.y,t.z);/* the cocoon, rendered online */}
+     else{fx(sim,u,'blast',plan.end,0.5,C.annih.bloom,{noLos:1});p.splice(0,3,...plan.end);}}
    cast(sim,u,k,o,d,p);return true;}
   case 'Veto':{spend();
    if(k==='c'){A.xcut=p;A.xcutReady=true;fx(sim,u,'xcut',p,3600,0);}
@@ -320,7 +323,7 @@ export function tick18(sim,dt){
    case 'pull':if(!e.done&&T>=e.at){e.done=true;for(const v of enemies(sim,own))if(inR(v,e.p,e.radius)){const d=[e.p[0]-v.x,e.p[2]-v.z],l=Math.hypot(...d)||1;v.x+=d[0]/l*Math.min(l,C.displ.pull);v.z+=d[1]/l*Math.min(l,C.displ.pull);concussUnit(sim,v,C.displ.concuss);}gone.push(e);}break;
    case 'susp':{{const w=aim(own||{look:0}),b=Math.min(1,5*dt);e.d=e.d.map((v,i)=>v+(w[i]-v)*b);const n=Math.hypot(...e.d)||1;e.d=e.d.map(v=>v/n);}/* steered with the crosshair (wiki Suspension) */e.p=[e.p[0]+e.d[0]*C.susp.speed*dt,Math.max(sim.world.ground(e.p[0],e.p[2],e.p[1]+2)+.5,e.p[1]+e.d[1]*C.susp.speed*dt),e.p[2]+e.d[2]*C.susp.speed*dt];const t=enemies(sim,own).find(v=>inR(v,e.p,C.susp.r));if(t||e.pop||T-(e.born||0)>=C.susp.life||e.p[1]<=sim.world.ground(e.p[0],e.p[2],e.p[1]+2)+.55){/* wiki Suspension: lifts every agent within ~7 m for 4 s, no suppression; detonates on contact or after 2 s of travel */for(const v of sim.units)if(v.alive&&v.id!==e.owner&&inR(v,e.p,C.susp.r)){v.levUntil=T+C.susp.lev;}gone.push(e);}break;}
    case 'conting':case 'tide':{e.p=[e.p[0]+e.d[0]*e.speed*dt,e.p[1],e.p[2]+e.d[2]*e.speed*dt];if(e.kind==='tide')for(const v of enemies(sim,own))if(inR(v,e.p,2))status(v,'hinderUntil',C.tide.slow,sim);break;}
-   case 'reckon':{e.s=(e.s||0)+C.reckon.speed*dt;e.p=[e.p[0]+e.d[0]*C.reckon.speed*dt,e.p[1],e.p[2]+e.d[2]*C.reckon.speed*dt];for(const v of enemies(sim,own))if(!e.hit.includes(v.id)&&inR(v,e.p,C.reckon.near)){e.hit.push(v.id);status(v,'nearsightUntil',C.reckon.near,sim);status(v,'hinderUntil',C.reckon.slow,sim);}break;}
+   case 'reckon':{if(e.stop){if(T>=e.stopAt){gone.push(e);break;}/* stopped in place (REACTIVATE): it sits still and still blocks vision for 7 s */}else e.p=[e.p[0]+e.d[0]*C.reckon.speed*dt,e.p[1],e.p[2]+e.d[2]*C.reckon.speed*dt];for(const v of enemies(sim,own))if(!e.hit.includes(v.id)&&inR(v,e.p,C.reckon.near)){e.hit.push(v.id);status(v,'nearsightUntil',C.reckon.near,sim);status(v,'hinderUntil',C.reckon.slow,sim);}break;}
    case 'paths':if(!e.done&&T>=e.at){e.done=true;for(const v of enemies(sim,own))if(strip({x:e.p[0],z:e.p[2],look:e.yaw},v,{dist:e.len,w:e.w})&&Math.abs(v.y-e.p[1])<4)status(v,'hinderUntil',e.hinder,sim);}break;
    case 'salvo':{/* wiki Guided Salvo: missile flies, 1.25 s windup, 3 pulses 0.8 s apart; inner 2.5 m full 65, outer 4.5 m falls 65 -> 50 at the edge; affects allies/self */
     if(T>=e.next&&e.left>0){e.next+=C.salvo.gap;e.left--;for(const v of sim.units.filter(x=>x.alive&&!x.loading)){const d=Math.hypot(v.x-e.p[0],v.z-e.p[2]);if(d>C.salvo.r)continue;const n=d<=C.salvo.inner?C.salvo.dmg:C.salvo.dmg-(C.salvo.dmg-C.salvo.dmgOut)*(d-C.salvo.inner)/(C.salvo.r-C.salvo.inner);dmg18.f(sim,own,v,n);}}break;}
@@ -348,7 +351,11 @@ export function tick18(sim,dt){
   }}
  if(gone.length){for(const e of gone)if(e.ag==='Gekko'){const u=sim.units.find(n=>n.id===e.owner),k=e.kind==='mosh'?'c':e.kind==='dizzy'?'e':e.wing?'q':0;if(u&&k)u.ability['re_'+k]=T+A18.globule.reclaim;}sim.effects=sim.effects.filter(e=>!gone.includes(e));}
  // unit statuses
- for(const u of sim.units){MeddleDecay.tick(u,T,u.alive&&!u.loading,u.mx||100);const A=u.ability;if(!A)continue;if(u.isoDuel){const f=sim.units.find(n=>n.id===u.isoDuel.foe);if(T>=u.isoDuel.until||!f||!f.alive||!f.isoDuel){const slot=u.isoDuel.slot;if(u.alive&&u.isoDuel.ret){[u.x,u.y,u.z]=u.isoDuel.ret;u.vy=0;}u.isoDuel=null;sim.effects=sim.effects.filter(e=>e.duelSlot!==slot);}}if(u.kayoDown){if(T>=u.kayoDown.until){u.kayoDown=null;u.deaths++;u.noUltDeaths=(u.noUltDeaths||0)+1;u.respawnAt=T+1.5;sim.events.push(['k','',u.name,0,'Ability']);}else{const r=sim.units.find(n=>n!==u&&n.team===u.team&&n.alive&&Math.hypot(n.x-u.x,n.z-u.z)<2&&(n.input||{}).use);if(r){u.kayoDown.prog+=dt;u.kayoDown.until+=dt;/* stabilizing pauses the countdown (wiki) */if(u.kayoDown.prog>=3.05){/* 1.5 s stabilize + 1.55 s reboot (wiki v10.06) */u.kayoDown=null;u.alive=true;u.hp=100;u.loading=false;}}else u.kayoDown.prog=0;}}if(u.anni){const dl=sim.units.find(n=>n.id===u.anni.by);const ae=sim.effects.find(e=>e.kind==='anni'&&e.owner===u.anni.by);if(ae)ae.p=[u.x,u.y,u.z];if(!dl||!dl.alive||!los(sim,[dl.x,dl.y+1,dl.z],[u.x,u.y+1,u.z])||Math.hypot(u.x-dl.x,u.z-dl.z)>C_annih.range+5){u.anni=null;if(ae)sim.effects=sim.effects.filter(e=>e!==ae);}/* the wire snaps */else{if(T>=u.anni.at){dmg18.f(sim,dl,u,999);u.anni=null;sim.effects=sim.effects.filter(e=>e!==ae);}else{const d=[dl.x-u.x,dl.z-u.z],l=Math.hypot(...d);if(l>1.2){u.x+=d[0]/l*2.5*dt;u.z+=d[1]/l*2.5*dt;}}}}if(!AG18[u.agent])continue;u.stimOn=(u.stimUntil||0)>T||!!u.gearOn||(u.overdriveUntil||0)>T||(u.hasteUntil||0)>T;if(u.agent==='Clove'){if(u.alive)u.ndyDead=0;else if(!u.ndyDead&&!u.ndy)u.ndyDead=T;}
+ for(const u of sim.units){MeddleDecay.tick(u,T,u.alive&&!u.loading,u.mx||100);const A=u.ability;if(!A)continue;if(u.isoDuel){const f=sim.units.find(n=>n.id===u.isoDuel.foe),timeout=T>=u.isoDuel.until;if(timeout||!f||!f.alive||!f.isoDuel){const slot=u.isoDuel.slot;
+   if(timeout&&u.alive){/* wiki Kill_Contract: if both are alive when the 13 s duel ends, both die */u.hp=0;u.alive=false;u.deaths++;u.noUltDeaths=(u.noUltDeaths||0)+1;sim.events.push(['k','',u.name,0,'Ability']);}
+   else if(u.alive&&u.isoDuel.ret){[u.x,u.y,u.z]=u.isoDuel.ret;u.vy=0;}
+   if(timeout&&f&&f.alive){f.hp=0;f.alive=false;f.deaths++;f.noUltDeaths=(f.noUltDeaths||0)+1;sim.events.push(['k','',f.name,0,'Ability']);}
+   u.isoDuel=null;sim.effects=sim.effects.filter(e=>e.duelSlot!==slot);}}if(u.kayoDown){if(T>=u.kayoDown.until){u.kayoDown=null;u.deaths++;u.noUltDeaths=(u.noUltDeaths||0)+1;u.respawnAt=T+1.5;sim.events.push(['k','',u.name,0,'Ability']);}else{const r=sim.units.find(n=>n!==u&&n.team===u.team&&n.alive&&Math.hypot(n.x-u.x,n.z-u.z)<2&&(n.input||{}).use);if(r){u.kayoDown.prog+=dt;u.kayoDown.until+=dt;/* stabilizing pauses the countdown (wiki) */if(u.kayoDown.prog>=3.05){/* 1.5 s stabilize + 1.55 s reboot (wiki v10.06) */u.kayoDown=null;u.alive=true;u.hp=100;u.loading=false;}}else u.kayoDown.prog=0;}}if(u.anni){const dl=sim.units.find(n=>n.id===u.anni.by);const ae=sim.effects.find(e=>e.kind==='anni'&&e.owner===u.anni.by);if(ae)ae.p=[u.x,u.y,u.z];if(!dl||!dl.alive||!los(sim,[dl.x,dl.y+1,dl.z],[u.x,u.y+1,u.z])||Math.hypot(u.x-dl.x,u.z-dl.z)>C_annih.range+5){u.anni=null;if(ae)sim.effects=sim.effects.filter(e=>e!==ae);}/* the wire snaps */else{if(T>=u.anni.at){dmg18.f(sim,dl,u,999);u.anni=null;sim.effects=sim.effects.filter(e=>e!==ae);}else{const d=[dl.x-u.x,dl.z-u.z],l=Math.hypot(...d);if(l>1.2){u.x+=d[0]/l*2.5*dt;u.z+=d[1]/l*2.5*dt;}}}}if(!AG18[u.agent])continue;u.stimOn=(u.stimUntil||0)>T||!!u.gearOn||(u.overdriveUntil||0)>T||(u.hasteUntil||0)>T;if(u.agent==='Clove'){if(u.alive)u.ndyDead=0;else if(!u.ndyDead&&!u.ndy)u.ndyDead=T;}
   if(u.decayUntil&&T>u.decayUntil&&u.decayAmt>0){const r=Math.min(u.decayAmt,40*dt);u.decayAmt-=r;u.hp=Math.min(u.mx,u.hp+r);}
   if(u.pendingTeleport&&u.pendingTeleport.kind!=='xcut'&&T>=u.pendingTeleport.at){[u.x,u.y,u.z]=u.pendingTeleport.p;u.pendingTeleport=null;u.vy=0;}
   if(u.ndy&&T>=u.ndy.at){u.ndy=null;u.alive=true;u.hp=100;u.loading=false;u.ndyEnd=T+10;}if(u.ndyEnd&&T>=u.ndyEnd){u.ndyEnd=0;if(u.alive){u.hp=0;u.alive=false;u.deaths++;u.noUltDeaths=(u.noUltDeaths||0)+1;}}/* wiki: a kill or assist within 10 s of the revive keeps Clove alive */
@@ -363,6 +370,39 @@ export function tick18(sim,dt){
 // Iso Kill Contract pocket duel (wiki Kill_Contract): both combatants are pulled into the analytic pocket arena
 // (arena.js - a flat walled cell far outside the match map), returned when it ends; while it runs only they can
 // damage each other (applyHit / abilityDamage). Simultaneous duels stack a cell every ARENA_STRIDE on x.
+// Neon Overdrive (wiki Overdrive): while the ult runs the gun is replaced by a hitscan lightning beam. 20 shots/s (0.05 s
+// between shots), 40 rounds and no reserve, at least 10 rounds to fire, reload = 0.5 s then 1 round per 0.05 s; 18 damage
+// to 20 m, 18 -> 10 from 20 m to 43 m, 10 beyond; head x3, legs x0.85; it pierces agents and stops at terrain; a kill
+// refills Neon's energy. Perfectly accurate, except while airborne (+7 deg spread). Client: xOdShoot (same numbers).
+export const OD={wind:1,rate:.05,mag:40,minAmmo:10,reload:.5,refill:.05,head:3,legs:.85,air:7};
+export function odDamage(dist){return dist<=20?18:dist>=43?10:18-8*(dist-20)/23;}
+export function fireOverdrive18(sim,u){
+ const A=u.ability||{},T=sim.time;if(!u.alive||u.loading)return false;if(u.odAmmo==null)u.odAmmo=OD.mag;
+ if(u.odReloadStart){const n=Math.min(OD.mag,Math.floor((T-u.odReloadStart-OD.reload)/OD.refill));if(n>u.odAmmo)u.odAmmo=n;if(u.odAmmo>=OD.minAmmo)u.odReloadStart=0;}
+ if(T<(u.fireAt||0))return false;
+ if(u.odAmmo<OD.minAmmo){if(!u.odReloadStart)u.odReloadStart=T;return false;}/* wiki: at least 10 rounds are needed to fire */
+ u.odAmmo--;u.fireAt=T+OD.rate;u.shotAt=T;
+ const o=[u.x,u.y+1.6-(u.ch||0),u.z];let d=aim(u);
+ if(u.air){/* wiki Overdrive: perfectly accurate except while airborne (+7 degrees) */d=aimTilt(d,Math.random()*6.2832,Math.random()*OD.air*Math.PI/180);}
+ const hit=typeof sim.traceShot==='function'?sim.traceShot(o,d,200):sim.world.ray(o,d,200),wall=Number.isFinite(hit)?hit:200;
+ for(const v of sim.units){if(v===u||!v.alive||v.loading)continue;let best=Infinity,part=null;
+  for(const [h,nm] of [[1.62,'head'],[.95,'body'],[.35,'legs']]){const q=[v.x-o[0],v.y+h-(v.ch||0)-o[1],v.z-o[2]],t=q[0]*d[0]+q[1]*d[1]+q[2]*d[2];if(t<=0||t>wall)continue;const off=Math.sqrt(Math.max(0,q[0]*q[0]+q[1]*q[1]+q[2]*q[2]-t*t));if(off<.55&&off<best){best=off;part=nm;}}
+  if(!part)continue;const k=part==='head'?OD.head:part==='legs'?OD.legs:1;if(v.hp>0)dmg(sim,u,v,odDamage(Math.hypot(v.x-o[0],v.y+1-o[1],v.z-o[2]))*k);}
+ return true;}
+// tilt an aim vector by r radians around a random axis perpendicular to it (Overdrive airborne spread)
+function aimTilt(d,a,r){const c=Math.cos(r),s=Math.sin(r);let px=-d[2],pz=d[0];const pl=Math.hypot(px,pz)||1;px/=pl;pz/=pl;const ca=Math.cos(a),sa=Math.sin(a);const u=[px*ca,sa,pz*ca];const uu=Math.hypot(u[0],u[1],u[2])||1;u[0]/=uu;u[1]/=uu;u[2]/=uu;
+ const w=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]];return [d[0]*c+w[0]*s,d[1]*c+w[1]*s,d[2]*c+w[2]*s];}
+// Annihilation beam path (wiki): a ray along the aim that reflects once off terrain; the second segment carries the rest of
+// the 40 m. No ray-with-normal on the world (old maps, test stubs): one straight segment.
+function annihPath(sim,o,d,max){const W=sim.baseWorld||sim.world,rn=typeof W.rayN==='function'?W.rayN.bind(W):null,segs=[];let p=[...o],dir=[...d],rem=max;
+ for(let i=0;i<2;i++){let h=null;if(rn)h=rn(p,dir,rem);else{const t=W.ray(p,dir,rem);if(Number.isFinite(t)&&t<=rem)h={distance:t,normal:null};}
+  if(!h){segs.push({p,dir,len:rem});p=[p[0]+dir[0]*rem,p[1]+dir[1]*rem,p[2]+dir[2]*rem];break;}
+  segs.push({p,dir,len:h.distance});const at=[p[0]+dir[0]*h.distance,p[1]+dir[1]*h.distance,p[2]+dir[2]*h.distance];rem-=h.distance;
+  if(!h.normal||!(rem>.5)){p=at;break;}
+  const n=h.normal,dp=dir[0]*n[0]+dir[1]*n[1]+dir[2]*n[2];dir=[dir[0]-2*dp*n[0],dir[1]-2*dp*n[1],dir[2]-2*dp*n[2]];const dl=Math.hypot(dir[0],dir[1],dir[2])||1;dir=[dir[0]/dl,dir[1]/dl,dir[2]/dl];p=[at[0]+dir[0]*.02,at[1]+dir[1]*.02,at[2]+dir[2]*.02];}
+ return {segs,end:p};}
+function annihFirst(sim,u,plan,w){let best=null,bs=Infinity;for(let i=0;i<plan.segs.length;i++){const sg=plan.segs[i];for(const v of enemies(sim,u)){const q=[v.x-sg.p[0],v.y+1-sg.p[1],v.z-sg.p[2]],t=q[0]*sg.dir[0]+q[1]*sg.dir[1]+q[2]*sg.dir[2];if(t<=0||t>sg.len)continue;
+  const off=Math.sqrt(Math.max(0,q[0]*q[0]+q[1]*q[1]+q[2]*q[2]-t*t));const sc=i*1e6+t;if(off<w&&sc<bs){bs=sc;best=v;}}}return best;}
 export function duel18(sim,iso,t,C){
  const ret=[iso.x,iso.y,iso.z],retT=[t.x,t.y,t.z];
  const used=new Set();for(const u of sim.units)if(u.isoDuel)used.add(u.isoDuel.slot);

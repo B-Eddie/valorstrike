@@ -1,7 +1,7 @@
 // The 18 added agents (2026-11-03): cast gates, faithful core mechanics and resource accounting.
 // Run: node test-agents18.js (part of npm test).
 import assert from 'node:assert';
-import {AG18,TYPES18,A18,init18,cast18,tick18,reward18} from './src/agents18.js';
+import {AG18,TYPES18,A18,init18,cast18,tick18,reward18,fireOverdrive18,odDamage} from './src/agents18.js';
 import {initAbilities,types,abilityDamage,tickAbilities} from './src/abilities.js';
 import {Simulation,weapons} from './src/simulation.js';
 import {arenaWrap,ARENA_X,ARENA_STRIDE} from './src/arena.js';
@@ -11,6 +11,7 @@ const world={ray:()=>Infinity,ground:()=>0,blocked:()=>false,near:()=>0,nav:{nod
 const mkSim=()=>({time:0,effects:[],castEvents:[],units:[],world,effectSeq:0,events:[],scores:{},mode:'spike'});
 const mk=(agent,team,id,x=0,human=false)=>({id,agent,team,alive:true,human,x,y:0,z:0,look:0,pitch:0,ch:0,hp:100,mx:100,armor:0,name:agent+id,ability:null,kills:0,deaths:0,credits:0,input:{},vx:0,vz:0});
 const run=(sim,n,dt=.05)=>{for(let i=0;i<n;i++){sim.time+=dt;tick18(sim,dt);}};
+const runAll=(sim,n,dt=.05)=>{for(let i=0;i<n;i++){sim.time+=dt;tick18(sim,dt);tickAbilities(sim,dt);}};/* both tick paths: ults and the shared ability effects */
 const O=[0,1.6,0],D=[1,0,0];
 
 // every one of the 18 is registered with kit data and a type map
@@ -42,7 +43,11 @@ for(const a of Object.keys(AG18)){assert.ok(kits[a],a+' in kits.json');assert.ok
  abilityDamage(s,iso,foe,50);assert.equal(foe.hp,50,'duel damage lands');
  const out=mk('Sage',1,3,9);s.units.push(out);initAbilities(out,true);
  abilityDamage(s,out,iso,50);assert.equal(iso.hp,100,'an outsider cannot shoot into the duel');
- run(s,300);assert.ok(!iso.isoDuel&&!foe.isoDuel&&iso.x===0&&foe.x===5,'both return home when it ends');}
+ run(s,300);assert.ok(!iso.isoDuel&&!foe.isoDuel,'duel released');assert.equal(iso.alive,false);assert.equal(foe.alive,false,'wiki Kill Contract: if neither dies in the 13 s, both die');}
+{const s=mkSim(),iso=mk('Iso',0,1),foe=mk('Jett',1,2,5);s.units=[iso,foe];initAbilities(iso,true);initAbilities(foe,true);iso.ability.ult=kits.Iso.u;
+ assert.equal(cast18(s,iso,{k:'x'},O,D),true,'contract cast');
+ abilityDamage(s,iso,foe,999);assert.equal(foe.alive,false,'the duel target dies');run(s,20);
+ assert.ok(!iso.isoDuel,'duel over');assert.equal(iso.alive,true);assert.deepEqual([iso.x,iso.y,iso.z],[0,0,0],'the winner returns to the cast spot');}
 {const w=arenaWrap({ray:()=>Infinity,ground:()=>0,blocked:()=>false,plantAt:()=>'A'});
  assert.equal(w.ground(ARENA_X,0,2),0,'the arena floor carries the cell');
  assert.ok(Math.abs(w.ground(ARENA_X+40,0,2)-(-8))<1e-9||w.ground(ARENA_X+40,0,2)<0,'off the platform is the void');
@@ -89,12 +94,12 @@ for(const a of Object.keys(AG18)){assert.ok(kits[a],a+' in kits.json');assert.ok
  Simulation.prototype.applyHit.call(s,e,k3,'body',500,[e.x,e.y+1.6,e.z],[1,0,0],2,2,weapons.Vandal);assert.ok(!k3.alive&&k3.deaths===1&&e.kills>0,'destroying the core kills with credit');}
 
 // Deadlock Annihilate: 600 HP cocoon, the pull, the rescue, the kill
-{const s=mkSim(),dl=mk('Deadlock',0,7),vic=mk('Jett',1,8,10);s.units=[dl,vic];initAbilities(dl,true);initAbilities(vic,true);dl.ability.ult=kits.Deadlock.u;
+{const s=mkSim(),dl=mk('Deadlock',0,7),vic=mk('Jett',1,8,10);s.units=[dl,vic];initAbilities(dl,true);initAbilities(vic,true);dl.ability.ult=kits.Deadlock.u;dl.look=-Math.PI/2;/* aim +x at the victim: wiki Annihilation fires along the aim */
  assert.equal(cast18(s,dl,{k:'x'},O,D),true);assert.ok(vic.anni&&vic.anni.hp===600,'600 HP cocoon (wiki Annihilate)');
  const d0=Math.hypot(vic.x-dl.x);run(s,40);assert.ok(Math.hypot(vic.x-dl.x,vic.z-dl.z)<d0,'pulled toward Deadlock');
  vic.anni.hp=30;const mate=mk('Sage',1,11,20);s.units.push(mate);initAbilities(mate,true);
  abilityDamage(s,mate,vic,50);assert.ok(!vic.anni&&vic.tetheredUntil===0,'a teammate shoots the cocoon off');
- const dl2=mk('Deadlock',0,12),vic2=mk('Jett',1,13,-20);dl2.x=-30;s.units.push(dl2,vic2);initAbilities(dl2,true);initAbilities(vic2,true);dl2.ability.ult=kits.Deadlock.u;
+ const dl2=mk('Deadlock',0,12),vic2=mk('Jett',1,13,-20);dl2.x=-30;dl2.look=-Math.PI/2;s.units.push(dl2,vic2);initAbilities(dl2,true);initAbilities(vic2,true);dl2.ability.ult=kits.Deadlock.u;
  cast18(s,dl2,{k:'x'},O,D);run(s,160);assert.ok(!vic2.alive,'unrescued: the wire kills');}
 
 // suppress locks the 18 out of casting (Vyse jam locks guns in spike.fire)
@@ -236,4 +241,59 @@ console.log('agents18: registration, charge/star gates, Iso pocket-arena duel is
  const e=s.effects.find(e=>e.kind==='seeker');
  assert.ok(e,'Skye ult seeker still alive under the guard');
  assert.equal(Math.hypot(j.x-e.p[0],j.z-e.p[2]),0,'Skye ult seeker still rides its target - the tickUlts path is preserved for real ult seekers');}
+// Neon Overdrive (wiki Overdrive): beam replaces the gun, 1 s windup, 20 shots/s, 18 -> 10 by 43 m, head x3, 40 rounds, min 10
+{const s=mkSim(),neon=mk('Neon',0,1),foe=mk('Jett',1,2,10);s.units=[neon,foe];initAbilities(neon,true);initAbilities(foe,true);neon.ability.ult=kits.Neon.u;neon.look=-Math.PI/2;
+ assert.equal(cast18(s,neon,{k:'x'},O,D),true,'overdrive cast');assert.equal(neon.odAmmo,40,'40 rounds (wiki Overdrive)');
+ assert.equal(fireOverdrive18(s,neon),false,'1 s initial windup');run(s,20);
+ assert.equal(fireOverdrive18(s,neon),true,'the beam fires');assert.equal(foe.hp,46,'a level shot to the headbox: 18 x 3 = 54 (wiki Overdrive headshot)');
+ assert.equal(fireOverdrive18(s,neon),false,'20 shots/s: 0.05 s between shots');run(s,1);assert.equal(fireOverdrive18(s,neon),true,'the next shot lands 0.05 s later');assert.equal(foe.alive,false,'the second headshot kills');
+ neon.pitch=-.06;foe.alive=true;foe.hp=100;run(s,1);assert.equal(fireOverdrive18(s,neon),true);assert.equal(foe.hp,82,'18 damage to the body at 10 m (wiki)');neon.pitch=0;
+ assert.equal(odDamage(20),18);assert.equal(odDamage(43),10);assert.ok(Math.abs(odDamage(30)-14.52)<.01,'18 -> 10 line by 43 m (wiki)');
+ neon.odAmmo=9;neon.odReloadStart=0;neon.fireAt=0;assert.equal(fireOverdrive18(s,neon),false,'under 10 rounds the beam will not fire');
+ run(s,30);neon.fireAt=0;assert.equal(fireOverdrive18(s,neon),true,'after the reload the beam fires again');assert.ok(neon.odAmmo>=9,'reload: 0.5 s then 1 round per 0.05 s');}
+
+// Veto Evolution (wiki): 12 s, 40 HP/s heal, immune to every debuff while it runs
+{const s=mkSim(),v=mk('Veto',0,1),gk=mk('Gekko',1,2,3),mate=mk('Sage',0,3,-1);mate.z=-14;s.units=[v,gk,mate];[v,gk,mate].forEach(u=>initAbilities(u,true));v.ability.ult=kits.Veto.u;gk.ability.ult=kits.Gekko.u;v.z=-14;/* both stand where Thrash lands (14 m ahead of the thrower) */
+ assert.equal(cast18(s,v,{k:'x'},O,D),true);assert.equal(v.evoUntil,12,'12 s (wiki Evolution)');
+ v.hp=50;run(s,20);assert.equal(v.hp,90,'40 HP/s heal (wiki: 20 -> 90 in 1 s)');
+ cast18(s,gk,{k:'x'},O,[0,0,-1]);runAll(s,30);
+ assert.ok(!v.detainUntil,'Thrash cannot detain Veto during Evolution (debuff immunity)');
+ assert.ok(mate.detainUntil>s.time,'the ally next to it is detained (the guard is on Veto only)');}
+
+// Clove Not Dead Yet (wiki): 12 s window to cast from death, 1.5 s revive, then 10 s to earn a kill or die
+{const s=mkSim(),cl=mk('Clove',0,1);s.units=[cl];initAbilities(cl,true);cl.alive=false;cl.hp=0;cl.ndyDead=2;cl.ability.ult=kits.Clove.u;s.time=3;
+ assert.equal(cast18(s,cl,{k:'x'},O,D),true,'cast from death inside the 12 s window');run(s,40);
+ assert.equal(cl.alive,true,'the revive channel completes');assert.equal(cl.hp,100);assert.ok(cl.ndyEnd>s.time+9.3&&cl.ndyEnd<s.time+10.1,'10 s from the revive to earn a kill (wiki)');
+ run(s,220);assert.equal(cl.alive,false,'no kill in 10 s: Clove dies (wiki)');}
+{const s=mkSim(),cl=mk('Clove',0,1);s.units=[cl];initAbilities(cl,true);cl.alive=false;cl.hp=0;cl.ndyDead=2;cl.ability.ult=kits.Clove.u;s.time=15;
+ assert.equal(cast18(s,cl,{k:'x'},O,D),false,'the 12 s cast window has closed');}
+
+// Harbor Reckoning (wiki v12.02): 34 m travel, REACTIVATE stops it in place for 7 s
+{const s=mkSim(),hb=mk('Harbor',0,1);s.units=[hb];initAbilities(hb,true);hb.ability.ult=kits.Harbor.u;
+ assert.equal(cast18(s,hb,{k:'x'},O,D),true);const w=s.effects.find(e=>e.kind==='reckon');assert.equal(A18.reckon.dist,34,'34 m (wiki)');assert.ok(Math.abs(w.until-s.time-34/8)<.01,'34 m at 8 m/s = 4.25 s (wiki)');
+ run(s,10);assert.equal(cast18(s,hb,{k:'x'},O,D),true,'REACTIVATE while the wave runs');assert.ok(w.stop,'the wave stops');const px=w.p[0];run(s,40);assert.equal(w.p[0],px,'stopped in place');
+ assert.equal(w.stopAt-w.stop,7,'it holds in place for 7 s (wiki v12.02)');}
+
+// Hush Suspension (wiki): 2 s of steered flight + 4 s of levitation on catch = a 6 s window, never more
+{const s=mkSim(),h=mk('Hush',0,1),v=mk('Jett',1,2);v.z=-8;s.units=[h,v];initAbilities(h,true);initAbilities(v,true);h.ability.ult=kits.Hush.u;
+ assert.equal(cast18(s,h,{k:'x'},O,[0,0,-1]),true);run(s,60);
+ assert.ok(v.levUntil>0,'the wave lifts the target it touches');const end=v.levUntil;
+ assert.ok(end<=6.2+.01&&end>=4,'wiki: 2 s flight + 4 s levitation, so the lift ends by 6.2 s');run(s,200);assert.ok(v.levUntil<s.time,'the lift is over inside the 6 s window');}
+
+// Gekko Thrash (wiki): the blast detains every player in range, allies and Gekko himself too
+{const s=mkSim(),g=mk('Gekko',0,1),mate=mk('Sage',0,2,1),foe=mk('Jett',1,3,-1),g2=mk('Gekko',0,4,0);mate.z=-14;foe.z=-14;g2.z=-15;s.units=[g,mate,foe,g2];
+ [g,mate,foe,g2].forEach(u=>initAbilities(u,true));g.ability.ult=kits.Gekko.u;
+ assert.equal(cast18(s,g,{k:'x'},O,D),true);runAll(s,30);
+ assert.ok(mate.detainUntil>s.time,'an ally inside the blast is detained (wiki: all players)');
+ assert.ok(foe.detainUntil>s.time,'an enemy inside the blast is detained');
+ assert.ok(g2.detainUntil>s.time,'Gekko himself is detained when he stands in the blast');
+ assert.ok(!g.detainUntil,'Gekko 14 m away is outside it');}
+
+// Deadlock Annihilation (wiki): 40 m beam with one bounce
+{const s=mkSim();s.world={ray:()=>Infinity,rayN:(o,d)=>d[0]>.5?{distance:10,normal:[-1,0,0]}:null,ground:()=>0,blocked:()=>false,near:()=>0,nav:{nodes:[[0,0,0]]}};
+ const dl=mk('Deadlock',0,3),v=mk('Jett',1,4,-8);s.units=[dl,v];initAbilities(dl,true);initAbilities(v,true);dl.ability.ult=kits.Deadlock.u;dl.look=-Math.PI/2;
+ assert.equal(cast18(s,dl,{k:'x'},O,[1,0,0]),true);assert.ok(v.anni,'one bounce off the wall brings the beam back onto an enemy behind the shooter');}
+{const s=mkSim(),dl=mk('Deadlock',0,5),v=mk('Jett',1,6,30);s.units=[dl,v];initAbilities(dl,true);initAbilities(v,true);dl.ability.ult=kits.Deadlock.u;dl.look=-Math.PI/2;
+ assert.equal(cast18(s,dl,{k:'x'},O,[1,0,0]),true);assert.ok(v.anni,'the 40 m reach cocoons an enemy at 30 m (the old 20 m row could not)');
+ run(s,160);assert.ok(!v.alive,'an unrescued cocoon still kills at the end of the wire (7 s)');}
 console.log('test-agents18: ok (incl. tickUlts/tick18 seeker regression)');
