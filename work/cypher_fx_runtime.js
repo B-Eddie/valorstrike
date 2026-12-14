@@ -183,10 +183,16 @@ function cyxCage(p, r, halfH, secs) { try { const G = cyxGeos(), P = cyxV3(p), R
     base.material.opacity = 0.7 * grow * fx.fade * (0.7 + 0.3 * Math.sin(cyxU.value * 3));
     glow.material.opacity = 0.16 * grow * fx.fade; }); } catch (e) { cyxErr(e); return null; } }
 // ---- Spycam ----
-function cyxCamPlace(p, yaw) { try { const G = cyxGeos(), P = cyxV3(p), grp = new THREE.Group(); grp.position.copy(P);
+function cyxCamPlace(p, yaw) { try { const G = cyxGeos(), P = cyxV3(p), grp = new THREE.Group(); grp.position.copy(P); grp.rotation.y = yaw || 0;
+  // camera body (wiki Spycam: a small camera fixed on vertical terrain): housing, sun hood, lens ring, wall bracket, red status light
+  const body = new THREE.Mesh(G.box, cyxBasic(0x2b323a, 0.97, false)); body.scale.set(0.22, 0.16, 0.13); body.position.set(0, 0.06, 0.06); grp.add(body);
+  const hood = new THREE.Mesh(G.box, cyxBasic(0x1a1f25, 0.97, false)); hood.scale.set(0.24, 0.035, 0.16); hood.position.set(0, 0.155, 0.06); grp.add(hood);
+  const lring = new THREE.Mesh(G.cyl, cyxBasic(0x0d1114, 0.97, false)); lring.scale.set(0.058, 0.07, 0.058); lring.rotation.x = Math.PI / 2; lring.position.set(0, 0.06, 0.14); grp.add(lring);
+  const lens = new THREE.Mesh(G.sph, cyxBasic(0x35c0f0, 0.9, true)); lens.scale.setScalar(0.036); lens.position.set(0, 0.06, 0.17); grp.add(lens);
+  const arm = new THREE.Mesh(G.box, cyxBasic(0x3a424b, 0.97, false)); arm.scale.set(0.06, 0.06, 0.12); arm.position.set(0, -0.01, -0.08); grp.add(arm);
   const flash = new THREE.Mesh(G.sph, cyxBasic(0x7fdcff, 0.8, true)); flash.scale.setScalar(0.3); grp.add(flash);
   const ring = new THREE.Mesh(G.circle, cyxMat("scan", cyxSCAN, 0)); ring.rotation.x = -Math.PI / 2; ring.position.y = -0.2; ring.scale.setScalar(0.8); grp.add(ring);
-  const light = new THREE.Mesh(G.sph, cyxBasic(0x35c0f0, 0.85, true)); light.scale.setScalar(0.045); light.position.y = 0.05; grp.add(light);
+  const light = new THREE.Mesh(G.sph, cyxBasic(0xff3b30, 0.9, true)); light.scale.setScalar(0.03); light.position.set(0.085, 0.12, 0.03); grp.add(light);
   return cyxFx(1e9, [grp], (dt, age, k, fx) => { const F = fx.fade;
     flash.material.opacity = Math.max(0, 0.8 * (1 - age / 0.35)) * F; flash.scale.setScalar(0.3 + age * 0.5);
     ring.material.uniforms.uOp.value = Math.max(0, 1 - age / 1.15) * F; ring.scale.setScalar(0.8 + age * 1.4);
