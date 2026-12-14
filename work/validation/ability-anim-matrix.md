@@ -122,3 +122,33 @@ Group 2: 20 abilities checked, 11 already correct, 8 fixed, 1 close.
 Frame time (`node work/bench_abil_anim_frame.cjs`, median ms/frame of the whole match loop, idle / mid-cast): Omen 37.08 / 33.95,
 Killjoy 37.27 / 40.86, Raze 41.86 / 39.76, Skye 38.35 / 33.79 (before this group's edit: 38.99 / 29.08), Breach 41.11 / 36.63.
 The cast window is not slower than idle: the pose path is unchanged, only the style name a cast picks changed.
+
+### Group 3: Cypher, Chamber, Iso, Neon, Yoru
+
+| Agent | Key | Ability | Real animation (FP / TP) and wiki timing | What this game did | Verdict |
+|---|---|---|---|---|---|
+| Cypher | C | Trapwire | Wrist deployer out, the device set against the surface, then the wire spools across the gap; equip 0.8 s, windup 1.5 s, unequip 0.7 s | TP place (both hands low in front), FP Gumshoe place set | correct |
+| Cypher | Q | Cyber Cage | Forward toss of the cage, which is invisible until it is triggered; unequip 0.7 s (no equip in the wiki) | TP was "under" (underhand lob) | fixed TP: throw |
+| Cypher | E | Spycam | The cam is thrown / hucked onto a surface and the view swaps to it; equip 0.8 s, deploy 1.15 s | TP throw, FP Gumshoe cam set | correct |
+| Cypher | X | Neural Theft | Crouches over the fallen enemy with the hand to the head through the reveal (2 s, then 4 s); unequip 1 s | TP was "throw" (a throw for an ability that throws nothing) | fixed TP: mind (hand to the temple, held) |
+| Chamber | C | Trademark | Bends to set the gold trap on the ground, it deploys over 2 s; equip 1.0 s, unequip 0.7 s | TP place, FP card place set | correct |
+| Chamber | Q | Headhunter | The gold pistol materialises into the right hand, muzzle up, ADS 1.5x; equip 0.3 s | Online the server swaps in the native Sheriff viewmodel; offline FP shows the flick set with an energy orb | close: the offline first-person prop is an orb, not the gold pistol (needs a pistol prop) |
+| Chamber | E | Rendezvous | Anchor tossed to the ground, the jacket turns gold in range, teleport cue at both ends; equip 0.8 s | TP place, FP card toss / teleport flourish | correct |
+| Chamber | X | Tour De Force | A slow, showy summon of the gold sniper (2.3 s wind-up), then the rifle is shouldered | TP palm (one open hand held out) | close: the real summon is a two-hand flourish; no authored flourish pose |
+| Iso | C | Contingency | Both hands push the wall forward, it travels 27.5 m; equip 0.8 s, unequip 0.5 s | TP was "place" (hands set down in front) | fixed TP: push2 (both hands pushed forward) |
+| Iso | Q | Undercut | The energy bolt is hurled forward; equip 0.8 s, unequip 0.5 s | TP was "cast" (push from the shoulder) | fixed TP: throw |
+| Iso | E | Double Tap | Hands pulled in for the 1 s channel, the shield forms at the end of it (the shield sound plays there), re-equip instant | TP was "cast" (push out) | fixed TP: buff (both hands pulled in to the chest) |
+| Iso | X | Kill Contract | A column of energy hurled forward, then both players are taken out of the fight; equip 1.1 s, capture 0.9 s | TP palm (one open hand out) | close: a hurl, not a held palm; no authored column pose |
+| Neon | C | Fast Lane | Both arms thrust forward, the static lines race out and rise into walls; cast 1 s, deploy 0.4 s | TP was "cast" (one arm) | fixed TP: push2 |
+| Neon | Q | Relay Bolt | Overhand throw of the bolt, one bounce, then the ground is electrified; unequip 0.7 s | TP throw | correct |
+| Neon | E | High Gear | The 0.7 s activation is a sprinter's pose in the legs, the arms do nothing; re-equip fast | TP played "buff" (both hands to the chest) on every activation | fixed: no arm pose in TP (XABA_NONE); the legs are never written by this layer, so nothing is faked |
+| Neon | X | Overdrive | 1 s wind-up, then the beam leaves the flat open hand (this game owns that first-person pose); 40 rounds at 20/s | TP palm, FP own Overdrive hand | correct |
+| Yoru | C | Fakeout | A clone is spat out of a rift and sent walking, it turns and flashes when shot; equip 0.8 s, clone 10 s | TP cast, FP Stealth set | correct |
+| Yoru | Q | Blindside | Underhand throw that bounces and then flashes; equip 0.8 s, unequip 0.5 s | TP under, FP set | correct |
+| Yoru | E | Gatecrash | The rift anchor is flung forward, the teleport plays a cue at both ends; equip 0.8 s, teleport 1.2 s | TP throw | correct |
+| Yoru | X | Dimensional Drift | Pulls the rift mask out of a rift and puts it on, the mask stays on the face through the 10 s; equip 0.8 s | TP was "channel" (both palms pushed out) | fixed TP: mask (right fist up to the face, held) |
+
+Group 3: 20 abilities checked, 9 already correct, 8 fixed, 3 close.
+Frame time (`node work/bench_abil_anim_frame.cjs`, median ms/frame, idle / mid-cast): Cypher 33.46 / 31.09, Chamber 36.96 / 32.40,
+Iso 33.53 / 35.06, Neon 35.71 / 35.28, Yoru 37.71 / 43.02 (that window caught a bot-cast frame; the same bench on this agent
+later read 28.6 / 30.3). No per-frame work was added: the new styles are entries in the same key-pose table.
