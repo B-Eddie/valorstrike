@@ -124,18 +124,26 @@ Client tests named below are in `work/`. Pass/fail in this pass is stated per en
     Game: the blast row skipped the caster's team, so only enemies were caught. The row now carries `ff:1` (no team
     filter) and `blastStatus` honours every target in range; a test places an ally, an enemy and a second Gekko in the
     blast and asserts all three are detained, and that Gekko 14 m away is not. Client: the offline boom detains every
-    bot regardless of team already; the local player is still not rooted offline (no player detain state in the client).
+    bot regardless of team, and now the **local player** too (`a18ThrashDetain`, which also handles allies and Gekko):
+    `moveP` roots him, `jKey` refuses abilities and `shoot` refuses fire for `C.thrash.detain` 6 s, the timer runs down in
+    the movement step. Test: work/test_thrash_anni_client.cjs (player, ally and Gekko inside; a far player and a dead bot
+    outside; no shortening, a second blast extends).
 29. **Deadlock — Annihilation.** Real (wiki Annihilation): 40 m beam, **one bounce**, the first enemy touched is
     wrapped in a 600 HP cocoon, 7 s, then a guaranteed kill if nobody frees it. Game: range 20 -> **40**, the cast now
     traces the aim with `rayN` and reflects once off terrain (`annihPath`), picks the first enemy within 3 m of either
     segment (`annihFirst`) or blooms a 6.5 m sphere at the end. Tests: a bounce onto an enemy behind the shooter, a
-    cocoon at 30 m (impossible with the old 20 m row) and the kill at the end of the wire.
+    cocoon at 30 m (impossible with the old 20 m row) and the kill at the end of the wire. Client: the offline cast now
+    draws the beam along `a18AnniPath` (one reflection off terrain via `xBoltRay`, then the rest of the 40 m) and picks
+    its cocoon from the same path (`a18AnniFirst`), so the player sees where the beam bounced. Tested in
+    work/test_thrash_anni_client.cjs (10 m wall + 30 m reflected leg, a bot behind the shooter, an off-path bot, a wall
+    with no normal = one straight segment).
 30. **Veto — Evolution.** Real (wiki Evolution): 12 s, 40 HP/s heal, immune to non-weapon damage and all debuffs.
     Game: the 12 s window and the 40 HP/s heal already existed; immunity was partial. `status()` now ignores every
     status write on a unit while `evoUntil` runs, and `blastStatus` (concuss, suppress, vulnerable, hinder, detain)
     skips it too. Test: Thrash cannot detain Veto during Evolution while the ally next to him is detained, and the heal
-    reads 50 -> 90 in 1 s. Not covered: non-weapon damage (decay is guarded, `abilityDamage` is not) - a damage
-    immunity would change how rockets and molly ticks resolve, so it is left as a known gap.
+    reads 50 -> 90 in 1 s. Not covered on purpose: raw ability damage still lands, because the real ult
+    grants immunity to debuffs and crowd control only. `abilityDamage` keeps its comment and a test proves it: 50 and 30
+    damage land on a Veto in Evolution while Thrash cannot detain him.
 
 ## Frame time
 
