@@ -137,7 +137,7 @@ function asxNovaPulse(p, r, opts) { try { const R = r || 4.5, o = opts || {}, de
     scorch.material.opacity = 0.55 * Math.max(0, 1 - k); }); } catch (e) { try { window.asxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Nebula sphere (visual only; asxNebulaSmoke keeps the J.smokes record) ----
 function asxNebula(p, r, life, opts) { try { const R = r || 4.1, o = opts || {}, G = asxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 1.7, p.z);
-  const dome = new THREE.Mesh(G.sph, asxMat("nebula", asxNEBULA, Math.random() * 9)); dome.scale.setScalar(R * 0.25); grp.add(dome);
+  const dome = new THREE.Mesh(G.sph, asxMat("nebula", asxNEBULA, Math.random() * 9)); dome.scale.setScalar(R * 0.25); dome.material.side = THREE.FrontSide; /* FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick) */ grp.add(dome);
   const oc = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0x2a1257, fog: false, toneMapped: false })); oc.scale.setScalar(R * 0.24); grp.add(oc); // opaque core shell: the translucent dome let the background leak through from outside; FrontSide culling keeps the interior view untouched
   const core = new THREE.Mesh(G.sph, asxBasic(0xff9a3a, 0.55, true)); core.scale.setScalar(R * 0.45); core.position.y = -1.0; grp.add(core);
   const oring = new THREE.Mesh(G.torus, asxBasic(0xff8a3a, 0.5, true)); oring.rotation.x = Math.PI / 2; oring.position.y = -1.45; grp.add(oring);
