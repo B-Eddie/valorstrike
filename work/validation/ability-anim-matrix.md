@@ -52,3 +52,43 @@ now trigger the typed TP pose; before, only bot casts that wrote a "Agent ▸ Ab
   (server_runtime drops 'ac' Sage c). Offline / P2P get the pose.
 - Chamber Headhunter online shows the native Sheriff viewmodel (offline: the authored Destabilize set).
 - Quick casts reuse borrowed archetype clips (no authored Updraft / Tailwind / Empress FP clips ship).
+
+## Real-animation check, 2026-12-14 (lane abilanim, "make sure the animations also look correct")
+
+Method: for every C / Q / E / X of all 30 agents (120 slots) the animation is compared against the real VALORANT cast, taken
+from the ability pages of the VALORANT wiki (valorant.fandom.com / wiki.playvalorant.com: the "Stats" tables mark each equip,
+windup and unequip value as game files / patch notes / estimated) and from the in-game first-person and third-person "Equip" /
+"Cast" previews. No source writes hand or arm motion in text: where a value or a pose is an observation of those previews it
+is marked "preview". Third person (TP) means what other players see; first person (FP) means the own ability viewmodel.
+Verdicts: **correct** (the game already matches), **fixed** (changed in this lane), **close** (differs only where the real
+motion is not documented, or only in the borrowed FP art), **open** (still wrong, with the reason).
+Timings compared: wiki equip (draw) and unequip (return to the weapon) against the page's XAB_EQT / XAB_UNEQ and the equip
+flow (work/ability_equip_runtime.js); third-person style = XABA_TY / XABA_PO in work/ability_anim_runtime.js.
+Frame time: `node work/bench_abil_anim_frame.cjs` (real page offline, work/page_harness.cjs, whole match loop per frame).
+
+### Group 1: Jett, Phoenix, Sova, Sage, Reyna
+
+| Agent | Key | Ability | Real animation (FP / TP) and wiki timing | What this game did | Verdict |
+|---|---|---|---|---|---|
+| Jett | C | Cloudburst | Right hand flings a wind wisp forward, the gun is lowered; TP a forward arm sweep, the tornado leaves the hand and blooms on landing. No equip, unequip 0.25 s | FP Pick/Wushu smoke set (intro / loop / outro), TP throw 0.85 s, gun holstered; equip instant, unequip 0.25 s | correct |
+| Jett | Q | Updraft | No equip; the body is launched 0.6 s and the blast is at the feet (the visible motion is in the legs, not the arms) | FP borrowed gaunt quick cast; TP buff (both hands to the chest) | open: no documented arm motion; the chest buff reads as a self-buff, not a launch (needs an owned launch pose) |
+| Jett | E | Tailwind | The FIRST activation has no animation: the wiki documents it as castable while holding a gun or another ability. Wind gust around the legs while the 7.5 s window runs, unequip 0.2 s | Every dash press played the buff pose in TP (both hands to the chest) and a quick cast in FP | fixed: no pose and no generic one-shot in TP (XABA_NONE), gun kept; the dash clips stay in FP |
+| Jett | X | Blade Storm | Knife drawn into the right hand, arm across the chest; initial windup 1.02 s, quick equip 0.15 s, reequip 0.5 s | Own knife-hands pose (xBtpHands) + Wushu set in FP, own pose in TP | correct |
+| Phoenix | C | Blaze | Both hands thrust forward and stay up while he steers the wall; equip 0.8 s, unequip 0.5 s | FP authored Blaze wall set (left-hand cast); TP was "cast" (one hand pushed out) | fixed TP: push2 (both open hands forward, held) |
+| Phoenix | Q | Hot Hands | Underhand lob (ALT FIRE is the underhand variant), the fireball arcs to the ground; equip 0.8 s, unequip 0.7 s | FP FireBomb set with the core overhand / underhand throws, TP throw | correct |
+| Phoenix | E | Curveball | Sidearm flick from the chest, FIRE curves left and ALT FIRE right; equip 0.8 s, windup 0.6 s, unequip 0.48 s | FP FlashBang ThrowRight / ThrowLeft, TP flick | correct |
+| Phoenix | X | Run It Back | Both hands come up as FISTS in front of the face, right fist higher, forearms in flame; 1 s activation inside the 10 s | FP owns the 1 s two-fist activation (XRIB, measured on the wiki still); TP was "cast" | fixed TP: fists (both fists in front of the face) |
+| Sova | C | Owl Drone | The drone leaves the arm and the view swaps to it (equip 0.9 s, deploy 0.25 s) | FP gaunt clip with the owl drone on Gauntlet_Socket, TP gaunt | correct |
+| Sova | Q | Shock Bolt | Bow raised, left hand on the riser, right hand draws, charge tiers at 0 / 0.33 / 0.67 / 1 s; equip 0.8 s | FP authored bow set (the draw clip tracks the charge), TP bow | correct |
+| Sova | E | Recon Bolt | Same bow draw, the arrow sticks and pulses every 1.6 s; equip 0.8 s, unequip 0.7 s | FP bow set, TP bow | correct |
+| Sova | X | Hunter's Fury | Raises the energy bow, then draw-and-release per charge over 6 s; equip 0.8 s, unequip 1 s | FP bowX set, TP bow | correct |
+| Sage | C | Barrier Orb | Orb cupped in the right hand, then both arms push the wall out and down; equip 0.8 s, deploy 1.35 s | FP barrier set (place, right hand), TP place | correct |
+| Sage | Q | Slow Orb | A low toss, the orb shatters into the slow field; equip 0.5 s, unequip 0.4 s | FP overhand grenade throw, TP throw | close: no documented underarm, the release is a plain toss |
+| Sage | E | Healing Orb | Orb in the palm, a gentle push toward the ally; equip 0.5 s, 20 HP/s channel | FP heal set, TP cast | correct |
+| Sage | X | Resurrection | Both hands raised over the corpse for the whole channel; 2 s windup, 1.3 s revive, unequip 1 s | FP holds the Resurrect idle arms with the jade orb through the channel (SGR), TP channel | correct |
+| Reyna | C | Leer | Right hand extends and the eye is pushed forward; equip 0.77 s, unequip 0.5 s | FP Vampire cast (left hand), TP flick | close: the real push is right-handed, the authored FP clip is left-handed (art, not timing) |
+| Reyna | Q | Devour | Hand thrust toward the soul orb, the tether held while healing; no equip, unequip 0.5 s | TP was buff (both hands to the chest) | fixed TP: cast (hand pushed out from the shoulder) |
+| Reyna | E | Dismiss | A quick absorb gesture, then the body goes translucent; no equip, unequip 0.6 s | FP Vampire escape activate, TP buff | correct |
+| Reyna | X | Empress | Channels briefly with the arms spread and raised, purple energy; 1 s windup | FP Vampire steroid cast, TP lift (both hands up) | correct |
+
+Group 1: 20 abilities checked, 13 already correct, 4 fixed, 3 close, 1 open.

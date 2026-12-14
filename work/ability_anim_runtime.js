@@ -24,8 +24,8 @@ var XABA = { n: 0, err: null, sent: null, ftsT: 0, fp: { on: false, t: 0, ph: ""
 // from the shoulder), flick (side flick from the chest), place (lean forward, set it down), buff (self: hands to the chest,
 // then open), bow (bow arm out, draw to the cheek, release), gaunt (fist punched forward).
 var XABA_TY = {
-  Jett: { c: "throw", q: "buff", e: "buff" }, Phoenix: { c: "cast", q: "throw", e: "flick", x: "cast" }, Sova: { c: "gaunt", q: "bow", e: "bow", x: "bow" },
-  Sage: { c: "place", q: "throw", e: "cast", x: "cast" }, Reyna: { c: "flick", q: "buff", e: "buff", x: "buff" }, Omen: { c: "cast", q: "cast", e: "cast", x: "cast" },
+  Jett: { c: "throw", q: "buff", e: "buff" }, Phoenix: { c: "push2", q: "throw", e: "flick", x: "fists" }, Sova: { c: "gaunt", q: "bow", e: "bow", x: "bow" },
+  Sage: { c: "place", q: "throw", e: "cast", x: "cast" }, Reyna: { c: "flick", q: "cast", e: "buff", x: "buff" }, Omen: { c: "cast", q: "cast", e: "cast", x: "cast" },
   Killjoy: { c: "throw", q: "place", e: "place", x: "place" }, Raze: { c: "under", q: "throw", e: "throw", x: "cast" }, Skye: { c: "cast", q: "cast", e: "flick", x: "cast" },
   Breach: { c: "gaunt", q: "gaunt", e: "gaunt", x: "gaunt" }, Cypher: { c: "place", q: "under", e: "throw", x: "throw" }, Chamber: { c: "place", q: "cast", e: "place", x: "cast" },
   // the wired a18 agents (0603915): Brimstone tosses the Stim Beacon and works the bracer for the smokes / strike,
@@ -48,6 +48,10 @@ var XABA_ST = {
   gaunt: { T: 0.8, K: [[0, XABA_REST], [0.26, { R: [-0.06, -0.2, 0.04], L: [0.08, -0.42, 0.16], tw: -0.2 }], [0.44, { R: [0.02, -0.05, 0.6], L: [0.08, -0.44, 0.14], tw: 0.16, le: 0.1 }], [0.72, { R: [-0.02, -0.14, 0.46] }], [1, XABA_REST]] },
 };
 var XABA_FADE = { in: 0.08, out: 0.16, gun: 0.25 };
+// Abilities that Valorant casts with NO hand / arm animation, so third person must show none either (the gun stays in the
+// hand and the generic one-shot is cancelled): Jett Tailwind, whose first activation the wiki documents as castable "while
+// holding a gun or another ability" with no animation.
+var XABA_NONE = { Jett: "e" };
 function xAbaType(ag, k) { if (!XABA.nopp && typeof XABA_PO !== "undefined") { const o = XABA_PO[ag]; if (o && o[k]) return o[k]; } const t = XABA_TY[ag]; return (t && t[k]) || (k === "x" ? "cast" : "throw"); }
 // ---- THIRD-PERSON CAST POSES, per agent / key (data table; kill switch ?notppose) ----
 // What OTHER players see (relayed cast: mpFx -> xEqTpGo -> xAbaTp; offline bots: xBUse / ult poll). XABA_PO overrides the broad
@@ -65,6 +69,14 @@ Object.assign(XABA_ST, {
   lift: { T: 1.3, h: "o", K: [[0, XABA_REST], [0.3, { R: [0.12, 0.1, 0.25], L: [-0.12, 0.1, 0.25] }], [0.5, { R: [0.16, 0.58, 0.14], L: [-0.16, 0.58, 0.14], le: -0.18 }], [0.8, { le: -0.18 }], [1, XABA_REST]] },
   wrist: { T: 1.0, K: [[0, XABA_REST], [0.3, { R: [0.05, -0.08, 0.3], L: [-0.12, -0.05, 0.3] }], [0.7, { R: [0.05, -0.08, 0.3], L: [-0.12, -0.05, 0.3] }], [1, XABA_REST]] },
   shoulder: { T: 1.0, K: [[0, XABA_REST], [0.35, { R: [0.05, 0.2, 0.05], L: [-0.1, -0.05, 0.25], tw: 0.2 }], [0.7, { R: [0.05, 0.2, 0.05], L: [-0.1, -0.05, 0.25], tw: 0.2 }], [1, XABA_REST]] },
+  // both hands pushed out in front, palms open: Phoenix Blaze (he holds the wall with both hands and steers it, wiki Blaze
+  // "Cast" previews), Iso Contingency (the wall is pushed forward from a two-hand cast) and Neon Fast Lane (both arms
+  // thrust forward). The two-hand version of "cast".
+  push2: { T: 1.0, h: "o", K: [[0, XABA_REST], [0.3, { R: [-0.09, -0.04, 0.3], L: [0.09, -0.04, 0.3], le: 0.05 }], [0.55, { R: [-0.11, 0.0, 0.52], L: [0.11, 0.0, 0.52], le: 0.08 }], [0.85, { R: [-0.08, -0.18, 0.34], L: [0.08, -0.18, 0.34] }], [1, XABA_REST]] },
+  // both fists up in front of the face, the right a little higher: Phoenix Run It Back (measured first person on the wiki
+  // "Cast" still: left fist at mid height, right fist ~15 % higher, both in front of the face) and the channelled buffs
+  // that raise closed hands.
+  fists: { T: 1.0, h: "ff", K: [[0, XABA_REST], [0.28, { R: [-0.16, 0.1, 0.28], L: [0.16, 0.06, 0.3], le: -0.02 }], [0.6, { R: [-0.17, 0.16, 0.34], L: [0.16, 0.08, 0.32] }], [0.85, { R: [-0.1, -0.16, 0.3], L: [0.1, -0.2, 0.28] }], [1, XABA_REST]] },
 });
 var XABA_PO = {
   Breach: { e: "slam", x: "slam", q: "place" }, Neon: { c: "cast", q: "throw", e: "buff", x: "palm" }, Sage: { c: "place", e: "cast", x: "channel" },
@@ -93,6 +105,7 @@ function xAbaTp(u, ag, k) {
   const M = u && u.xm; if (!M || u === (typeof player !== "undefined" ? player : null) || M.dead || !/^[cqex]$/.test(k || "")) return null;
   if (ag === "Jett" && k === "x") return null; // Blade Storm: its own knife-hands pose (ability_fp_runtime xBtpHands)
   const ty = xAbaType(ag, k); M.xCast = 0; // no random generic one-shot on top (xCaBotGo)
+  if ((XABA_NONE[ag] || "").indexOf(k) >= 0) { if (M.xab) { M.xab.on = false; M.xab.w = 0; } return null; } // Valorant: no cast animation at all
   const A = M.xab || (M.xab = { on: false, hid: 0 }); A.on = true; A.k = k; A.ag = ag; A.ty = ty; A.t = 0; A.T = (XABA_ST[ty] || XABA_ST.cast).T; A.ph = "wind"; A.w = 0;
   if (XABA.live.indexOf(M) < 0) XABA.live.push(M); XABA.n++; return A;
 }
