@@ -13,7 +13,7 @@ function threeDir(){
  fs.writeFileSync(path.join(dir,'SkeletonUtils.js'),'THREE.SkeletonUtils={clone:function(o){return o.clone(true);}};');
  return {dir,rev:'160'};
 }
-function boot({real3=false,seed=1,coarse=false,ls=null,native=false,fastGlobal=false,glb=false}={}){
+function boot({real3=false,seed=1,coarse=false,ls=null,native=false,fastGlobal=false,glb=false,asel=false}={}){
  const audit=fs.readFileSync(path.join(__dirname,'audit.js'),'utf8');let src=audit.slice(0,audit.indexOf('// ---------- audit ----------')).replace(/^"use strict";/,'');
  // coarse: a touch device ((pointer: coarse) matches), so the page builds and shows its touch controls
  if(coarse)src=src.replace('matchMedia: () => ({ matches: false,','matchMedia: (q) => ({ matches: /coarse/.test(String(q)),');
@@ -36,6 +36,9 @@ function boot({real3=false,seed=1,coarse=false,ls=null,native=false,fastGlobal=f
  const log=console.log;console.log=()=>{};
  let H;try{H=new Function('require','__dirname','process','module','__qaLS',(ls?src.replace(LSD,'win.__ls=__qaLS;'+LSD):src)+'\nreturn {win,doc,context,errors,xErrCalls,advance,frame,timers,listeners,rafLen:()=>rafQ.length,mkEvent,dispatch,setPhase:p=>{phase=p;},frameMs:ms=>{runTimers(now+ms);const q=rafQ;rafQ=[];for(const r of q){try{r.f(now);}catch(e){rec("rAF",e);}}}};')(require,__dirname,proc,module,ls);}finally{console.log=log;}
  H.three=T&&T.rev;H.xe=code=>vm.runInContext('__xe',H.context)(code);
+ // agent select: the page asks the room for the pick screen (sel:1) unless xASelOff is set. Headless tests keep the
+ // old instant start (they press Start and wait for the match); the pick screen has its own test (test_online_agent_select).
+ if(!asel)H.win.xASelOff=1;
  vm.runInContext(`Math.random=(${mulberry})(${seed*7919+3});`,H.context);
  H.win.fetch=()=>Promise.reject(new TypeError('Failed to fetch'));
  // three r149's FileLoader builds a Request before fetching. It must exist, and it must resolve the page's relative URLs

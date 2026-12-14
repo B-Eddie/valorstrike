@@ -36,7 +36,7 @@ function netClean(m){if(!m||typeof m!=='object'||Array.isArray(m)||typeof m.t!==
 // perf3: netClean's helpers and predicates live out here (they were ~10 closures built per message, plus one per filter call,
 // a constant table per round state and Object.entries arrays); a list / map whose entries all pass is kept as it came
 // (a filtered copy only when something is dropped). Same checks, same results (work/test_net_clean_alloc.cjs).
-const nclNum=Number.isFinite,nclHas=Object.prototype.hasOwnProperty,NCL_MODES=['tdm','dm','five','esc','skm'],NCL_MAPS=['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'],NCL_RS=[['tm',0,1e7],['b',0,120],['tl',0,1e4],['me',0,99999]],NCL_AB=[['c',0,9],['q',0,9],['e',0,9],['ult',0,20],['blades',0,10],['regrowthPool',0,100],['rechargeAt',0,1e7],['signatureKills',0,99]],NCL_AC=['o','d','p'],NCL_ACN=['pw','b'];
+const nclNum=Number.isFinite,nclHas=Object.prototype.hasOwnProperty,NCL_MODES=['tdm','dm','five','esc','skm','swift','sr','rep'],NCL_MAPS=['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'],NCL_RS=[['tm',0,1e7],['b',0,120],['tl',0,1e4],['me',0,99999]],NCL_AB=[['c',0,9],['q',0,9],['e',0,9],['ult',0,20],['blades',0,10],['regrowthPool',0,100],['rechargeAt',0,1e7],['signatureKills',0,99]],NCL_AC=['o','d','p'],NCL_ACN=['pw','b'];
 function nclObj(v){return v&&typeof v==='object'&&!Array.isArray(v)?v:null;}
 function nclStr(v){return typeof v==='string';}
 function nclVec(v){return Array.isArray(v)&&v.length>=3&&nclNum(v[0])&&nclNum(v[1])&&nclNum(v[2]);}
@@ -108,7 +108,7 @@ function netOpenSocket(create,code,publicRoom){
  try{ws.addEventListener('close',e=>{try{if(window.xCrash)xCrash.ws(e.code,e.reason);}catch(x){}});}catch(e){}/* crash report: every online socket close, code + reason */
  const old=NET.socket;NET.socket=ws;NET.openAt=NET.lastSeen=performance.now();NET.ack=null;NET.wireBase=null;NET.resyncAt=0;NET.welcomed=false;
  if(old&&old!==ws)try{old.close();}catch(e){}
- ws.onopen=async()=>{const token=await netProfileToken();if(NET.socket===ws){netSend({t:'hi',n:MP.name,ag:J.pick||'Jett',token,resume:NET.resume||undefined,batch:1,ack:1,delta:1,sk:typeof xskWire==='function'?xskWire():undefined});netHbStart();}};
+ ws.onopen=async()=>{const token=await netProfileToken();if(NET.socket===ws){netSend({t:'hi',n:MP.name,ag:J.pick||'Jett',token,resume:NET.resume||undefined,batch:1,ack:1,delta:1,sel:(window.xASelOff?0:1),sk:/* a page that opts out (xASelOff, headless tests) keeps the instant start */typeof xskWire==='function'?xskWire():undefined});netHbStart();}};
  ws.onmessage=e=>{
   if(NET.socket!==ws)return;const m=netReceive(e.data);if(!m)return;
   NET.lastSeen=MP.last=performance.now();
@@ -165,7 +165,7 @@ function netFinishConnection(event){
  if(was)mpExitGame();mpUI();
 }
 function netRetryConnection(){
- const now=performance.now();if(!NET.resume||!MP.on||MP.st==='post')return false;
+ const now=performance.now();if(!NET.resume||!MP.on)return false;/* the room stays alive after the match (rematch), so a 'post' seat resumes too */
  if(!NET.reconnecting){NET.reconnecting=true;NET.retryUntil=now+90000;/* the server keeps the seat 90 s (GameRoom.RESUME) */NET.retryCount=0;NET.resumeMe=MP.me;NET.recoverGame=NET.ready&&MP.st==='game';NET.recoverLoading=!NET.ready&&!!NET.loadAt;netReleaseInput();NET.ready=false;NET.latest=null;}
  if(now>=NET.retryUntil)return false;
  if(NET.retryTimer)return true;
@@ -632,4 +632,111 @@ const NET_MODE_DESC={dm:'Deathmatch · free-for-all · first to 40 kills · 9:00
 {const lost0=mpLost;mpLost=function(why){try{if(window.xCrash&&(MP.st==='game'||MP.st==='post'||window.xLdOn))xCrash.log('match-lost',why||'connection lost',true);}catch(e){}return lost0.apply(this,arguments);};}
 // loadfast 1: leaving / losing the room drops the map prefetch (in-flight fetches aborted, held bodies released)
 {const pf0=mpReset;mpReset=function(){try{if(window.xMapPrefetch)xMapPrefetch.stop();}catch(e){}return pf0.apply(this,arguments);};}
+// ---- AGENT SELECT (online) ----
+// VALORANT's pick screen on the room's terms. The server opens it before a round mode / TDM / Escalation / Skirmish
+// (worker.js startSelect: not for Deathmatch, which has none in VALORANT) and sends {t:'asel',sec,mode,map,need,
+// pl:[{id,n,ag,lk,tm}]} once a second; the match starts when every human has locked. The page draws it on the offline
+// screen (#xAg: portrait tiles, the team column, the LOCK IN button): your team on the left, the other team on a right
+// column, the server's countdown on the banner, and a line that says who still has to pick. Hover sends {t:'pick',ag},
+// LOCK IN sends {t:'lock',ag}. The rules are the server's: an ally's locked agent cannot be taken, a player who never
+// picked cancels the match, and a hovered agent auto-locks when the countdown reaches 0.
+const nmAselStyle=document.createElement('style');
+nmAselStyle.id='nmAselStyle';
+nmAselStyle.textContent='#xAg.x-on .x-agm{grid-template-columns:230px minmax(0,1fr) 230px}#xAg #xAgEt li{border-left-color:var(--c,#ff4655);background:rgba(255,70,85,.08)}#xAg #xAgNote{margin:0;min-height:16px;font:600 12px var(--sans,sans-serif);letter-spacing:.1em;text-align:center;opacity:.85}#xAg #xAgEt:empty{display:none}';
+document.head.append(nmAselStyle);
+function nmAgName(a){return String(a||'Jett').toUpperCase();}
+function nmAselRow(ul,i,p,meId){
+ let li=ul.children[i];
+ if(!li){li=document.createElement('li');li.innerHTML='<i class="x-tmi"></i><span><b></b><small></small></span>';ul.append(li);}
+ const b=li.querySelector('b'),sm=li.querySelector('small'),ic=li.querySelector('.x-tmi'),ag=p&&p.ag?p.ag:'Jett';
+ li.className=p?((p.id===meId?'me ':'')+(p.lk?'':'x-hv')).trim():'wait';
+ if(b)b.textContent=p?String(p.n||'Player').toUpperCase():'\u2014';
+ if(sm)sm.textContent=p?(p.lk?'LOCKED \u00b7 ':'PICKING \u00b7 ')+nmAgName(ag):'OPEN SLOT';
+ if(ic)ic.innerHTML=p&&typeof agIco==='function'?agIco(ag):'';
+ if(p)try{li.style.setProperty('--c',typeof agCol==='function'?agCol(ag):'#ece8e1');li.style.setProperty('--p',typeof hudPortrait==='function'&&hudPortrait(ag)?'url('+hudPortrait(ag)+')':'none');}catch(e){}
+}
+function nmAsel(m){
+ if(!(NET.socket&&MP.on&&m))return;
+ const box=document.getElementById('xAg'),tm=document.getElementById('xAgTm');
+ if(!box||!tm)return;
+ MP.asel=m;if(typeof m.mode==='string')MP.gm=m.mode;
+ let tme=document.getElementById('xAgEt');
+ if(!tme){tme=document.createElement('ul');tme.className='x-tm';tme.id='xAgEt';tme.setAttribute('aria-label','Enemy team');tm.parentNode.insertBefore(tme,tm.nextSibling);}
+ let note=document.getElementById('xAgNote');
+ if(!note){note=document.createElement('p');note.id='xAgNote';note.setAttribute('role','status');const L0=document.getElementById('xAgL');if(L0&&L0.parentNode)L0.parentNode.insertBefore(note,L0.nextSibling);}
+ const first=!nmAsel.on;nmAsel.on=1;
+ box.classList.add('x-on');box.style.display='flex';
+ const pre=document.getElementById('pre');if(pre)pre.style.display='none';
+ if(first){/* the offline screen's own 25 s lock and its bot picks stand down: this screen belongs to the room */
+  try{clearInterval(agT);}catch(e){}
+  try{if(Array.isArray(agBT))for(const t of agBT)clearTimeout(t);}catch(e){}
+  document.querySelectorAll('#xAg .x-ag').forEach(b=>{b.onclick=()=>nmAselPick(b.dataset.a);});
+  const L1=document.getElementById('xAgL');if(L1)L1.onclick=nmAselLock;
+ }
+ const pl=Array.isArray(m.pl)?m.pl:[],mine=pl.filter(p=>(p.tm|0)===(MP.team|0)),theirs=pl.filter(p=>(p.tm|0)!==(MP.team|0)),n=Math.max(5,mine.length,theirs.length);
+ while(tm.children.length>n)tm.lastChild.remove();while(tm.children.length<n)nmAselRow(tm,tm.children.length,null,MP.me);
+ while(tme.children.length>n)tme.lastChild.remove();while(tme.children.length<n)nmAselRow(tme,tme.children.length,null,MP.me);
+ for(let i=0;i<Math.max(5,mine.length);i++)nmAselRow(tm,i,mine[i]||null,MP.me);
+ for(let i=0;i<Math.max(5,theirs.length);i++)nmAselRow(tme,i,theirs[i]||null,MP.me);
+ const self=pl.find(p=>p.id===MP.me),locked=!!(self&&self.lk);
+ try{const c=document.getElementById('xAgT');c.textContent=String(Math.max(0,m.sec|0));c.style.color=m.sec<=10?'#ff4655':'';}catch(e){}
+ try{document.getElementById('xAgMp').textContent=String(m.map||'').toUpperCase()+' \u00b7 '+String(NM_NAMES[m.mode]||m.mode||'').split(' \u00b7 ')[0].toUpperCase();}catch(e){}
+ const taken=new Set(mine.filter(p=>p.lk&&p.id!==MP.me).map(p=>p.ag));
+ document.querySelectorAll('#xAg .x-ag').forEach(b=>{const a=b.dataset.a;b.disabled=locked||taken.has(a);b.classList.toggle('x-tk',taken.has(a));b.classList.toggle('on',a===J.pick);b.setAttribute('aria-pressed',a===J.pick?'true':'false');});
+ const L=document.getElementById('xAgL');if(L){L.disabled=locked;L.textContent=locked?'LOCKED IN':'LOCK IN';}
+ const left=pl.filter(p=>!p.lk).map(p=>p.id===MP.me?'you':String(p.n||'a player'));
+ if(note)note.textContent=pl.length?(pl.length-left.length)+' of '+pl.length+' locked in'+(left.length?' \u00b7 waiting for '+left.join(', '):' \u00b7 starting'):'';
+}
+function nmAselPick(a){
+ if(!(NET.socket&&MP.st==='room'&&MP.asel))return;
+ const self=(MP.asel.pl||[]).find(p=>p.id===MP.me);if(self&&self.lk)return;
+ J.pick=a;
+ try{if(typeof agView==='function')agView(a);if(typeof xVmAg==='function')xVmAg(a);}catch(e){}
+ try{document.getElementById('xAgN').textContent=nmAgName(a);
+  document.getElementById('xAgR').innerHTML=(typeof agIco==='function'?agIco(a):'')+'<span>'+String(typeof agRole==='function'?agRole(a):'').toUpperCase()+'</span>';
+  const K=KITS&&KITS[a]?KITS[a].n:[];
+  document.getElementById('xAgK').innerHTML=K.map((nm,i)=>'<li title="'+nm+'"><b>'+'CQEX'[i]+'</b>'+(typeof abIco==='function'?abIco(a,i):'')+'<span>'+nm+'</span></li>').join('');
+ }catch(e){}
+ netSend({t:'pick',ag:a});
+}
+function nmAselLock(){
+ if(!(NET.socket&&MP.st==='room'&&MP.asel))return;
+ const L=document.getElementById('xAgL');if(L){L.disabled=true;L.textContent='LOCKED IN';}
+ netSend({t:'lock',ag:J.pick||'Jett'});
+}
+function nmAselClose(){
+ if(!nmAsel.on)return;
+ nmAsel.on=0;MP.asel=null;
+ const box=document.getElementById('xAg');if(box){box.classList.remove('x-on');box.style.display='none';}
+}
+{const a0=mpCliMsg;mpCliMsg=function(m){
+ if(m&&m.t==='asel'&&NET.socket){try{nmAsel(m);}catch(e){xE(e);}return;}
+ if(m&&m.t==='rm'&&NET.socket){try{if(m.ok)nmNote('Rematch \u00b7 a new match is starting');else nmNote(typeof m.why==='string'?m.why:'Rematch refused');}catch(e){}return;}
+ if(m&&m.t==='room'&&NET.socket&&(m.st!=='select'||!m.pl))try{nmAselClose();}catch(e){}
+ return a0.apply(this,arguments);};}
+{const s0=mpCliStart;mpCliStart=function(m){try{nmAselClose();}catch(e){}return s0.apply(this,arguments);};}
+{const r0=mpReset;mpReset=function(){try{nmAselClose();}catch(e){}return r0.apply(this,arguments);};}
+
+// ---- END OF MATCH (online) ----
+// VALORANT: Victory / Defeat / DRAW, the score and every player's K/D/A, then a clear way out: Play Again (a new match with
+// the same players, mode and map: the room's rematch) or back to the lobby. The old online behaviour left the result screen
+// with a button that only left the room, and the room itself refused every connection after the match.
+function nmEndLabels(){
+ try{const b=document.getElementById('againBtn');if(b){b.textContent='Play Again';b.disabled=false;b.style.display='';}
+  const l=document.getElementById('lobbyBtn');if(l)l.textContent='Back to Lobby';
+ }catch(e){}
+}
+{const e0=mpCliMsg;mpCliMsg=function(m){const r=e0.apply(this,arguments);if(m&&m.t==='end'&&NET.socket)nmEndLabels();return r;};}
+{const a0=document.getElementById('againBtn').onclick;document.getElementById('againBtn').onclick=function(e){
+ if(NET.socket&&MP.on){if(MP.st!=='post'){if(MP.st==='game')nmNote('The match is still running');return;}
+  if(this.disabled)return;
+  this.disabled=true;this.textContent='Starting rematch\u2026';
+  netSend({t:'rematch'});
+  setTimeout(()=>{try{this.disabled=false;this.textContent='Play Again';}catch(er){}},5000);
+  return;}
+ return a0&&a0.call(this,e);};}
+{const u0=mpUI;mpUI=function(){u0.apply(this,arguments);try{
+ if(MP.on&&MP.st==='post'){const w=mpEl('xOnWait');if(w)w.textContent='Match over \u00b7 Play Again starts a new match with the same players';
+  const st=mpEl('xOnStart');if(st)st.hidden=!NET.host;}
+}catch(e){}};}
 // ---- END TRUSTED ONLINE SERVER ----
