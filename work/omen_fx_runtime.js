@@ -105,7 +105,7 @@ function omxParanoiaBolt(o,d,t) { try { const G=omxGeos(), dir=new THREE.Vector3
 function omxReset(){omxCoverAim(false);while(omxLive.length)omxEnd({fx:omxLive[0]});document.querySelectorAll('.omxV').forEach(e=>e.remove());}
 function omxCoverDome(p, r, seconds) { try { const G = omxGeos(), R = r || 4.1, ttl = Math.max(0.8, seconds || 15);
   const dome = new THREE.Mesh(G.sph, omxMat("dome", omxDOME, 0)); dome.material.side = THREE.FrontSide; dome.position.set(p.x, p.y, p.z); dome.scale.setScalar(0.2 * R); // FrontSide on purpose: Dark Cover is hollow — outside is blocked, inside you see straight out
-  const ring = new THREE.Mesh(G.torus, omxBasic(0x5ab6e8, 0.26, false)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(R); ring.position.set(p.x, p.y - R * 0.42 + 0.08, p.z); // near the ground contact
+  const ring = new THREE.Mesh(G.torus, omxBasic(0x3a2a6a, 0.18, false)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(R); ring.position.set(p.x, p.y - R * 0.42 + 0.08, p.z); // near the ground contact
   const wisps = []; for (let i = 0; i < 3; i++) { const wm = omxMat("ten" + i, omxTENDRIL, 7 + i * 1.7); wm.uniforms.uA.value = 0.3; const w = new THREE.Mesh(G.plane, wm); w.scale.set(R * 0.35, R * 0.5, 1); wisps.push(w); }
   wisps.forEach((w) => { w.position.set(p.x, p.y - R * 0.3, p.z); });
   const objs = [dome, ring].concat(wisps);
