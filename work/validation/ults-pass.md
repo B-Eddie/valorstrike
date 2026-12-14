@@ -84,7 +84,7 @@ Client tests named below are in `work/`. Pass/fail in this pass is stated per en
     3.08 s windup, hits all players. Game: same numbers in `A18.armag`, drawn by `a18ArmagGroup` / `a18ArmagBoom`.
     Correct.
 
-## Still not right (reason given)
+## The second pass: the 10 that were wrong (all addressed, gaps named)
 
 21. **Sova — Hunter's Fury.** Real (wiki Hunter's_Fury): 3 blasts one every 2.125 s in a 6 s window, 66 m x 1.76 m
     cylinder through walls, 80 damage, 1 s reveal. Game: server `ULT.fury` and client `XHFU` carry those exact values and
