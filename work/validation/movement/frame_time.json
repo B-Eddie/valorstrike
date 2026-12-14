@@ -1,0 +1,51 @@
+{
+  "before": {
+    "file": "/tmp/motor_before.js",
+    "airAcceleration": 30,
+    "nsPerStep": {
+      "60": 2337,
+      "128": 2538,
+      "240": 2401
+    },
+    "msPerFrame": {
+      "60": 0.007,
+      "128": 0.0025,
+      "240": 0.0024
+    },
+    "stepsPerFrame": {
+      "60": 3,
+      "128": 1,
+      "240": 1
+    },
+    "usPerStep": {
+      "60": 2.337,
+      "128": 2.538,
+      "240": 2.401
+    }
+  },
+  "after": {
+    "file": "/workspace/chats/2aef8da6868efcb0f798d187/vendor/valorant-feel.js",
+    "airAcceleration": 51,
+    "nsPerStep": {
+      "60": 2026,
+      "128": 2120,
+      "240": 2196
+    },
+    "msPerFrame": {
+      "60": 0.0061,
+      "128": 0.0021,
+      "240": 0.0022
+    },
+    "stepsPerFrame": {
+      "60": 3,
+      "128": 1,
+      "240": 1
+    },
+    "usPerStep": {
+      "60": 2.026,
+      "128": 2.12,
+      "240": 2.196
+    }
+  },
+  "note": "msPerFrame = median step cost x internal substeps at that rate; movement code only, not a rendered frame"
+}
