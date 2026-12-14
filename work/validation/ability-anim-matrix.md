@@ -92,3 +92,33 @@ Frame time: `node work/bench_abil_anim_frame.cjs` (real page offline, work/page_
 | Reyna | X | Empress | Channels briefly with the arms spread and raised, purple energy; 1 s windup | FP Vampire steroid cast, TP lift (both hands up) | correct |
 
 Group 1: 20 abilities checked, 13 already correct, 4 fixed, 3 close, 1 open.
+
+### Group 2: Omen, Killjoy, Raze, Skye, Breach
+
+| Agent | Key | Ability | Real animation (FP / TP) and wiki timing | What this game did | Verdict |
+|---|---|---|---|---|---|
+| Omen | C | Shrouded Step | Right hand raised with the fingers splayed, shadow pooling at the feet while the ring shows and through the 0.7 s windup, the body collapses into shadow; equip 0.5 s, unequip 0.7 s | TP was "cast" (one hand pushed out over 0.75 s) | fixed TP: claw (hand up in front of the face, open, held) |
+| Omen | Q | Paranoia | Cradles a shadow orb in one hand, then sweeps and releases it forward; equip 1.1 s, unequip 0.7 s | TP was "cast" (push from the shoulder) | fixed TP: throw (wind-up past the shoulder, release forward) |
+| Omen | E | Dark Cover | Orb held up, then hurled skyward (it sinks onto the floor below the marker); equip 0.6 s estimate, deploy windup 1 s | TP was "cast" (push) | fixed TP: throw |
+| Omen | X | From the Shadows | Both hands hold a holographic map and tap the spot, the arms drop as the body dissolves; 1.5 s windup + 2.5 s shade | TP was "channel" (both palms held out, as if pushing) | fixed TP: wrist (the map / bracer worked with the hand) |
+| Killjoy | C | Nanoswarm | Underhand lob low over the ground; equip 0.74 s, unequip 0.7 s | TP throw (overhand), FP nade set with the underhand ALT FIRE | close: the wiki's "underhand lob" is the ALT FIRE variant here, the FIRE toss is overhand |
+| Killjoy | Q | Alarmbot | Placed at her feet with both hands, a brief crouch; equip 0.85 s (estimated), deploy 1.85 s | TP place | correct |
+| Killjoy | E | Turret | Both hands set the tripod down in front of her; equip 1.1 s, deploy 2.7 s | TP place, FP authored Turret set | correct |
+| Killjoy | X | Lockdown | Plants the canister into the ground with both hands; equip 0.8 s, deploy 0.52 s, unequip 0.15 s | TP place, FP authored bomb set | correct |
+| Raze | C | Boom Bot | Winds the bot back and rolls / tosses it forward low; equip 1.1 s, deploy 0.7 s, unequip 0 | TP under (low release), FP authored Boom Bot set | correct |
+| Raze | Q | Blast Pack | A quick satchel fling, no equip recorded; unequip 0.7 s | TP throw, FP instant satchel clip | correct |
+| Raze | E | Paint Shells | Overhand throw, ALT FIRE underhand; equip 0.8 s, unequip 0.7 s | TP throw, FP paint set | correct |
+| Raze | X | Showstopper | The launcher is swung up into both hands and shouldered; equip 1.4 s | TP shoulder (the launcher stock at the shoulder), FP own ult gun | correct |
+| Skye | C | Regrowth | Trinket cupped in the left hand, the right hand held out toward the ally while the 20 HP/s channel runs; equip 0.5 s, unequip 0.7 s | TP was "cast" (single push over 0.75 s) | fixed TP: palm (open hand held out for the channel) |
+| Skye | Q | Trailblazer | The tiger trinket is raised, then the view snaps to the tiger and the body stands in a channel; equip 0.8 s, deploy 0.18 s | TP cast, FP wolf set | correct |
+| Skye | E | Guiding Light | Hawk perched on the raised forearm, then flung forward with the arm held out to steer it; equip 0.8 s, unequip 0.85 s | TP was "flick" (side flick from the chest) | fixed TP: throw (forward release) |
+| Skye | X | Seekers | Trinket lifted overhead, both arms raised, then a forward sweep as the seekers scatter; equip 0.8 s, unequip 0.55 s | TP was "channel" | fixed TP: lift (both hands raised overhead) |
+| Breach | C | Aftershock | Charge loaded into the mechanical arm, straight punch into the wall; equip 0.9 s, windup 2.2 s, unequip 0.7 s | TP gaunt, FP authored Fusion Blast set | correct |
+| Breach | Q | Flashpoint | Snap punch, the charge thrust through the wall; equip 1.1 s, windup 0.5 s, unequip 0.7 s | TP was "place" (set down in front) | fixed TP: gaunt (straight arm thrust) |
+| Breach | E | Fault Line | Fist drawn back and held to charge, then slammed into the ground; equip 0.8 s, charge 1 s, windup 1.1 s | TP slam, FP authored Line Fissure set | correct |
+| Breach | X | Rolling Thunder | Both fists raised, then driven into the ground; equip 1.1 s, channel 0.6 s, unequip 0.4 s | TP slam, FP authored Earth Shatter set | correct |
+
+Group 2: 20 abilities checked, 11 already correct, 8 fixed, 1 close.
+Frame time (`node work/bench_abil_anim_frame.cjs`, median ms/frame of the whole match loop, idle / mid-cast): Omen 37.08 / 33.95,
+Killjoy 37.27 / 40.86, Raze 41.86 / 39.76, Skye 38.35 / 33.79 (before this group's edit: 38.99 / 29.08), Breach 41.11 / 36.63.
+The cast window is not slower than idle: the pose path is unchanged, only the style name a cast picks changed.
