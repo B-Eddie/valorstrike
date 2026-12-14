@@ -10250,7 +10250,7 @@ function jBlock(a, dir, dist) { // shared sight check for every bot, all modes
   return typeof a18VisBlock === "function" && a18VisBlock(a, rx, rz); // Neon Fast Lane / Iso Contingency walls
 }
 function jRibBack() { // Run It Back ends (killed, or the 10 s ran out): reborn at the marker with full health (VALORANT)
-  const P = player, q = J.ribP; P.hp = 100; P.x = q.x; P.z = q.z; P.y = Number.isFinite(q.y) ? q.y : xFy(q.x, q.z); P.vy = 0; J.rib = 0; scene.remove(J.ribM); if (J.ribFx) { try { J.ribFx.end(); } catch (e) {} J.ribFx = null; }
+  const P = player, q = J.ribP; P.hp = 100; P.armor = J.ribA || 0; /* wiki Run_it_Back: shields only up to the amount held at the cast */ P.x = q.x; P.z = q.z; P.y = Number.isFinite(q.y) ? q.y : xFy(q.x, q.z); P.vy = 0; J.rib = 0; scene.remove(J.ribM); if (J.ribFx) { try { J.ribFx.end(); } catch (e) {} J.ribFx = null; }
   try { if (typeof phxRibReturn === "function") phxRibReturn(new THREE.Vector3(q.x, P.y, q.z)); } catch (e) {} SFX.tp(); SFX.ab("rewindBack");
 }
 function jRib() {
@@ -10414,7 +10414,7 @@ function phKey(code) {
   if (code === "KeyX") {
     if (J.rib > 0) return say("Run It Back · " + Math.ceil(J.rib) + " s", 700);
     if (J.ult < K().u) return no(), say("Run It Back " + J.ult + "/" + K().u, 800);
-    J.ult = 0; J.rib = 10; J.ribP = { x: P.x, y: P.y || 0, z: P.z }; const ry = xFy(P.x, P.z, P.y);
+    J.ult = 0; J.rib = 10; J.ribP = { x: P.x, y: P.y || 0, z: P.z }; J.ribA = P.armor || 0; const ry = xFy(P.x, P.z, P.y);
     J.ribM = new THREE.Mesh(ringGeo, fireMat(0xff9a3a, 0.9)); J.ribM.rotation.x = -Math.PI / 2; J.ribM.position.set(P.x, ry + 0.06, P.z); scene.add(J.ribM);
     try { if (typeof phxRibMarker === "function") { J.ribFx = phxRibMarker(new THREE.Vector3(P.x, ry, P.z), 10.2); if (J.ribFx) J.ribM.visible = false; } } catch (e) {} // the flame marker he returns to
     say("Run It Back · 10 s", 1000); blip(880, 0.3, "triangle", 0.2); SFX.ab("rewind");
