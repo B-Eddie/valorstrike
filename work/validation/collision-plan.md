@@ -148,3 +148,76 @@ contained, 399 sweep probes contained, 0 perches; Bind holes 0 / 88,641, 17 esca
    touches movement for the server and the page at once (`server/src/motor.cjs` = `vendor/valorant-feel.js`), so it
    belongs with whoever owns movement, with `server/test-map-bounds.js` and `server/test-traversal.js` as the gate.
 3. Only Ascent and Bind were done. Haven, Split, Lotus and Breeze need the same three scans (the tools take a map name).
+
+## 8. Stairs, ramps, kerbs and raised floors (Eddie: "there are stairs and stuff that don't let me walk on")
+
+Same tools, second job: `work/stairs_audit.mjs` (walk every playable node, 8 directions, rifle run speed, and name the rule
+that stopped it), `work/stairs_edges.mjs` (walk every up-edge of the map's own navigation - each step, kerb and slope the
+map says a player can stand on above another node), `work/stairs_run.mjs` (walk whole staircases and ramps, measure time,
+speed, airborne frames, stuck ticks) and `work/stairs_trace.mjs` (why one edge stopped). Step height can be overridden in
+the tools (`--step`), so the before numbers do not need the old motor.
+
+### What was measured (before: step height 0.40)
+
+| map | up-edges of the navigation | walked at run speed | stopped | staircases (chains of up-edges) | walked up |
+|---|---|---|---|---|---|
+| Ascent | 2,855 | 2,732 (95.7%) | 123 | 238 | 207 |
+| Bind | 5,640 | 5,603 (99.3%) | 37 | 367 | 333 |
+
+Of the 123 Ascent stops: 90 are a **single riser 0.41-0.60 m** (the riser test refuses anything over the step height),
+12 are the **A ramp pit clip** (x 36.97..42.98, z -23.55..-25.15: 430 of 491 sampled points inside it have no floor - it
+guards a real hole next to the ramp, correct, keep), 11 are ledges over 0.6 m (a jump in the real game too), 8 were the
+tool steering, 2 misc. Of the 37 Bind stops: 28 ledges over 0.6 m, 7 risers 0.5-0.6, 2 under 0.41.
+
+Slope: a player walking up a ramp keeps the flat speed. 1.5-2 m climbs measured along the surface: 3.86 m/s on 0-5 deg,
+3.92 on 5-15, 3.86 on 15-25, 3.65 on 25-35 (a 5% loss only above 25 deg). No fall-through at a top or bottom edge: 0 dips
+over 0.12 m in any of the 605 stair runs, 0.3-1.6% airborne frames.
+
+The cause is the **step height**, not the collision data, the leash, the slope limit or the ground snap: a 0.43 m step is
+refused because the search only lifts 0.40 m, and the map's own navigation links that step - the data and the motor
+disagree in the 0.40-0.60 band.
+
+### Fix
+
+`C.stepHeight` 0.40 -> **0.45 m**, the Unreal `MaxStepHeight` default (`UCharacterMovementComponent`, 45 cm; walkable
+floor angle default 44.76 deg). VALORANT runs on that stack and its own value is not published, so the engine default is
+the best sourced number; the movement audit kept 0.40 for lack of a measurement. `server/src/motor.cjs` and
+`vendor/valorant-feel.js` stay byte identical (the page runs the vendor copy), and the inline note in `index.html` that
+quoted the old value is updated.
+
+| map | up-edges walked | staircases walked up | places with a stop (clusters) |
+|---|---|---|---|
+| Ascent | 2,732 -> **2,738** | 207 -> **213** | 37 -> **35** |
+| Bind | 5,603 -> **5,610** | 333 -> **335** | 18 -> **14** |
+| both | 8,335 -> **8,348** | 540 -> **548** | 55 -> **49** |
+
+13 up-edges and 8 staircases now walk where a player had to jump. The new edges on Ascent: a 0.42 m step at
+(-11.75, 8.07, -27.25) -> (-11.75, 8.5, -28), a 0.44 m step at (-11, 7.65, -41.5) -> (-11.75, 8.1, -40.75), a 0.2 m
+plateau at (16, 10.43, -38.5) -> (16.75, 10.64, -39.25). Three more Ascent edges (0.46-0.50 m kerbs at (-1.25, 7.07, 38),
+(7, 7.07, 4.25), (7, 7.07, 8.75)) reach the top on replay but stall ~0.7-1.1 s on the tall side: they are counted in the
+edge table, not as fixed. No up-edge that walked before stopped (0 regressions in 8,495 edges).
+
+### Still not walkable, and why
+
+* **Ledges over 0.45 m** (147 up-edges, e.g. the 0.61 m ledges at Bind (-51, 7.45, 8.25) and the 0.5 m kerbs at the A
+  ramp foot (7, 7.07, 4.25)): a jump in the real game too. Raising the step height further would let players walk up
+  boxes and half-height cover - a gameplay change, not a bug fix.
+* **The A ramp pit clip** on Ascent: 12 stops that must stay, the hole is open floor beside the ramp (see section 7 of the
+  nav job: Eddie said no to walking near drops).
+* **0.6 m and taller risers** on Bind (28): jump ledges.
+* The bots' A* climb gate stays at 0.321 m (`index.html`), stricter than the motor, so navigation planning does not change.
+
+### Frame time
+
+`work/perf_stairs.mjs` (motor step() timed on 400 real stair runs, 8 repeats, step height switched in the same process):
+Ascent 38.2 / 40.8 us per tick before, 37.3 / 38.1 after; Bind 10.4 / 10.5 before, 10.5 / 10.2 after. The step search does
+the same work at either height - the step height is one comparison - so the change is inside the run-to-run noise. No
+per-frame work is added: nothing new is queried unless a move is already blocked.
+
+### Test
+
+`work/test_stairs_walk.mjs` pins the game value (0.45), the two identical motor copies, four real stair runs (A heaven
+3.62 m, the north walkway ramp 2.0 m, two Bind runs 2.37 and 2.24 m) that must reach the top at run speed with no stuck
+tick and no embedded capsule, the 0.43 m step that only walks at 0.45, a 0.61 m ledge that must still need a jump, and
+the A ramp pit clip. It fails on the old value: "ascent 0.43 m step by the north tunnel: stuck for 421 ticks on a step
+edge" (checked by setting the step height back to 0.40).
