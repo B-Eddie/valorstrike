@@ -258,7 +258,9 @@ console.log('agents18: registration, charge/star gates, Iso pocket-arena duel is
  v.hp=50;run(s,20);assert.equal(v.hp,90,'40 HP/s heal (wiki: 20 -> 90 in 1 s)');
  cast18(s,gk,{k:'x'},O,[0,0,-1]);runAll(s,30);
  assert.ok(!v.detainUntil,'Thrash cannot detain Veto during Evolution (debuff immunity)');
- assert.ok(mate.detainUntil>s.time,'the ally next to it is detained (the guard is on Veto only)');}
+ assert.ok(mate.detainUntil>s.time,'the ally next to it is detained (the guard is on Veto only)');
+ v.hp=90;abilityDamage(s,null,v,50);assert.equal(v.hp,40,'wiki Evolution: immunity is debuffs only - raw ability damage still lands (50 from 90)');
+ v.hp=100;abilityDamage(s,null,v,30);assert.equal(v.hp,70,'a rocket or molly tick still hurts a Veto in Evolution');}
 
 // Clove Not Dead Yet (wiki): 12 s window to cast from death, 1.5 s revive, then 10 s to earn a kill or die
 {const s=mkSim(),cl=mk('Clove',0,1);s.units=[cl];initAbilities(cl,true);cl.alive=false;cl.hp=0;cl.ndyDead=2;cl.ability.ult=kits.Clove.u;s.time=3;

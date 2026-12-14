@@ -4381,7 +4381,8 @@ function moveP(dt, run, hold) {
   if (P.tagT > 0) P.tagT -= dt;
   const l = Math.hypot(mx, mz), sp = (cr ? 0.45 : wk ? 0.6 : 1) * run * xTagK(P); // tagged: slowed; knife run 6.75 · walk 4.05 · crouch 3.04 m/s
   P.lp = Math.max(0, (P.lp || 0) - dt); // landing accuracy penalty timer
-  const want = !!l && !hold, tx = want ? (mx / l) * sp : 0, tz = want ? (mz / l) * sp : 0;
+  if (P.det > 0) P.det = Math.max(0, P.det - dt); // wiki Thrash: detained = rooted (a18ThrashDetain sets it)
+  const want = !!l && !hold && !(P.det > 0), tx = want ? (mx / l) * sp : 0, tz = want ? (mz / l) * sp : 0;
   P.vx = P.vx || 0; P.vz = P.vz || 0; P.cr = cr; P.wk = wk;
   { const ex = tx - P.vx, ez = tz - P.vz, e = Math.hypot(ex, ez), air = P.y > groundAt(P.x, P.z, 0.3, P.y) + 0.001;
     const v = Math.hypot(P.vx, P.vz), dec = tx * P.vx + tz * P.vz <= 0 || Math.hypot(tx, tz) < v - 1e-4; // releasing, slowing or reversing: brake hard
@@ -4746,6 +4747,7 @@ function xSbShotD(o, d, max) {
   } catch (e) { return max; }
 }
 function shoot(hv) {
+  if (player.det > 0) return; // wiki Thrash: a detained player cannot fire (see a18ThrashDetain)
   if (player.hp <= 0 || fcd > 0 || (mode === "five" && FV.buy > 0 && FV.menu) || VM.sw > 0 || (J.a18 && (J.a18.drift > 0 || J.a18.driftWind > 0 || J.a18.driftReturn > 0))) return; // can't fire until equipped; Dimensional Drift: no weapons (wiki); the buy phase allows firing (VALORANT; user 2026-11-06), not while the buy menu is open (its clicks buy)
   if (J.a18 && J.a18.suspOn && J.pick === "Hush") { J.a18.suspPop = true; return; } // Suspension: FIRE detonates the guided orb (no gun while guiding)
   if (J.a18 && J.a18.od > 0 && J.pick === "Neon" && rw !== "knife" && typeof xOdShoot === "function") return xOdShoot(); // Overdrive: the beam replaces the gun
@@ -12004,6 +12006,7 @@ function xBpBlock(k) {
 }
 function jKey(code) {
   if (!jOn() || !/^Key[CQEX]$/.test(code)) return false;
+  if (player && player.det > 0) return true; // wiki Thrash: a detained player cannot use abilities (see a18ThrashDetain)
   if (mode === "five" && FV.buy > 0 && FV.menu) return true; // the buy menu's keys buy, never cast
   if (xBpOn() && !xBpOk(J.pick, code[3].toLowerCase())) return xBpNo(); // buy phase: only the VALORANT setup abilities (XBPA; the outer wrapper says which)
   if (player.hp <= 0) return true;
@@ -20960,6 +20963,25 @@ function dlxAnnihilation(o, d, dist) { try { const G = dlxGeos(), dir = new THRE
     strips.forEach((m) => { const a = m.userData.a0 + age * 9; m.position.set(Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0); m.rotation.z = a + Math.PI / 2; m.material.uniforms.uP.value = k; });
     core.material.opacity = 0.85 * (1 - k); core.scale.setScalar(0.22 + age * 0.4); });
   return fx; } catch (e) { try { window.dlxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
+// wiki Annihilation: the beam leaves Deadlock, reflects ONCE off terrain and carries the rest of its 40 m. The online
+// server picks the cocoon this way (annihPath/annihFirst in agents18.js); offline the client draws the same path.
+function a18AnniPath(o, d, max) { let dir = { x: d.x, y: d.y || 0, z: d.z }; const L = Math.hypot(dir.x, dir.y, dir.z) || 1; dir = { x: dir.x / L, y: dir.y / L, z: dir.z / L };
+  const segs = []; let p = { x: o.x, y: o.y, z: o.z }, rem = max || 40;
+  for (let i = 0; i < 2; i++) { const h = typeof xBoltRay === "function" ? xBoltRay([p.x, p.y, p.z], [dir.x, dir.y, dir.z], rem) : null;
+    if (!h) { segs.push({ p, dir: { x: dir.x, y: dir.y, z: dir.z }, len: rem }); p = { x: p.x + dir.x * rem, y: p.y + dir.y * rem, z: p.z + dir.z * rem }; break; }
+    const dist = h.distance != null ? h.distance : h; segs.push({ p, dir: { x: dir.x, y: dir.y, z: dir.z }, len: dist });
+    const at = { x: p.x + dir.x * dist, y: p.y + dir.y * dist, z: p.z + dir.z * dist }, n = h.normal; rem -= dist;
+    if (!n || rem < 0.5) { p = at; break; }
+    const dot = dir.x * n[0] + dir.y * n[1] + dir.z * n[2]; dir = { x: dir.x - 2 * dot * n[0], y: dir.y - 2 * dot * n[1], z: dir.z - 2 * dot * n[2] };
+    const dl = Math.hypot(dir.x, dir.y, dir.z) || 1; dir = { x: dir.x / dl, y: dir.y / dl, z: dir.z / dl }; p = { x: at.x, y: at.y, z: at.z }; }
+  return { segs, end: p }; }
+// first bot the beam touches (3 m of either segment), the same rule as the server
+function a18AnniFirst(segs, list, w) { let best = null, bs = Infinity; for (let i = 0; i < segs.length; i++) { const s = segs[i];
+    for (const b of list) { if (!b || !b.alive || !b.g) continue; const v = b.g.position, qx = v.x - s.p.x, qy = (v.y || 0) + 1 - s.p.y, qz = v.z - s.p.z;
+      const t = qx * s.dir.x + qy * s.dir.y + qz * s.dir.z; if (t <= 0 || t > s.len) continue; const off = Math.sqrt(Math.max(0, qx * qx + qy * qy + qz * qz - t * t)), sc = i * 1e6 + t;
+      if (off < (w || 3) && sc < bs) { bs = sc; best = b; } } } return best; }
+// draw every segment: the beam leaves, reflects at the wall and continues (one shared look with the straight eye)
+function a18AnniBeam(segs) { const out = []; for (const s of segs) { try { out.push(dlxAnnihilation({ x: s.p.x, y: s.p.y, z: s.p.z }, { x: s.dir.x, y: s.dir.y, z: s.dir.z }, s.len)); } catch (e) { try { xE(e); } catch (e2) {} } } return out; }
 // Annihilation cocoon: pulsing nanowire capsule around the caught target; setPos follows the drag
 function dlxAnniCocoon(p, seconds) { try { const G = dlxGeos(), ttl = Math.max(0.8, seconds || 7);
   const grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0), p.z);
@@ -35134,7 +35156,8 @@ function a18Key(code) {
     case "Deadlock": { if(k==="c"){const eye=pEye(),plan=a18MeshPlan([eye.x,eye.y,eye.z],[d.x,d.y,d.z]);if(!plan)return no();spend();a18MeshFlights.push({plan,age:0,yaw:Math.atan2(-d.x,-d.z),h:dlxMeshDisc(plan.tr[0].slice(0,3))});return true;}spend();
       if (k === "q") { let jx = null; try { jx = dlxSonicSensor({ x: p.x, y: p.y || 0, z: p.z }, C.sensor.life); } catch (er) {} a18Fx({ kind: "sensor", p, jx, jxEnd: (fe) => { try { if (fe.t > 0) dlxSensorBlast({ x: fe.p.x, y: fe.p.y || 0, z: fe.p.z }); } catch (er) {} }, t: C.sensor.life, arm: 1 }); }
       else if (k === "e") a18Orb(p, C.gnet.wind, () => { try { dlxGravNet({ x: p.x, y: p.y || 0, z: p.z }, C.gnet.r, C.gnet.life); } catch (er) {} for (const b of a18BotsIn(p, C.gnet.r)) b.gnet = { rm: 0 }; SFX.ab("cbPop", p); }); /* wiki GravNet: 0.4 s windup, 6.5 m, enemies forced to crouch and slowed 70 % until they remove the net (1.5 s channel; a18Tick / botK). Was: b.teth = 8 (a field nothing read offline) */
-      else { const t = a18BotsIn(new THREE.Vector3(P.x, 0, P.z), C.annih.range)[0]; if (t) { t.teth = C.annih.detain; let jx = null; try { dlxAnnihilation({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: t.g.position.x - P.x, y: 0, z: t.g.position.z - P.z }, C.annih.range); jx = dlxAnniCocoon({ x: t.g.position.x, y: t.g.position.y || 0, z: t.g.position.z }, C.annih.detain); } catch (er) {} a18Fx({ kind: "anni", tg: t, jx, jxEnd: () => {}, t: C.annih.detain }); } }
+      else { /* wiki Annihilation: 40 m beam, one bounce off terrain, first enemy touched is cocooned (server: annihPath/annihFirst) */ const eye = pEye(), path = a18AnniPath({ x: eye.x, y: eye.y, z: eye.z }, d, C.annih.range); try { a18AnniBeam(path.segs); } catch (er) { try { xE(er); } catch (e2) {} }
+        const t = a18AnniFirst(path.segs, bots, 3); if (t) { t.teth = C.annih.detain; let jx = null; try { jx = dlxAnniCocoon({ x: t.g.position.x, y: t.g.position.y || 0, z: t.g.position.z }, C.annih.detain); } catch (er) {} a18Fx({ kind: "anni", tg: t, jx, jxEnd: () => {}, t: C.annih.detain }); } }
       return true; }
     case "Veto": { spend();
       if (k === "c") { const p = a18Aim(C.xcut.cast); /* wiki Crosscut: max cast 20 m */ A.xcut = p; const rm = a18Ring(p, 1, 0xd04a8a, 0.6); try { A.xcutH = jxBind(rm, vtxCrosscut({ x: p.x, y: p.y || 0, z: p.z }), 1); } catch (er) {} }
@@ -35184,8 +35207,14 @@ function a18DrFire(d) { const C = A18C, q = d.p;
   try { a18Imp("Tejo_Drone_pop", { x: q.x, y: q.y, z: q.z }); } catch (er) {} try { const r = a18Ring(new THREE.Vector3(q.x, q.y - 1, q.z), C.sdrone.r, 0x3fd0c0, 0.5); a18Fx({ kind: "burst", m: r, t: 0.7 }); } catch (er) {}
   say(hit.length ? "Stealth Drone · " + hit.length + " suppressed" : "Stealth Drone · nobody in sight", 900); if (hit.length) feed("Stealth Drone ▸ " + hit.map((b) => b.name).join(", ")); drEnd(); }
 function a18DrBoom(d) { const C = A18C, q = d.p; if (d.boom) return; d.boom = 1; const fl = q.y - 0.6, p = { x: q.x, y: fl, z: q.z }; let n = 0;
-  try { gkxThrashBoom(p, C.thrash.r); gkxFlash(); } catch (er) {} for (const b of bots) { if (!b.alive || !b.g) continue; const v = b.g.position; if (Math.hypot(v.x - q.x, v.z - q.z) < C.thrash.r && Math.abs(v.y - fl) < 3) { b.det = Math.max(b.det || 0, C.thrash.detain); n++; } }
+  try { gkxThrashBoom(p, C.thrash.r); gkxFlash(); } catch (er) {}
+  n += a18ThrashDetain(bots, q, C.thrash.r, C.thrash.detain);
+  if (player.hp > 0) n += a18ThrashDetain([player], q, C.thrash.r, C.thrash.detain); /* wiki Thrash: allies and Gekko himself are detained too */
   SFX.ab("cbPop", p); say(n ? "Thrash · " + n + " detained" : "Thrash · missed", 900); drEnd(); }
+// wiki Thrash ("Affects allies/self: Yes"): every player in the blast is detained, allies, the caster and the local player.
+// Detained = rooted and cannot cast or fire for C.thrash.detain s; moveP, jKey and shoot read u.det. Bots and the player both work.
+function a18ThrashDetain(list, q, r, dur) { let n = 0; for (const u of list) { if (!u || u.alive === false) continue; const v = u.g ? u.g.position : u; if (!v || !Number.isFinite(v.x) || !Number.isFinite(v.z)) continue;
+  if (Math.hypot(v.x - q.x, v.z - q.z) < r && Math.abs((v.y || 0) - (q.y - 0.6)) < 3) { u.det = Math.max(u.det || 0, dur); n++; } } return n; }
 { const drT0 = drTick; drTick = function (dt) { const d = J.dr; if (d && d.a18) return a18DrTick(d, dt); return drT0.apply(this, arguments); }; }
 { const drF0 = drDart; drDart = function () { const d = J.dr; if (d && d.a18) return a18DrFire(d); return drF0.apply(this, arguments); }; }
 { const drE0 = drEnd; drEnd = function () { const d = J.dr; if (d && d.a18) { try { if (d.h && d.h.end) d.h.end(); } catch (e) {} d.h = null; } return drE0.apply(this, arguments); }; }
