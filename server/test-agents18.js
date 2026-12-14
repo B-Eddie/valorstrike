@@ -112,6 +112,23 @@ for(const a of Object.keys(AG18)){assert.ok(kits[a],a+' in kits.json');assert.ok
  assert.ok(e.deafenUntil>s.time,'deafened 8 s');assert.ok(e.hinderUntil>s.time,'slowed 8 s');}
 
 
+// Ultimates corrected against the wiki on 2026-12-14 (work/validation/ults-pass.md): NULL/cmd pulses 42.5 m (not 20), Steel
+// Garden jams at 28 m (not 20), Nightfall decays a flat 80 (not 75), and Viper's Pit does not heal Viper.
+{const s=mkSim(),k=mk('KAY/O',0,20),e=mk('Jett',1,21,30);e.z=0;s.units=[k,e];initAbilities(k,true);initAbilities(e,true);k.ability.ult=kits['KAY/O'].u;e.ability.ult=0;
+e.x=30;e.z=-1;/* 30 m away: inside the wiki 42.5 m pulse, outside the old 20 m one */
+ assert.equal(cast18(s,k,{k:'x'},[k.x,k.y+1.6,k.z],[0,0,-1]),true,'NULL/cmd cast');run(s,80);
+ assert.ok(e.suppressUntil>s.time,'an enemy 30 m away is suppressed by the pulse (wiki NULL/cmd radius 42.5 m)');}
+{const s=mkSim(),v=mk('Vyse',0,22),e=mk('Jett',1,23,25);e.z=0;s.units=[v,e];initAbilities(v,true);initAbilities(e,true);v.ability.ult=kits.Vyse.u;
+e.x=25;e.z=-1;
+ assert.equal(cast18(s,v,{k:'x'},[v.x,v.y+1.6,v.z],[0,0,-1]),true,'Steel Garden cast');run(s,Math.ceil((4.4+1)/.05)+2);
+ assert.ok(e.jamUntil>s.time,'an enemy 25 m away is jammed (wiki Steel Garden radius 28 m)');}
+{const s=mkSim(),f=mk('Fade',0,24),e=mk('Jett',1,25,0);e.z=-10;s.units=[f,e];initAbilities(f,true);initAbilities(e,true);f.ability.ult=kits.Fade.u;
+ assert.equal(cast18(s,f,{k:'x'},[f.x,f.y+1.6,f.z],[0,0,-1]),true,'Nightfall cast');run(s,20);
+ assert.ok(Math.abs(e.hp-(100-A18.nightfall.decay))<1e-6,'Nightfall decays a flat 80 (wiki v11.08): hp '+e.hp);}
+{const s=mkSim(),v=mk('Viper',0,26);s.units=[v];initAbilities(v,true);v.ability.ult=kits.Viper.u;v.hp=50;
+ assert.equal(cast18(s,v,{k:'x'},[v.x,v.y+1.6,v.z],[0,0,-1]),true,'Viper\'s Pit cast');run(s,40);
+ assert.equal(v.hp,50,'standing in her own Pit does not heal Viper (no such effect on the wiki)');}
+
 // Yoru Gatecrash: recast teleports on the wiki 1.2 s timing; USE fakes - audio cue + 30 s decal, anchor kept
 {const s=mkSim(),y=mk('Yoru',0,15);s.units=[y];initAbilities(y,true);
  assert.equal(cast18(s,y,{k:'e'},O,D),true,'anchor out');const gp=[...y.ability.gate.p];
