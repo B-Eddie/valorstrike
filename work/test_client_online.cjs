@@ -12,6 +12,7 @@ const audit=fs.readFileSync(path.join(__dirname,'audit.js'),'utf8'),boot=audit.s
 const log=console.log;console.log=()=>{};// the boot prints its own knife check; keep test output to one line
 const H=new Function('require','__dirname','process','module',boot+'\nreturn {win,context,errors,xErrCalls,advance,setPhase:p=>{phase=p;}};')(require,__dirname,process,module);
 console.log=log;
+H.win.xASelOff=1; // this soak presses Start and waits for the match: it keeps the instant start (order 1c: agent select)
 const VERBOSE=!!process.env.VERBOSE,SEED=+(process.env.SEED||7),LONG=!!process.env.QA_LONG,T=LONG?{fight:[40000,20000,30000],rounds:3,until:240000}:{fight:[9000,4000,5000],rounds:2,until:60000};
 // Determinism: the fight used to be decided by unseeded Math.random (server spawns / spread / bot AI in this realm, the
 // page's own in its vm realm) and by real async work (world loading on create, 'hi' crypto) racing the virtual clock,
