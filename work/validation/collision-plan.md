@@ -375,3 +375,87 @@ walk physics; the stops are the boundary geometry that also stops a walk next to
 `test_stairs_walk.mjs` and `test_collision_fit.cjs` all pass. No collision, navigation or engine file changed, so the
 world bundles are unchanged and no rebuild is needed. Frame time unchanged from section 9 (ground 2.1-2.2 us, capsule
 1.3 us per query).
+
+## 12. The other nine maps: abyss, breeze, fracture, haven, icebox, lotus, pearl, split, sunset
+
+Same three scans, same tools, same rules as sections 3, 8 and 9, one map at a time (the map data is 7 GB, so each map's
+files were fetched from raw.githubusercontent.com, measured, and deleted). Nothing in the movement, the abilities or the
+animation code changed: the step height is still 0.45 m, the leash rule is untouched, and no collision `.bin` was edited
+or rebuilt. The only data change is navigation nodes, plus one node height on Icebox.
+
+| map | dead wall strips (leash stops with open floor, no node within 0.6 m) | nodes added | ground faults (clusters) | fixed | stairs: up-edges that walk at 0.40 -> 0.45 | shipped |
+|---|---|---|---|---|---|---|
+| abyss | 11 -> **7** | 2 | 228 (float 171, hole 47, nav-off 7, see-through 3) | 0 | 2,869 -> 2,873 | yes |
+| breeze | 39 -> 45 (round 1), 41 (round 2) | 0 | 170 (float 158, see-through 10, hole 1, nav-off 1) | 0 | 6,815 -> 6,815 (13 edges) | **no** |
+| fracture | 21 -> **18** | 5 | 143 (float 125, invisible-floor 6, hole 8, sink 2, see-through 2) | 0 | 2 walk only at 0.45 | yes |
+| haven | 8 -> 18 (round 1), 11 (round 2) | 0 | 29 (float 21, see-through 8) | 0 | 2 walk only at 0.45 | **no** |
+| icebox | 23 -> 21 -> **14** | 22 | 20 -> 18 (float 14 -> 12, nav-off 4, hole 2) | 1 node | 10 walk only at 0.45 | yes |
+| lotus | 15 -> 12 -> **10** | 7 | 114 (float 102, see-through 10, invisible-floor 1, nav-off 1) | 0 | 9 walk only at 0.45 | yes |
+| pearl | 23 -> **16** (round 2: 18) | 14 | 120 (float 118, nav-off 2) | 0 | 3 walk only at 0.45 | yes |
+| split | 11 -> 8 -> **5** | 14 | 17 (float 16, see-through 1) | 0 | 2 walk only at 0.45 | yes |
+| sunset | 10 -> 6 -> **5** | 9 | 75 -> 76 (float 67 -> 68, see-through 8) | 0 | 2 walk only at 0.45 | yes |
+
+### Why two maps are not shipped
+
+Breeze and Haven got the same node fill and it made the leash **worse**, so nothing was committed for them (Eddie's rule:
+a fix that adds a regression does not ship).
+
+* Breeze: 39 invisible stops before; round 1 added 28 nodes and the count went to 45, round 2 to 41. The strips are wider
+  than one node, so the fill moves the boundary outward instead of removing it: 30 old stops disappear and 36 new ones
+  appear 1.5-2 m further in.
+* Haven: 8 before; round 1 (7 nodes) 18, round 2 (15 more) 11. Same cause.
+
+Both need a different change (the leash rule itself, which belongs with the movement owner), not more nodes.
+
+### Ground: what was fixed and what was left
+
+One node was snapped onto the collision floor (Icebox, [-69.75,4.80,1.25]). Every other candidate was refused by
+`work/nav_snap.mjs`, which only snaps when the capsule fits at the new height, the floor ring passes (no drop) and the
+floor you SEE is at the collision floor:
+
+* **visible paving over a slanted collision face** (|normal.y| 0.16): the node height is what holds the player on the
+  visible floor, so a snap sinks the feet 0.2-0.3 m. Abyss 7 clusters, fracture 12 nodes, icebox 3, lotus 2, pearl 1,
+  split 7, sunset 11.
+* **more than 1 m up**: a prop top, a rope-room floor (Split has `ROPES.split`) or a visible ledge with no collision under
+  it (abyss [-36.25,11.78,12.75], floor 4.0). Needs collision data, which stays unedited.
+* **capsule blocked at the floor**: the node stands over a riser or a wall, so the floor under it is not standable.
+* **float / see-through / invisible-floor / hole clusters**: the paving-crest, fall-through and missing-collision classes
+  section 10 measured on Ascent and Bind. The paving rebuild was tried there and reverted (it made 28 places worse), so it
+  is not retried here.
+
+### Stairs
+
+The 0.45 m step height (section 8) is a code change and already applies to all nine maps: it is what turns the "walk only
+at 0.45" column above into walking steps. The failed up-edges that remain are risers over 0.45 m (a jump in the real game,
+kept) and the slanted-kerb class: a navigation node on a kerb whose collision top is slanted, where the walk ends level
+with its start 0.06-0.87 m from the top node. No navigation change fixes that class without collision data.
+
+### Frame cost
+
+No collision triangle, draw call or per-frame code changed on any of the nine maps; the only change is navigation data
+read once when the world loads. `work/perf_collision.mjs`, 100,000 capsule and 100,000 ground queries per map, before and
+after (the second world measured in one process is the slow one, section 5):
+
+| map | capsule us/query | ground us/query | nodes |
+|---|---|---|---|
+| abyss | 1.00 -> 1.25 | 1.56 -> 1.52 | 10,272 -> 10,274 |
+| fracture | 1.04 -> 1.23 | 1.86 -> 1.96 | 10,460 -> 10,465 |
+| icebox | 1.48 -> 1.69 | 3.16 -> 3.04 | 16,854 -> 16,876 |
+| lotus | 1.69 -> 1.44 | 1.52 -> 1.97 | 9,421 -> 9,428 |
+| pearl | 1.14 -> 1.99 | 2.42 -> 2.33 | 14,215 -> 14,229 |
+| split | 1.77 -> 2.00 | 2.54 -> 2.71 | 11,725 -> 11,739 |
+| sunset | 1.20 -> 1.29 | 1.71 -> 1.77 | 11,890 -> 11,899 |
+
+### Test
+
+`work/test_nine_maps.mjs` runs the same gates as the Ascent and Bind tests on all nine maps, with the measured state in
+`work/validation/nine-maps.json` (written by `work/nine_maps_report.mjs`): the added nodes are present, valid, linked both
+ways and inside the playable component; with the worlds built, the capsule fits at each one, the floor is there and the
+leash accepts the move; the leash sweep and the up-edge walk stay inside the measured budget; and, when the map's render
+data is present, the ground audit stays inside its budget per class.
+
+```
+node work/nine_maps_report.mjs                 # rewrite the budgets from the audit JSON
+node work/test_nine_maps.mjs                   # nav checks only
+node work/test_nine_maps.mjs --worlds          # + the walks (cd server && node build-world.cjs <map>)
+```
