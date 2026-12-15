@@ -176,7 +176,90 @@ function phxEffect(ttl, pools, opt) {
   fx.shift = function (delta) { for (let i = 0; i < pools.length; i++) { const q = pools[i].q; if (!q) continue; const arr = q.aA.array, n = q.max * 4; for (let v = 0; v < n; v++) arr[v * 4] -= delta; q.g.attributes.aA.needsUpdate = true; } };
   phxPush(fx); return { fx: fx, end: function () { phxEnd(this); } };
 }
-// ---- Blaze: curving ribbon of fire following the ground under the missile path ----
+
+// ---- ground anchoring + continuous flame sheets (shape-level fade, no per-frame CPU work) ----
+function phxSmoothJS(a, b, x) { let t = (x - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
+function phxGround(x, z, yRef) {
+  const y = yRef || 0;
+  try { if (typeof groundAt === "function") { const r = groundAt(x, z, 0.22, y + 1.0); if (Number.isFinite(r) && Math.abs(r - y) < 3.0) return r; } } catch (e) {}
+  return y;
+}
+function phxRibbonEdge(u) { return phxSmoothJS(0, 0.08, u) * (1 - phxSmoothJS(0.92, 1, u)); }
+function phxRadFade(rf) { return 1 - phxSmoothJS(0.72, 1.03, rf); }
+var PHX_SNOISE = "float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}float f2(vec2 p){return 0.62*n2(p)+0.38*n2(p*2.13+vec2(4.7,1.3));}";
+var PHX_RIBBON_VS = "uniform float uT;attribute vec2 aUv;attribute vec2 aInfo;attribute float aH;attribute float aBirth;varying vec2 vUv;varying vec2 vInfo;varying float vAge;void main(){float age=uT-aBirth;vAge=age;vec3 p=position;float gf=age<=0.0?0.0:smoothstep(0.0,0.22,age);p.y+=aUv.y*aH*gf;vUv=aUv;vInfo=aInfo;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}";
+var PHX_RIBBON_FS = "uniform float uT;" + PHX_SNOISE + "varying vec2 vUv;varying vec2 vInfo;varying float vAge;void main(){if(vAge<=0.0)discard;float d=vUv.x;float len=max(vInfo.y,0.01);float u=clamp(d/len,0.0,1.0);float v=vUv.y;float t=uT;float endFade=smoothstep(0.0,0.075,u)*(1.0-smoothstep(0.925,1.0,u));if(endFade<=0.001)discard;float n1=f2(vec2(d*0.85+vInfo.x*3.1+t*0.10,v*1.35-t*1.15));float n2=f2(vec2(d*2.2-t*0.15+vInfo.x*1.7,v*2.7-t*1.85));float endTaper=0.55+0.45*smoothstep(0.0,0.12,u)*(1.0-smoothstep(0.88,1.0,u));float topLine=(0.76+0.26*(n1-0.5)+0.18*(n2-0.5))*endTaper;float vv=v/max(topLine,0.28);float botEdge=0.02+0.11*(0.5*n1+0.5*n2);float shape=(1.0-smoothstep(0.78,1.02,vv))*smoothstep(botEdge,botEdge+0.10,v);if(shape<=0.004)discard;float base=smoothstep(0.24,0.04,v)*(0.55+0.45*n2);float hot=clamp(1.0-vv*1.15+(n2-0.5)*0.35,0.0,1.0);vec3 deep=vec3(0.42,0.06,0.02),redc=vec3(0.94,0.19,0.03),orng=vec3(1.0,0.47,0.08),yel=vec3(1.0,0.84,0.37),wgt=vec3(1.0,0.97,0.84);vec3 col=mix(deep,redc,smoothstep(0.0,0.35,hot));col=mix(col,orng,smoothstep(0.25,0.65,hot));col=mix(col,yel,smoothstep(0.60,0.90,hot));col=mix(col,wgt,smoothstep(0.84,1.0,base+(n1-0.5)*0.25));col*=0.82+0.36*n2;float streak=smoothstep(0.20,0.70,n2+0.35*base);float alpha=shape*endFade*(0.52+0.38*streak+0.20*base)*0.86;if(alpha<0.006)discard;gl_FragColor=vec4(col,alpha);}";
+var PHX_CARPET_VS = "uniform float uT;attribute vec2 aCr;attribute vec2 aSize;attribute vec4 aMisc;varying vec2 vUv;varying float vSeed;varying float vRf;varying float vAge;varying float vGain;void main(){float age=uT-aMisc.z;vAge=age;vUv=vec2(aCr.x+0.5,aCr.y);vSeed=aMisc.x;vRf=aMisc.y;vGain=aMisc.w;if(age<=0.0){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}float gf=smoothstep(0.0,0.24,age);vec3 base=position;vec3 tc=vec3(cameraPosition.x-base.x,0.0,cameraPosition.z-base.z);float tl=length(tc);vec3 fwd=tl>0.001?tc/tl:vec3(0.0,0.0,1.0);vec3 rgt=normalize(cross(vec3(0.0,1.0,0.0),fwd));float y=aCr.y;float sw=(sin(uT*2.6+aMisc.x*7.3+y*3.0)+0.55*sin(uT*4.1+aMisc.x*13.7+y*5.2))*0.055*y*y;vec3 p=base+rgt*(aCr.x*aSize.x+sw)+vec3(0.0,y*aSize.y*gf,0.0);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);}";
+var PHX_CARPET_FS = "uniform float uT;" + PHX_SNOISE + "varying vec2 vUv;varying float vSeed;varying float vRf;varying float vAge;varying float vGain;void main(){if(vAge<=0.0)discard;float x=vUv.x-0.5;float y=vUv.y;float t=uT;float sd=vSeed;float wave=sin(y*4.2+sd*6.3+t*3.0)*0.11*y+sin(y*7.5-t*4.4+sd*2.9)*0.06*y*y;float xn=x-wave;float taper=mix(1.0,0.16,y);float side=1.0-smoothstep(0.24*taper,0.52*taper,abs(xn));if(side<=0.004)discard;float n1=f2(vec2(sd*5.1+x*1.6+t*0.08,y*2.5-t*2.1));float n2=f2(vec2(sd*9.7+x*3.0+3.7,y*4.6-t*3.4));float topMask=1.0-smoothstep(0.72,1.02,y-(n1-0.5)*0.38-(n2-0.5)*0.16);float body=side*topMask;if(body<=0.004)discard;float base=smoothstep(0.26,0.0,y);float hot=clamp(1.0-smoothstep(0.0,0.80,vRf)+(n1-0.5)*0.35,0.0,1.0);vec3 outer=vec3(0.86,0.18,0.025),mid=vec3(0.98,0.38,0.055),brightc=vec3(1.0,0.66,0.16),hotc=vec3(1.0,0.88,0.46),core=vec3(1.0,0.97,0.82);vec3 col=mix(outer,mid,smoothstep(0.0,0.40,hot));col=mix(col,brightc,smoothstep(0.35,0.68,hot));col=mix(col,hotc,smoothstep(0.62,0.88,hot));col=mix(col,core,smoothstep(0.90,1.0,hot*0.92+0.14*(n2-0.5)));col*=0.80+0.42*n2;float edgeFade=1.0-smoothstep(0.80,1.04,vRf);float alpha=body*edgeFade*(0.34+0.24*hot+0.12*base)*vGain;if(alpha<0.006)discard;gl_FragColor=vec4(col,alpha);}";
+function phxSheetMat(kind) {
+  const key = "sheet|" + kind, hit = phxMatCache[key]; if (hit) return hit;
+  const isRib = kind === "ribbon", isAdd = kind === "carpetAdd";
+  const m = new THREE.ShaderMaterial({ uniforms: { uT: phxU }, vertexShader: isRib ? PHX_RIBBON_VS : PHX_CARPET_VS, fragmentShader: isRib ? PHX_RIBBON_FS : PHX_CARPET_FS,
+    transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: isAdd ? THREE.AdditiveBlending : THREE.NormalBlending });
+  m.userData.phxShared = 1; phxMatCache[key] = m; return m;
+}
+function phxMakeRibbon(sampler, L, seedBase, now, grow, visualH, yRef) {
+  const n = Math.max(18, Math.min(84, Math.round(L / 0.16))), strips = [-0.17, 0.0, 0.17];
+  const pos = [], uvA = [], infoA = [], hA = [], birthA = [], idx = []; let vi = 0;
+  for (let si = 0; si < strips.length; si++) {
+    const off = strips[si], seed = seedBase + si * 5.71, start = vi;
+    for (let i = 0; i <= n; i++) {
+      const d = L * i / n, p = sampler(d), u = d / L, bx = p.x + p.nx * off, bz = p.z + p.nz * off, gy = phxGround(bx, bz, p.y == null ? yRef : p.y), birth = now + grow * 0.55 * u;
+      for (let k = 0; k < 2; k++) { pos.push(bx, gy, bz); uvA.push(d, k); infoA.push(seed, L); hA.push(visualH); birthA.push(birth); }
+      if (i < n) { const a = start + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    vi += (n + 1) * 2;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("aUv", new THREE.Float32BufferAttribute(uvA, 2));
+  geo.setAttribute("aInfo", new THREE.Float32BufferAttribute(infoA, 2)); geo.setAttribute("aH", new THREE.Float32BufferAttribute(hA, 1));
+  geo.setAttribute("aBirth", new THREE.Float32BufferAttribute(birthA, 1)); geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, phxSheetMat("ribbon")); mesh.frustumCulled = false; mesh.raycast = () => {}; mesh.renderOrder = 4;
+  return { mesh, geo };
+}
+function phxMakeCarpet(cx, cz, yRef, R, now, grow, op) {
+  op = op || {}; const rMax = R * (op.rMax == null ? 0.97 : op.rMax), gain = op.gain == null ? 1 : op.gain, seedBase = op.seed || 1.3;
+  const pos = [], cr = [], size = [], misc = [], idx = []; let vi = 0;
+  function add(sd, x, z, rr) {
+    const gy = phxGround(x, z, yRef), rf = Math.min(1.05, rr / R);
+    const hgt = ((op.baseH || 0.38) + (op.topH == null ? 0.80 : op.topH) * Math.pow(Math.max(0, 1 - Math.min(1, rf)), 0.85)) * (0.84 + phxRnd(sd + 2) * 0.32);
+    const wid = ((op.baseW || 0.64) + phxRnd(sd + 3) * (op.widVar == null ? 0.34 : op.widVar)) * (1.0 + 0.18 * (1 - rf));
+    const birth = now + grow * rf + phxRnd(sd + 4) * 0.06, seed = phxRnd(sd + 5) * 10.0;
+    for (let c = 0; c < 4; c++) { const cxs = (c === 1 || c === 2) ? 0.5 : -0.5, cys = c >= 2 ? 1 : 0; pos.push(x, gy, z); cr.push(cxs, cys); size.push(wid, hgt); misc.push(seed, rf, birth, gain); }
+    const b = vi; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); vi += 4;
+  }
+  if (op.scatter) {
+    const count = op.count || 180;
+    for (let k = 0; k < count; k++) {
+      const sd = seedBase + k * 11.37, rk = rMax * Math.sqrt((k + 0.5) / count), a = k * 2.39996 + phxRnd(sd) * 1.3, rr = Math.min(rMax, rk * (0.86 + phxRnd(sd + 1) * 0.28));
+      add(sd, cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, rr);
+    }
+  } else {
+    const rings = op.rings || 7, spacing = op.spacing || 0.42;
+    for (let k = 0; k < rings; k++) {
+      const rk = rMax * Math.sqrt((k + 0.5) / rings), sectors = Math.max(5, Math.round(2 * Math.PI * rk / spacing)), aoff = k * 0.61 + phxRnd(seedBase + k) * 2.0;
+      for (let s = 0; s < sectors; s++) {
+        const sd = seedBase + k * 37.3 + s * 7.13, a = aoff + (s + (phxRnd(sd) - 0.5) * 0.55) * (Math.PI * 2 / sectors), rr = Math.min(rMax, rk * (0.82 + phxRnd(sd + 1) * 0.34));
+        add(sd, cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, rr);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("aCr", new THREE.Float32BufferAttribute(cr, 2));
+  geo.setAttribute("aSize", new THREE.Float32BufferAttribute(size, 2)); geo.setAttribute("aMisc", new THREE.Float32BufferAttribute(misc, 4)); geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, phxSheetMat(op.add ? "carpetAdd" : "carpet")); mesh.frustumCulled = false; mesh.raycast = () => {}; mesh.renderOrder = op.add ? 5 : 4;
+  return { mesh, geo };
+}
+function phxGroundDecal(p, x, y, z, birth, life, w, l, rot, r, g, b, alpha, fi, fo) {
+  phxP(p, x, y, z, 0, 0, 0, birth, life, 1, 1, r, g, b, alpha, 0, 0, rot, 0, 0, fi == null ? 0.06 : fi, fo == null ? 0.86 : fo, 0, w, l);
+}
+function phxGroundedFlame(p, x, z, yRef, birth, life, size, ax, ay, r, g, b, alpha, seed, fps, vy, fo, rotRange, rotSpdRange) {
+  const gy = phxGround(x, z, yRef), cy = gy + 0.45 * size * ay - 0.025 * size, rr = rotRange == null ? 0.24 : rotRange;
+  phxP(p, x, cy, z, 0, vy || 0.02, 0, birth, life, size, size * 1.03, r, g, b, alpha, Math.floor(phxRnd(seed) * 25), fps || 20,
+    (phxRnd(seed + 1) - 0.5) * 2 * rr, (phxRnd(seed + 2) - 0.5) * 2 * (rotSpdRange == null ? 0.22 : rotSpdRange), 0, 0.05, fo == null ? 0.88 : fo, 1, ax, ay);
+}
+
+// ---- Blaze: long thin curving ribbon of fire rooted on the ground under the missile path ----
 // o2: { grow, life, height }. Returns handle. The gameplay wall (blazeWall) stays authoritative.
 function phxBlaze(o, dir, len, o2) { try { return phxBlazePath([o, { x: o.x + dir.x * len, y: o.y, z: o.z + dir.z * len }], o2); } catch (e) { phxErr(e); return null; } }
 function phxBlazePath(pts, o2) { try {
@@ -189,53 +272,62 @@ function phxBlazePath(pts, o2) { try {
     const ax = pts[i - 1].x, ay = pts[i - 1].y || 0, az = pts[i - 1].z, bx = pts[i].x, by = pts[i].y || 0, bz = pts[i].z;
     let dx = bx - ax, dz = bz - az; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     return { x: ax + (bx - ax) * t, y: ay + (by - ay) * t, z: az + (bz - az) * t, nx: -dz, nz: dx }; };
-  const M = Math.max(10, Math.min(56, Math.round(L / 0.34)));
-  const fireN = phxPool("fire", "norm", "bill", 280), fireA = phxPool("fire", "add", "bill", 140), smokeN = phxPool("smoke", "norm", "bill", 32), smokeA = phxPool("smoke", "add", "bill", 48), ember = phxPool("flash", "add", "bill", 84), glowG = phxPool("flash", "add", "ground", 28);
-  const y0 = pts[0].y || 0;
-  // body flames: 3 cards per segment at different lateral depths (ribbon ~0.5 m thick), plus a bright core; top flicker and smoke overlap the upper body
+  const y0 = pts[0].y || 0, visualH = Math.max(1.45, Math.min(2.3, H * 0.74));
+  const fireN = phxPool("fire", "norm", "bill", 280), fireA = phxPool("fire", "add", "bill", 140), smokeN = phxPool("smoke", "norm", "bill", 32), smokeA = phxPool("smoke", "add", "bill", 48), ember = phxPool("flash", "add", "bill", 84), charG = phxPool("char", "norm", "ground", 40), glowG = phxPool("flash", "add", "ground", 32);
+  const ribbon = phxMakeRibbon(at, L, 3.7, now, grow, visualH, y0);
+  const M = Math.max(20, Math.min(60, Math.round(L / 0.15)));
   for (let j = 0; j < M; j++) {
-    const d = L * (j + 0.5) / M, p = at(d), u = d / L, delay = grow * 0.65 * u, birth = now + delay, lifeP = Math.max(0.4, ttl - delay), sb = j * 17.31 + 3.7;
-    for (let k = 0; k < 3; k++) {
-      const sd = sb + k * 5.13, lat = (phxRnd(sd) - 0.5) * 0.46, off = (phxRnd(sd + 1) - 0.5) * 0.34, q = at(Math.min(L, Math.max(0, d + off)));
-      const hgt = (1.28 + phxRnd(sd + 2) * 1.22) * (H / 3), size = hgt;
-      phxFlame(fireN, q.x + p.nx * lat, y0 + size * 0.43, q.z + p.nz * lat, birth + phxRnd(sd + 3) * 0.08, lifeP, size, 1.0, 0.62 + phxRnd(sd + 4) * 0.16, 0.36, 0.93, sd, 20 + phxRnd(sd + 5) * 8, 0, 0.91);
-    }
+    const u = (j + 0.5) / M, d = L * u, p = at(d), edge = phxRibbonEdge(u), delay = grow * 0.55 * u, birth = now + delay, lifeP = Math.max(0.4, ttl - delay), sb = j * 19.37 + 5.1;
+    const gy = phxGround(p.x, p.z, p.y || y0), endScale = 0.55 + 0.45 * edge;
+    // overlapping tall narrow cards (thin ribbon, varied size/tilt/rotation; shape alpha fades at both ends)
     for (let k = 0; k < 2; k++) {
-      const sd = sb + 31.7 + k * 4.41, lat = (phxRnd(sd) - 0.5) * 0.24, size = 0.72 + phxRnd(sd + 1) * 0.55;
-      phxFlame(fireA, p.x + p.nx * lat, y0 + size * 0.36, p.z + p.nz * lat, birth + phxRnd(sd + 2) * 0.06, lifeP, size, 1.0, 0.94, 0.78, 0.86, sd, 22, 0, 0.89);
+      const sd = sb + k * 5.83, lat = (k ? 1 : -1) * (0.08 + phxRnd(sd) * 0.07), size = (1.30 + phxRnd(sd + 1) * 0.62) * endScale, ay = 1.32 + phxRnd(sd + 2) * 0.22, ax = 0.54 + phxRnd(sd + 3) * 0.24;
+      const gx = p.x + p.nx * lat, gz = p.z + p.nz * lat, g2 = phxGround(gx, gz, gy), cy = g2 + 0.45 * size * ay - 0.025 * size;
+      phxP(fireN, gx, cy, gz, 0, 0.02, 0, birth + phxRnd(sd + 4) * 0.05, lifeP, size, size * 1.03, 1.0, 0.56 + phxRnd(sd + 5) * 0.18, 0.28 + phxRnd(sd + 6) * 0.10, (0.62 + phxRnd(sd + 11) * 0.16) * edge, Math.floor(phxRnd(sd + 7) * 25), 18 + Math.floor(phxRnd(sd + 8) * 6), (phxRnd(sd + 9) - 0.5) * 0.50, (phxRnd(sd + 10) - 0.5) * 0.26, 0, 0.05, 0.88, 1, ax, ay);
     }
-    if (j % 3 !== 1) {
-      // red-black flicker tucked into the tops of the flames (not a separate row)
-      const sd = sb + 51.3, lat = (phxRnd(sd) - 0.5) * 0.34, size = 0.56 + phxRnd(sd + 1) * 0.36, cy = y0 + 1.1 + phxRnd(sd + 2) * 0.36;
-      phxP(fireN, p.x + p.nx * lat, cy, p.z + p.nz * lat, 0, 0.12, 0, birth + phxRnd(sd + 3) * 0.1, Math.min(lifeP, 2.2), size, size * 1.08, 0.48, 0.075, 0.04, 0.42, Math.floor(phxRnd(sd + 4) * 25), 16, (phxRnd(sd + 5) - 0.5) * 0.2, (phxRnd(sd + 6) - 0.5) * 0.4, 0, 0.10, 0.80, 1, 0.70, 1.05);
-    }
-    if (j % 2 === 0) {
-      const gs = sb + 61.9, sd = gs;
-      phxP(smokeN, p.x + p.nx * (phxRnd(gs) - 0.5) * 0.25, y0 + 1.15 + phxRnd(gs + 1) * 0.55, p.z + p.nz * (phxRnd(gs) - 0.5) * 0.25, 0, 0.32 + phxRnd(gs + 2) * 0.22, 0, birth + phxRnd(gs + 3) * 0.12, Math.min(lifeP, 2.8), 0.8, 1.55, 0.11, 0.09, 0.08, 0.18, 0, 0, phxRnd(gs + 4) * 6.283, 0.22, 0, 0.18, 0.72, 0, 1, 1);
-    }
+    { const sd = sb + 21.7, lat = (phxRnd(sd) - 0.5) * 0.22, size = (0.80 + phxRnd(sd + 1) * 0.44) * endScale, ay = 1.24 + phxRnd(sd + 2) * 0.18, ax = 0.74 + phxRnd(sd + 3) * 0.22;
+      const gx = p.x + p.nx * lat, gz = p.z + p.nz * lat, g2 = phxGround(gx, gz, gy), cy = g2 + 0.45 * size * ay - 0.02 * size;
+      phxP(fireN, gx, cy, gz, 0, 0.02, 0, birth + phxRnd(sd + 4) * 0.05, lifeP, size, size * 1.02, 1.0, 0.68 + phxRnd(sd + 5) * 0.16, 0.34 + phxRnd(sd + 6) * 0.10, (0.64 + phxRnd(sd + 10) * 0.16) * edge, Math.floor(phxRnd(sd + 7) * 25), 20, (phxRnd(sd + 8) - 0.5) * 0.54, (phxRnd(sd + 9) - 0.5) * 0.30, 0, 0.05, 0.88, 1, ax, ay); }
+    // bright additive base cards hugging the ground
+    for (let k = 0; k < 2; k++) { if (k === 1 && (j % 2)) continue;
+      const sd = sb + 41.3 + k * 4.71, lat = (k ? 1 : -1) * (0.05 + phxRnd(sd) * 0.07), size = (0.62 + phxRnd(sd + 1) * 0.34) * endScale, ay = 1.20 + phxRnd(sd + 2) * 0.18, ax = 0.84 + phxRnd(sd + 3) * 0.24;
+      const gx = p.x + p.nx * lat, gz = p.z + p.nz * lat, g2 = phxGround(gx, gz, gy), cy = g2 + 0.45 * size * ay - 0.015 * size;
+      phxP(fireA, gx, cy, gz, 0, 0.02, 0, birth + phxRnd(sd + 4) * 0.04, lifeP, size, size * 1.02, 1.0, 0.92 + phxRnd(sd + 5) * 0.06, 0.66 + phxRnd(sd + 6) * 0.12, (0.34 + phxRnd(sd + 10) * 0.12) * edge, Math.floor(phxRnd(sd + 7) * 25), 22, (phxRnd(sd + 8) - 0.5) * 0.55, (phxRnd(sd + 9) - 0.5) * 0.30, 0, 0.04, 0.86, 1, ax, ay); }
   }
-  // heat shimmer / warm haze behind the wall (low-alpha additive smoke cards rising slowly)
-  for (let i = 0; i < 28; i++) {
-    const sd = 700.3 + i * 3.17, d = L * phxRnd(sd), p = at(d), u = d / L, delay = grow * 0.65 * u + phxRnd(sd + 1) * Math.max(0.1, total - 1.6), birth = now + delay;
-    const sgn = phxRnd(sd + 2) < 0.5 ? -1 : 1, lat = sgn * (0.38 + phxRnd(sd + 3) * 0.30), h = 1.3 + phxRnd(sd + 4) * 0.7, cy = y0 + 0.75 + phxRnd(sd + 5) * 1.3;
-    phxP(smokeA, p.x + p.nx * lat, cy, p.z + p.nz * lat, 0, 0.32 + phxRnd(sd + 6) * 0.30, 0, birth, 1.5, h * 0.55, h, 1.0, 0.55, 0.28, 0.09, 0, 0, phxRnd(sd + 7) * 6.283, (phxRnd(sd + 8) - 0.5) * 0.3, 0, 0.25, 0.55, 0, 1, 1);
+  // charred ground strip + warm wash + hot base line, each patch sampled on the ground
+  const GS = Math.max(16, Math.min(34, Math.round(L / 0.22)));
+  for (let i = 0; i < GS; i++) {
+    const u = (i + 0.5) / GS, p = at(L * u), edge = phxRibbonEdge(u), ang = Math.atan2(-p.nz, -p.nx), sd = 1700.3 + i * 3.17, lat = (phxRnd(sd) - 0.5) * 1.20;
+    const x = p.x + p.nx * lat, z = p.z + p.nz * lat, gy = phxGround(x, z, p.y || y0), w = 3.4 + phxRnd(sd + 1) * 0.75, l = (L / GS) * 2.6, col = 0.052 + phxRnd(sd + 2) * 0.030;
+    phxGroundDecal(charG, x, gy + 0.022, z, now + grow * 0.4 * u, Math.max(0.4, ttl - grow * 0.4 * u), w, l, ang + (phxRnd(sd + 3) - 0.5) * 0.30, col * 1.15, col * 0.94, col * 0.82, (0.92 + phxRnd(sd + 4) * 0.06) * (0.16 + 0.84 * edge), 0.05, 0.86);
   }
-  // embers rising off the wall (waves across its life)
-  for (let w = 0; w < 6; w++) for (let i = 0; i < 8; i++) {
-    const sd = 1100.7 + w * 29.3 + i * 4.77, d = L * phxRnd(sd), p = at(d);
-    const birth = now + grow * 0.5 + (w + phxRnd(sd + 1) * 0.7) * Math.min(1.4, (total - 0.6) / 6), lat = (phxRnd(sd + 2) - 0.5) * 0.5, ye = y0 + 0.15 + phxRnd(sd + 3) * Math.min(1.8, H * 0.7);
-    phxP(ember, p.x + p.nx * lat, ye, p.z + p.nz * lat, (phxRnd(sd + 4) - 0.5) * 0.45, 0.8 + phxRnd(sd + 5) * 1.4, (phxRnd(sd + 6) - 0.5) * 0.45, birth, 1.1 + phxRnd(sd + 7) * 0.8, 0.09, 0.025, 1.0, 0.68 + phxRnd(sd + 8) * 0.25, 0.24, 0.95, 0, 0, 0, 0, -0.25, 0.04, 0.55, 0, 1, 1);
+  const GW = Math.max(8, Math.min(16, Math.round(L / 0.55)));
+  for (let i = 0; i < GW; i++) {
+    const u = (i + 0.5) / GW, p = at(L * u), edge = phxRibbonEdge(u), ang = Math.atan2(-p.nz, -p.nx), sd = 1800.7 + i * 2.93, lat = (phxRnd(sd) - 0.5) * 0.14;
+    const x = p.x + p.nx * lat, z = p.z + p.nz * lat, gy = phxGround(x, z, p.y || y0), birth = now + grow * 0.45 * u, lifeP = Math.max(0.4, ttl - grow * 0.45 * u);
+    phxGroundDecal(glowG, x, gy + 0.032, z, birth, lifeP, 1.75 + phxRnd(sd + 1) * 0.45, (L / GW) * 2.2, ang, 1.0, 0.40, 0.14, 0.22 * (0.16 + 0.84 * edge), 0.05, 0.86);
+    phxGroundDecal(glowG, x, gy + 0.04, z, birth, lifeP, 0.46 + phxRnd(sd + 2) * 0.14, (L / GW) * 2.7, ang + (phxRnd(sd + 4) - 0.5) * 0.05, 1.0, 0.82, 0.50, 0.27 * (0.16 + 0.84 * edge), 0.04, 0.84);
   }
-  // ground light: warm wash plus a hot strip at the base (reads as fire light on the floor)
-  for (let i = 0; i < 12; i++) {
-    const sd = 1600.9 + i * 2.71, d = L * (i + 0.5) / 12, p = at(Math.min(L, d + (phxRnd(sd) - 0.5) * 0.6)), delay = grow * 0.65 * (d / L), birth = now + delay, lifeP = Math.max(0.4, ttl - delay);
-    const ws = Math.min(3.8, Math.max(2.0, L / 12 * 2.8));
-    phxP(glowG, p.x, y0 + 0.045, p.z, 0, 0, 0, birth, lifeP, ws, ws, 1.0, 0.52, 0.20, 0.46, 0, 0, phxRnd(sd + 1) * 6.283, 0, 0, 0.03, 0.87, 0, 1, 1);
-    phxP(glowG, p.x, y0 + 0.05, p.z, 0, 0, 0, birth, lifeP, ws * 0.34, ws * 0.34, 1.0, 0.88, 0.62, 0.62, 0, 0, 0, 0, 0, 0.03, 0.87, 0, 1.0, 0.6);
+  // dark smoke rising along the top + soft warm haze behind the ribbon
+  const NS = Math.max(10, Math.min(24, Math.round(L / 0.36)));
+  for (let i = 0; i < NS; i++) {
+    const u = (i + 0.5) / NS, p = at(L * u), edge = phxRibbonEdge(u), sd = 710.3 + i * 3.17, gy = phxGround(p.x, p.z, p.y || y0), lat = (phxRnd(sd) - 0.5) * 0.32, birth = now + grow * 0.5 * u + phxRnd(sd + 1) * 0.10;
+    phxP(smokeN, p.x + p.nx * lat, gy + visualH * (0.62 + phxRnd(sd + 2) * 0.24), p.z + p.nz * lat, 0, 0.26 + phxRnd(sd + 3) * 0.20, 0, birth, Math.min(total - grow * 0.5 * u, 2.8), 0.55 + phxRnd(sd + 4) * 0.25, 1.25 + phxRnd(sd + 5) * 0.55, 0.145, 0.12, 0.105, 0.32 * edge, 0, 0, phxRnd(sd + 6) * 6.283, 0.20, 0, 0.16, 0.72, 0, 1, 1);
+  }
+  for (let i = 0; i < 26; i++) {
+    const u = phxRnd(730.1 + i * 2.77), edge = phxRibbonEdge(u), p = at(L * u), sd = 730.1 + i * 2.77, gy = phxGround(p.x, p.z, p.y || y0), lat = (phxRnd(sd + 1) < 0.5 ? -1 : 1) * (0.22 + phxRnd(sd + 2) * 0.24), birth = now + grow * 0.5 * u + phxRnd(sd + 3) * Math.max(0.15, total - 2.0);
+    phxP(smokeA, p.x + p.nx * lat, gy + 0.45 + phxRnd(sd + 4) * visualH * 0.75, p.z + p.nz * lat, 0, 0.18 + phxRnd(sd + 5) * 0.22, 0, birth, 1.35 + phxRnd(sd + 6) * 0.6, 0.48 + phxRnd(sd + 7) * 0.28, 1.15 + phxRnd(sd + 8) * 0.55, 1.0, 0.52, 0.22, 0.075 * edge, 0, 0, phxRnd(sd + 9) * 6.283, 0.16, 0, 0.20, 0.55, 0, 1, 1);
+  }
+  // embers rising off the ribbon across its life
+  for (let w = 0; w < 5; w++) for (let i = 0; i < 10; i++) {
+    const sd = 1100.7 + w * 29.3 + i * 4.77, u = phxRnd(sd), edge = phxRibbonEdge(u), p = at(L * u), gy = phxGround(p.x, p.z, p.y || y0);
+    const birth = now + grow * 0.45 + (w + phxRnd(sd + 1) * 0.7) * Math.min(1.4, (total - 0.6) / 5), lat = (phxRnd(sd + 2) - 0.5) * 0.30, ye = gy + 0.12 + phxRnd(sd + 3) * visualH * 0.78;
+    phxP(ember, p.x + p.nx * lat, ye, p.z + p.nz * lat, (phxRnd(sd + 4) - 0.5) * 0.40, 0.75 + phxRnd(sd + 5) * 1.35, (phxRnd(sd + 6) - 0.5) * 0.40, birth, 1.0 + phxRnd(sd + 7) * 0.8, 0.085, 0.025, 1.0, 0.66 + phxRnd(sd + 8) * 0.26, 0.22, 0.95 * edge, 0, 0, 0, 0, -0.25, 0.04, 0.55, 0, 1, 1);
   }
   const mid = at(L * 0.5);
-  return phxEffect(ttl, [fireN, fireA, smokeN, smokeA, ember, glowG], { cx: mid.x, cz: mid.z, maxD: 130, name: "phx-blaze" });
+  return phxEffect(ttl, [fireN, fireA, smokeN, smokeA, ember, charG, glowG], { extras: [ribbon.mesh], ownGeos: [ribbon.geo], cx: mid.x, cz: mid.z, maxD: 130, name: "phx-blaze" });
 } catch (e) { phxErr(e); return null; } }
+
 // ---- Curveball orb flight: small orange-white flare + bright ember trail + thin short arc at the throw ----
 function phxSprites() {
   if (phxSprMat) return phxSprMat;
@@ -299,53 +391,63 @@ function phxCurvePop(p) { try {
   }
   return phxEffect(ttl, [flashA, fireA], { cx: x, cz: z, maxD: 110, name: "phx-curve-pop" });
 } catch (e) { phxErr(e); return null; } }
-// ---- Hot Hands: fire zone spreading from the impact point ----
+// ---- Hot Hands: continuous carpet of ground-rooted flame tongues over charred floor ----
 function phxHotHands(c, R, life, grow) { try {
   R = R || 4.5; life = life || 4; grow = grow || 0.75;
   const now = phxU.value, ttl = life + 0.6, cx = c.x, cy = c.y || 0, cz = c.z;
-  const fireN = phxPool("fire", "norm", "bill", 180), fireA = phxPool("fire", "add", "bill", 120), flashA = phxPool("flash", "add", "bill", 90), smokeN = phxPool("smoke", "norm", "bill", 30), charG = phxPool("char", "norm", "ground", 24), glowG = phxPool("flash", "add", "ground", 12);
-  // black char underneath: irregular burnt patches (smoke card tinted near-black), not a painted ring or clean disc
-  phxP(charG, cx, cy + 0.032, cz, 0, 0, 0, now, ttl, R * 1.72, R * 1.72, 0.27, 0.27, 0.27, 0.64, 0, 0, 0.3, 0, 0, 0.03, 0.88, 0, 1, 1);
-  for (let i = 0; i < 14; i++) {
-    const sd = 13.1 + i * 4.73, a = sd * 2.39996, rr = R * (0.18 + phxRnd(sd) * 0.62), sz = R * (0.42 + phxRnd(sd + 1) * 0.36);
-    phxP(charG, cx + Math.cos(a) * rr, cy + 0.036, cz + Math.sin(a) * rr, 0, 0, 0, now, ttl, sz, sz, 0.28, 0.28, 0.28, 0.46 + phxRnd(sd + 2) * 0.28, 0, 0, phxRnd(sd + 3) * 6.283, 0.05, 0, 0.04, 0.88, 0, 1, 1);
+  const fireN = phxPool("fire", "norm", "bill", 180), fireA = phxPool("fire", "add", "bill", 120), flashA = phxPool("flash", "add", "bill", 90), smokeN = phxPool("smoke", "norm", "bill", 30), charG = phxPool("char", "norm", "ground", 56), glowG = phxPool("flash", "add", "ground", 32);
+  const carpet = phxMakeCarpet(cx, cz, cy, R, now, grow, { scatter: true, count: 190, rMax: 0.99, baseH: 0.09, topH: 0.20, baseW: 0.34, widVar: 0.24, gain: 0.46, seed: 11.3 });
+  // charred floor: overlapping burnt patches covering the whole zone and slightly beyond, each on sampled ground
+  const NC = 44;
+  for (let i = 0; i < NC; i++) {
+    const sd = 13.1 + i * 4.73, rr = R * 1.02 * Math.sqrt((i + 0.25) / NC), a = i * 2.39996 + phxRnd(sd) * 0.7, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr, gy = phxGround(x, z, cy);
+    const w = R * (0.44 + phxRnd(sd + 1) * 0.28), l = R * (0.44 + phxRnd(sd + 2) * 0.28), col = 0.13 + phxRnd(sd + 3) * 0.07;
+    phxGroundDecal(charG, x, gy + 0.022, z, now, ttl, w, l, phxRnd(sd + 4) * 6.283, col * 1.15, col * 0.92, col * 0.78, 0.86 - 0.18 * Math.min(1, rr / R) + phxRnd(sd + 5) * 0.10, 0.05, 0.86);
   }
-  // ground light: broad soft warm wash and a modest hotter centre (no flat bright disc)
-  phxP(glowG, cx, cy + 0.045, cz, 0, 0, 0, now, ttl, R * 2.2, R * 2.2, 1.0, 0.44, 0.17, 0.24, 0, 0, 0, 0, 0, 0.05, 0.88, 0, 1, 1);
-  phxP(glowG, cx, cy + 0.05, cz, 0, 0, 0, now, ttl, R * 0.66, R * 0.66, 1.0, 0.72, 0.42, 0.28, 0, 0, 0, 0, 0, 0.05, 0.88, 0, 1, 1);
-  // impact burst: small fire burst and sparks where the fireball lands
+  // warm ground light (low alpha, no flat bright disc; hot centre)
+  for (let i = 0; i < 16; i++) {
+    const sd = 80.3 + i * 2.77, rr = R * 0.92 * Math.sqrt((i + 0.5) / 16), a = i * 2.39996 + phxRnd(sd) * 0.8, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr, gy = phxGround(x, z, cy);
+    phxGroundDecal(glowG, x, gy + 0.03, z, now + grow * 0.35 * (rr / R), Math.max(0.4, ttl - grow * 0.35 * (rr / R)), R * (0.62 + phxRnd(sd + 1) * 0.24), R * (0.62 + phxRnd(sd + 2) * 0.24), phxRnd(sd + 3) * 6.283, 1.0, 0.44, 0.17, 0.17, 0.05, 0.86);
+  }
+  for (let i = 0; i < 8; i++) {
+    const sd = 120.7 + i * 3.41, rr = R * 0.46 * Math.sqrt((i + 0.5) / 8), a = i * 2.39996 + phxRnd(sd) * 0.7, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr, gy = phxGround(x, z, cy);
+    phxGroundDecal(glowG, x, gy + 0.034, z, now, ttl, R * (0.36 + phxRnd(sd + 1) * 0.18), R * (0.36 + phxRnd(sd + 2) * 0.18), phxRnd(sd + 3) * 6.283, 1.0, 0.74, 0.40, 0.19, 0.05, 0.86);
+  }
+  // overlapping flame-texture cards inside the carpet (varied size, tilt and rotation; shape-level radial alpha fade)
+  for (let i = 0; i < 172; i++) {
+    const sd = 220.5 + i * 3.71, rr = R * 0.95 * Math.sqrt((i + 0.45) / 172), a = i * 2.39996 + phxRnd(sd) * 0.95, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr, rf = Math.min(1, rr / R);
+    const shape = phxRadFade(rf), hot = Math.pow(1 - rf, 1.25), delay = grow * rf + phxRnd(sd + 1) * 0.06, birth = now + delay, lifeP = Math.max(0.5, ttl - delay);
+    const size = (1.06 - 0.42 * rf) * (0.84 + phxRnd(sd + 2) * 0.32), ay = 1.12 + phxRnd(sd + 3) * 0.22, ax = 0.95 + phxRnd(sd + 4) * 0.35;
+    phxGroundedFlame(fireN, x, z, cy, birth, lifeP, size, ax, ay, 1.0, 0.52 + 0.36 * hot, 0.18 + 0.46 * hot, (0.50 + 0.32 * hot) * shape, sd, 20 + Math.floor(phxRnd(sd + 5) * 4), 0.02, 0.90, 0.24, 0.26);
+  }
+  for (let i = 0; i < 36; i++) {
+    const sd = 320.9 + i * 4.33, rr = R * 0.55 * Math.sqrt((i + 0.4) / 36), a = i * 2.39996 + phxRnd(sd) * 1.0, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr, rf = rr / R, hot = Math.max(0, 1 - rf / 0.62);
+    const delay = grow * rf + phxRnd(sd + 1) * 0.05, birth = now + delay, lifeP = Math.max(0.5, ttl - delay), size = (0.80 + 0.26 * hot) * (0.85 + phxRnd(sd + 2) * 0.28), ay = 1.10 + phxRnd(sd + 3) * 0.18, ax = 0.80 + phxRnd(sd + 4) * 0.24;
+    phxGroundedFlame(fireA, x, z, cy, birth, lifeP, size, ax, ay, 1.0, 0.78 + 0.16 * hot, 0.42 + 0.34 * hot, (0.16 + 0.12 * hot) * phxRadFade(rf), sd, 22, 0.02, 0.88, 0.28, 0.28);
+  }
+  // impact burst: a few short flames + sparks over the centre
   for (let i = 0; i < 5; i++) {
-    const sd = 140.7 + i * 3.71, a = sd * 2.39996, rr = phxRnd(sd) * 0.35;
-    phxP(fireN, cx + Math.cos(a) * rr, cy + 0.55 + phxRnd(sd + 1) * 0.25, cz + Math.sin(a) * rr, (phxRnd(sd + 2) - 0.5) * 1.2, 0.6 + phxRnd(sd + 3) * 0.9, (phxRnd(sd + 4) - 0.5) * 1.2, now, 0.42 + phxRnd(sd + 5) * 0.2, 0.60, 1.35, 1.0, 0.82, 0.54, 0.92, Math.floor(phxRnd(sd + 6) * 25), 22, (phxRnd(sd + 7) - 0.5) * 0.3, 0, 0, 0.03, 0.55, 1, 0.84, 1.0);
+    const sd = 140.7 + i * 3.71, a = sd * 2.39996, rr = phxRnd(sd) * 0.32, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
+    phxGroundedFlame(fireN, x, z, cy, now, 0.44 + phxRnd(sd + 5) * 0.2, 0.72 + phxRnd(sd + 1) * 0.3, 0.8 + phxRnd(sd + 2) * 0.2, 1.15 + phxRnd(sd + 3) * 0.15, 1.0, 0.84, 0.58, 0.82, sd, 22, 0.45, 0.56, 0.30, 0.30);
   }
   for (let i = 0; i < 12; i++) {
     const sd = 180.3 + i * 4.17, a = i * 2.39996 + phxRnd(sd) * 0.7, sp = 2.6 + phxRnd(sd + 1) * 3.8, el = 0.25 + phxRnd(sd + 2) * 1.0;
     phxSpark(flashA, cx, cy + 0.3, cz, Math.cos(a) * sp * 0.8, Math.sin(el) * sp + 1.2, Math.sin(a) * sp * 0.8, now, 0.30 + phxRnd(sd + 3) * 0.25, 0.12, 0.025, 1.0, 0.78 + phxRnd(sd + 4) * 0.18, 0.42, 0.95, 2.4);
   }
-  // fire zone: 150 flame cards (waist-high, larger/hotter in the centre) + 70 bright core cards, spreading outward from the impact
-  for (let i = 0; i < 150; i++) {
-    const sd = 220.5 + i * 3.71, rr = Math.sqrt((i + 0.5) / 150) * R * 0.90, a = i * 2.39996 + phxRnd(sd) * 0.9, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
-    const edge = rr / R, size = (1.34 - 0.42 * edge) * (0.86 + phxRnd(sd + 1) * 0.26), delay = grow * (rr / R) + phxRnd(sd + 2) * 0.06, birth = now + delay, lifeP = Math.max(0.5, ttl - delay);
-    phxFlame(fireN, x, cy + size * 0.43, z, birth, lifeP, size, 1.0, 0.58 + phxRnd(sd + 3) * 0.16, 0.32, 0.92, sd, 22, 0, 0.90);
-  }
-  for (let i = 0; i < 70; i++) {
-    const sd = 320.9 + i * 4.33, rr = Math.sqrt((i + 0.5) / 70) * R * 0.62, a = i * 2.39996 + phxRnd(sd) * 1.1, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
-    const size = (1.06 - 0.24 * rr / R) * (0.82 + phxRnd(sd + 1) * 0.26), delay = grow * (rr / R) + phxRnd(sd + 2) * 0.06, birth = now + delay, lifeP = Math.max(0.5, ttl - delay);
-    phxFlame(fireA, x, cy + size * 0.42, z, birth, lifeP, size, 1.0, 0.92, 0.72, 0.52, sd, 24, 0, 0.88);
-  }
   // embers rising off the zone (4 waves x 9)
   for (let w = 0; w < 4; w++) for (let i = 0; i < 9; i++) {
-    const sd = 420.1 + w * 41.3 + i * 4.49, rr = Math.sqrt(phxRnd(sd)) * R * 0.82, a = phxRnd(sd + 1) * 6.283, birth = now + grow + (w + phxRnd(sd + 2) * 0.8) * Math.max(0.35, (life - 0.6) / 4);
-    phxP(flashA, cx + Math.cos(a) * rr, cy + 0.15 + phxRnd(sd + 3) * 0.6, cz + Math.sin(a) * rr, (phxRnd(sd + 4) - 0.5) * 0.6, 0.9 + phxRnd(sd + 5) * 1.1, (phxRnd(sd + 6) - 0.5) * 0.6, birth, 0.95 + phxRnd(sd + 7) * 0.8, 0.085, 0.025, 1.0, 0.68 + phxRnd(sd + 8) * 0.24, 0.26, 0.95, 0, 0, 0, 0, -0.2, 0.04, 0.55, 0, 1, 1);
+    const sd = 420.1 + w * 41.3 + i * 4.49, rr = Math.sqrt(phxRnd(sd)) * R * 0.82, a = phxRnd(sd + 1) * 6.283, birth = now + grow + (w + phxRnd(sd + 2) * 0.8) * Math.max(0.35, (life - 0.6) / 4), x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr, gy = phxGround(x, z, cy);
+    phxP(flashA, x, gy + 0.12 + phxRnd(sd + 3) * 0.55, z, (phxRnd(sd + 4) - 0.5) * 0.6, 0.9 + phxRnd(sd + 5) * 1.1, (phxRnd(sd + 6) - 0.5) * 0.6, birth, 0.95 + phxRnd(sd + 7) * 0.8, 0.085, 0.025, 1.0, 0.68 + phxRnd(sd + 8) * 0.24, 0.26, 0.95 * phxRadFade(rr / R), 0, 0, 0, 0, -0.2, 0.04, 0.55, 0, 1, 1);
   }
-  // smoke: dark and warm puffs drifting up from the zone (kept high/soft so they do not fog the flames)
+  // dark + warm smoke puffs drifting up (soft, low number to keep the flame body clear)
   for (let i = 0; i < 16; i++) {
-    const sd = 520.3 + i * 3.91, rr = Math.sqrt(phxRnd(sd)) * R * 0.72, a = phxRnd(sd + 1) * 6.283, birth = now + grow + phxRnd(sd + 2) * Math.max(0.1, life - 0.7), dark = phxRnd(sd + 3) < 0.62;
-    if (dark) phxPuff(smokeN, cx + Math.cos(a) * rr, cy + 0.65 + phxRnd(sd + 4) * 0.45, cz + Math.sin(a) * rr, (phxRnd(sd + 5) - 0.5) * 0.22, 0.34 + phxRnd(sd + 6) * 0.26, (phxRnd(sd + 7) - 0.5) * 0.22, birth, 1.25 + phxRnd(sd + 8) * 0.6, 0.65, 1.55, 0.13, 0.11, 0.10, 0.16, sd, 0, 0.18, 1, 1, 0.6);
-    else phxPuff(smokeN, cx + Math.cos(a) * rr, cy + 0.65 + phxRnd(sd + 4) * 0.45, cz + Math.sin(a) * rr, (phxRnd(sd + 5) - 0.5) * 0.22, 0.34 + phxRnd(sd + 6) * 0.26, (phxRnd(sd + 7) - 0.5) * 0.22, birth, 1.15 + phxRnd(sd + 8) * 0.55, 0.6, 1.4, 0.65, 0.48, 0.38, 0.07, sd, 0, 0.15, 1, 1, 0.6);
+    const sd = 520.3 + i * 3.91, rr = Math.sqrt(phxRnd(sd)) * R * 0.74, a = phxRnd(sd + 1) * 6.283, birth = now + grow + phxRnd(sd + 2) * Math.max(0.1, life - 0.7), x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr, gy = phxGround(x, z, cy), dark = phxRnd(sd + 3) < 0.62, fade = phxRadFade(rr / R);
+    if (dark) phxPuff(smokeN, x, gy + 0.72 + phxRnd(sd + 4) * 0.45, z, (phxRnd(sd + 5) - 0.5) * 0.22, 0.36 + phxRnd(sd + 6) * 0.26, (phxRnd(sd + 7) - 0.5) * 0.22, birth, 1.25 + phxRnd(sd + 8) * 0.6, 0.62, 1.5, 0.13, 0.11, 0.10, 0.24 * fade, sd, 0, 0.18, 1, 1, 0.6);
+    else phxPuff(smokeN, x, gy + 0.68 + phxRnd(sd + 4) * 0.42, z, (phxRnd(sd + 5) - 0.5) * 0.22, 0.34 + phxRnd(sd + 6) * 0.26, (phxRnd(sd + 7) - 0.5) * 0.22, birth, 1.15 + phxRnd(sd + 8) * 0.55, 0.58, 1.4, 0.68, 0.46, 0.34, 0.10 * fade, sd, 0, 0.15, 1, 1, 0.6);
   }
-  return phxEffect(ttl, [fireN, fireA, flashA, smokeN, charG, glowG], { cx: cx, cz: cz, maxD: 95, name: "phx-hothands" });
+  return phxEffect(ttl, [fireN, fireA, flashA, smokeN, charG, glowG], { extras: [carpet.mesh], ownGeos: [carpet.geo], cx: cx, cz: cz, maxD: 95, name: "phx-hothands" });
 } catch (e) { phxErr(e); return null; } }
+
 // ---- Run It Back: golden fire-form on the caster's body (mesh overlays + flame cards around the body) ----
 function phxShader(k, frag, uniforms) {
   if (phxProg[k]) return phxProg[k];
