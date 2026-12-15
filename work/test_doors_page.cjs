@@ -14,8 +14,8 @@ ctx.WEAP={Vandal:{body:40}};ctx.wName=()=>'Vandal';
 vm.createContext(ctx);vm.runInContext(block,ctx);
 assert.equal(ctx.XDOOR.hooks,7,'all seven game-scope hooks installed by rebinding the names');
 ctx.xDoorTick();
-assert(ctx.XDOOR.st&&ctx.XDOOR.st.length===2,'door state built');
-ctx.mpSend(null,{t:'s'});assert(Array.isArray(ctx.sent.dr)&&ctx.sent.dr.length===2,'snapshot rows attached');
+assert(ctx.XDOOR.st&&ctx.XDOOR.st.length===5,'door state built (2 shutters + 3 destructible panels)');
+ctx.mpSend(null,{t:'s'});assert(Array.isArray(ctx.sent.dr)&&ctx.sent.dr.length===5,'snapshot rows attached');
 const X=ctx.XDoors,st=ctx.XDOOR.st,A='ascent-a-tree',d=X.door('ascent',A),F=X.frame(d);
 // mesh placement: the frame turns local x onto the door's width axis (three.js: local x -> (cos t, 0, -sin t))
 {const m=ctx.XDOOR.meshes[1],t=m.frame.rotation.y;assert(Math.abs(Math.cos(t)-F.ux)<1e-9&&Math.abs(-Math.sin(t)-F.uz)<1e-9,'panel along the yaw');assert.deepEqual([m.frame.position.x,m.frame.position.y,m.frame.position.z],[d.x,d.y,d.z],'panel at the door');}

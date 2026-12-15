@@ -13,7 +13,7 @@ process.chdir(new URL('.',import.meta.url).pathname);
 const Doors=createRequire(import.meta.url)('../vendor/doors.cjs');
 const assets={fetch:async r=>new Response(await fs.promises.readFile('public'+new URL(r.url).pathname))};
 // VALORANT: Icebox, Pearl and Split have no doors; Breeze / Haven: see the doors.cjs header
-assert.deepEqual(Object.keys(Doors.DATA).sort(),['abyss','ascent','bind','fracture','lotus','sunset'],'door maps');
+assert.deepEqual(Object.keys(Doors.DATA).sort(),['abyss','ascent','bind','breeze','fracture','haven','lotus','sunset'],'door maps');
 const run=(M,st,U,t,dt=.05)=>{for(let i=0;i<Math.round(t/dt);i++)Doors.step(M,st,U,dt);};
 const maps=(process.env.DOORS_MAPS||Object.keys(Doors.DATA).join(',')).split(',');
 for(const key of maps){const L=Doors.list(key);assert(L.length>0,key+': no doors');
@@ -23,7 +23,7 @@ for(const key of maps){const L=Doors.list(key);assert(L.length>0,key+': no doors
  for(const d of L){let best=1e9;for(const p of w.nav.nodes){const q=(p[0]-d.x)**2+(p[2]-d.z)**2;if(q<best)best=q;}
   assert(Math.sqrt(best)<4.5,key+' '+d.id+': not on the navigation ('+Math.sqrt(best).toFixed(1)+' m)');
   let fy=1e9;for(const p of w.nav.nodes)if(Math.hypot(p[0]-d.x,p[2]-d.z)<2.5)fy=Math.min(fy,Math.abs(p[1]-d.y));assert(fy<2.2,key+' '+d.id+': floor '+d.y+' is not a nav floor');
-  if(d.kind==='panel')continue;// a panel covers a wall face
+  if(d.kind==='panel'||d.free)continue;// a panel covers a wall face; free doors are free-standing approximations
   // the slab fills a doorway: a jamb within reach of both ends of the width axis, nothing static in the slab's middle,
   // and a walkable passage on both sides
   const F=Doors.frame(d),o=[d.x,d.y+1,d.z],r1=w.ray(o,[F.ux,0,F.uz],d.w),r2=w.ray(o,[-F.ux,0,-F.uz],d.w);

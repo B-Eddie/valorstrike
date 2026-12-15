@@ -21,7 +21,7 @@ const block=html.slice(i0,i1+Z.length);assert.equal(block,src.trimEnd(),'generat
 assert(html.indexOf('// ---- END ENEMY INFO ----')<i0&&html.indexOf('xReady = true; // every mode')>i1,'rope block is the last block');
 assert.equal(html.split(A).length,2,'one rope block');
 assert(/if\(typeof nmRopes==='function'\)nmRopes\(C,root\);[^\n]*nmConnected\(C\)/.test(html),'nmEnsure: nmRopes before nmConnected');
-assert(html.includes('ropes:native&&native.ropes||null}')&&html.includes('use:!!kk.KeyF,f:(kk.KeyW?1:0)-(kk.KeyS?1:0),pitch:'),'moveP: world.ropes + use / f / pitch');
+assert(html.includes('ropes:native&&native.ropes||null,ziplines:native&&native.ziplines||null}')&&html.includes('use:!!kk.KeyF,f:(kk.KeyW?1:0)-(kk.KeyS?1:0),pitch:'),'moveP: world.ropes + use / f / pitch');
 assert(html.includes('rope:B?B.rope||0:P.rope||0'),'gSpread: rope state');assert(html.includes(",u:kk.KeyF?1:0"),'online input carries u');
 for(const g of ['xUbAnim','xUbLoco','xUbW','xVisB'])assert(!new RegExp('\\b'+g+'\\s*=').test(block),'block does not touch '+g);
 const vendor=fs.readFileSync(path.join(root,'vendor/valorant-feel.js'),'utf8');assert.equal(vendor,fs.readFileSync(path.join(root,'server/src/motor.cjs'),'utf8'),'motor pair identical');

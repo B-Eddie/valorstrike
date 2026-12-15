@@ -23,7 +23,8 @@ import Motor from './src/motor.cjs';
 const assets={fetch:async r=>new Response(await fs.readFile('public'+new URL(r.url).pathname))};
 const W=await loadWorld(assets,'split'),R=W.ropes;
 assert.equal(R.length,7,'seven Split ascenders (wiki: 2 Sewer-A Lobby, 1 B Hell-B Tower, 4 Vents)');
-for(const key of ['ascent','bind','breeze','haven','lotus'])assert.equal(Motor.ROPES[key],undefined,key+' has no ropes in VALORANT');
+for(const key of ['ascent','bind','haven','pearl','sunset'])assert.equal(Motor.ROPES[key],undefined,key+' has no ropes in VALORANT');
+for(const [key,n] of [['abyss',4],['breeze',2],['fracture',2],['icebox',4],['lotus',1]])assert.equal(Motor.ROPES[key]&&Motor.ROPES[key].length,n,key+' rope count');
 // 1. geometry
 for(const r of R){for(let y=r.y0;y<=r.y1+.001;y+=.05)assert(!W.blocked(r.x,r.z,.4,y,1.8),r.name+' capsule clear at y '+y.toFixed(2));
  assert(Math.abs(W.ground(r.x,r.z,r.y0+.3)-r.y0)<.1,r.name+' lower floor under the rope');

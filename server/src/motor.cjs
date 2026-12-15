@@ -166,14 +166,48 @@ function slideFrom(P,world,rx,rz,height,bx,bz){const L=Math.hypot(rx,rz);if(L<1e
 // speed (dev Pearl Hogbash, 2020: "about the same speed as when running with an Operator"; walk held = walk speed), reached
 // almost at once; climbing past the top steps off onto the upper floor, reaching the floor at the bottom lets go; Jump pushes
 // off the rope, Use again lets go. Weapons fire on ropes with the rope spread (patch 6.11 / 12.09, see spread()).
-const ROPES={split:[
+const ROPES={
+ split:[
  {name:'B Hell - B Tower',x:-23.03,z:-8.9,y0:9,y1:13,ex:-21.1,ez:-8.9,ty:13.3},
  {name:'A Sewer - A Lobby (north)',x:41.13,z:12.15,y0:3.13,y1:7,ex:42.35,ez:12.15,ty:7.05},
  {name:'A Sewer - A Lobby (south)',x:41.19,z:14.85,y0:3.05,y1:7,ex:42.39,ez:14.85,ty:7.05},
  {name:'Vent - A Tower side (north)',x:15.3,z:-17.85,y0:6.5,y1:10.517,ex:16.5,ez:-17.85,ty:10.57},
  {name:'Vent - A Tower side (south)',x:15.37,z:-15.5,y0:6.5,y1:10.517,ex:16.57,ez:-15.5,ty:10.57},
  {name:'Vent - Mid Vent (north)',x:11.99,z:-10.8,y0:6.5,y1:10.5,ex:10.79,ez:-10.8,ty:10.55},
- {name:'Vent - Mid Vent (south)',x:12.06,z:-8.3,y0:6.5,y1:10.5,ex:10.86,ez:-8.3,ty:10.55}]};
+ {name:'Vent - Mid Vent (south)',x:12.06,z:-8.3,y0:6.5,y1:10.5,ex:10.86,ez:-8.3,ty:10.55}],
+ // Abyss (wiki.playvalorant.com/en-us/Abyss): A Site -> A Tower, B Main -> Mid Bend, Attacker Spawn, and the
+ // Mid jump rope (grabbed mid-air over the chasm, climbs to Mid Catwalk).
+ abyss:[
+ {name:'A Site - A Tower',x:27.01,z:0.97,y0:8,y1:12,ex:26.3,ez:1.68,ty:12.1},
+ {name:'B Main - Mid Bend',x:-29.2,z:14.8,y0:4,y1:8,ex:-28.1,ez:14.8,ty:8.05},
+ {name:'Attacker Spawn',x:-12.27,z:41.93,y0:4,y1:9,ex:-11.27,ez:41.93,ty:9.1},
+ {name:'Mid Catwalk jump rope',x:-6.5,z:-3.0,y0:8,y1:12,ex:-5.3,ez:-3.0,ty:12.05}],
+ // Breeze (old wiki Map:Breeze rev 105067, pre-12.00 geometry): Bridge ascender and A Rope / A Lobby.
+ breeze:[
+ {name:'Bridge Ascender',x:5.44,z:-53.12,y0:8.02,y1:12.5,ex:4.94,ez:-52.25,ty:12.55},
+ {name:'A Lobby Rope',x:15.19,z:8.65,y0:7.51,y1:12,ex:14.27,ez:7.28,ty:12.06}],
+ // Fracture: A Rope (A Hall) and B Tower / B Arcade ascender.
+ fracture:[
+ {name:'A Rope',x:15.59,z:0.67,y0:7.88,y1:11.82,ex:14.07,ez:1.3,ty:11.88},
+ {name:'B Tower Ascender',x:-37.45,z:-31.95,y0:7.92,y1:9.91,ex:-38.61,ez:-33.11,ty:9.97}],
+ // Icebox: B Site and the three A-side ascenders (site south/north, A Nest).
+ icebox:[
+ {name:'B Site Ascender',x:-56.22,z:-8.07,y0:4.3,y1:8.48,ex:-54.69,ez:-8.71,ty:8.54},
+ {name:'A Site South Ascender',x:22.47,z:-22.75,y0:5.35,y1:8.98,ex:24.12,ez:-22.75,ty:9.04},
+ {name:'A Site North Ascender',x:35.38,z:-22.34,y0:5.35,y1:8.98,ex:34.01,ez:-21.42,ty:9.04},
+ {name:'A Nest Ascender',x:22.78,z:5.75,y0:4.3,y1:8.98,ex:24.43,ez:5.75,ty:9.04}],
+ // Lotus: A Site back -> A Top.
+ lotus:[{name:'A Site - A Top',x:34.0,z:-35.85,y0:6.28,y1:10.08,ex:32.8,ez:-36.0,ty:10.13}]
+};
+// Horizontal ziplines (wiki: Icebox A Site bidirectional; Fracture two parallel one-way cross-map ziplines).
+// mode:'ride' = player-controlled bidirectional (mount at either end, Jump / Use dismounts, Shift slows);
+// mode:'oneway' = fractal auto-attach at the A end only, full speed, Shift slows, no detach / direction change until B.
+const ZIPLINES={
+ icebox:[{name:'A Zipline',ax:32,az:-21.0,ay:9.0,bx:32,bz:4.0,by:9.0,mode:'ride',speed:12.5}],
+ fracture:[
+ {name:'South-North one-way zipline',ax:2.5,az:16.25,ay:4.5,bx:-0.5,bz:-54.25,by:3.43,mode:'oneway',speed:10},
+ {name:'North-South one-way zipline',ax:-7.25,az:-54.25,ay:3.55,bx:-4.25,bz:16.25,by:4.32,mode:'oneway',speed:10}]
+};
 // reach: grab distance from the rope (capsule axis); speed: 6.75 x Operator 0.76; accel: top speed in 0.1 s (patch 1.10: no
 // sudden direction shifts); down: pitch under which W climbs down; hold: time on the rope before Jump / Use may let go;
 // cooldown: before the same unit can grab again; push: Jump-off speed away from the rope; exit: step-off duration.
@@ -195,7 +229,7 @@ function ropeStep(P,input,dt,world,press,usePress){const r=world.ropes[P.rope-1]
  if(usePress&&P.ropeT>=ROPE.hold){ropeLeave(P);P.vy=0;P.air=true;P.takeoffSpeed=0;return done();}
  const c=ropeClimb(input),want=c*ROPE.speed*(input.walk?C.walk:1);P.vy=approach(P.vy||0,want,ROPE.accel*dt);let y=P.y+P.vy*dt;
  if(y>=r.y1){if(c>0&&!world.blocked(r.ex,r.ez,.4,r.ty,1.8)){P.y=r.y1;P.ropeOut=0;P.vy=0;return done();}y=r.y1;if(P.vy>0)P.vy=0;}
- const floor=world.ground(r.x,r.z,Math.max(P.y,y)+.05);if(y<=floor){y=floor;if(P.vy<0)P.vy=0;if(c<0){P.y=y;ropeLeave(P);P.air=false;return done();}}
+ let floor=world.ground(r.x,r.z,Math.max(P.y,y)+.05);if(floor<r.y0-.6)floor=r.y0;/* over-void rope (Abyss Mid): the lower end hangs at y0, no floor to stand on */if(y<=floor){y=floor;if(P.vy<0)P.vy=0;if(c<0){P.y=y;ropeLeave(P);P.air=false;return done();}}
  P.y=y;return done();}
 // Nav links for bots: lower floor node <-> upper floor node of every rope (both ends on nodes ok(i) accepts).
 function ropeLinks(R,nodes,ok){const L=[];if(!R)return L;const pick=(x,y,z)=>{let b=-1,d=1.5*1.5;for(let i=0;i<nodes.length;i++){if(ok&&!ok(i))continue;const p=nodes[i];if(Math.abs(p[1]-y)>.5)continue;const e=(p[0]-x)**2+(p[2]-z)**2;if(e<d){d=e;b=i;}}return b;};
@@ -212,6 +246,33 @@ function airCrouch(P,world,target,rate){const c0=P.ch||0,c1=approach(c0,target,r
  const h1=1.8-c1,want=P.y+d,floor=world.ground(P.x,P.z,P.y+.05),y1=Math.max(want,floor);
  if(world.blocked(P.x,P.z,VR,y1,h1))return;if(world.ceiling&&world.ceiling(P.x,P.z,P.y+1.8-c0,y1+h1))return;
  P.ch=c1;if(P.fallTop!=null)P.fallTop+=d;if(y1>want)P.eyeOffset=(P.eyeOffset||0)-(y1-want);P.y=y1;}
+// Ziplines: Use (or walking onto a one-way start) attaches; the zipline moves the unit along its segment.
+const ZIP={reach:1.35,hold:.2,cooldown:.8,slow:.35};
+function zipFind(Z,P,useOnly){
+ let best=null,bd=Infinity;
+ for(let k=0;k<Z.length;k++){const z=Z[k],a=Math.hypot(P.x-z.ax,P.z-z.az),b=Math.hypot(P.x-z.bx,P.z-z.bz);
+  if(z.mode==='oneway'){
+   if(a<=ZIP.reach&&Math.abs(P.y-z.ay)<=1.5&&a<bd){bd=a;best={k,dir:1};}
+  }else{
+   if(a<=ZIP.reach&&Math.abs(P.y-z.ay)<=1.5&&a<bd){bd=a;best={k,dir:1};}
+   if(b<=ZIP.reach&&Math.abs(P.y-z.by)<=1.5&&b<bd){bd=b;best={k,dir:-1};}
+  }
+ }
+ return best;
+}
+function zipLeave(P){P.zip=0;P.zipT=0;P.zipDir=0;P.zipS=0;P.zipAt=null;P.zipCd=ZIP.cooldown;P.vx=P.vz=0;}
+function zipStep(P,input,dt,world,press,usePress){const z=world.ziplines[P.zip-1],len=Math.hypot(z.bx-z.ax,z.bz-z.az)||1;
+ P.zipT=(P.zipT||0)+dt;P.ls=0;P.jumpBuffer=0;P.cr=false;P.wk=!!input.walk;P.ch=approach(P.ch||0,0,C.crouchEye/C.crouchUp*dt);
+ const dir=P.zipDir||1;
+ if(z.mode==='ride'&&P.zipT>=ZIP.hold&&(press||usePress)){/* dismount where the hanger is; mid-air over the site is a fall */P.air=true;P.vy=0;P.takeoffSpeed=0;P.rope=0;P.zip=0;P.zipT=0;P.zipDir=0;P.zipS=0;P.zipAt=null;P.zipCd=ZIP.cooldown;P.fallTop=P.y;P.fallY=P.y;P.fallDrop=0;return {landed:false,jumped:false,speed:0,drop:0,zipline:true,done:true,dismounted:true};}
+ const sp=z.speed*(input.walk?ZIP.slow:1);P.zipS=(P.zipS||0)+sp*dt;
+ P.vy=0;P.vx=0;P.vz=0;P.air=false;
+ const out={landed:false,jumped:false,speed:sp,drop:0,zipline:true};
+ if(P.zipS>=len){const ex=dir>0?z.bx:z.ax,ez=dir>0?z.bz:z.az,ey=dir>0?z.by:z.ay;P.x=ex;P.y=ey;P.z=ez;zipLeave(P);P.fallTop=P.y;P.fallY=P.y;P.fallDrop=0;P.mv=false;P.sf=0;P.speed=0;return out;}
+ const f=P.zipS/len,sx=dir>0?z.ax:z.bx,sy=dir>0?z.ay:z.by,sz=dir>0?z.az:z.bz;
+ P.x=sx+(z.bx-z.ax)*(dir>0?f:-f);P.z=sz+(z.bz-z.az)*(dir>0?f:-f);P.y=sy+(z.by-z.ay)*(dir>0?f:-f);
+ P.mv=true;P.sf=1;P.speed=sp;P.zipAt=[P.x,P.y,P.z];P.fallTop=P.y;P.fallY=P.y;P.fallDrop=0;return out;
+}
 function step(P,input,dt,world){
  const dt0=Math.max(0,Math.min(.1,dt)),parts=Math.max(1,Math.ceil(dt0*128)),h=dt0/parts;let landed=false,jumped=false,drop=0;
  // Moved from outside the motor since the last step (a teleport, a rescue, a respawn): the fall starts over from here.
@@ -219,7 +280,13 @@ function step(P,input,dt,world){
  const press=!!input.jump&&!P.jumpHeld;P.jumpHeld=!!input.jump;if(press)P.jumpBuffer=.07;
  // Ropes (world.ropes): Use grabs the nearest rope in reach; on a rope the rope moves the unit. A unit moved from outside
  // the motor since its last rope step (respawn, rescue, teleport, a dash) is off the rope.
- const usePress=!!input.use&&!P.useHeld;P.useHeld=!!input.use;const RS=world.ropes;
+ const usePress=!!input.use&&!P.useHeld;P.useHeld=!!input.use;const RS=world.ropes,ZS=world.ziplines;
+ if(P.zip&&(!ZS||!ZS[P.zip-1]||!P.zipAt||Math.abs(P.x-P.zipAt[0])+Math.abs(P.y-P.zipAt[1])+Math.abs(P.z-P.zipAt[2])>1e-6))zipLeave(P);
+ if(ZS){P.zipCd=Math.max(0,(P.zipCd||0)-dt0);
+  const zAuto=ZS.length&&ZS[0].mode==='oneway';/* Fracture auto-attaches on approach; Icebox checks only on a Use press (no per-frame scan when riding is idle) */
+  if(!P.rope&&!P.zip&&!(P.zipCd>0)&&(usePress||zAuto)){const zf=zipFind(ZS,P,false);if(zf&&(usePress||ZS[zf.k].mode==='oneway')){const z=ZS[zf.k];P.zip=zf.k+1;P.zipDir=zf.dir;P.zipS=0;P.zipT=0;P.rope=0;P.ropeOut=null;P.vx=P.vz=P.vy=0;P.air=false;P.x=zf.dir>0?z.ax:z.bx;P.y=zf.dir>0?z.ay:z.by;P.z=zf.dir>0?z.az:z.bz;P.zipAt=[P.x,P.y,P.z];}}
+  if(P.zip){P.jumpBuffer=0;const parts=Math.max(1,Math.ceil(dt0*128)),h=dt0/parts;let o=null;for(let k=0;k<parts&&P.zip;k++)o=zipStep(P,input,h,world,press&&k===0,usePress&&k===0);if(o){if(!P.zip&&parts>1){/* dismounted mid-step: the rest is ordinary movement */}return o;}}
+ }
  if(P.rope&&(!RS||!RS[P.rope-1]||!P.ropeAt||Math.abs(P.x-P.ropeAt[0])+Math.abs(P.y-P.ropeAt[1])+Math.abs(P.z-P.ropeAt[2])>1e-6))ropeLeave(P);
  if(RS){P.ropeCd=Math.max(0,(P.ropeCd||0)-dt0);if(!P.rope&&usePress&&!(P.ropeCd>0)){const k=ropeFind(RS,P);if(k>=0){const r=RS[k];P.rope=k+1;P.ropeT=0;P.ropeOut=null;P.vx=P.vz=P.vy=0;P.y=Math.max(r.y0,Math.min(r.y1,P.y));P.x=r.x;P.z=r.z;P.ropeAt=[P.x,P.y,P.z];}}
   if(P.rope){P.jumpBuffer=0;const parts=Math.max(1,Math.ceil(dt0*128)),h=dt0/parts;let o=null,j=false;for(let k=0;k<parts&&P.rope;k++){o=ropeStep(P,input,h,world,press&&k===0,usePress&&k===0);j=j||o.jumped;}if(o){o.jumped=j;if(!P.rope&&parts>1){/* let go mid-step: the rest of the step is ordinary movement */}return o;}}}
@@ -449,5 +516,5 @@ function bodySteer(P,others,x,z){
  for(const Q of others){if(!Q||Q===P||!bodyMeet(P,Q))continue;const dx=Q.x-P.x,dz=Q.z-P.z,a=dx*ux+dz*uz,l=dx*rx+dz*rz;if(a<=0||a>=C.bodyLook||Math.abs(l)>=R2||a>=ahead)continue;ahead=a;side=l>.02?-1:1;}
  if(ahead===Infinity)return [x,z];
  const k=1.5*Math.min(1,(C.bodyLook-ahead)/(C.bodyLook-R2)),sx=ux+rx*side*k,sz=uz+rz*side*k,L=Math.hypot(sx,sz);return [sx*m/L,sz*m/L];}
-return {C,tagK,ROPES,ROPE,ropeFind,ropeLinks,step,dash,dashStep,runs,footfall,fallDamage,velocity,brake,groundMove,spread,bloomCap,SPREAD,CADENCE,cadenceShot,cadenceGap,cadenceOwed,CLASSIC_ALT,classicAltSpread,BUCKY_ALT,recoveryTime,recoilMove,crouchRecoil,disk,damp,approach,clipBlocked,CLIPS,REC,sprayReset,sprayBloom,sprayStep,leashGrid,leashOk,leashNear,bodies,bodySteer};
+return {C,tagK,ROPES,ROPE,ropeFind,ropeLinks,ZIPLINES,ZIP,zipFind,zipStep,step,dash,dashStep,runs,footfall,fallDamage,velocity,brake,groundMove,spread,bloomCap,SPREAD,CADENCE,cadenceShot,cadenceGap,cadenceOwed,CLASSIC_ALT,classicAltSpread,BUCKY_ALT,recoveryTime,recoilMove,crouchRecoil,disk,damp,approach,clipBlocked,CLIPS,REC,sprayReset,sprayBloom,sprayStep,leashGrid,leashOk,leashNear,bodies,bodySteer};
 });

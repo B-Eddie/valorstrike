@@ -43,9 +43,30 @@ function xroMeshes(C, specs) {
   }
   return g;
 }
+function xroZipMeshes(Z) {
+  const g = new THREE.Group(); g.name = 'native-ziplines';
+  const mat = new THREE.MeshStandardMaterial({ color: 0x4a5159, roughness: 0.5, metalness: 0.55 }), post = new THREE.MeshStandardMaterial({ color: 0xe7b416, roughness: 0.6, metalness: 0.15 }), box = new THREE.BoxGeometry(1, 1, 1);
+  for (const z of Z) {
+    const dx = z.bx - z.ax, dz = z.bz - z.az, dy = z.by - z.ay, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
+    const m = new THREE.Mesh(box, mat); m.name = 'zipline-cable'; m.scale.set(0.07, 0.07, Math.hypot(len, dy)); m.position.set((z.ax + z.bx) / 2, (z.ay + z.by) / 2 + 2.15, (z.az + z.bz) / 2);
+    m.lookAt(z.bx, z.by + 2.15, z.bz); m.matrixAutoUpdate = false; m.updateMatrix(); g.add(m);
+    for (const e of [[z.ax, z.ay, z.az], [z.bx, z.by, z.bz]]) { const p = new THREE.Mesh(box, post); p.name = 'zipline-post'; p.scale.set(0.3, 2.2, 0.3); p.position.set(e[0], e[1] + 1.1, e[2]); p.matrixAutoUpdate = false; p.updateMatrix(); g.add(p); }
+  }
+  return g;
+}
 function nmRopes(C, root) {
-  const VM_ = xroVF(), R = VM_ && VM_.ROPES && VM_.ROPES[C.key] || null; C.ropes = R; C.ropeLinks = new Map(); C.ropeSpec = null; if (!R || !R.length) return C;
-  const nav = C.nav; for (const l of VM_.ropeLinks(R, nav.nodes, (i) => !nav.valid || !!nav.valid[i])) { C.ropeLinks.set(l.a + '>' + l.b, l); if (!nav.adj[l.a].includes(l.b)) nav.adj[l.a].push(l.b); }
+  const VM_ = xroVF(), R = VM_ && VM_.ROPES && VM_.ROPES[C.key] || null, Z = VM_ && VM_.ZIPLINES && VM_.ZIPLINES[C.key] || null;
+  C.ropes = R; C.ziplines = Z; C.ropeLinks = new Map(); C.ropeSpec = null; C.zipSpec = Z;
+  if (Z && Z.length && root && typeof THREE !== 'undefined') try { root.add(C.zipGroup = xroZipMeshes(Z)); } catch (e) { console.warn('zipline meshes skipped', e); }
+  if (!R || !R.length) return C;
+  const nav = C.nav, has = (x, y, z) => { for (let i = 0; i < nav.nodes.length; i++) { const p = nav.nodes[i]; if ((!nav.valid || nav.valid[i]) && Math.hypot(p[0] - x, p[2] - z) < 1.25 && Math.abs(p[1] - y) < 0.6) return true; } return false; };
+  for (const r of R) { /* synthetic top nav nodes for rope-top platforms missing from the nav (Lotus A Top, Abyss Attacker Spawn) */
+    if (has(r.ex, r.y1, r.ez)) continue; const base = nav.nodes.length, offs = [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8], [0.8, 0.8], [-0.8, 0.8], [0.8, -0.8], [-0.8, -0.8], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]], added = [];
+    for (const o of offs) { const x = r.ex + o[0], z = r.ez + o[1], d = xroRay(C, [x, r.y1 + 0.35, z], [0, -1, 0], 1.4); if (!(d < Infinity) || Math.abs(r.y1 + 0.35 - d - r.y1) > 0.3) continue; if (typeof nmBlocked === 'function' && nmBlocked(C, x, z, 0.4, r.y1, 1.8)) continue; const i = nav.nodes.length; nav.nodes.push([x, r.y1 + 0.35 - d, z]); if (Array.isArray(nav.valid)) nav.valid.push(true); nav.adj.push([]); added.push(i); }
+    if (!added.length) { const i = nav.nodes.length; nav.nodes.push([r.ex, r.y1, r.ez]); if (Array.isArray(nav.valid)) nav.valid.push(true); nav.adj.push([]); added.push(i); }
+    for (const i of added) { const p = nav.nodes[i]; for (let j = 0; j < nav.nodes.length; j++) { if (j === i) continue; const q = nav.nodes[j]; if (j >= base && !added.includes(j)) continue; if (nav.valid && !nav.valid[j]) continue; if (Math.abs(p[1] - q[1]) > 0.6) continue; const dd = Math.hypot(p[0] - q[0], p[2] - q[2]); if (dd > 2.0 || (j >= base && dd > 1.4)) continue; if (!nav.adj[i].includes(j)) { nav.adj[i].push(j); nav.adj[j].push(i); } } }
+  }
+  for (const l of VM_.ropeLinks(R, nav.nodes, (i) => !nav.valid || !!nav.valid[i])) { C.ropeLinks.set(l.a + '>' + l.b, l); if (!nav.adj[l.a].includes(l.b)) nav.adj[l.a].push(l.b); }
   C.ropeSpec = R.map((r) => xroSpec(C, r));
   if (root && typeof THREE !== 'undefined') try { root.add(C.ropeGroup = xroMeshes(C, C.ropeSpec)); } catch (e) { console.warn('rope meshes skipped', e); }
   return C;
@@ -77,7 +98,7 @@ if (typeof nmNext === 'function' && typeof nmPath === 'function') {
     u.xrq = null; return out;
   };
 }
-function xroWorld(C) { return C.xroW || (C.xroW = { ground: (x, z, y) => groundAt(x, z, 0.3, y), blocked: (x, z, r, y, h) => nmBlocked(C, x, z, r, y, h), leash: null, ceiling: null, ropes: C.ropes }); }
+function xroWorld(C) { return C.xroW || (C.xroW = { ground: (x, z, y) => groundAt(x, z, 0.3, y), blocked: (x, z, r, y, h) => nmBlocked(C, x, z, r, y, h), leash: null, ceiling: null, ropes: C.ropes, ziplines: C.ziplines || null }); }
 function xroRun(u) { return typeof botRun === 'function' ? botRun(u, false) : 5.4; } // = server input.speed 6.75 x runSpeedMultiplier: the rope motor's sf (spread) matches
 function xroDone(u, replan) { u.xrm = null; u.rope = 0; u.xroF = false; if (u.xk === -1) u.xk = null; u.xrq = null; if (replan) { u.np = null; u.npT = 0; } }
 // One frame of a bot's rope: true while the rope moves the bot (the caller skips its walking for the frame). u.xk = -1 keeps the
@@ -112,10 +133,10 @@ if (typeof bSpread === 'function') { const bs0 = bSpread; bSpread = function (b)
 });
 // ---- online / P2P ----
 function xroRow(e, k) { while (e.length < 25) { const i = e.length; e.push(i === 21 ? -1 : i >= 22 ? 0 : null); } e[25] = k; return e; } // P2P rows are 15 long: neutral fill for the server-only fields
-if (typeof mpCliSnap === 'function') { const s0 = mpCliSnap; mpCliSnap = function (m) { const r = s0.apply(this, arguments); try { if (m && Array.isArray(m.u)) { const by = new Map(); for (const u of bots.concat(allies)) if (u && u.nid != null) by.set(u.nid, u); for (const e of m.u) { if (!Array.isArray(e) || e[0] === MP.me) continue; const u = by.get(e[0]); if (u) u.rope = e[22] === 1 ? 0 : Number.isInteger(e[25]) && e[25] > 0 ? e[25] : 0; } } } catch (e) {} return r; }; }
-if (typeof mpEnts === 'function') { const e0 = mpEnts; mpEnts = function () { const E = e0.apply(this, arguments); try { const by = new Map(); for (const u of allies.concat(bots)) if (u) by.set(u.nid, u); E.forEach((e, i) => { const u = i === 0 ? player : by.get(e[0]), k = u && u.alive !== false ? u.rope | 0 : 0; if (k > 0) xroRow(e, k); }); } catch (er) {} return E; }; }
-if (typeof mpSend === 'function') { const ms0 = mpSend; mpSend = function (conn, m) { try { if (m && m.t === 'in' && typeof MP !== 'undefined' && MP.role === 'client' && player && player.rope > 0 && Number.isFinite(m.x)) m.rp = player.rope | 0; } catch (e) {} return ms0.apply(this, arguments); }; }
-if (typeof mpHostMsg === 'function') { const hm0 = mpHostMsg; mpHostMsg = function (c, m) { try { if (m && m.t === 'in' && c && c.u) { const C = typeof nmActive === 'function' && nmActive(), n = C && C.ropes ? C.ropes.length : 0; c.u.rope = Number.isInteger(m.rp) && m.rp > 0 && m.rp <= n ? m.rp : 0; } } catch (e) {} return hm0.apply(this, arguments); }; }
+if (typeof mpCliSnap === 'function') { const s0 = mpCliSnap; mpCliSnap = function (m) { const r = s0.apply(this, arguments); try { if (m && Array.isArray(m.u)) { const by = new Map(); for (const u of bots.concat(allies)) if (u && u.nid != null) by.set(u.nid, u); for (const e of m.u) { if (!Array.isArray(e) || e[0] === MP.me) continue; const u = by.get(e[0]); if (u) { const k = e[22] === 1 ? 0 : Number.isInteger(e[25]) ? e[25] : 0; u.rope = k > 0 ? k : 0; u.zip = k < 0 ? -k : 0; } } } } catch (e) {} return r; }; }
+if (typeof mpEnts === 'function') { const e0 = mpEnts; mpEnts = function () { const E = e0.apply(this, arguments); try { const by = new Map(); for (const u of allies.concat(bots)) if (u) by.set(u.nid, u); E.forEach((e, i) => { const u = i === 0 ? player : by.get(e[0]), uz = u && u.alive !== false ? u.zip | 0 : 0, k = u && u.alive !== false ? (uz > 0 ? -uz : u.rope | 0) : 0; if (k !== 0) xroRow(e, k); }); } catch (er) {} return E; }; }
+if (typeof mpSend === 'function') { const ms0 = mpSend; mpSend = function (conn, m) { try { if (m && m.t === 'in' && typeof MP !== 'undefined' && MP.role === 'client' && player && Number.isFinite(m.x)) { if (player.zip > 0) m.rz = player.zip | 0; else if (player.rope > 0) m.rp = player.rope | 0; } } catch (e) {} return ms0.apply(this, arguments); }; }
+if (typeof mpHostMsg === 'function') { const hm0 = mpHostMsg; mpHostMsg = function (c, m) { try { if (m && m.t === 'in' && c && c.u) { const C = typeof nmActive === 'function' && nmActive(), n = C && C.ropes ? C.ropes.length : 0, nz = C && C.ziplines ? C.ziplines.length : 0; c.u.rope = Number.isInteger(m.rp) && m.rp > 0 && m.rp <= n ? m.rp : 0; c.u.zip = Number.isInteger(m.rz) && m.rz > 0 && m.rz <= nz ? m.rz : 0; } } catch (e) {} return hm0.apply(this, arguments); }; }
 // a tapped F (shorter than the 50 ms input tick) still rides one input message, so the server sees the Use edge the page predicted
 addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat) XRO.useP = 1; });
 if (typeof netInputMsg === 'function') { const ni0 = netInputMsg; netInputMsg = function () { const m = ni0.apply(this, arguments); if (m && XRO.useP) { m.u = 1; XRO.useP = 0; } return m; }; }
@@ -144,14 +165,14 @@ function xroPose(M, u) {
 if (typeof xUbPre === 'function') { const pre = xUbPre; xUbPre = function (M) { const X = M && M.sx; if (X && X.xroRestore && X.xro && X.xro.ok) { const P = X.xro; for (let i = 0; i < P.bones.length; i++) P.bones[i].quaternion.copy(P.save[i]); X.xroRestore = false; } return pre.apply(this, arguments); }; }
 if (typeof xUbPost === 'function') { const post = xUbPost; xUbPost = function (M) { post.apply(this, arguments); const u = M && M.unit; if (!u || !(u.rope > 0) || !M.valorant || !M.sx || M.dead || M.sx.dd) return; try { xroPose(M, u); } catch (e) { if (!XRO.err++) console.warn('rope climb pose disabled for a frame', e); } }; }
 // ---- prompt, inspect, minimap ----
-function xroNear() { const C = typeof nmActive === 'function' && nmActive(), VM_ = xroVF(); if (!C || !C.ropes || !VM_ || !player || !(player.hp > 0)) return 0; if (player.rope > 0) return 2; return !(player.ropeCd > 0) && VM_.ropeFind(C.ropes, player) >= 0 ? 1 : 0; }
+function xroNear() { const C = typeof nmActive === 'function' && nmActive(), VM_ = xroVF(); if (!C || !VM_ || !player || !(player.hp > 0)) return 0; if (player.zip > 0) { const z = C.ziplines && C.ziplines[player.zip - 1]; return z && z.mode === 'ride' ? 2 : 5; } if (player.rope > 0) return 2; if (C.ropes && !(player.ropeCd > 0) && VM_.ropeFind(C.ropes, player) >= 0) return 1; if (C.ziplines && !(player.zipCd > 0) && VM_.zipFind && VM_.zipFind(C.ziplines, player)) return 4; return 0; }
 (window.XHK || (window.XHK = [])).push(function xroPrompt() {
   let el = XRO.el; const st = running && !paused && !(typeof FV !== 'undefined' && FV && FV.menu) ? xroNear() : 0;
   if (!st) { if (el && el.style.display !== 'none') el.style.display = 'none'; return; }
   if (!el) { el = XRO.el = document.createElement('div'); el.id = 'xroPrompt'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;top:calc(50% + 78px);transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;padding:6px 12px;background:rgba(15,25,35,.72);color:#ece8e1;font:600 14px/1 Arial,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap'; el.innerHTML = '<b style="display:inline-grid;place-items:center;min-width:22px;height:22px;border:1px solid #ece8e1;font-size:12px">F</b><span></span>'; document.body.append(el); }
-  const text = st === 2 ? 'Let go' : 'Grab rope'; if (el.lastChild.textContent !== text) el.lastChild.textContent = text; if (el.style.display !== 'flex') el.style.display = 'flex';
+  const text = st === 2 ? 'Let go' : st === 4 ? 'Ride zipline' : st === 5 ? 'Hold on' : 'Grab rope'; if (el.lastChild.textContent !== text) el.lastChild.textContent = text; if (el.style.display !== 'flex') el.style.display = 'flex';
 });
 addEventListener('keydown', (e) => { if (e.code !== 'KeyF' || e.repeat) return; try { if (xroNear() && typeof VM !== 'undefined' && VM.ins > 0) VM.ins = 0; } catch (er) {} }); // F at a rope is Use, not the weapon inspect
-if (typeof nmMinimap === 'function') { const mm0 = nmMinimap; nmMinimap = function (C) { const t0 = nmMinimap.last; const r = mm0.apply(this, arguments); try { if (C && C.ropes && nmMinimap.last !== t0 && typeof mmx !== 'undefined') { const ctx = mmx, { X, Z } = nmMapProjection(C, MM.width, MM.height), P = nmMinimap.P, px = Math.max(1, (nmMinimap.cw ? MM.width / nmMinimap.cw : 1)); ctx.save(); if (nmMinimap.clip) nmMinimap.clip(ctx); /* inside the radar circle */ ctx.fillStyle = '#e9dcae'; ctx.strokeStyle = 'rgba(8,12,16,.9)'; ctx.lineWidth = px; for (const q of C.ropes) { const m = P ? P(q.x, q.z) : [X(q.x), Z(q.z)], x = m[0], z = m[1]; /* the minimap's own projection (rotate option) */ ctx.beginPath(); ctx.arc(x, z, 2.2 * px, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } ctx.restore(); } } catch (e) {} return r; }; nmMinimap.last = 0; }
+if (typeof nmMinimap === 'function') { const mm0 = nmMinimap; nmMinimap = function (C) { const t0 = nmMinimap.last; const r = mm0.apply(this, arguments); try { if (C && C.ropes && nmMinimap.last !== t0 && typeof mmx !== 'undefined') { const ctx = mmx, { X, Z } = nmMapProjection(C, MM.width, MM.height), P = nmMinimap.P, px = Math.max(1, (nmMinimap.cw ? MM.width / nmMinimap.cw : 1)); ctx.save(); if (nmMinimap.clip) nmMinimap.clip(ctx); /* inside the radar circle */ ctx.fillStyle = '#e9dcae'; ctx.strokeStyle = 'rgba(8,12,16,.9)'; ctx.lineWidth = px; for (const q of C.ropes) { const m = P ? P(q.x, q.z) : [X(q.x), Z(q.z)], x = m[0], z = m[1]; /* the minimap's own projection (rotate option) */ ctx.beginPath(); ctx.arc(x, z, 2.2 * px, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } if (C.ziplines) for (const q of C.ziplines) { const m1 = P ? P(q.ax, q.az) : [X(q.ax), Z(q.az)], m2 = P ? P(q.bx, q.bz) : [X(q.bx), Z(q.bz)]; ctx.strokeStyle = '#e7b416'; ctx.lineWidth = 2 * px; ctx.beginPath(); ctx.moveTo(m1[0], m1[1]); ctx.lineTo(m2[0], m2[1]); ctx.stroke(); } ctx.restore(); } } catch (e) {} return r; }; nmMinimap.last = 0; }
 window.xRopes = XRO;
 // ---- END ROPE ASCENDERS ----

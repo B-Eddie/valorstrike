@@ -17,7 +17,7 @@ export async function loadWorld(assets,key){
  // Rope ascenders (shared motor ROPES): the motor climbs them; A* routes run over them through extra nav links (lower <->
  // upper floor node of each rope, valid nodes). Added before the leash grid and the playable set are built (the page does the same, native_maps_runtime nmRopes): Split's Vent room floor and the B Hell
  // pocket are only left (Vent: only reached) by rope, so they join the playable set. ropeLinks: 'a>b' -> {a, b, k, up}.
- const ropes=Motor.ROPES[key]||null,ropeLinks=new Map();for(const l of Motor.ropeLinks(ropes,nav.nodes,i=>!nav.valid||!!nav.valid[i])){ropeLinks.set(l.a+'>'+l.b,l);if(!nav.adj[l.a].includes(l.b))nav.adj[l.a].push(l.b);}
+ const ropes=Motor.ROPES[key]||null,ziplines=Motor.ZIPLINES[key]||null,ropeLinks=new Map();
  const line=new T.Line3(),box=new T.Box3(),q=new T.Vector3(),v=new T.Vector3(),FQ=fastBVH(bvh),NOC=[];
  // perf3: the BVH queries below go through bvh-fast.js (allocation-free ports of MeshBVH.raycastFirst / shapecast, same answers bit for bit; test-bvh-fast.js)
  const RS=FQ.S,down=()=>{RS.dx=0;RS.dy=-1;RS.dz=0;RS.side=T.DoubleSide;RS.near=0;RS.far=Infinity;};
@@ -35,6 +35,16 @@ export async function loadWorld(assets,key){
   if(bcX[i]===x&&bcZ[i]===z&&bcR[i]===r&&bcY[i]===y&&bcH[i]===height)return bcV[i]===1;const v=blockedRaw(x,z,r,y,height);bcX[i]=x;bcZ[i]=z;bcR[i]=r;bcY[i]=y;bcH[i]=height;bcV[i]=v?1:0;return v;};
  // Playable leash (shared motor): horizontal moves stay on the navigation footprint (see motor.cjs leashOk); with the
  // move's origin (x0, z0) an outside unit may only move back toward it.
+ // Rope top platforms missing from the navigation (Lotus A Top, Abyss Attacker Spawn): append synthetic nav nodes
+ // around the step-off point when collision has a floor there, so the leash and playable set cover the ledge. Existing
+ // valid top nodes (Breeze, Fracture, Icebox) are simply linked by ropeLinks below.
+ const addNavNode=(x,y,z)=>{const i=nav.nodes.length;nav.nodes.push([x,y,z]);if(Array.isArray(nav.valid))nav.valid.push(true);nav.adj.push([]);const k=fcKey(Math.floor(x),Math.floor(z));if(!floorCells.has(k))floorCells.set(k,[]);floorCells.get(k).push(nav.nodes[i]);return i;};
+ if(ropes)for(const r of ropes){let has=false;for(let i=0;i<nav.nodes.length;i++){const p=nav.nodes[i];if((!nav.valid||nav.valid[i])&&Math.hypot(p[0]-r.ex,p[2]-r.ez)<1.25&&Math.abs(p[1]-r.y1)<.6){has=true;break;}}
+  if(has)continue;const base=nav.nodes.length,offs=[[0,0],[.8,0],[-.8,0],[0,.8],[0,-.8],[.8,.8],[-.8,.8],[.8,-.8],[-.8,-.8],[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]];const added=[];
+  for(const [ox,oz] of offs){const x=r.ex+ox,z=r.ez+oz,g=ground(x,z,r.y1+.3);if(Math.abs(g-r.y1)>.3||blockedRaw(x,z,.4,Math.max(g,r.y1),1.8))continue;added.push(addNavNode(x,Math.max(g,r.y1),z));}
+  if(!added.length)added.push(addNavNode(r.ex,r.y1,r.ez));
+  for(const i of added){const p=nav.nodes[i];for(let j=0;j<nav.nodes.length;j++){if(j===i)continue;const q=nav.nodes[j];if(j>=base&&!added.includes(j))continue;if(nav.valid&&!nav.valid[j])continue;if(Math.abs(p[1]-q[1])>.6)continue;const d=Math.hypot(p[0]-q[0],p[2]-q[2]);if(d>2.0||(j>=base&&d>1.4))continue;if(!nav.adj[i].includes(j)){nav.adj[i].push(j);nav.adj[j].push(i);}}}}
+ for(const l of Motor.ropeLinks(ropes,nav.nodes,i=>!nav.valid||!!nav.valid[i])){ropeLinks.set(l.a+'>'+l.b,l);if(!nav.adj[l.a].includes(l.b))nav.adj[l.a].push(l.b);}
  const leashCells=Motor.leashGrid(nav.nodes,nav.valid,nav.adj,nav.jumpLinks),leash=(x,z,y,x0,z0)=>Motor.leashOk(leashCells,x,z,y,ground,x0,z0);
  // new T.Vector3(...o): a missing component is 0 (the constructor's default)
  const c0=v=>v===undefined?0:v,setRay=(o,d)=>{RS.ox=c0(o[0]);RS.oy=c0(o[1]);RS.oz=c0(o[2]);RS.dx=c0(d[0]);RS.dy=c0(d[1]);RS.dz=c0(d[2]);RS.side=T.DoubleSide;RS.near=0;RS.far=Infinity;};
@@ -71,5 +81,5 @@ export async function loadWorld(assets,key){
     const L=vcells[j*VW+i];for(let m=0;m<L.length;m++){const k=L[m],p=nav.nodes[allValid[k]],v=(p[0]-x)**2+(p[2]-z)**2+(fy?2*(p[1]-y)**2:0);if(v<d||(v===d&&k<bestK)){bestK=k;d=v;}}}}}
   return bestK<0?-1:allValid[bestK];};
 
- const plantAt=(x,z)=>{const t=map.transform,p=map.apiProjection,ca=Math.cos(t.angle),sa=Math.sin(t.angle),sx=ca*x-sa*z+t.cx,sz=sa*x+ca*z+t.cz,u=Math.floor((sx*100*p.xMultiplier+p.xScalarToAdd)*1024),v=Math.floor((-sz*100*p.yMultiplier+p.yScalarToAdd)*1024);for(const row of plants.rows[v]||[])if(u>=row[0]&&u<row[1])return row[2];return '';};return {plantAt,ground,blocked,blockedRaw,leash,ropes,ropeLinks,ray,rayN,rayS:RS,rayClear,near,nearValid,nearValidScan,nearScan,bvh,nav,map,playable,allowed,bytes:geometry.attributes.position.array.byteLength+index.byteLength+roots.reduce((a,r)=>a+r.byteLength,0),ceiling:(x,z,l,h)=>ray([x,l+.01,z],[0,1,0],h-l)<Infinity};
+ const plantAt=(x,z)=>{const t=map.transform,p=map.apiProjection,ca=Math.cos(t.angle),sa=Math.sin(t.angle),sx=ca*x-sa*z+t.cx,sz=sa*x+ca*z+t.cz,u=Math.floor((sx*100*p.xMultiplier+p.xScalarToAdd)*1024),v=Math.floor((-sz*100*p.yMultiplier+p.yScalarToAdd)*1024);for(const row of plants.rows[v]||[])if(u>=row[0]&&u<row[1])return row[2];return '';};return {plantAt,ground,blocked,blockedRaw,leash,ropes,ropeLinks,ziplines,ray,rayN,rayS:RS,rayClear,near,nearValid,nearValidScan,nearScan,bvh,nav,map,playable,allowed,bytes:geometry.attributes.position.array.byteLength+index.byteLength+roots.reduce((a,r)=>a+r.byteLength,0),ceiling:(x,z,l,h)=>ray([x,l+.01,z],[0,1,0],h-l)<Infinity};
 }

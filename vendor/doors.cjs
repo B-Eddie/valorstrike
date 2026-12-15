@@ -9,8 +9,10 @@
 //   Fracture A Door: automatic sliding doors that open for any unit near them (video walkthrough: "opens up like a supermarket
 //            door as you go near it ... based off your presence"); the port has the A Hall -> A Main passage with both door
 //            leaves baked closed and no floor / north wall                                          -> two auto doors + CUTS + ANNEX
-//   Breeze Mid Doors (switch at A), Haven Mid Doors / Garage panels: not placed yet (Breeze's Mid Hall room is missing from the port
-//            geometry; see the notes in work/ for the Haven / Breeze status).  (kinds auto / panel still apply)
+//   Ascent   Mid/Link destructible panels (2, 400 HP, bullets only) + A Window glass (1 HP)                                  -> panel
+//   Haven    Mid Garage destructible panels (2) and Mid Window panel (1): 400 HP, bullets only, do not block movement       -> panel
+//   Breeze   Mechanical switch door at A (closed at start, indestructible, both sides) + one-way automatic Mid chute door;
+//            old Mid Hall geometry is missing from the port so both are free-standing approximations at the callouts       -> toggle / auto
 //   Icebox, Pearl, Split: no doors.
 //
 // Each door is an oriented box: centre (x, y, z), width w along its width axis u = (cos a, sin a) (a in degrees; the
@@ -21,10 +23,6 @@
  'use strict';
  const T=.3; // slab thickness: the motor's capsule radius is 0.45, so a fast step cannot cross a closed door
  const DATA={
-  ascent:[
-   {id:'ascent-b-market', kind:'toggle', x:-19.26, y:8.05, z:-23.74, a:78.82, w:3.1, h:3.0, hp:500, tt:3, open0:1, name:'B Door (Market)'},
-   {id:'ascent-a-tree', kind:'toggle', x:35.17, y:9.05, z:-18.69, a:78.82, w:3.62, h:4.0, hp:500, tt:3, open0:1, name:'A Door (A Link)'}
-  ],
   bind:[
    {id:'bind-b-exit', kind:'auto', x:-18.67, y:10.98, z:-16.45, a:94.33, w:5.13, h:3.5, side:-1, shots:false, name:'B Teleporter Exit'},
    {id:'bind-a-exit', kind:'auto', x:55.22, y:6.95, z:1.77, a:94.33, w:5.13, h:3.5, side:-1, shots:false, name:'A Teleporter Exit'}
@@ -44,6 +42,27 @@
    {id:'lotus-a-door', kind:'rotate', x:39.48, y:6.29, z:-4.1, a:-6.34, w:6.06, h:3.95, tt:10, name:'A Rotating Door'},
    {id:'lotus-c-door', kind:'rotate', x:-28.2, y:4.78, z:10.59, a:83.66, w:6.06, h:3.95, tt:10, name:'C Rotating Door'},
    {id:'lotus-breakable', kind:'break', x:14.9, y:6.37, z:-10.3, a:83.66, w:2.3, h:2.6, hp:400, name:'A Destructible Wall'}
+  ],
+  // Ascent Mid / Link destructible panels (400 HP, bullets only, do not block movement) and A Window glass (breaks at once).
+  ascent:[
+   {id:'ascent-b-market', kind:'toggle', x:-19.26, y:8.05, z:-23.74, a:78.82, w:3.1, h:3.0, hp:500, tt:3, open0:1, name:'B Door (Market)'},
+   {id:'ascent-a-tree', kind:'toggle', x:35.17, y:9.05, z:-18.69, a:78.82, w:3.62, h:4.0, hp:500, tt:3, open0:1, name:'A Door (A Link)'},
+   {id:'ascent-mid-panel-1', kind:'panel', x:-4.74, y:7.05, z:6.88, a:79.7, w:3.6, h:3.5, hp:400, color:0x9a8c76, name:'Mid Destructible Panel'},
+   {id:'ascent-mid-panel-2', kind:'panel', x:-3.41, y:7.05, z:14.17, a:79.7, w:3.6, h:3.5, hp:400, color:0x9a8c76, name:'Mid Destructible Panel'},
+   {id:'ascent-a-window-glass', kind:'panel', x:25.8, y:13.05, z:-36.13, a:0, w:2.4, h:2.4, hp:1, color:0x9fd6e8, name:'A Window Glass'}
+  ],
+  // Haven Mid Garage panels (2) and Mid Window panel (1): destructible gun-walls (400 HP, bullets only, do not block movement).
+  haven:[
+   {id:'haven-garage-panel-1', kind:'panel', x:-22.55, y:5.0, z:6.05, a:21.2, w:2.85, h:3.7, hp:400, color:0x8d7d66, name:'Mid Garage Destructible Panel'},
+   {id:'haven-garage-panel-2', kind:'panel', x:-19.95, y:5.0, z:7.05, a:21.2, w:2.85, h:3.7, hp:400, color:0x8d7d66, name:'Mid Garage Destructible Panel'},
+   {id:'haven-mid-window-panel', kind:'panel', x:-1.0, y:7.0, z:19.65, a:0, w:2.4, h:2.2, hp:400, color:0x8d7d66, name:'Mid Window Destructible Panel'}
+  ],
+  // Breeze (old wiki Map:Breeze rev 105067): mechanical switch door (closed at round start, indestructible, works both sides)
+  // and the automatic one-way chute door from Mid Hall into Mid. The port lacks the old Mid Hall/chute room, so both are
+  // free-standing approximations at the wiki callout positions (free:true = no jamb / passage geometry check).
+  breeze:[
+   {id:'breeze-mech-door', kind:'toggle', x:6.2, y:12.0, z:-26.3, a:-16.5, w:4.5, h:3.4, tt:2.5, open0:0, free:true, name:'A Hall Mechanical Door'},
+   {id:'breeze-chute-door', kind:'auto', x:-0.6, y:6.0, z:3.9, a:0, w:3.6, h:3.2, side:-1, free:true, name:'Mid Chute One-Way Door'}
   ]
  };
  const EMPTY=[];
