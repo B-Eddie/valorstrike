@@ -78,3 +78,21 @@ used for the downed husk).
 | Fade Nightfall rolling wave fix | `vapor2.png`, `vapor3.png`, `smoke_aura15.png`, `magic5.png`, `trace1.png` | Fupi vapor (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0); Kenney Particle Pack (CC0 1.0) |
 | KAY/O downed husk fix | Roster KAY/O humanoid kit (game asset), `magic5.png`, `vapor3.png` | Game roster model; Kenney Particle Pack (CC0 1.0); Fupi vapor (CC0 1.0) |
 | Breach Aftershock wall fix, Gekko Mosh Pit fix | `magic5.png`, `light1.png`, `flare1.png`, `vapor2.png`, `vapor3.png`, `smoke_aura15.png` | Kenney Particle Pack (CC0 1.0); Fupi vapor (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
+
+## Sentinel FX, batch 6 (Sage / Cypher / Killjoy / Chamber / Deadlock / Vyse)
+
+This batch uses the same downloaded CC0 image files listed in the tables above. No new image
+files were downloaded. The runtime composites them through the same shared pooled,
+distance-gated `dfx` billboard, ground-decal and beam-ribbon pools. Device bodies use rounded
+procedural geometry (Sage's barrier slabs are extruded rounded-rectangle ice segments; Cypher,
+Killjoy, Chamber, Deadlock and Vyse use rounded capsule/sphere/cylinder/ring meshes) and no box
+characters or box props. New wrappers keep every old sentinel handle and gameplay hook intact.
+
+| Ability FX | Textures used | Source and licence |
+|---|---|---|
+| Sage Barrier Orb, Slow Orb, Healing Orb, Resurrection | `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `spark1.png`, `spark4.png`, `flare1.png`, `light1.png`, `trace1.png`, `smoke_aura15.png` | Fupi `smoke2.png` / `smoke3.png` vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
+| Cypher Trapwire, Cyber Cage, Spycam, Neural Theft | `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `spark1.png`, `flare1.png`, `trace1.png`, `arc2.png`, `smoke_aura15.png` | Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
+| Killjoy Nanoswarm, Alarmbot, Turret, Lockdown | `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `spark1.png`, `spark4.png`, `flare1.png`, `trace1.png`, `arc2.png`, `boom` frame of `explosion_atlas.png`, `smoke_aura15.png` | Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); TheJosh `explosion_atlas.png` from Kenney smoke (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
+| Chamber Trademark, Headhunter, Rendezvous, Tour de Force | `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `spark1.png`, `spark4.png`, `flare1.png`, `light1.png`, `trace1.png`, `smoke_aura15.png` | Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
+| Deadlock GravNet, Sonic Sensor, Barrier Mesh, Annihilation | `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `spark1.png`, `spark4.png`, `flare1.png`, `trace1.png`, `arc1.png`, `arc2.png`, `smoke_aura15.png` | Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
+| Vyse Shear, Arc Rose, Razor Vine, Steel Garden | `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `spark1.png`, `spark4.png`, `flare1.png`, `trace1.png`, `smoke_aura15.png` | Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
