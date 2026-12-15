@@ -1,6 +1,9 @@
 from pathlib import Path
 import re
 root=Path(__file__).resolve().parents[1];p=root/'index.html';s=p.read_text()
+# Hosting switch (2026-12-15): Cloudflare asset base. Strip it from static tags / CSS urls first so exact tag matches below still hold; add it back with ?v= at the end.
+CF_BASE='https://valorstrike-assets.itsmybirthdayim7.workers.dev/'
+s=s.replace('<script src="'+CF_BASE,'<script src="').replace('url('+CF_BASE+'lobby-bg.png','url(lobby-bg.png')
 # Asset versions (work/asset_version_runtime.js): ?v=<hash> on static tags / CSS urls is added last; strip it first so every exact tag match below still holds.
 s=re.sub(r'((?:<script src="|url\()(?!https?:|data:)[^"?)]+)\?v=[0-9a-f]+', r'\1', s)
 # CDN scripts carry crossorigin="anonymous" (added last, below); strip it first so every exact tag match in this script still holds.
@@ -197,9 +200,20 @@ for _e in _ls:
 assert len(_vf)>1000,'asset version table too small'
 s=s.replace(va3,va3+'<script>'+(root/'work/asset_version_runtime.js').read_text().rstrip('\n').replace('/*ASSET_VERSIONS*/null',json.dumps(_vt,separators=(',',':'),sort_keys=True),1)+'</script>\n',1)
 def _av(m):
- f=m.group(2);return m.group(1)+f+('?v='+_vf[f] if f in _vf else '')
+ f=m.group(2);return m.group(1)+CF_BASE+f+('?v='+_vf[f] if f in _vf else '')
 s=re.sub(r'(<script src=")((?:models|vendor|audio|assets)/[^"?]+)(?=")',_av,s)
 s=re.sub(r'(url\()(lobby-bg\.png)(?=\))',_av,s)
+# Hosting switch (2026-12-15): Cloudflare base on direct URLs that skip vsAssetUrl (HANDOFF.md).
+s=re.sub(r'<link rel="icon" href="(?:https://valorstrike-assets\.itsmybirthdayim7\.workers\.dev/|/)?favicon\.ico(?:\?v=[0-9a-f]+)?"', lambda m: '<link rel="icon" href="'+CF_BASE+'favicon.ico'+('?v='+_vf['favicon.ico'] if 'favicon.ico' in _vf else '')+'"', s, count=1)
+s=s.replace('u="url(models/valorant/agents/portraits/"+k+".png)"','u="url(" + VS_ASSET_BASE + "models/valorant/agents/portraits/"+k+".png)"')
+s=s.replace('? "models/valorant/agents/portraits/" + a + ".png" : "";','? (typeof VS_ASSET_BASE === "string" ? VS_ASSET_BASE : "") + "models/valorant/agents/portraits/" + a + ".png" : "";')
+s=s.replace("'url(\"models/valorant/maps/'+map+'/loading.jpg\")'","'url(\"'+VS_ASSET_BASE+'models/valorant/maps/'+map+'/loading.jpg\")'")
+s=s.replace("'url(\"models/valorant/maps/'+m+'/loading.jpg\")'","'url(\"'+VS_ASSET_BASE+'models/valorant/maps/'+m+'/loading.jpg\")'")
+s=s.replace("'url(\"models/valorant/maps/' + map + '/loading.jpg\")'","'url(\"'+VS_ASSET_BASE+'models/valorant/maps/' + map + '/loading.jpg\")'")
+if 'var pickImg' not in s:
+ s=s.replace('if (!lb || !pickH || !pickH.img) return;','if (!lb || !pickH || !pickH.img) return;\n    var pickImg = /^https?:/.test(pickH.img) ? pickH.img : VS_ASSET_BASE + pickH.img;',1)
+s=s.replace('"linear-gradient(180deg,rgba(15,25,35,.55),rgba(15,25,35,.85) 60%,#0f1923),url(" + pickH.img + ") center/cover no-repeat";','"linear-gradient(180deg,rgba(15,25,35,.55),rgba(15,25,35,.85) 60%,#0f1923),url(" + pickImg + ") center/cover no-repeat";')
+s=s.replace('      v.poster = pickH.img;','      v.poster = pickImg;')
 ca3='<script>// ---- CRASH REPORT ----'
 if ca3 in s:i3=s.index(ca3);s=s[:i3]+s[s.index('</script>\n',i3)+len('</script>\n'):]
 s=s.replace(va3,va3+'<script>'+(root/'work/crash_report_runtime.js').read_text().rstrip('\n')+'</script>\n',1)

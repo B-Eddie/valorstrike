@@ -19,9 +19,10 @@ for n in range(k,len(s)):
         depth-=1
         if depth==0:end=n+1;break
 s=s[:k]+json.dumps(vt,separators=(',',':'),sort_keys=True)+s[end:]
+CF='https://valorstrike-assets.itsmybirthdayim7.workers.dev/'
 def av(m):
-    f=m.group(2);return m.group(1)+f+('?v='+vf[f] if f in vf else '')
-s=re.sub(r'(<script src=")((?:models|vendor|audio|assets)/[^"?]+)(?:\?v=[0-9a-f]+)?(?=")',av,s)
-s=re.sub(r'(url\()(lobby-bg\.png)(?:\?v=[0-9a-f]+)?(?=\))',av,s)
+    f=m.group(2);return m.group(1)+CF+f+('?v='+vf[f] if f in vf else '')
+s=re.sub(r'(<script src=")(?:https://valorstrike-assets\.itsmybirthdayim7\.workers\.dev/)?((?:models|vendor|audio|assets)/[^"?]+)(?:\?v=[0-9a-f]+)?(?=")',av,s)
+s=re.sub(r'(url\()(?:https://valorstrike-assets\.itsmybirthdayim7\.workers\.dev/)?(lobby-bg\.png)(?:\?v=[0-9a-f]+)?(?=\))',av,s)
 p.write_text(s)
 print('VSV refreshed:',len(vf),'files')
