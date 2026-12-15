@@ -53,8 +53,8 @@ function phxTexAll() {
   return phxTexCache;
 }
 // ---- shared billboard / ground-card shader ----
-var PHX_VS = "uniform float uT,uGX,uGY,uAtlas,uMode;attribute vec2 aCorner,aAsp;attribute vec3 aVel;attribute vec4 aA,aB,aC,aD;varying vec2 vUv;varying vec4 vCol;varying float vK;varying float vEdge;void main(){float age=uT-aA.x;float life=max(aA.y,0.0001);float k=age/life;if(age<0.0||k>=1.0){gl_Position=vec4(2.0,2.0,2.0,1.0);vUv=vec2(0.0);vCol=vec4(0.0);vK=1.0;vEdge=1.0;return;}float kk=clamp(k,0.0,1.0);float fi=smoothstep(0.0,max(aD.y,0.001),kk);float fz=min(aD.z,0.999);float fo=1.0-smoothstep(fz,1.0,kk);float sh=1.0-0.82*smoothstep(fz,1.0,kk)*aD.w;float sz=mix(aA.z,aA.w,kk)*sh;vec3 c=position+aVel*age;c.y-=0.5*aD.x*age*age;float ang=aC.z+aC.w*age;float cs=cos(ang),sn=sin(ang);vec2 q=vec2(aCorner.x*cs-aCorner.y*sn,aCorner.x*sn+aCorner.y*cs)*sz*aAsp;vec4 mv;if(uMode<0.5){mv=modelViewMatrix*vec4(c,1.0);mv.xy+=q;}else{mv=modelViewMatrix*vec4(c+vec3(q.x,0.0,q.y),1.0);}gl_Position=projectionMatrix*mv;vec2 cell=vec2(0.0);float ed=1.0;if(uAtlas>0.5){float fr=mod(aC.x+age*aC.y,25.0);cell=vec2(mod(fr,uGX),floor(fr/uGX));float lx=aCorner.x+0.5;float ly=aCorner.y+0.5;ed=smoothstep(0.0,0.06,lx)*smoothstep(0.0,0.06,1.0-lx)*smoothstep(0.0,0.06,ly)*smoothstep(0.0,0.06,1.0-ly);}vUv=vec2((aCorner.x+0.5+cell.x)/uGX,(aCorner.y+0.5+(uGY-1.0-cell.y))/uGY);vK=kk;vEdge=ed;vCol=vec4(aB.rgb,aB.a*fi*fo);}";
-var PHX_FS = "uniform sampler2D uMap;uniform float uKey;varying vec2 vUv;varying vec4 vCol;varying float vK;varying float vEdge;void main(){vec4 t=texture2D(uMap,vUv);float a=t.a*vCol.a*vEdge*mix(1.0,max(t.r,max(t.g,t.b)),uKey);if(a<0.004)discard;vec3 col=t.rgb*vCol.rgb;col=mix(col,col*vec3(0.58,0.28,0.20),smoothstep(0.82,1.0,vK));gl_FragColor=vec4(col,a);}";
+var PHX_VS = "uniform float uT,uGX,uGY,uAtlas,uMode;attribute vec2 aCorner,aAsp;attribute vec3 aVel;attribute vec4 aA,aB,aC,aD;varying vec2 vUv;varying vec2 vLoc;varying vec4 vCol;varying float vK;void main(){float age=uT-aA.x;float life=max(aA.y,0.0001);float k=age/life;if(age<0.0||k>=1.0){gl_Position=vec4(2.0,2.0,2.0,1.0);vUv=vec2(0.0);vLoc=vec2(0.5);vCol=vec4(0.0);vK=1.0;return;}float kk=clamp(k,0.0,1.0);float fi=smoothstep(0.0,max(aD.y,0.001),kk);float fz=min(aD.z,0.999);float fo=1.0-smoothstep(fz,1.0,kk);float sh=1.0-0.82*smoothstep(fz,1.0,kk)*aD.w;float sz=mix(aA.z,aA.w,kk)*sh;vec3 c=position+aVel*age;c.y-=0.5*aD.x*age*age;float ang=aC.z+aC.w*age;float cs=cos(ang),sn=sin(ang);vec2 q=vec2(aCorner.x*cs-aCorner.y*sn,aCorner.x*sn+aCorner.y*cs)*sz*aAsp;vec4 mv;if(uMode<0.5){mv=modelViewMatrix*vec4(c,1.0);mv.xy+=q;}else{mv=modelViewMatrix*vec4(c+vec3(q.x,0.0,q.y),1.0);}gl_Position=projectionMatrix*mv;vec2 cell=vec2(0.0);if(uAtlas>0.5){float fr=mod(aC.x+age*aC.y,25.0);cell=vec2(mod(fr,uGX),floor(fr/uGX));}vUv=vec2((aCorner.x+0.5+cell.x)/uGX,(aCorner.y+0.5+(uGY-1.0-cell.y))/uGY);vLoc=aCorner+0.5;vK=kk;vCol=vec4(aB.rgb,aB.a*fi*fo);}";
+var PHX_FS = "uniform sampler2D uMap;uniform float uKey;varying vec2 vUv;varying vec2 vLoc;varying vec4 vCol;varying float vK;void main(){vec4 t=texture2D(uMap,vUv);float ed=smoothstep(0.0,0.06,vLoc.x)*smoothstep(0.0,0.06,1.0-vLoc.x)*smoothstep(0.0,0.06,vLoc.y)*smoothstep(0.0,0.06,1.0-vLoc.y);float a=t.a*vCol.a*ed*mix(1.0,max(t.r,max(t.g,t.b)),uKey);if(a<0.004)discard;vec3 col=t.rgb*vCol.rgb;col=mix(col,col*vec3(0.58,0.28,0.20),smoothstep(0.82,1.0,vK));gl_FragColor=vec4(col,a);}";
 function phxMat(key) { // key = "<tex>|<add|norm>|<bill|ground>"; one material per key, shared by every effect
   let m = phxMatCache[key]; if (m) return m;
   const p = key.split("|"), T = phxTexAll()[p[0]];
@@ -269,14 +269,14 @@ function phxCurveFlight(m) { try {
       } else { arcOn = false; arcLine.visible = false; }
     }
     tF += dt;
-    // bright ember trail: two white-orange motes per frame, capped ring buffer (no alloc)
-    for (let e = 0; e < 2; e++) { seed += 1.7;
-      phxEmit(trailEmber, px + (phxRnd(seed) - 0.5) * 0.12, py + (phxRnd(seed + 1) - 0.5) * 0.12, pz + (phxRnd(seed + 2) - 0.5) * 0.12, (phxRnd(seed + 3) - 0.5) * 0.55, 0.08 + phxRnd(seed + 4) * 0.35, (phxRnd(seed + 5) - 0.5) * 0.55, phxU.value + phxRnd(seed + 6) * 0.025, 0.34 + phxRnd(seed + 7) * 0.24, e ? 0.13 : 0.17, 0.03, 1.0, 0.84 + phxRnd(seed + 8) * 0.15, 0.50, 0.95, 0, 0, 0, 0, 0.30, 0.01, 0.50, 0, 1, 1);
+    // bright ember trail: fine white-orange sparks per frame, capped ring buffer (no alloc)
+    for (let e = 0; e < 3; e++) { seed += 1.7;
+      phxEmit(trailEmber, px + (phxRnd(seed) - 0.5) * 0.16, py + (phxRnd(seed + 1) - 0.5) * 0.16, pz + (phxRnd(seed + 2) - 0.5) * 0.16, (phxRnd(seed + 3) - 0.5) * 0.65, 0.06 + phxRnd(seed + 4) * 0.32, (phxRnd(seed + 5) - 0.5) * 0.65, phxU.value + phxRnd(seed + 6) * 0.025, 0.28 + phxRnd(seed + 7) * 0.22, e ? 0.075 : 0.11, 0.02, 1.0, 0.68 + phxRnd(seed + 8) * 0.22, 0.34, 0.90, 0, 0, 0, 0, 0.30, 0.01, 0.55, 0, 1, 1);
     }
-    // small flame puffs left behind along the curve (dense, short-lived)
+    // small flame puffs left behind along the curve (dense, short-lived, finer than the orb)
     accF += dt;
-    while (accF > 0.026) { accF -= 0.026; seed += 2.1;
-      phxEmit(trailFire, px + (phxRnd(seed) - 0.5) * 0.10, py + (phxRnd(seed + 1) - 0.5) * 0.10, pz + (phxRnd(seed + 2) - 0.5) * 0.10, (phxRnd(seed + 3) - 0.5) * 0.22, 0.06 + phxRnd(seed + 4) * 0.14, (phxRnd(seed + 5) - 0.5) * 0.22, phxU.value, 0.16 + phxRnd(seed + 6) * 0.13, 0.20, 0.27, 1.0, 0.72, 0.40, 0.62, Math.floor(phxRnd(seed + 7) * 25), 20, (phxRnd(seed + 8) - 0.5) * 0.3, 0, 0.15, 0.03, 0.5, 1, 0.82, 1.0);
+    while (accF > 0.020) { accF -= 0.020; seed += 2.1;
+      phxEmit(trailFire, px + (phxRnd(seed) - 0.5) * 0.12, py + (phxRnd(seed + 1) - 0.5) * 0.12, pz + (phxRnd(seed + 2) - 0.5) * 0.12, (phxRnd(seed + 3) - 0.5) * 0.24, 0.05 + phxRnd(seed + 4) * 0.13, (phxRnd(seed + 5) - 0.5) * 0.24, phxU.value, 0.14 + phxRnd(seed + 6) * 0.10, 0.13, 0.19, 1.0, 0.66, 0.34, 0.52, Math.floor(phxRnd(seed + 7) * 25), 22, (phxRnd(seed + 8) - 0.5) * 0.3, 0, 0.15, 0.03, 0.5, 1, 0.82, 1.0);
     }
   } });
   return fx;
@@ -305,10 +305,10 @@ function phxHotHands(c, R, life, grow) { try {
   const now = phxU.value, ttl = life + 0.6, cx = c.x, cy = c.y || 0, cz = c.z;
   const fireN = phxPool("fire", "norm", "bill", 180), fireA = phxPool("fire", "add", "bill", 120), flashA = phxPool("flash", "add", "bill", 90), smokeN = phxPool("smoke", "norm", "bill", 30), charG = phxPool("char", "norm", "ground", 24), glowG = phxPool("flash", "add", "ground", 12);
   // black char underneath: irregular burnt patches (smoke card tinted near-black), not a painted ring or clean disc
-  phxP(charG, cx, cy + 0.032, cz, 0, 0, 0, now, ttl, R * 1.68, R * 1.68, 0.36, 0.36, 0.36, 0.50, 0, 0, 0.3, 0, 0, 0.03, 0.88, 0, 1, 1);
+  phxP(charG, cx, cy + 0.032, cz, 0, 0, 0, now, ttl, R * 1.72, R * 1.72, 0.27, 0.27, 0.27, 0.64, 0, 0, 0.3, 0, 0, 0.03, 0.88, 0, 1, 1);
   for (let i = 0; i < 14; i++) {
-    const sd = 13.1 + i * 4.73, a = sd * 2.39996, rr = R * (0.18 + phxRnd(sd) * 0.56), sz = R * (0.42 + phxRnd(sd + 1) * 0.34);
-    phxP(charG, cx + Math.cos(a) * rr, cy + 0.036, cz + Math.sin(a) * rr, 0, 0, 0, now, ttl, sz, sz, 0.34, 0.34, 0.34, 0.42 + phxRnd(sd + 2) * 0.28, 0, 0, phxRnd(sd + 3) * 6.283, 0.05, 0, 0.04, 0.88, 0, 1, 1);
+    const sd = 13.1 + i * 4.73, a = sd * 2.39996, rr = R * (0.18 + phxRnd(sd) * 0.62), sz = R * (0.42 + phxRnd(sd + 1) * 0.36);
+    phxP(charG, cx + Math.cos(a) * rr, cy + 0.036, cz + Math.sin(a) * rr, 0, 0, 0, now, ttl, sz, sz, 0.28, 0.28, 0.28, 0.46 + phxRnd(sd + 2) * 0.28, 0, 0, phxRnd(sd + 3) * 6.283, 0.05, 0, 0.04, 0.88, 0, 1, 1);
   }
   // ground light: broad soft warm wash and a modest hotter centre (no flat bright disc)
   phxP(glowG, cx, cy + 0.045, cz, 0, 0, 0, now, ttl, R * 2.2, R * 2.2, 1.0, 0.44, 0.17, 0.24, 0, 0, 0, 0, 0, 0.05, 0.88, 0, 1, 1);
@@ -322,14 +322,14 @@ function phxHotHands(c, R, life, grow) { try {
     const sd = 180.3 + i * 4.17, a = i * 2.39996 + phxRnd(sd) * 0.7, sp = 2.6 + phxRnd(sd + 1) * 3.8, el = 0.25 + phxRnd(sd + 2) * 1.0;
     phxSpark(flashA, cx, cy + 0.3, cz, Math.cos(a) * sp * 0.8, Math.sin(el) * sp + 1.2, Math.sin(a) * sp * 0.8, now, 0.30 + phxRnd(sd + 3) * 0.25, 0.12, 0.025, 1.0, 0.78 + phxRnd(sd + 4) * 0.18, 0.42, 0.95, 2.4);
   }
-  // fire zone: 118 flame cards (waist-high, larger/hotter in the centre) + 48 bright core cards, spreading outward from the impact
-  for (let i = 0; i < 118; i++) {
-    const sd = 220.5 + i * 3.71, rr = Math.sqrt((i + 0.5) / 118) * R * 0.88, a = i * 2.39996 + phxRnd(sd) * 0.9, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
-    const edge = rr / R, size = (1.34 - 0.44 * edge) * (0.86 + phxRnd(sd + 1) * 0.26), delay = grow * (rr / R) + phxRnd(sd + 2) * 0.06, birth = now + delay, lifeP = Math.max(0.5, ttl - delay);
+  // fire zone: 150 flame cards (waist-high, larger/hotter in the centre) + 70 bright core cards, spreading outward from the impact
+  for (let i = 0; i < 150; i++) {
+    const sd = 220.5 + i * 3.71, rr = Math.sqrt((i + 0.5) / 150) * R * 0.90, a = i * 2.39996 + phxRnd(sd) * 0.9, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
+    const edge = rr / R, size = (1.34 - 0.42 * edge) * (0.86 + phxRnd(sd + 1) * 0.26), delay = grow * (rr / R) + phxRnd(sd + 2) * 0.06, birth = now + delay, lifeP = Math.max(0.5, ttl - delay);
     phxFlame(fireN, x, cy + size * 0.43, z, birth, lifeP, size, 1.0, 0.58 + phxRnd(sd + 3) * 0.16, 0.32, 0.92, sd, 22, 0, 0.90);
   }
-  for (let i = 0; i < 48; i++) {
-    const sd = 320.9 + i * 4.33, rr = Math.sqrt((i + 0.5) / 48) * R * 0.60, a = i * 2.39996 + phxRnd(sd) * 1.1, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
+  for (let i = 0; i < 70; i++) {
+    const sd = 320.9 + i * 4.33, rr = Math.sqrt((i + 0.5) / 70) * R * 0.62, a = i * 2.39996 + phxRnd(sd) * 1.1, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
     const size = (1.06 - 0.24 * rr / R) * (0.82 + phxRnd(sd + 1) * 0.26), delay = grow * (rr / R) + phxRnd(sd + 2) * 0.06, birth = now + delay, lifeP = Math.max(0.5, ttl - delay);
     phxFlame(fireA, x, cy + size * 0.42, z, birth, lifeP, size, 1.0, 0.92, 0.72, 0.52, sd, 24, 0, 0.88);
   }
