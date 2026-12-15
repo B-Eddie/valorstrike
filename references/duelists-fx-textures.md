@@ -44,3 +44,17 @@ and beam-ribbon pools:
 | Skye Regrowth, Trailblazer, Guiding Light, Seekers | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `arc1.png`, `arc2.png`, `light1.png`, `vapor2.png`, `vapor3.png`, `trace1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi `smoke2.png` / `smoke3.png` vapor (CC0 1.0) |
 | Neon Fast Lane fix | No texture: procedural GLSL solid wall/core shaders; HighGear/Overdrive/Relay Bolt reuse `magic5.png`, `arc2.png`, `spark1.png`, `spark4.png`, `vapor2.png`, `vapor3.png`, `light1.png` | Kenney (CC0 1.0); wreaderror (CC0 1.0); Fupi (CC0 1.0) |
 | Yoru Fakeout fix | Roster Yoru humanoid model from the game's loaded agent kits (no box props); glow layers use `magic5.png`, `vapor3.png`, `light1.png`; Blindside/Gatecrash/Drift reuse `star3.png`, `flare1.png`, `arc1.png`, `arc2.png`, `vapor2.png`, `vapor3.png` | Game roster model; Kenney (CC0 1.0); Fupi (CC0 1.0); wreaderror (CC0 1.0) |
+
+## Initiator and Controller FX, batch 4 (KAY/O / Fade / Gekko / Brimstone)
+
+This batch uses the same downloaded CC0 image files listed in the table above. No new image
+files were downloaded. The runtime composites them through the shared `dfx` billboard,
+ground-decal and beam-ribbon pools:
+
+| Ability FX | Textures used | Source and licence |
+|---|---|---|
+| KAY/O Flash/Drive, Zero/Point, Frag/Ment, NULL/cmd, downed husk | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `arc1.png`, `arc2.png`, `arc3.png`, `light1.png`, `vapor2.png`, `vapor3.png`, `trace1.png`, `scorch1.png`, `twirl1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi `smoke2.png` / `smoke3.png` vapor (CC0 1.0) |
+| Fade Prowler, Seize, Haunt, Nightfall | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `arc1.png`, `arc2.png`, `light1.png`, `vapor2.png`, `vapor3.png`, `trace1.png`, `scorch1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi vapor (CC0 1.0) |
+| Gekko Mosh Pit, Wingman, Dizzy, Thrash, globule pickup, spike | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `arc1.png`, `arc2.png`, `light1.png`, `vapor2.png`, `vapor3.png`, `trace1.png`, `twirl1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi vapor (CC0 1.0) |
+| Brimstone Stim Beacon, Incendiary, Sky Smoke, Orbital Strike | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `arc1.png`, `light1.png`, `vapor2.png`, `vapor3.png`, `smoke_aura15.png`, `trace1.png`, `scorch1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi vapor (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
+| Sova round drone fix, Breach Aftershock wall / Fault Line crack / Rolling Thunder bursts | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `arc1.png`, `arc2.png`, `arc3.png`, `light1.png`, `vapor2.png`, `vapor3.png`, `scorch1.png`, `trace1.png`, `boom` frame of `explosion_atlas.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); TheJosh `explosion_atlas.png` from Kenney smoke (CC0 1.0); Fupi vapor (CC0 1.0) |

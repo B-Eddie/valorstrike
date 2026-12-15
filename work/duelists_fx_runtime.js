@@ -1430,6 +1430,833 @@ function skxSeekerBurst(p) { try {
 function skxEnd(h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); if (h && h.fx && typeof h.fx.done === "function") { const fx = h.fx; try { fx.done(); } catch (e) {} } }
 function skxReset() { try { if (typeof skxLive !== "undefined" && skxLive && skxLive.length) { while (skxLive.length) { const fx = skxLive[0]; try { if (fx && typeof fx.done === "function") fx.done(); } catch (e) {} skxLive.shift(); } } } catch (e) {} }
 
+// ---------- KAY/O (shared dfx runtime) ----------
+function b4Mesh(geo, mat, sx, sy, sz, x, y, z, parent, rx, ry, rz) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x || 0, y || 0, z || 0); if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz; m.raycast = function () {}; (parent || scene).add(m); return m; }
+
+// FLASH/drive grenade body: round grey-blue canister with a cyan blinking lens.
+function kayxFlashNade(x, y, z) { try {
+  const G = ifxGeos(), grp = new THREE.Group(); grp.position.set(x, y, z);
+  const body = dfxMeshMat(null, "norm", 0x2c3b55, 0.95, false), band = dfxMeshMat(null, "add", 0x8fd8ff, 0.9, false), lensM = dfxMeshMat(null, "add", 0xcfefff, 1, false);
+  b4Mesh(G.sph, body, 0.12, 0.15, 0.12, 0, 0, 0, grp);
+  b4Mesh(G.cyl, band, 0.125, 0.035, 0.125, 0, 0.02, 0, grp);
+  b4Mesh(G.sph, lensM, 0.05, 0.05, 0.05, 0, 0.14, 0, grp);
+  const fx = dfxNew(1e9, x, y, z); scene.add(grp); fx.objs.push(grp); fx.centerObj = grp;
+  const gl = dfxLayer(fx, "magic5", "add", "bill", 28, true), sp = dfxLayer(fx, "spark4", "add", "bill", 24, false);
+  fx._ne = 0; fx.tick = function (dt, age) { fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.05; const s = dfxU.value; dfxCardEmit(gl, x, y, z, 0, 0.08, 0, s, 0.3, 0.12, 0.42, 0.42, 0.75, 1.0, 0.45, 0, 1.6, 0, 0.1, 0.45, 0.5, 1, 1); } };
+  const handle = dfxHandle(fx); handle.move = function (nx, ny, nz) { grp.position.set(nx, ny, nz); fx.cx = nx; fx.cy = ny; fx.cz = nz; };
+  return handle;
+} catch (e) { dfxErr(e); return null; } }
+function kayxFlash(p, size) { return a18Flare(p, size || 8); }
+
+// ZERO/point: thrown suppression blade sticks point-down and pulses a red suppression ring.
+function kayxKnife(p, yaw, seconds) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), TTL = Math.max(2.5, seconds || 6), T0 = dfxU.value, G = ifxGeos();
+  const grp = new THREE.Group(); grp.position.set(p.x, gy, p.z); grp.rotation.y = yaw || 0; grp.rotation.z = 0.08;
+  const edge = dfxMeshMat(null, "add", 0x9fdcff, 0.95, false), hilt = dfxMeshMat(null, "norm", 0x111b2c, 0.95, false), red = dfxMeshMat(null, "add", 0xff3040, 1, false);
+  b4Mesh(G.cone, edge, 0.075, 0.55, 0.026, 0, 0.46, 0, grp, Math.PI, 0, 0);
+  b4Mesh(G.cyl, hilt, 0.026, 0.3, 0.026, 0, 0.88, 0, grp);
+  b4Mesh(G.sph, red, 0.05, 0.05, 0.05, 0, 1.04, 0, grp);
+  b4Mesh(G.cone, edge, 0.022, 0.18, 0.08, 0.07, 0.78, 0, grp, 0, 0, -0.55);
+  b4Mesh(G.cone, edge, 0.022, 0.18, 0.08, -0.07, 0.78, 0, grp, 0, 0, 0.55);
+  scene.add(grp);
+  const fx = dfxNew(TTL, p.x, gy + 1.0, p.z); fx.objs.push(grp); fx.centerObj = grp;
+  const rl = dfxLayer(fx, "light1", "add", "ground", 36, false), ar = dfxLayer(fx, "arc2", "add", "ground", 30, false), sp = dfxLayer(fx, "spark4", "add", "bill", 48, false), gl = dfxLayer(fx, "magic5", "add", "bill", 24, false), st = dfxLayer(fx, "star3", "add", "bill", 16, false), em = dfxLayer(fx, "arc1", "add", "bill", 28, true), bm = dfxBeamLayer(fx, "trace1", "add", 10, false);
+  const pulses = Math.max(2, Math.min(5, Math.floor((TTL - 0.5) / 1.0) + 1));
+  dfxCard(gl, p.x, gy + 0.95, p.z, 0, 0, 0, T0, 0.55, 0.5, 1.5, 1.0, 0.2, 0.18, 0.7, 0, 1.5, 0, 0.08, 0.45, 0.45, 1, 1);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.3; dfxBeamAdd(bm, p.x, gy + 0.1, p.z, p.x + Math.cos(a) * 7.2, gy + 0.1, p.z + Math.sin(a) * 7.2, T0 + 0.2, 0.8, 0.2, 0.8, 1.0, 0.24, 0.18, 1.4, 0.04, 24, 0.06, 0.5); }
+  for (let k = 0; k < pulses; k++) {
+    const b = T0 + 0.22 + k * 1.0, R = 6.8 + (k % 2) * 0.7;
+    for (let r = 0; r < 3; r++) { const RR = R * (0.42 + r * 0.29);
+      dfxGroundAdd(rl, p.x, gy + 0.05, p.z, b + r * 0.07, 0.9 - r * 0.12, 0.35, RR, 1.0, 0.20, 0.16, 0.9 - r * 0.18, 0.05, 0.55, 0, 0);
+      if (r === 0) dfxGroundAdd(ar, p.x, gy + 0.062, p.z, b, 0.8, 0.3, RR * 1.04, 1.0, 0.38, 0.28, 0.8, 0.06, 0.5, 0, 0);
+    }
+    dfxCard(st, p.x, gy + 1.1, p.z, 0, 0, 0, b, 0.36, 0.4, 1.7, 1.0, 0.34, 0.28, 0.85, 0, 1.8, 0, 0.06, 0.4, 0.45, 1, 1);
+    dfxCard(gl, p.x, gy + 0.8, p.z, 0, 0, 0, b, 0.5, 0.6, 1.8, 1.0, 0.16, 0.16, 0.55, 0, 1.2, 0, 0.08, 0.45, 0.45, 1, 1);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.3 + k * 0.4, r0 = R * (0.55 + 0.4 * dfxRnd(i + k * 3)); dfxCard(sp, p.x + Math.cos(a) * 0.2, gy + 0.3, p.z + Math.sin(a) * 0.2, Math.cos(a) * r0 * 1.5, 0.5 + dfxRnd(i) * 0.7, Math.sin(a) * r0 * 1.5, b + 0.01, 0.55, 0.18, 0.05, 1.0, 0.45, 0.3, 0.9, a, 4.0, 4, 0.04, 0.4, 0.45, 1, 1); }
+  }
+  fx._ne = 0; fx.tick = function (dt, age) {
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.12; const s = dfxU.value; for (let i = 0; i < 2; i++) { const a = dfxRnd(age * 9 + i * 3) * 6.3, r = 0.2 + dfxRnd(age * 11 + i) * 0.5; dfxCardEmit(em, p.x + Math.cos(a) * r, gy + 0.7 + dfxRnd(age * 13 + i) * 0.6, p.z + Math.sin(a) * r, Math.cos(a) * 0.4, 0.3, Math.sin(a) * 0.4, s, 0.28, 0.25, 0.55, 1.0, 0.28, 0.24, 0.65, a, 2.4, 0, 0.1, 0.45, 0.45, 1, 1.3); } } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// FRAG/ment: canister sticks, pulses four orange-red bursts and scatters fragments.
+function kayxFrag(p) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), TTL = 4.9, T0 = dfxU.value, G = ifxGeos();
+  const grp = new THREE.Group(); grp.position.set(p.x, gy, p.z);
+  const body = dfxMeshMat(null, "norm", 0x1b2638, 0.95, false), band = dfxMeshMat(null, "add", 0xff8a3a, 0.95, false), led = dfxMeshMat(null, "add", 0xffd0a0, 1, false);
+  b4Mesh(G.sph, body, 0.14, 0.17, 0.14, 0, 0.16, 0, grp);
+  b4Mesh(G.cyl, band, 0.145, 0.04, 0.145, 0, 0.16, 0, grp);
+  b4Mesh(G.cone, body, 0.06, 0.16, 0.06, 0.11, 0.22, 0, grp, 0, 0, -0.9);
+  b4Mesh(G.cone, body, 0.06, 0.16, 0.06, -0.11, 0.22, 0, grp, 0, 0, 0.9);
+  const ledM = b4Mesh(G.sph, led, 0.055, 0.055, 0.055, 0, 0.36, 0, grp);
+  const burstM = dfxMeshMat(null, "add", 0xd85818, 0.34, false), bursts = [];
+  for (let i = 0; i < 4; i++) { const bm = b4Mesh(G.sph, burstM, 0.01, 0.01, 0.01, 0, 0.3, 0, grp); bursts.push(bm); }
+  scene.add(grp);
+  const fx = dfxNew(TTL, p.x, gy + 0.7, p.z); fx.objs.push(grp); fx.centerObj = grp;
+  const rl = dfxLayer(fx, "light1", "add", "ground", 48, false), garc = dfxLayer(fx, "arc2", "add", "ground", 30, false), st = dfxLayer(fx, "star3", "add", "bill", 24, false), fl = dfxLayer(fx, "flare1", "add", "bill", 16, false), sp = dfxLayer(fx, "spark1", "add", "bill", 48, false), sp4 = dfxLayer(fx, "spark4", "add", "bill", 40, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 40, false), mg = dfxLayer(fx, "magic5", "add", "bill", 36, false), sc = dfxLayer(fx, "scorch1", "norm", "ground", 8, false), shard = dfxLayer(fx, "star3", "add", "bill", 24, false), boom = dfxLayer(fx, "boom", "add", "bill", 8, false);
+  dfxGroundAdd(sc, p.x, gy + 0.04, p.z, T0 + 0.05, 4.5, 1.2, 3.2, 0.03, 0.03, 0.03, 0.7, 0.05, 0.45, 0, 0);
+  for (let k = 0; k < 4; k++) {
+    const b = T0 + 0.5 + k * 1.0;
+    dfxGroundAdd(rl, p.x, gy + 0.055, p.z, b, 0.65, 0.5, 4.5, 1.0, 0.46, 0.14, 0.8, 0.06, 0.45, 0, 0);
+    dfxGroundAdd(garc, p.x, gy + 0.066, p.z, b, 0.55, 0.4, 4.1, 1.0, 0.66, 0.3, 0.85, 0.06, 0.45, 0, 0);
+    dfxCard(fl, p.x, gy + 0.55, p.z, 0, 0, 0, b, 0.32, 0.7, 3.1, 1.0, 0.78, 0.4, 0.95, 0, 1.3, 0, 0.04, 0.35, 0.45, 1, 1);
+    dfxCard(boom, p.x, gy + 0.55, p.z, 0, 0.15, 0, b, 0.46, 1.0, 3.4, 1.0, 0.62, 0.22, 0.95, 0, 1.2, 0, 0.04, 0.35, 0.45, 1, 1, 1, 0);
+    dfxCard(st, p.x, gy + 0.55, p.z, 0, 0, 0, b + 0.01, 0.3, 0.8, 3.3, 1.0, 0.9, 0.62, 0.95, 0, 2.0, 0, 0.04, 0.3, 0.45, 1, 1);
+    dfxCard(mg, p.x, gy + 0.65, p.z, 0, 0.2, 0, b + 0.02, 0.45, 0.9, 2.6, 1.0, 0.55, 0.2, 0.65, 0, 1.4, 0, 0.08, 0.45, 0.45, 1, 1);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.3 + k * 0.7, r = 1.3 + dfxRnd(i + k * 5) * 2.3, e = 0.4 + dfxRnd(i + k * 3) * 0.9;
+      dfxCard(sp, p.x + Math.cos(a) * 0.25, gy + 0.35, p.z + Math.sin(a) * 0.25, Math.cos(a) * r * 2.6, 2.2 + e * 3.0, Math.sin(a) * r * 2.6, b + i * 0.006, 0.55 + dfxRnd(i) * 0.2, 0.24, 0.05, 1.0, 0.62, 0.26, 0.95, a, 5.2, 7, 0.04, 0.4, 0.45, 1, 1);
+      if (i % 3 === 0) dfxCard(shard, p.x + Math.cos(a) * 0.3, gy + 0.8, p.z + Math.sin(a) * 0.3, Math.cos(a) * 4.2, 3.2 + dfxRnd(i) * 2.0, Math.sin(a) * 4.2, b + 0.02, 0.5, 0.32, 0.14, 1.0, 0.72, 0.34, 0.9, a, 8.0, 10, 0.05, 0.4, 0.45, 1, 0.7, 1, 2.6);
+      dfxCard(sp4, p.x + Math.cos(a) * 0.2, gy + 0.3, p.z + Math.sin(a) * 0.2, Math.cos(a) * r * 1.6, 1.8 + e * 1.6, Math.sin(a) * r * 1.6, b + 0.01, 0.45, 0.15, 0.04, 1.0, 0.72, 0.35, 0.9, a, 3.4, 8, 0.04, 0.4, 0.45, 1, 1);
+    }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.3 + 0.3, rr = 0.4 + dfxRnd(i + 7) * 0.6; dfxCard(sm, p.x + Math.cos(a) * rr, gy + 0.35 + dfxRnd(i + 2) * 0.4, p.z + Math.sin(a) * rr, Math.cos(a) * 1.5, 0.8 + dfxRnd(i) * 0.6, Math.sin(a) * 1.5, b + 0.02 + i * 0.008, 0.85, 0.45, 1.55, 0.95, 0.62, 0.4, 0.42, dfxRnd(i * 5) * 6.3, 1.2, 0, 0.1, 0.55, 0.4, 1, 1); }
+  }
+  fx.tick = function (dt, age) { const b = 0.85 + 0.25 * Math.sin(age * 18); ledM.scale.setScalar(0.05 * b + 0.02); for (let i = 0; i < bursts.length; i++) { const k = age - (0.5 + i * 1.0); const s = k > 0 && k < 0.36 ? (0.12 + 0.88 * Math.sin(Math.min(1, k / 0.36) * Math.PI)) * 0.48 : 0.01; bursts[i].scale.setScalar(s); } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// NULL/cmd: large red suppression pulses out from KAY/O's body with radial red lightning.
+function kayxNullPulse(p, opts) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), O = opts || {}, R = Math.max(5, O.radius || 10.5), TTL = Math.max(1.5, O.ttl || 4.6), T0 = dfxU.value;
+  const fx = dfxNew(TTL, p.x, gy + 1.3, p.z);
+  const rl = dfxLayer(fx, "light1", "add", "ground", 90, false), garc = dfxLayer(fx, "arc2", "add", "ground", 48, false), ar1 = dfxLayer(fx, "arc1", "add", "bill", 64, false), ar2 = dfxLayer(fx, "arc2", "add", "bill", 40, false), ar3 = dfxLayer(fx, "arc3", "add", "bill", 36, false), sp = dfxLayer(fx, "spark1", "add", "bill", 64, false), sp4 = dfxLayer(fx, "spark4", "add", "bill", 48, false), mg = dfxLayer(fx, "magic5", "add", "bill", 80, false), st = dfxLayer(fx, "star3", "add", "bill", 30, false), fl = dfxLayer(fx, "flare1", "add", "bill", 18, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 48, false), bm = dfxBeamLayer(fx, "trace1", "add", 28, false);
+  const cx = p.x, cy = gy + 1.15, cz = p.z;
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.3; dfxBeamAdd(bm, cx, gy + 0.1, cz, cx + Math.cos(a) * 9.5, gy + 0.1, cz + Math.sin(a) * 9.5, T0 + 0.18, 0.9, 0.22, 0.85, 1.0, 0.22, 0.16, 1.4, 0.05, 24, 0.06, 0.5); }
+  for (let k = 0; k < 3; k++) {
+    const b = T0 + 0.18 + k * 1.1, RK = R * (0.72 + k * 0.14);
+    for (let r = 0; r < 3; r++) { const RR = RK * (0.45 + r * 0.28);
+      dfxGroundAdd(rl, cx, gy + 0.05, cz, b + r * 0.06, 1.0 - r * 0.1, 0.6, RR, 1.0, 0.15, 0.13, 0.85 - r * 0.16, 0.05, 0.55, 0, 0);
+      dfxGroundAdd(garc, cx, gy + 0.063, cz, b + r * 0.03, 0.85, 0.5, RR * 1.04, 1.0, 0.34, 0.24, 0.8, 0.06, 0.5, 0, 0);
+    }
+    dfxCard(fl, cx, cy, cz, 0, 0, 0, b, 0.45, 1.2, 5.6, 1.0, 0.36, 0.26, 0.95, 0, 1.4, 0, 0.04, 0.35, 0.45, 1, 1);
+    dfxCard(st, cx, cy, cz, 0, 0, 0, b + 0.01, 0.38, 1.0, 4.8, 1.0, 0.78, 0.5, 0.9, 0, 2.2, 0, 0.04, 0.3, 0.45, 1, 1);
+    dfxCard(mg, cx, cy, cz, 0, 0.2, 0, b + 0.02, 0.55, 1.2, 4.6, 1.0, 0.2, 0.16, 0.6, 0, 1.6, 0, 0.08, 0.45, 0.45, 1, 1);
+    dfxBeamAdd(bm, cx, gy + 0.08, cz, cx, gy + 8.5, cz, b, 0.55, 1.5, 0.55, 1.0, 0.3, 0.24, 2.2, 0.08, 22, 0.05, 0.55);
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.3 + k * 0.5, rr = RK * (0.35 + dfxRnd(i + k * 3) * 0.55);
+      dfxBeamAdd(bm, cx, gy + 0.09, cz, cx + Math.cos(a) * rr, gy + 0.09, cz + Math.sin(a) * rr, b + 0.02 + i * 0.004, 0.45, 0.16, 0.85, 1.0, 0.34, 0.22, 1.6, 0.18, 20, 0.05, 0.5);
+      dfxCard(i % 2 ? ar1 : ar3, cx + Math.cos(a) * 0.5, cy + (dfxRnd(i) - 0.5) * 1.7, cz + Math.sin(a) * 0.5, Math.cos(a) * 3.2, 0.9 + dfxRnd(i + 2) * 1.8, Math.sin(a) * 3.2, b + 0.01 + i * 0.006, 0.48, 0.5, 1.15, 1.0, 0.42, 0.28, 0.85, a, 3.0, 0, 0.05, 0.4, 0.45, 1, 1.5);
+      if (i % 2 === 0) dfxCard(sp, cx + Math.cos(a) * 0.3, gy + 0.4, cz + Math.sin(a) * 0.3, Math.cos(a) * 5.5, 2.2 + dfxRnd(i) * 3.5, Math.sin(a) * 5.5, b + i * 0.005, 0.6, 0.22, 0.05, 1.0, 0.48, 0.25, 0.95, a, 5.0, 7, 0.04, 0.4, 0.45, 1, 1);
+      if (i % 3 === 0) dfxCard(sp4, cx + Math.cos(a) * 0.25, gy + 0.4 + dfxRnd(i) * 0.9, cz + Math.sin(a) * 0.25, Math.cos(a) * 2.6, 1.0, Math.sin(a) * 2.6, b + i * 0.006, 0.5, 0.18, 0.05, 1.0, 0.5, 0.26, 0.9, a, 4.2, 5, 0.04, 0.4, 0.45, 1, 1);
+    }
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.3 + 0.3, rr = 0.5 + dfxRnd(i + 9) * 1.2; dfxCard(sm, cx + Math.cos(a) * rr, gy + 0.4 + dfxRnd(i + 3) * 0.7, cz + Math.sin(a) * rr, Math.cos(a) * 1.5, 0.8 + dfxRnd(i) * 0.7, Math.sin(a) * 1.5, b + 0.03 + i * 0.01, 0.95, 0.6, 2.0, 0.5, 0.22, 0.2, 0.4, dfxRnd(i * 5) * 6.3, 1.1, 0, 0.1, 0.55, 0.4, 1, 1); }
+  }
+  fx._ne = 0; fx.tick = function (dt, age) {
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.045; const s = dfxU.value; for (let i = 0; i < 3; i++) { const a = dfxRnd(age * 11 + i * 3.1) * 6.3, r = 0.25 + dfxRnd(age * 13 + i) * 1.3; dfxCardEmit(mg, cx + Math.cos(a) * r, gy + 0.2 + dfxRnd(age * 17 + i) * 1.9, cz + Math.sin(a) * r, Math.cos(a) * 0.5, 0.9, Math.sin(a) * 0.5, s, 0.5, 0.28, 0.7, 1.0, 0.24, 0.18, 0.65, a, 2.2, 0, 0.1, 0.45, 0.45, 1, 1.2); if (i === 0) dfxCardEmit(sp4, cx + (dfxRnd(age * 19) - 0.5) * 0.8, gy + 0.3 + dfxRnd(age * 23) * 1.4, cz + (dfxRnd(age * 29) - 0.5) * 0.8, (dfxRnd(age * 31) - 0.5) * 1.5, 1.8, (dfxRnd(age * 37) - 0.5) * 1.5, s, 0.55, 0.15, 0.04, 1.0, 0.42, 0.24, 0.9, 0, 3.8, 3, 0.05, 0.45, 0.45, 1, 1); } } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+function kayxNullCmd(p, opts) { return kayxNullPulse(p, opts); }
+
+// NULL/cmd downed override: broken armoured husk on the ground with a glowing red core.
+function kayxHusk(p, opts) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), O = opts || {}, TTL = Math.max(3, O.ttl || 15), T0 = dfxU.value, G = ifxGeos();
+  const grp = new THREE.Group(); grp.position.set(p.x, gy, p.z); grp.rotation.y = O.yaw || 0;
+  const shell = dfxMeshMat(null, "norm", 0x161a22, 0.96, false), shell2 = dfxMeshMat(null, "norm", 0x232a36, 0.95, false), hot = dfxMeshMat(null, "add", 0xff3a2a, 0.95, false), hot2 = dfxMeshMat(null, "add", 0xff9a5a, 0.95, false), wire = dfxMeshMat(null, "norm", 0x090b10, 0.95, false);
+  b4Mesh(G.sph, shell, 0.56, 0.24, 0.8, 0, 0.25, 0, grp, 0.08, 0, 0.05);
+  b4Mesh(G.sph, shell2, 0.34, 0.2, 0.34, 0.05, 0.38, -0.62, grp, 0.15, 0.4, 0.1);
+  b4Mesh(G.sph, shell, 0.26, 0.2, 0.32, 0.08, 0.34, 0.86, grp, -0.15, 0, 0.2);
+  b4Mesh(G.sph, hot, 0.25, 0.16, 0.28, 0, 0.42, 0.08, grp);
+  b4Mesh(G.cyl, hot2, 0.07, 0.42, 0.07, 0.18, 0.42, -0.2, grp, 0.4, 0, 1.0);
+  b4Mesh(G.cyl, wire, 0.03, 0.55, 0.03, -0.25, 0.22, 0.28, grp, 0.2, 0, 1.2);
+  b4Mesh(G.cyl, wire, 0.03, 0.45, 0.03, 0.3, 0.2, 0.46, grp, -0.1, 0, -1.1);
+  b4Mesh(G.sph, shell2, 0.3, 0.16, 0.46, -0.66, 0.14, -0.16, grp, 0.3, 0.5, 0.4);
+  b4Mesh(G.cone, shell2, 0.18, 0.5, 0.2, 0.52, 0.16, 0.3, grp, 1.3, 0.4, 0.4);
+  b4Mesh(G.cone, hot, 0.08, 0.36, 0.08, -0.32, 0.5, -0.36, grp, 0.4, 0, 0.9);
+  b4Mesh(G.sph, hot2, 0.12, 0.09, 0.12, 0.02, 0.5, 0.08, grp);
+  scene.add(grp);
+  const fx = dfxNew(TTL, p.x, gy + 0.45, p.z); fx.objs.push(grp); fx.centerObj = grp;
+  const gl = dfxLayer(fx, "magic5", "add", "bill", 56, false), rl = dfxLayer(fx, "light1", "add", "ground", 40, false), garc = dfxLayer(fx, "arc2", "add", "ground", 24, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 40, false), em = dfxLayer(fx, "spark4", "add", "bill", 60, true), spark = dfxLayer(fx, "arc1", "add", "bill", 24, true);
+  for (let k = 0; k < 4; k++) {
+    const b = T0 + 0.1 + k * 0.95;
+    dfxCard(gl, p.x, gy + 0.5, p.z, 0, 0.15, 0, b, 0.7, 0.9, 2.4, 1.0, 0.25, 0.18, 0.55, 0, 1.2, 0, 0.08, 0.45, 0.45, 1, 1);
+    dfxGroundAdd(rl, p.x, gy + 0.05, p.z, b, 0.8, 0.4, 2.8, 1.0, 0.18, 0.12, 0.5, 0.06, 0.55, 0, 0);
+    dfxGroundAdd(garc, p.x, gy + 0.062, p.z, b, 0.65, 0.35, 2.5, 1.0, 0.32, 0.2, 0.7, 0.06, 0.5, 0, 0);
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.3 + k * 0.7, rr = 0.2 + dfxRnd(i + k * 3) * 0.35; dfxCard(sm, p.x + Math.cos(a) * rr, gy + 0.35 + dfxRnd(i + k) * 0.25, p.z + Math.sin(a) * rr, Math.cos(a) * 0.4, 0.55 + dfxRnd(i) * 0.4, Math.sin(a) * 0.4, b + 0.04 + i * 0.01, 1.0, 0.35, 1.25, 0.38, 0.3, 0.32, 0.34, dfxRnd(i * 5) * 6.3, 0.9, 0, 0.12, 0.55, 0.4, 1, 1); }
+  }
+  fx._ne = 0; fx._na = 0; fx.tick = function (dt, age) { const s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.06; for (let i = 0; i < 2; i++) { const a = dfxRnd(age * 7 + i * 3.1) * 6.3, rr = 0.15 + dfxRnd(age * 9 + i * 5) * 0.45; dfxCardEmit(em, p.x + Math.cos(a) * rr, gy + 0.25 + dfxRnd(age * 11 + i) * 0.5, p.z + Math.sin(a) * rr, Math.cos(a) * 0.3, 0.8, Math.sin(a) * 0.3, s, 0.7, 0.16, 0.04, 1.0, 0.42, 0.24, 0.9, 0, 3.8, 3, 0.05, 0.45, 0.45, 1, 1); } }
+    fx._na -= dt; if (fx._na <= 0) { fx._na = 0.42; const a = dfxRnd(age * 13) * 6.3; dfxCardEmit(spark, p.x + Math.cos(a) * 0.2, gy + 0.5, p.z + Math.sin(a) * 0.2, Math.cos(a) * 0.5, 0.6, Math.sin(a) * 0.5, s, 0.3, 0.3, 0.5, 1.0, 0.42, 0.24, 0.75, a, 2.8, 0, 0.08, 0.45, 0.45, 1, 1.3); } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// ---------- FADE (shared dfx runtime) ----------
+// Prowler: low dark ink creature with glowing violet eyes and a black trail; move() steers.
+function fdxProwler(x, y, z, yaw) { try {
+  const G = ifxGeos(), gy = dfxGY(x, z, y), root = new THREE.Group(); root.position.set(x, gy, z); root.rotation.y = yaw || 0;
+  const ink = dfxMeshMat(null, "norm", 0x0d0a18, 0.96, false), ink2 = dfxMeshMat(null, "norm", 0x1a1430, 0.95, false), eye = dfxMeshMat(null, "add", 0xc86bff, 1, false), fringe = dfxMeshMat(null, "add", 0x6a2ad0, 0.55, false);
+  b4Mesh(G.sph, ink, 0.32, 0.26, 0.78, 0, 0.38, 0.1, root);
+  b4Mesh(G.sph, ink2, 0.27, 0.22, 0.34, 0, 0.42, 0.72, root);
+  b4Mesh(G.sph, ink, 0.25, 0.22, 0.32, 0, 0.44, -0.58, root);
+  b4Mesh(G.cone, ink, 0.12, 0.36, 0.12, 0, 0.38, -0.9, root, -Math.PI / 2, 0, 0);
+  b4Mesh(G.sph, eye, 0.1, 0.085, 0.06, 0.12, 0.5, -0.79, root);
+  b4Mesh(G.sph, eye, 0.1, 0.085, 0.06, -0.12, 0.5, -0.79, root);
+  b4Mesh(G.sph, dfxMeshMat(null, "add", 0x7a2ad0, 0.18, false), 0.42, 0.34, 0.92, 0, 0.38, 0.1, root);
+  for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1; b4Mesh(G.cone, fringe, 0.09, 0.55, 0.05, s * 0.16, 0.72, -0.34 + i * 0.17, root, -0.5, 0, s * 0.35); }
+  const legs = [];
+  for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, zz = i < 2 ? -0.42 : 0.42, g = new THREE.Group(); g.position.set(s * 0.27, 0.34, zz);
+    b4Mesh(G.cyl, ink, 0.075, 0.36, 0.075, 0, -0.16, 0, g); b4Mesh(G.sph, ink2, 0.1, 0.06, 0.15, 0, -0.34, -0.04, g); root.add(g); legs.push(g); }
+  const tail = new THREE.Group(); tail.position.set(0, 0.42, 0.86); b4Mesh(G.cone, ink, 0.14, 0.75, 0.1, 0, 0.12, 0.28, tail, 1.9, 0, 0); b4Mesh(G.sph, fringe, 0.1, 0.07, 0.22, 0, 0.28, 0.62, tail); root.add(tail);
+  const glow = dfxSprite("magic5", 0xb35cff, 0.34, 1.35); glow.position.set(0, 0.45, -0.1); root.add(glow);
+  root.scale.setScalar(1.45); scene.add(root);
+  const fx = dfxNew(1e9, x, gy + 0.5, z); fx.objs.push(root); fx.centerObj = root;
+  const tr = dfxLayer(fx, "vapor3", "norm", "bill", 70, true), tw = dfxLayer(fx, "magic5", "add", "bill", 52, true), sp = dfxLayer(fx, "spark4", "add", "bill", 32, true), grd = dfxLayer(fx, "light1", "add", "ground", 8, true);
+  let lx = x, lz = z, stride = 0; fx._ne = 0; fx._ng = 0;
+  fx.tick = function (dt, age) { const pos = root.position, dx = pos.x - lx, dz = pos.z - lz, mv = Math.hypot(dx, dz) / Math.max(1e-4, dt), run = Math.min(1, mv / 3.2); lx = pos.x; lz = pos.z; stride += mv * dt * 11;
+    for (let i = 0; i < 4; i++) legs[i].rotation.x = Math.sin(stride + (i % 2 ? Math.PI : 0) + (i > 1 ? 0.8 : 0)) * 0.75 * Math.max(0.25, run);
+    tail.rotation.y = Math.sin(age * 7.5) * 0.45; root.position.y = dfxGY(pos.x, pos.z, gy) + Math.abs(Math.sin(age * 11)) * 0.035 * Math.max(0.3, run);
+    const s = dfxU.value, sy = Math.sin(root.rotation.y), cy = Math.cos(root.rotation.y);
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.035; for (let k = 0; k < 2; k++) { const bx = pos.x - sy * (0.35 + dfxRnd(age * 7 + k * 3) * 0.5) + (dfxRnd(age * 9 + k * 5) - 0.5) * 0.55, bz = pos.z - cy * (0.35 + dfxRnd(age * 11 + k * 3) * 0.5) + (dfxRnd(age * 13 + k) - 0.5) * 0.55;
+        dfxCardEmit(tr, bx, pos.y + 0.16 + dfxRnd(age * 17 + k) * 0.35, bz, -sy * 0.5 + (dfxRnd(age * 19 + k * 3) - 0.5) * 0.7, 0.25, -cy * 0.5 + (dfxRnd(age * 23 + k * 3) - 0.5) * 0.7, s, 0.7, 0.6, 1.35, 0.04, 0.03, 0.1, 0.78 * Math.max(0.35, run), dfxRnd(age * 29 + k) * 6.3, 1.5, 0, 0.1, 0.5, 0.4, 1, 1);
+        if (k === 1) dfxCardEmit(tw, bx, pos.y + 0.3, bz, (dfxRnd(age * 31) - 0.5) * 0.5, 0.3, (dfxRnd(age * 37) - 0.5) * 0.5, s, 0.5, 0.45, 0.9, 0.55, 0.2, 0.95, 0.5 * Math.max(0.3, run), dfxRnd(age * 41) * 6.3, 1.8, 0, 0.08, 0.45, 0.45, 1, 1.3); }
+      if (Math.sin(age * 2.1) > 0.72) dfxCardEmit(sp, pos.x, pos.y + 0.42, pos.z, (dfxRnd(age * 43) - 0.5) * 0.8, 0.5, (dfxRnd(age * 47) - 0.5) * 0.8, s, 0.35, 0.14, 0.04, 0.75, 0.36, 1.0, 0.85, 0, 3.6, 1, 0.05, 0.45, 0.45, 1, 1); }
+    fx._ng -= dt; if (fx._ng <= 0) { fx._ng = 0.16; dfxCardEmit(grd, pos.x, dfxGY(pos.x, pos.z, gy) + 0.045, pos.z, 0, 0, 0, s, 0.3, 1.2, 2.4, 0.36, 0.14, 0.62, 0.4, 0, 0, 0, 0.12, 0.4, 0, 1, 1); } };
+  const handle = dfxHandle(fx); handle.move = function (nx, ny, nz, yw) { root.position.set(nx, Number.isFinite(ny) ? ny : dfxGY(nx, nz, gy), nz); if (yw !== undefined) root.rotation.y = yw; fx.cx = nx; fx.cz = nz; };
+  return handle;
+} catch (e) { dfxErr(e); return null; } }
+
+function fdxProwlerBurst(p) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(0.7, p.x, gy + 0.5, p.z);
+  const sm = dfxLayer(fx, "vapor2", "norm", "bill", 28, false), tw = dfxLayer(fx, "magic5", "add", "bill", 24, false), sp = dfxLayer(fx, "spark1", "add", "bill", 28, false), ar = dfxLayer(fx, "arc1", "add", "bill", 16, false), rl = dfxLayer(fx, "light1", "add", "ground", 10, false), st = dfxLayer(fx, "star3", "add", "bill", 10, false);
+  dfxCard(st, p.x, gy + 0.55, p.z, 0, 0, 0, T0, 0.35, 0.6, 2.2, 0.78, 0.34, 1.0, 0.9, 0, 1.6, 0, 0.05, 0.35, 0.45, 1, 1);
+  dfxCard(tw, p.x, gy + 0.5, p.z, 0, 0.2, 0, T0 + 0.02, 0.5, 0.8, 2.4, 0.45, 0.18, 0.85, 0.55, 0, 1.2, 0, 0.08, 0.45, 0.45, 1, 1);
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.3 + dfxRnd(i) * 0.4, r = 0.5 + dfxRnd(i + 2) * 1.1;
+    dfxCard(sm, p.x + Math.cos(a) * 0.2, gy + 0.3 + dfxRnd(i + 4) * 0.4, p.z + Math.sin(a) * 0.2, Math.cos(a) * r * 1.6, 0.4 + dfxRnd(i) * 0.5, Math.sin(a) * r * 1.6, T0 + i * 0.008, 0.6, 0.4, 1.1, 0.06, 0.04, 0.12, 0.8, dfxRnd(i * 3) * 6.3, 1.3, 0, 0.1, 0.55, 0.4, 1, 1); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.3 + 0.3, r = 0.7 + dfxRnd(i + 5) * 1.1; dfxCard(sp, p.x + Math.cos(a) * 0.15, gy + 0.45, p.z + Math.sin(a) * 0.15, Math.cos(a) * r * 2.4, 0.8 + dfxRnd(i) * 0.8, Math.sin(a) * r * 2.4, T0 + 0.01, 0.42, 0.18, 0.05, 0.85, 0.42, 1.0, 0.9, a, 4.4, 5, 0.04, 0.4, 0.45, 1, 1);
+    if (i % 2 === 0) dfxCard(ar, p.x + Math.cos(a) * 0.2, gy + 0.5, p.z + Math.sin(a) * 0.2, Math.cos(a) * 1.6, 0.7, Math.sin(a) * 1.6, T0 + i * 0.01, 0.34, 0.32, 0.62, 0.72, 0.36, 1.0, 0.8, a, 2.8, 0, 0.05, 0.4, 0.45, 1, 1.4); }
+  dfxGroundAdd(rl, p.x, gy + 0.055, p.z, T0 + 0.01, 0.5, 0.5, 3.0, 0.48, 0.18, 0.72, 0.55, 0.06, 0.45, 0, 0);
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Seize orb: black-purple ink knot with red vein pulses; move() follows the arc.
+function fdxSeizeOrb(x, y, z) { try {
+  const G = ifxGeos(), grp = new THREE.Group(); grp.position.set(x, y, z);
+  const ink = dfxMeshMat(null, "norm", 0x120b20, 0.95, false), ink2 = dfxMeshMat(null, "norm", 0x24123c, 0.92, false), vein = dfxMeshMat(null, "add", 0xff3a5a, 0.95, false), eyeM = dfxMeshMat(null, "add", 0xffd0c8, 1, false);
+  b4Mesh(G.sph, ink, 0.3, 0.34, 0.3, 0, 0, 0, grp);
+  for (let i = 0; i < 5; i++) { const a = i * 1.256, s = b4Mesh(G.cone, ink2, 0.12, 0.34, 0.1, Math.cos(a) * 0.22, Math.sin(i * 2.3) * 0.14, Math.sin(a) * 0.22, grp, Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); }
+  b4Mesh(G.sph, eyeM, 0.11, 0.13, 0.08, 0, 0.02, -0.3, grp);
+  b4Mesh(G.sph, vein, 0.055, 0.065, 0.04, 0, 0.02, -0.36, grp);
+  const glow = dfxSprite("magic5", 0xa03aff, 0.5, 1.25); grp.add(glow);
+  scene.add(grp);
+  const fx = dfxNew(1e9, x, y, z); fx.objs.push(grp); fx.centerObj = grp;
+  const tr = dfxLayer(fx, "vapor3", "norm", "bill", 44, true), tw = dfxLayer(fx, "magic5", "add", "bill", 36, true), sp = dfxLayer(fx, "spark4", "add", "bill", 20, true);
+  fx._ne = 0; fx.tick = function (dt, age) { grp.rotation.y += dt * 2.2; const p = grp.position, s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.04; for (let k = 0; k < 2; k++) { dfxCardEmit(tr, p.x + (dfxRnd(age * 7 + k * 3) - 0.5) * 0.25, p.y + (dfxRnd(age * 9 + k) - 0.5) * 0.25, p.z + (dfxRnd(age * 11 + k * 5) - 0.5) * 0.25, (dfxRnd(age * 13 + k) - 0.5) * 0.4, -0.1, (dfxRnd(age * 17 + k) - 0.5) * 0.4, s, 0.45, 0.28, 0.62, 0.05, 0.03, 0.11, 0.6, dfxRnd(age * 19 + k) * 6.3, 1.5, 0, 0.1, 0.5, 0.4, 1, 1);
+    if (k === 1) dfxCardEmit(tw, p.x, p.y, p.z, (dfxRnd(age * 21) - 0.5) * 0.4, 0.1, (dfxRnd(age * 23) - 0.5) * 0.4, s, 0.34, 0.24, 0.5, 0.58, 0.18, 0.95, 0.45, 0, 1.8, 0, 0.08, 0.45, 0.45, 1, 1.2); }
+      if (Math.sin(age * 3.1) > 0.78) dfxCardEmit(sp, p.x, p.y, p.z, (dfxRnd(age * 29) - 0.5) * 0.7, 0.3, (dfxRnd(age * 31) - 0.5) * 0.7, s, 0.3, 0.14, 0.04, 1.0, 0.36, 0.38, 0.9, 0, 3.4, 1, 0.05, 0.45, 0.45, 1, 1); } };
+  const handle = dfxHandle(fx); handle.move = function (nx, ny, nz) { grp.position.set(nx, ny, nz); fx.cx = nx; fx.cy = ny; fx.cz = nz; };
+  return handle;
+} catch (e) { dfxErr(e); return null; } }
+
+// Seize pool: dark pool holding a blob of black tendrils with violet-red glow.
+function fdxSeizePool(p, r, seconds) { try {
+  p = dfxPP(p); const R = r || 3.5, TTL = Math.max(1, seconds || 4.5), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, G = ifxGeos();
+  const grp = new THREE.Group(); grp.position.set(p.x, gy, p.z);
+  const ink = dfxMeshMat(null, "norm", 0x0c0816, 0.92, false), ink2 = dfxMeshMat(null, "norm", 0x1c1030, 0.92, false), rimM = dfxMeshMat(null, "add", 0xff3a6a, 0.8, false), coreM = dfxMeshMat(null, "add", 0xb04aff, 0.75, false);
+  const blob = b4Mesh(G.sph, ink, R * 0.34, 0.48, R * 0.34, 0, 0.45, 0, grp);
+  const core = b4Mesh(G.sph, coreM, R * 0.17, 0.3, R * 0.17, 0, 0.52, 0, grp);
+  const teth = [];
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.3, rr = R * (0.22 + 0.5 * (i % 3) / 2), g = new THREE.Group(); g.position.set(Math.cos(a) * rr, 0.1, Math.sin(a) * rr); g.rotation.y = -a;
+    b4Mesh(G.cyl, i % 3 === 0 ? ink2 : ink, 0.11 + (i % 2) * 0.04, 1.8 + (i % 3) * 0.5, 0.11, 0, 0.85 + (i % 3) * 0.2, 0, g, 0.35 + (i % 2) * 0.3, 0, 0.1);
+    b4Mesh(G.cone, i % 4 === 0 ? rimM : ink2, 0.14, 0.5, 0.1, 0, 1.85 + (i % 3) * 0.25, 0.3, g, -0.7, 0, 0); grp.add(g); teth.push(g); }
+  grp.scale.setScalar(1.25); scene.add(grp);
+  const fx = dfxNew(TTL, p.x, gy + 0.6, p.z); fx.objs.push(grp); fx.centerObj = grp;
+  const gd = dfxLayer(fx, "vapor3", "norm", "ground", 44, false), gl = dfxLayer(fx, "magic5", "add", "ground", 30, false), rl = dfxLayer(fx, "arc2", "add", "ground", 24, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 40, true), tw = dfxLayer(fx, "magic5", "add", "bill", 40, true), sp = dfxLayer(fx, "spark4", "add", "bill", 26, true), st = dfxLayer(fx, "star3", "add", "bill", 12, false);
+  dfxGroundAdd(gd, p.x, gy + 0.05, p.z, T0, TTL, R * 0.5, R * 1.02, 0.05, 0.03, 0.10, 0.86, 0.15, 0.25, 0, 0);
+  dfxGroundAdd(gl, p.x, gy + 0.058, p.z, T0, TTL, R * 0.35, R * 0.86, 0.52, 0.12, 0.75, 0.32, 0.15, 0.3, 0, 0);
+  dfxGroundAdd(rl, p.x, gy + 0.066, p.z, T0 + 0.02, 0.62, R * 0.25, R * 1.06, 1.0, 0.26, 0.34, 0.85, 0.08, 0.45, 0, 0);
+  dfxCard(st, p.x, gy + 0.5, p.z, 0, 0, 0, T0 + 0.02, 0.45, 0.7, 2.3, 0.9, 0.36, 0.65, 0.85, 0, 1.6, 0, 0.05, 0.35, 0.45, 1, 1);
+  fx._ne = 0; fx._ng = 0; fx.tick = function (dt, age) { const t = age; for (let i = 0; i < teth.length; i++) { teth[i].rotation.z = Math.sin(t * 2.0 + i * 1.3) * 0.14; teth[i].rotation.x = 0.1 + Math.sin(t * 1.6 + i) * 0.12; teth[i].scale.y = 1 + 0.08 * Math.sin(t * 3.2 + i * 1.7); }
+    blob.scale.y = 0.48 + 0.04 * Math.sin(t * 3.0); core.scale.setScalar(1 + 0.08 * Math.sin(t * 4.2));
+    const s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.07; for (let k = 0; k < 2; k++) { const a = dfxRnd(age * 7 + k * 3.1) * 6.3, rr = R * (0.18 + dfxRnd(age * 9 + k * 5) * 0.6);
+        dfxCardEmit(sm, p.x + Math.cos(a) * rr, gy + 0.2 + dfxRnd(age * 11 + k) * 0.3, p.z + Math.sin(a) * rr, Math.cos(a) * 0.2, 0.35, Math.sin(a) * 0.2, s, 0.8, 0.36, 0.85, 0.05, 0.03, 0.1, 0.55, dfxRnd(age * 13 + k) * 6.3, 1.2, 0, 0.12, 0.55, 0.4, 1, 1);
+        if (k === 1) dfxCardEmit(tw, p.x + (dfxRnd(age * 17) - 0.5) * R * 0.4, gy + 0.3 + dfxRnd(age * 19) * 0.5, p.z + (dfxRnd(age * 23) - 0.5) * R * 0.4, (dfxRnd(age * 29) - 0.5) * 0.35, 0.5, (dfxRnd(age * 31) - 0.5) * 0.35, s, 0.55, 0.28, 0.62, 0.56, 0.18, 0.95, 0.4, 0, 1.6, 0, 0.1, 0.45, 0.45, 1, 1.3); } }
+      fx._ng -= dt; if (fx._ng <= 0) { fx._ng = 0.2; const a = dfxRnd(age * 37) * 6.3, rr = R * (0.15 + dfxRnd(age * 41) * 0.65); dfxCardEmit(sp, p.x + Math.cos(a) * rr, gy + 0.25, p.z + Math.sin(a) * rr, Math.cos(a) * 0.5, 0.8, Math.sin(a) * 0.5, s, 0.42, 0.14, 0.04, 1.0, 0.34, 0.45, 0.9, 0, 3.6, 1, 0.05, 0.45, 0.45, 1, 1); } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Haunt orb: floating black eye with red glow; move() follows the arc.
+function fdxHauntOrb(x, y, z) { try {
+  const G = ifxGeos(), grp = new THREE.Group(); grp.position.set(x, y, z);
+  const ink = dfxMeshMat(null, "norm", 0x0d0918, 0.96, false), redM = dfxMeshMat(null, "add", 0xff2a3a, 0.95, false), cream = dfxMeshMat(null, "add", 0xffd8cc, 0.95, false), dark = dfxMeshMat(null, "norm", 0x09060e, 1, false);
+  b4Mesh(G.sph, ink, 0.32, 0.34, 0.28, 0, 0, 0, grp);
+  b4Mesh(G.sph, cream, 0.2, 0.16, 0.1, 0, 0.02, -0.23, grp);
+  b4Mesh(G.sph, redM, 0.12, 0.12, 0.06, 0, 0.02, -0.29, grp);
+  b4Mesh(G.sph, dark, 0.055, 0.08, 0.04, 0, 0.02, -0.33, grp);
+  for (let i = 0; i < 3; i++) { const a = i * 2.1; b4Mesh(G.cone, ink, 0.14, 0.48, 0.12, Math.cos(a) * 0.25, -0.25 - i * 0.04, Math.sin(a) * 0.2, grp, 0.5, 0, 0.3); }
+  const glow = dfxSprite("magic5", 0xff2a4a, 0.35, 1.05); grp.add(glow);
+  grp.scale.setScalar(1.3); scene.add(grp);
+  const fx = dfxNew(1e9, x, y, z); fx.objs.push(grp); fx.centerObj = grp;
+  const tr = dfxLayer(fx, "vapor3", "norm", "bill", 44, true), tw = dfxLayer(fx, "magic5", "add", "bill", 34, true), sp = dfxLayer(fx, "spark4", "add", "bill", 20, true);
+  fx._ne = 0; fx.tick = function (dt, age) { grp.rotation.y = Math.sin(age * 1.8) * 0.25; grp.position.y += 0; const p = grp.position, s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.045; for (let k = 0; k < 2; k++) { dfxCardEmit(tr, p.x + (dfxRnd(age * 7 + k * 3) - 0.5) * 0.3, p.y + (dfxRnd(age * 9 + k) - 0.5) * 0.3, p.z + (dfxRnd(age * 11 + k * 5) - 0.5) * 0.3, (dfxRnd(age * 13 + k) - 0.5) * 0.3, -0.15, (dfxRnd(age * 17 + k) - 0.5) * 0.3, s, 0.5, 0.3, 0.65, 0.05, 0.03, 0.1, 0.55, dfxRnd(age * 19 + k) * 6.3, 1.4, 0, 0.1, 0.5, 0.4, 1, 1);
+      if (k === 1) dfxCardEmit(tw, p.x, p.y - 0.05, p.z, (dfxRnd(age * 21) - 0.5) * 0.3, 0.1, (dfxRnd(age * 23) - 0.5) * 0.3, s, 0.38, 0.26, 0.5, 0.8, 0.16, 0.26, 0.45, 0, 1.8, 0, 0.08, 0.45, 0.45, 1, 1.2); }
+      if (Math.sin(age * 5) > 0.8) dfxCardEmit(sp, p.x, p.y, p.z, (dfxRnd(age * 29) - 0.5) * 0.5, 0.25, (dfxRnd(age * 31) - 0.5) * 0.5, s, 0.3, 0.14, 0.04, 1.0, 0.3, 0.35, 0.9, 0, 3.4, 1, 0.05, 0.45, 0.45, 1, 1); } };
+  const handle = dfxHandle(fx); handle.move = function (nx, ny, nz) { grp.position.set(nx, ny, nz); fx.cx = nx; fx.cy = ny; fx.cz = nz; };
+  return handle;
+} catch (e) { dfxErr(e); return null; } }
+
+// Haunt burst: dark watcher rises with a huge red eye and a magenta reveal pulse.
+function fdxHauntBurst(p) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, G = ifxGeos();
+  const grp = new THREE.Group(); grp.position.set(p.x, gy + 1.35, p.z);
+  const ink = dfxMeshMat(null, "norm", 0x0b0714, 0.94, false), redM = dfxMeshMat(null, "add", 0xff2f46, 0.95, false), cream = dfxMeshMat(null, "add", 0xffdcd0, 0.95, false), dark = dfxMeshMat(null, "norm", 0x07050b, 1, false), rim = dfxMeshMat(null, "add", 0xc04a9a, 0.78, false);
+  const body = new THREE.Group(); grp.add(body);
+  b4Mesh(G.sph, ink, 0.5, 0.7, 0.42, 0, 0, 0, body);
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.3; b4Mesh(G.cone, rim, 0.16, 0.75, 0.12, Math.cos(a) * 0.42, -0.55, Math.sin(a) * 0.35, body, 0.4, 0, 0.4); }
+  b4Mesh(G.sph, cream, 0.36, 0.26, 0.16, 0, 0.12, -0.32, body);
+  b4Mesh(G.sph, redM, 0.22, 0.22, 0.1, 0, 0.12, -0.43, body);
+  b4Mesh(G.sph, dark, 0.1, 0.14, 0.06, 0, 0.12, -0.49, body);
+  const glow = dfxSprite("magic5", 0xff3a5a, 0.55, 1.8); grp.add(glow);
+  scene.add(grp);
+  const fx = dfxNew(1.5, p.x, gy + 1.3, p.z); fx.objs.push(grp); fx.centerObj = grp;
+  const sm = dfxLayer(fx, "vapor3", "norm", "bill", 36, false), tw = dfxLayer(fx, "magic5", "add", "bill", 36, false), rl = dfxLayer(fx, "light1", "add", "ground", 20, false), garc = dfxLayer(fx, "arc2", "add", "ground", 16, false), ar = dfxLayer(fx, "arc1", "add", "bill", 24, false), sp = dfxLayer(fx, "spark1", "add", "bill", 30, false), st = dfxLayer(fx, "star3", "add", "bill", 12, false), fl = dfxLayer(fx, "flare1", "add", "bill", 8, false);
+  dfxCard(fl, p.x, gy + 1.35, p.z, 0, 0, 0, T0, 0.42, 0.9, 3.8, 1.0, 0.35, 0.5, 0.9, 0, 1.4, 0, 0.04, 0.35, 0.45, 1, 1);
+  dfxCard(st, p.x, gy + 1.35, p.z, 0, 0, 0, T0 + 0.01, 0.35, 1.0, 3.4, 1.0, 0.78, 0.42, 0.9, 0, 2.0, 0, 0.04, 0.3, 0.45, 1, 1);
+  dfxGroundAdd(rl, p.x, gy + 0.055, p.z, T0 + 0.02, 0.95, 0.5, 9.5, 0.85, 0.2, 0.55, 0.7, 0.06, 0.5, 0, 0);
+  dfxGroundAdd(garc, p.x, gy + 0.066, p.z, T0 + 0.03, 0.85, 0.4, 9.0, 0.95, 0.34, 0.62, 0.75, 0.06, 0.45, 0, 0);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.3 + 0.3, r = 1.4 + dfxRnd(i + 2) * 1.9; dfxCard(ar, p.x + Math.cos(a) * 0.3, gy + 1.2 + (dfxRnd(i) - 0.5) * 1.0, p.z + Math.sin(a) * 0.3, Math.cos(a) * r * 2.0, 0.7 + dfxRnd(i + 3) * 1.2, Math.sin(a) * r * 2.0, T0 + 0.02 + i * 0.008, 0.45, 0.35, 0.8, 0.82, 0.3, 0.62, 0.82, a, 2.8, 0, 0.05, 0.4, 0.45, 1, 1.4); }
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.3, r = 0.3 + dfxRnd(i + 5) * 0.9; dfxCard(sp, p.x + Math.cos(a) * 0.2, gy + 1.25, p.z + Math.sin(a) * 0.2, Math.cos(a) * r * 2.4, 1.0 + dfxRnd(i) * 1.3, Math.sin(a) * r * 2.4, T0 + 0.02, 0.5, 0.2, 0.05, 1.0, 0.45, 0.6, 0.9, a, 4.4, 5, 0.04, 0.4, 0.45, 1, 1); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.3, r = 0.25 + dfxRnd(i + 3) * 0.5; dfxCard(sm, p.x + Math.cos(a) * r, gy + 1.2 + (dfxRnd(i) - 0.5) * 0.8, p.z + Math.sin(a) * r, Math.cos(a) * 1.4, 0.5 + dfxRnd(i + 2) * 0.4, Math.sin(a) * 1.4, T0 + 0.02 + i * 0.006, 0.8, 0.5, 1.4, 0.05, 0.03, 0.1, 0.55, dfxRnd(i * 5) * 6.3, 1.2, 0, 0.1, 0.55, 0.4, 1, 1); }
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.25), out = Math.min(1, Math.max(0, (age - 0.6) / 0.9)); const s = (0.55 + 0.45 * Math.min(1, k)) * (1 - out * 0.5); grp.scale.setScalar(s); body.rotation.y += dt * 0.9; grp.position.y = gy + 1.35 + Math.min(0.35, age * 0.25); };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Nightfall: forward wave of dark matter with reaching shapes and a black ground trail.
+function fdxNightfall(p, yaw, dist, w, seconds) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), W = w || 9, D = dist || 14, TTL = Math.max(1, seconds || 2.5), T0 = dfxU.value, ux = Math.sin(yaw || 0), uz = Math.cos(yaw || 0), sx = -uz, sz = ux;
+  const root = new THREE.Group(); root.position.set(p.x, gy, p.z); root.rotation.y = yaw || 0; root.scale.set(1.0, 1.0, 1.0); scene.add(root);
+  const fx = dfxNew(TTL, p.x, gy + 1.2, p.z); fx.objs.push(root); fx.centerObj = root;
+  const wallM = dfxMeshMat(null, "norm", 0x10081c, 0.86, false), purpleM = dfxMeshMat(null, "add", 0x8a2ad0, 0.45, false), redM = dfxMeshMat(null, "add", 0xff2f5a, 0.85, false);
+  for (let i = 0; i < 13; i++) { const off = (i / 12 - 0.5) * W * 0.98, h = 0.7 + dfxRnd(i * 3.1) * 0.55;
+    b4Mesh(ifxGeos().cone, wallM, 0.95 + dfxRnd(i) * 0.35, h, 0.8, off, h * 0.42, 0, root, -0.75, 0, (dfxRnd(i + 2) - 0.5) * 0.35);
+    b4Mesh(ifxGeos().sph, wallM, 1.05, 0.85, 0.78, off, 0.55 + dfxRnd(i + 4) * 0.35, 0.15, root);
+    b4Mesh(ifxGeos().sph, wallM, 0.62, 0.5, 0.5, off + (dfxRnd(i + 7) - 0.5) * 0.4, 0.3, 0.55, root);
+    if (i % 3 === 0) b4Mesh(ifxGeos().sph, redM, 0.08, 0.06, 0.05, off + (dfxRnd(i + 5) - 0.5) * 0.3, 0.7 + dfxRnd(i + 6) * 0.6, -0.5, root); }
+  const glow = dfxSprite("magic5", 0x8a2ad0, 0.4, 3.6); glow.position.set(0, 1.3, 0); root.add(glow);
+  const sm = dfxLayer(fx, "vapor3", "norm", "bill", 110, true), tw = dfxLayer(fx, "magic5", "add", "bill", 80, true), ar = dfxLayer(fx, "arc1", "add", "bill", 40, true), trG = dfxLayer(fx, "vapor3", "norm", "ground", 80, true), rl = dfxLayer(fx, "light1", "add", "ground", 30, true), st = dfxLayer(fx, "spark4", "add", "bill", 40, true);
+  fx._ne = 0; fx._ng = 0;
+  fx.tick = function (dt, age) { const k = Math.min(1, age / TTL), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; const px = p.x + ux * D * e, pz = p.z + uz * D * e; root.position.set(px, gy, pz); fx.cx = px; fx.cz = pz;
+    const die = Math.min(1, age / 0.18) * Math.min(1, (TTL - age) / 0.35); root.visible = die > 0.02; const s = dfxU.value;
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.045; for (let i = 0; i < 5; i++) { const off = (dfxRnd(age * 7 + i * 3.1) - 0.5) * W, h = dfxRnd(age * 11 + i * 5) * 2.8, back = dfxRnd(age * 13 + i) * 1.0;
+        const bx = px + sx * off - ux * back, bz = pz + sz * off - uz * back;
+        dfxCardEmit(sm, bx, gy + 0.35 + h, bz, (dfxRnd(age * 17 + i) - 0.5) * 0.7 - ux * 0.7, 0.45 + dfxRnd(age * 19 + i) * 0.5, (dfxRnd(age * 23 + i) - 0.5) * 0.7 - uz * 0.7, s, 0.85, 0.65, 1.4, 0.05, 0.03, 0.11, 0.78 * die, dfxRnd(age * 29 + i) * 6.3, 1.3, 0, 0.1, 0.5, 0.4, 1, 1.2);
+        if (i < 3) dfxCardEmit(tw, bx, gy + 0.5 + h * 0.8, bz, (dfxRnd(age * 31 + i) - 0.5) * 0.5, 0.3, (dfxRnd(age * 37 + i) - 0.5) * 0.5, s, 0.62, 0.55, 1.15, 0.5, 0.16, 0.86, 0.42 * die, dfxRnd(age * 41 + i) * 6.3, 1.7, 0, 0.08, 0.45, 0.45, 1, 1.3);
+        if (i === 0) dfxCardEmit(ar, bx, gy + 0.7 + h, bz, (dfxRnd(age * 43) - 0.5) * 0.5, 0.6, (dfxRnd(age * 47) - 0.5) * 0.5, s, 0.4, 0.4, 0.72, 0.78, 0.26, 0.66, 0.72 * die, dfxRnd(age * 43) * 6.3, 2.6, 0, 0.06, 0.45, 0.45, 1, 1.5);
+        if (i < 2) { dfxCardEmit(trG, bx, gy + 0.05, bz, -ux * 0.2, 0, -uz * 0.2, s, 0.9, 0.8, 1.5, 0.04, 0.02, 0.08, 0.62 * die, dfxRnd(age * 53 + i) * 6.3, 0.6, 0, 0.15, 0.5, 0.3, 1, 1); } }
+        if (Math.sin(age * 9) > 0.4) { for (let i = 0; i < 2; i++) { const off = (dfxRnd(age * 59 + i * 3) - 0.5) * W * 0.85; dfxCardEmit(st, px + sx * off, gy + 0.3 + dfxRnd(age * 61 + i) * 1.4, pz + sz * off, (dfxRnd(age * 67 + i) - 0.5) * 0.9, 0.8, (dfxRnd(age * 71 + i) - 0.5) * 0.9, s, 0.4, 0.16, 0.04, 0.82, 0.36, 0.9, 0.85 * die, 0, 3.8, 2, 0.05, 0.45, 0.45, 1, 1); } } }
+    fx._ng -= dt; if (fx._ng <= 0) { fx._ng = 0.1; for (let i = 0; i < 4; i++) { const off = (i / 3 - 0.5) * W * 0.95; dfxCardEmit(rl, px + sx * off, gy + 0.05, pz + sz * off, 0, 0, 0, s, 0.35, 1.2, 2.4, 0.42, 0.12, 0.62, 0.28 * die, 0, 0, 0, 0.12, 0.4, 0, 1, 1.6); } } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+// ---------- GEKKO (shared dfx runtime) ----------
+// Mosh Pit: thrown lime goo glob with trailing drips; move() follows the arc.
+function gkxMoshThrow(x, y, z) { try {
+  const G = ifxGeos(), grp = new THREE.Group(); grp.position.set(x, y, z);
+  const goo = dfxMeshMat(null, "norm", 0x6fae2c, 0.95, false), goo2 = dfxMeshMat(null, "add", 0xb6ff4a, 0.65, false), dark = dfxMeshMat(null, "norm", 0x31521a, 0.95, false);
+  b4Mesh(G.sph, goo, 0.3, 0.28, 0.3, 0, 0, 0, grp);
+  b4Mesh(G.sph, goo, 0.19, 0.17, 0.19, 0.22, 0.12, 0.08, grp);
+  b4Mesh(G.sph, goo, 0.16, 0.14, 0.16, -0.18, 0.15, -0.12, grp);
+  b4Mesh(G.sph, dark, 0.13, 0.12, 0.13, 0.02, -0.2, 0.14, grp);
+  b4Mesh(G.sph, goo2, 0.1, 0.08, 0.1, -0.1, 0.22, 0.1, grp);
+  const glow = dfxSprite("magic5", 0x9dff3a, 0.45, 1.15); grp.add(glow);
+  grp.scale.setScalar(1.3); scene.add(grp);
+  const fx = dfxNew(1e9, x, y, z); fx.objs.push(grp); fx.centerObj = grp;
+  const tr = dfxLayer(fx, "magic5", "add", "bill", 34, true), sp = dfxLayer(fx, "spark1", "add", "bill", 26, true), sm = dfxLayer(fx, "vapor3", "norm", "bill", 22, true);
+  fx._ne = 0; fx.tick = function (dt, age) { grp.rotation.x += dt * 3.2; const p = grp.position, s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.045; for (let k = 0; k < 2; k++) { dfxCardEmit(tr, p.x + (dfxRnd(age * 7 + k * 3) - 0.5) * 0.25, p.y + (dfxRnd(age * 9 + k) - 0.5) * 0.25, p.z + (dfxRnd(age * 11 + k * 5) - 0.5) * 0.25, (dfxRnd(age * 13 + k) - 0.5) * 0.3, -0.5, (dfxRnd(age * 17 + k) - 0.5) * 0.3, s, 0.38, 0.26, 0.56, 0.62, 0.95, 0.28, 0.55, 0, 1.5, 0, 0.08, 0.45, 0.45, 1, 1.2);
+        if (k === 1) dfxCardEmit(sm, p.x, p.y, p.z, 0, -0.3, 0, s, 0.5, 0.26, 0.55, 0.26, 0.4, 0.16, 0.5, 0, 1.2, 0, 0.1, 0.5, 0.35, 1, 1); }
+      if (Math.sin(age * 4) > 0.5) dfxCardEmit(sp, p.x, p.y - 0.1, p.z, (dfxRnd(age * 19) - 0.5) * 0.5, -0.4, (dfxRnd(age * 23) - 0.5) * 0.5, s, 0.35, 0.14, 0.04, 0.7, 1.0, 0.32, 0.85, 0, 3.2, 7, 0.05, 0.45, 0.45, 1, 1); } };
+  const handle = dfxHandle(fx); handle.move = function (nx, ny, nz) { grp.position.set(nx, ny, nz); fx.cx = nx; fx.cy = ny; fx.cz = nz; };
+  return handle;
+} catch (e) { dfxErr(e); return null; } }
+
+// Mosh Pit pool: green splat blob bubbling on the ground.
+function gkxMoshPool(p, r, seconds) { try {
+  p = dfxPP(p); const R = r || 3.4, TTL = Math.max(1, seconds || 3.8), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, G = ifxGeos();
+  const grp = new THREE.Group(); grp.position.set(p.x, gy, p.z);
+  const goo = dfxMeshMat(null, "norm", 0x5f9a26, 0.94, false), goo2 = dfxMeshMat(null, "norm", 0x3d6818, 0.94, false), bright = dfxMeshMat(null, "add", 0xb4ff42, 0.6, false);
+  b4Mesh(G.sph, goo, R * 0.48, 0.11, R * 0.42, 0, 0.04, 0, grp);
+  b4Mesh(G.sph, goo2, R * 0.28, 0.09, R * 0.24, R * 0.34, 0.03, -R * 0.18, grp);
+  b4Mesh(G.sph, goo, R * 0.22, 0.16, R * 0.2, -R * 0.3, 0.06, R * 0.22, grp);
+  const bubbles = [];
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.3 + 0.4, rr = R * (0.1 + 0.38 * dfxRnd(i + 2)), s = 0.1 + dfxRnd(i + 5) * 0.16; const b = b4Mesh(G.sph, i % 3 === 0 ? bright : goo, s, s * 0.8, s, Math.cos(a) * rr, 0.1 + s * 0.3, Math.sin(a) * rr, grp); bubbles.push(b); }
+  grp.scale.setScalar(1.15); scene.add(grp);
+  const fx = dfxNew(TTL, p.x, gy + 0.3, p.z); fx.objs.push(grp); fx.centerObj = grp;
+  const gd = dfxLayer(fx, "vapor3", "norm", "ground", 34, false), gl = dfxLayer(fx, "magic5", "add", "ground", 28, false), sp = dfxLayer(fx, "spark1", "add", "bill", 34, true), tw = dfxLayer(fx, "magic5", "add", "bill", 32, true), sm = dfxLayer(fx, "vapor2", "norm", "bill", 26, true);
+  dfxGroundAdd(gd, p.x, gy + 0.05, p.z, T0, TTL, R * 0.45, R * 0.98, 0.24, 0.42, 0.12, 0.85, 0.16, 0.28, 0, 0.5);
+  dfxGroundAdd(gl, p.x, gy + 0.058, p.z, T0, TTL, R * 0.35, R * 0.8, 0.48, 0.86, 0.2, 0.42, 0.15, 0.3, 0, 0);
+  fx._ne = 0; fx._nb = 0; fx.tick = function (dt, age) { const s = dfxU.value; for (let i = 0; i < bubbles.length; i++) { const k = 0.7 + 0.35 * Math.abs(Math.sin(age * 3.2 + i * 1.4)); bubbles[i].scale.y = k * (0.8 + 0.2 * Math.sin(age * 5 + i)); }
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.09; for (let k = 0; k < 2; k++) { const a = dfxRnd(age * 7 + k * 3.1) * 6.3, rr = R * (0.12 + dfxRnd(age * 9 + k * 5) * 0.56); dfxCardEmit(tw, p.x + Math.cos(a) * rr, gy + 0.18 + dfxRnd(age * 11 + k) * 0.2, p.z + Math.sin(a) * rr, Math.cos(a) * 0.25, 0.45, Math.sin(a) * 0.25, s, 0.55, 0.3, 0.5, 0.62, 0.95, 0.28, 0.4, 0, 1.7, 0, 0.1, 0.45, 0.45, 1, 1.3);
+        if (k === 0) dfxCardEmit(sm, p.x + Math.cos(a) * rr, gy + 0.2, p.z + Math.sin(a) * rr, Math.cos(a) * 0.3, 0.3, Math.sin(a) * 0.3, s, 0.65, 0.32, 0.72, 0.26, 0.42, 0.14, 0.42, dfxRnd(age * 13 + k) * 6.3, 1.2, 0, 0.12, 0.55, 0.4, 1, 1); } }
+      fx._nb -= dt; if (fx._nb <= 0) { fx._nb = 0.1; const a = dfxRnd(age * 15) * 6.3, rr = R * (0.08 + dfxRnd(age * 17) * 0.5); dfxCardEmit(sp, p.x + Math.cos(a) * rr, gy + 0.16, p.z + Math.sin(a) * rr, Math.cos(a) * 0.3, 1.0 + dfxRnd(age * 19) * 0.9, Math.sin(a) * 0.3, s, 0.4, 0.16, 0.05, 0.68, 1.0, 0.3, 0.9, 0, 4.0, 7, 0.05, 0.45, 0.45, 1, 1); } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Mosh Pit boom: lime goo geyser with flying blobs and shock ring.
+function gkxMoshBoom(p, r) { try {
+  p = dfxPP(p); const R = r || 4.2, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, G = ifxGeos();
+  const fx = dfxNew(1.1, p.x, gy + 0.9, p.z);
+  const rl = dfxLayer(fx, "light1", "add", "ground", 22, false), garc = dfxLayer(fx, "arc2", "add", "ground", 18, false), tw = dfxLayer(fx, "magic5", "add", "bill", 40, false), st = dfxLayer(fx, "star3", "add", "bill", 14, false), sp = dfxLayer(fx, "spark1", "add", "bill", 40, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 30, false), bm = dfxBeamLayer(fx, "trace1", "add", 14, false);
+  dfxGroundAdd(rl, p.x, gy + 0.055, p.z, T0, 0.7, 0.6, R * 1.15, 0.62, 0.95, 0.28, 0.8, 0.05, 0.5, 0, 0);
+  dfxGroundAdd(garc, p.x, gy + 0.066, p.z, T0 + 0.01, 0.6, 0.5, R, 0.72, 1.0, 0.36, 0.85, 0.06, 0.45, 0, 0);
+  dfxCard(st, p.x, gy + 1.0, p.z, 0, 0, 0, T0, 0.38, 1.0, 4.0, 0.8, 1.0, 0.42, 0.9, 0, 1.7, 0, 0.04, 0.35, 0.45, 1, 1);
+  dfxBeamAdd(bm, p.x, gy + 0.1, p.z, p.x, gy + 6.0, p.z, T0, 0.48, 1.4, 0.75, 0.66, 1.0, 0.3, 2.0, 0.15, 18, 0.05, 0.5);
+  const blob = b4Mesh(G.sph, dfxMeshMat(null, "norm", 0x6fae2c, 0.9, false), 0.7, 0.9, 0.7, 0, 0, 0, null); blob.position.set(p.x, gy + 0.9, p.z); fx.objs.push(blob);
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.3 + 0.2, r = 1.2 + dfxRnd(i + 2) * 2.3, h = 2.8 + dfxRnd(i + 4) * 3.2;
+    dfxCard(tw, p.x + Math.cos(a) * 0.25, gy + 0.5, p.z + Math.sin(a) * 0.25, Math.cos(a) * r * 1.9, h, Math.sin(a) * r * 1.9, T0 + i * 0.006, 0.65, 0.6, 1.55, 0.6, 0.95, 0.28, 0.78, dfxRnd(i * 3) * 6.3, 1.6, 5, 0.08, 0.4, 0.45, 1, 1.2);
+    dfxCard(sp, p.x + Math.cos(a) * 0.2, gy + 0.35, p.z + Math.sin(a) * 0.2, Math.cos(a) * r * 2.8, 2.6 + h * 0.8, Math.sin(a) * r * 2.8, T0 + 0.01, 0.6, 0.2, 0.05, 0.64, 1.0, 0.3, 0.95, a, 5.0, 8, 0.04, 0.4, 0.45, 1, 1); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.3 + 0.5, r = 0.5 + dfxRnd(i + 7) * 0.9; dfxCard(sm, p.x + Math.cos(a) * r, gy + 0.4 + dfxRnd(i) * 0.7, p.z + Math.sin(a) * r, Math.cos(a) * 1.6, 1.0 + dfxRnd(i + 3) * 0.8, Math.sin(a) * 1.6, T0 + 0.03 + i * 0.01, 0.85, 0.5, 1.45, 0.26, 0.4, 0.14, 0.45, dfxRnd(i * 5) * 6.3, 1.2, 0, 0.1, 0.55, 0.4, 1, 1); }
+  // Goo blobs thrown into the air (organic spheres, no boxes).
+  const bm1 = dfxSolid(0x7fbf30), bm2 = dfxMeshMat(null, "add", 0xbcff4a, 0.65, false), blobs = [];
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.3, spd = 1.6 + dfxRnd(i) * 2.2, g = new THREE.Group(); const s = 0.11 + dfxRnd(i + 2) * 0.12; b4Mesh(G.sph, i % 3 ? bm1 : bm2, s, s * 1.15, s, 0, 0, 0, g); g.position.set(p.x, gy + 0.45, p.z); scene.add(g); fx.objs.push(g); blobs.push({ g: g, vx: Math.cos(a) * spd, vy: 4.0 + dfxRnd(i + 5) * 3.0, vz: Math.sin(a) * spd }); }
+  fx.tick = function (dt, age) { for (let i = 0; i < blobs.length; i++) { const b = blobs[i]; b.g.position.set(p.x + b.vx * age, gy + 0.45 + b.vy * age - 8.5 * age * age, p.z + b.vz * age); } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Wingman: small yellow runner with wing-like fins and a visor.
+function gkxWingman(x, y, z, yaw) { try {
+  const G = ifxGeos(), gy = dfxGY(x, z, y), root = new THREE.Group(); root.position.set(x, gy, z); root.rotation.y = yaw || 0;
+  const gold = dfxMeshMat(null, "norm", 0xd9a62c, 0.96, false), gold2 = dfxMeshMat(null, "norm", 0xf0c04a, 0.95, false), belly = dfxMeshMat(null, "norm", 0xffe6a0, 0.95, false), plate = dfxMeshMat(null, "norm", 0x262a30, 0.95, false), visor = dfxMeshMat(null, "add", 0x7fe8ff, 0.95, false), eyeM = dfxMeshMat(null, "add", 0xffffff, 1, false);
+  b4Mesh(G.sph, gold, 0.24, 0.22, 0.32, 0, 0.34, 0, root);
+  b4Mesh(G.sph, belly, 0.17, 0.15, 0.2, 0, 0.28, 0.12, root);
+  b4Mesh(G.sph, gold2, 0.27, 0.23, 0.25, 0, 0.6, 0.14, root);
+  b4Mesh(G.sph, plate, 0.25, 0.12, 0.2, 0, 0.68, 0.1, root, -0.2, 0, 0);
+  b4Mesh(G.sph, visor, 0.12, 0.06, 0.05, 0, 0.55, -0.11, root);
+  b4Mesh(G.sph, eyeM, 0.035, 0.035, 0.025, 0.075, 0.55, -0.13, root);
+  b4Mesh(G.sph, eyeM, 0.035, 0.035, 0.025, -0.075, 0.55, -0.13, root);
+  b4Mesh(G.cone, gold, 0.08, 0.26, 0.05, 0.28, 0.5, 0.06, root, 0, 0, 0.9);
+  b4Mesh(G.cone, gold, 0.08, 0.26, 0.05, -0.28, 0.5, 0.06, root, 0, 0, -0.9);
+  b4Mesh(G.cone, gold2, 0.1, 0.24, 0.08, 0, 0.5, 0.36, root, -0.9, 0, 0);
+  const legs = [];
+  for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, zz = i < 2 ? -0.14 : 0.16, g = new THREE.Group(); g.position.set(s * 0.16, 0.26, zz); b4Mesh(G.cyl, gold, 0.06, 0.26, 0.06, 0, -0.12, 0, g); b4Mesh(G.sph, plate, 0.09, 0.055, 0.13, 0, -0.25, -0.03, g); root.add(g); legs.push(g); }
+  const glow = dfxSprite("magic5", 0xffd45a, 0.22, 1.0); glow.position.set(0, 0.5, 0); root.add(glow);
+  root.scale.setScalar(1.5); scene.add(root);
+  const fx = dfxNew(1e9, x, gy + 0.45, z); fx.objs.push(root); fx.centerObj = root;
+  const tr = dfxLayer(fx, "vapor3", "norm", "bill", 36, true), gl = dfxLayer(fx, "magic5", "add", "bill", 26, true), sp = dfxLayer(fx, "spark4", "add", "bill", 20, true);
+  let lx = x, lz = z, stride = 0; fx._ne = 0;
+  fx.tick = function (dt, age) { const pos = root.position, dx = pos.x - lx, dz = pos.z - lz, mv = Math.hypot(dx, dz) / Math.max(1e-4, dt), run = Math.min(1, mv / 3.0); lx = pos.x; lz = pos.z; stride += mv * dt * 13;
+    for (let i = 0; i < 4; i++) legs[i].rotation.x = Math.sin(stride + (i % 2 ? Math.PI : 0) + (i > 1 ? 0.7 : 0)) * 0.9 * Math.max(0.25, run);
+    root.position.y = dfxGY(pos.x, pos.z, gy) + Math.abs(Math.sin(age * 12)) * 0.05 * Math.max(0.3, run); root.rotation.z = Math.sin(age * 12) * 0.06 * Math.max(0.3, run);
+    const s = dfxU.value, sy = Math.sin(root.rotation.y), cy = Math.cos(root.rotation.y); fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.05; const bx = pos.x - sy * 0.28, bz = pos.z - cy * 0.28; dfxCardEmit(tr, bx, pos.y + 0.15, bz, -sy * 0.3, 0.2, -cy * 0.3, s, 0.45, 0.26, 0.55, 0.34, 0.26, 0.1, 0.5 * Math.max(0.3, run), 0, 1.4, 0, 0.1, 0.5, 0.4, 1, 1);
+      if (Math.sin(age * 3.4) > 0.55) dfxCardEmit(gl, pos.x, pos.y + 0.45, pos.z, (dfxRnd(age * 7) - 0.5) * 0.4, 0.35, (dfxRnd(age * 11) - 0.5) * 0.4, s, 0.36, 0.24, 0.46, 0.85, 0.68, 0.24, 0.45, 0, 1.8, 0, 0.08, 0.45, 0.45, 1, 1.2);
+      if (Math.sin(age * 4.4) > 0.75) dfxCardEmit(sp, pos.x, pos.y + 0.3, pos.z, (dfxRnd(age * 13) - 0.5) * 0.6, 0.3, (dfxRnd(age * 17) - 0.5) * 0.6, s, 0.3, 0.13, 0.04, 0.95, 0.76, 0.3, 0.85, 0, 3.4, 1, 0.05, 0.45, 0.45, 1, 1); } };
+  const handle = dfxHandle(fx); handle.move = function (nx, ny, nz, yw) { root.position.set(nx, Number.isFinite(ny) ? ny : dfxGY(nx, nz, gy), nz); if (yw !== undefined) root.rotation.y = yw; fx.cx = nx; fx.cz = nz; };
+  return handle;
+} catch (e) { dfxErr(e); return null; } }
+
+function gkxWingmanBoom(p) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(0.7, p.x, gy + 0.55, p.z);
+  const rl = dfxLayer(fx, "light1", "add", "ground", 14, false), st = dfxLayer(fx, "star3", "add", "bill", 12, false), fl = dfxLayer(fx, "flare1", "add", "bill", 8, false), sp = dfxLayer(fx, "spark1", "add", "bill", 24, false), tw = dfxLayer(fx, "magic5", "add", "bill", 22, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 16, false);
+  dfxGroundAdd(rl, p.x, gy + 0.055, p.z, T0, 0.5, 0.4, 3.6, 1.0, 0.78, 0.3, 0.8, 0.06, 0.45, 0, 0);
+  dfxCard(fl, p.x, gy + 0.55, p.z, 0, 0, 0, T0, 0.3, 0.6, 2.8, 1.0, 0.86, 0.44, 0.95, 0, 1.5, 0, 0.04, 0.35, 0.45, 1, 1);
+  dfxCard(st, p.x, gy + 0.55, p.z, 0, 0, 0, T0 + 0.01, 0.28, 0.7, 2.9, 1.0, 0.94, 0.68, 0.9, 0, 2.0, 0, 0.04, 0.3, 0.45, 1, 1);
+  dfxCard(tw, p.x, gy + 0.5, p.z, 0, 0.2, 0, T0 + 0.02, 0.42, 0.7, 2.0, 0.95, 0.72, 0.3, 0.55, 0, 1.4, 0, 0.08, 0.45, 0.45, 1, 1);
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.3 + 0.3, r = 0.8 + dfxRnd(i + 2) * 1.5; dfxCard(sp, p.x + Math.cos(a) * 0.2, gy + 0.5, p.z + Math.sin(a) * 0.2, Math.cos(a) * r * 2.3, 0.8 + dfxRnd(i) * 1.1, Math.sin(a) * r * 2.3, T0 + 0.01, 0.42, 0.18, 0.05, 1.0, 0.8, 0.36, 0.9, a, 4.4, 5, 0.04, 0.4, 0.45, 1, 1); }
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.3, r = 0.35 + dfxRnd(i + 5) * 0.5; dfxCard(sm, p.x + Math.cos(a) * r, gy + 0.3 + dfxRnd(i) * 0.3, p.z + Math.sin(a) * r, Math.cos(a) * 1.0, 0.6, Math.sin(a) * 1.0, T0 + 0.02, 0.6, 0.3, 1.1, 0.5, 0.38, 0.24, 0.4, 0, 1.2, 0, 0.1, 0.55, 0.4, 1, 1); }
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Dizzy: blue-white flying creature with round body and fins; move() steers it.
+function gkxDizzy(x, y, z, yaw) { try {
+  const G = ifxGeos(), root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = yaw || 0;
+  const blue = dfxMeshMat(null, "norm", 0x3b8bc4, 0.95, false), ice = dfxMeshMat(null, "norm", 0xbfe9ff, 0.95, false), dark = dfxMeshMat(null, "norm", 0x1a3a5c, 0.95, false), glowM = dfxMeshMat(null, "add", 0x9fe8ff, 0.95, false), eyeM = dfxMeshMat(null, "add", 0xffffff, 1, false);
+  b4Mesh(G.sph, blue, 0.26, 0.24, 0.3, 0, 0, 0, root);
+  b4Mesh(G.sph, ice, 0.22, 0.14, 0.26, 0, 0.06, -0.02, root);
+  b4Mesh(G.sph, blue, 0.2, 0.18, 0.2, 0, 0.1, 0.25, root);
+  b4Mesh(G.sph, glowM, 0.11, 0.08, 0.1, 0, 0.04, -0.26, root);
+  b4Mesh(G.sph, eyeM, 0.045, 0.045, 0.04, 0.08, 0.1, -0.18, root);
+  b4Mesh(G.sph, eyeM, 0.045, 0.045, 0.04, -0.08, 0.1, -0.18, root);
+  b4Mesh(G.cone, blue, 0.1, 0.42, 0.05, 0.28, 0.1, 0.02, root, 0, 0, 0.95);
+  b4Mesh(G.cone, blue, 0.1, 0.42, 0.05, -0.28, 0.1, 0.02, root, 0, 0, -0.95);
+  b4Mesh(G.cone, dark, 0.07, 0.36, 0.07, 0, 0.0, 0.42, root, -1.1, 0, 0);
+  b4Mesh(G.sph, glowM, 0.09, 0.07, 0.12, 0, 0.26, -0.05, root);
+  for (let i = 0; i < 4; i++) { const a = i * 1.57; b4Mesh(G.sph, glowM, 0.05, 0.05, 0.05, Math.cos(a * 1.3) * 0.16, 0.22 + (i % 2) * 0.08, Math.sin(a * 1.7) * 0.14, root); }
+  root.scale.setScalar(1.4); scene.add(root);
+  const fx = dfxNew(1e9, x, y, z); fx.objs.push(root); fx.centerObj = root;
+  const tr = dfxLayer(fx, "magic5", "add", "bill", 34, true), sp = dfxLayer(fx, "spark4", "add", "bill", 24, true);
+  fx._ne = 0; fx.tick = function (dt, age) { const p = root.position, s = dfxU.value; root.rotation.z = Math.sin(age * 3) * 0.12; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.045; const sy = Math.sin(root.rotation.y), cy = Math.cos(root.rotation.y); dfxCardEmit(tr, p.x - sy * 0.3, p.y - 0.05, p.z - cy * 0.3, -sy * 0.2, 0.1, -cy * 0.2, s, 0.42, 0.3, 0.62, 0.45, 0.78, 1.0, 0.45, 0, 1.8, 0, 0.1, 0.45, 0.45, 1, 1.2);
+      if (Math.sin(age * 4.4) > 0.2) dfxCardEmit(sp, p.x, p.y, p.z, (dfxRnd(age * 7) - 0.5) * 0.6, -0.2 + (dfxRnd(age * 11) - 0.5) * 0.4, (dfxRnd(age * 13) - 0.5) * 0.6, s, 0.32, 0.14, 0.04, 0.78, 0.94, 1.0, 0.9, 0, 3.6, 1, 0.05, 0.45, 0.45, 1, 1); } };
+  const handle = dfxHandle(fx); handle.move = function (nx, ny, nz, yw) { root.position.set(nx, ny, nz); if (yw !== undefined) root.rotation.y = yw; fx.cx = nx; fx.cy = ny; fx.cz = nz; };
+  return handle;
+} catch (e) { dfxErr(e); return null; } }
+
+function gkxDizzyBolt(from, to) { try {
+  const a = dfxPP(from), b = dfxPP(to), T0 = dfxU.value, fx = dfxNew(0.5, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  const bm = dfxBeamLayer(fx, "trace1", "add", 8, false), st = dfxLayer(fx, "star3", "add", "bill", 8, false), gl = dfxLayer(fx, "magic5", "add", "bill", 12, false), sp = dfxLayer(fx, "spark4", "add", "bill", 16, false), rl = dfxLayer(fx, "light1", "add", "ground", 8, false);
+  dfxBeamAdd(bm, a.x, a.y, a.z, b.x, b.y, b.z, T0, 0.2, 0.4, 0.95, 0.64, 0.88, 1.0, 2.2, 0.06, 20, 0.04, 0.45);
+  dfxCard(st, b.x, b.y, b.z, 0, 0, 0, T0, 0.3, 0.5, 2.3, 0.8, 0.94, 1.0, 0.95, 0, 1.7, 0, 0.04, 0.35, 0.45, 1, 1);
+  dfxCard(gl, b.x, b.y, b.z, 0, 0, 0, T0 + 0.01, 0.4, 0.6, 2.2, 0.45, 0.74, 1.0, 0.55, 0, 1.2, 0, 0.08, 0.45, 0.45, 1, 1);
+  for (let i = 0; i < 8; i++) { const ang = (i / 8) * 6.3, r = 0.5 + dfxRnd(i) * 0.8; dfxCard(sp, b.x, b.y, b.z, Math.cos(ang) * r * 2.2, Math.sin(ang) * r * 2.2, (dfxRnd(i + 3) - 0.5) * r * 2, T0 + 0.01, 0.32, 0.14, 0.04, 0.72, 0.9, 1.0, 0.9, ang, 4.0, 2, 0.04, 0.4, 0.45, 1, 1); }
+  dfxGroundAdd(rl, b.x, dfxGY(b.x, b.z, b.y) + 0.055, b.z, T0 + 0.01, 0.4, 0.4, 2.4, 0.5, 0.8, 1.0, 0.6, 0.06, 0.45, 0, 0);
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Thrash: teal finned hunter that runs/leaps; move() steers it.
+function gkxThrash(x, y, z, yaw) { try {
+  const G = ifxGeos(), gy = dfxGY(x, z, y), root = new THREE.Group(); root.position.set(x, gy, z); root.rotation.y = yaw || 0;
+  const teal = dfxMeshMat(null, "norm", 0x167a78, 0.96, false), teal2 = dfxMeshMat(null, "norm", 0x22b0a2, 0.95, false), dark = dfxMeshMat(null, "norm", 0x0c2e3c, 0.95, false), fin = dfxMeshMat(null, "add", 0x6bffe2, 0.75, false), eyeM = dfxMeshMat(null, "add", 0xfff0a0, 1, false), pinkM = dfxMeshMat(null, "add", 0xff4f9a, 0.85, false);
+  b4Mesh(G.sph, teal, 0.38, 0.34, 0.82, 0, 0.46, 0.05, root);
+  b4Mesh(G.sph, teal2, 0.3, 0.25, 0.38, 0, 0.42, 0.58, root);
+  b4Mesh(G.sph, teal, 0.34, 0.32, 0.42, 0, 0.48, -0.48, root);
+  b4Mesh(G.sph, dark, 0.26, 0.18, 0.24, 0, 0.36, -0.66, root);
+  b4Mesh(G.sph, eyeM, 0.06, 0.055, 0.04, 0.14, 0.56, -0.68, root);
+  b4Mesh(G.sph, eyeM, 0.06, 0.055, 0.04, -0.14, 0.56, -0.68, root);
+  for (let i = 0; i < 4; i++) { const zz = -0.25 + i * 0.16, s = i === 0 ? 0.9 : 0.65; b4Mesh(G.cone, fin, 0.1, 0.42 * s, 0.06, 0, 0.82, zz, root, -0.35, 0, 0); if (i < 2) b4Mesh(G.sph, pinkM, 0.07, 0.06, 0.13, 0, 0.82 - i * 0.03, zz + 0.03, root); }
+  let fg = new THREE.Group(); fg.position.set(0, 0.5, 0.85); b4Mesh(G.cone, teal2, 0.17, 0.8, 0.13, 0, 0.02, 0.35, fg, 1.7, 0, 0); b4Mesh(G.cone, fin, 0.1, 0.45, 0.07, 0, 0.12, 0.16, fg, 1.85, 0, 0); root.add(fg);
+  const legs = [];
+  for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, zz = i < 2 ? 0.36 : -0.4, g = new THREE.Group(); g.position.set(s * 0.3, 0.36, zz); b4Mesh(G.cyl, teal, 0.09, 0.34, 0.09, 0, -0.14, 0, g); b4Mesh(G.sph, dark, 0.13, 0.07, 0.18, 0, -0.32, -0.05, g); root.add(g); legs.push(g); }
+  const glow = dfxSprite("magic5", 0x3fe8d0, 0.3, 1.5); glow.position.set(0, 0.5, 0); root.add(glow);
+  root.scale.setScalar(1.3); scene.add(root);
+  const fx = dfxNew(1e9, x, gy + 0.5, z); fx.objs.push(root); fx.centerObj = root;
+  const tr = dfxLayer(fx, "vapor3", "norm", "bill", 44, true), tw = dfxLayer(fx, "magic5", "add", "bill", 34, true), sp = dfxLayer(fx, "spark4", "add", "bill", 24, true), grd = dfxLayer(fx, "light1", "add", "ground", 8, true);
+  let lx = x, lz = z, stride = 0; fx._ne = 0; fx._ng = 0;
+  fx.tick = function (dt, age) { const pos = root.position, dx = pos.x - lx, dz = pos.z - lz, mv = Math.hypot(dx, dz) / Math.max(1e-4, dt), run = Math.min(1, mv / 3.0); lx = pos.x; lz = pos.z; stride += mv * dt * 10;
+    for (let i = 0; i < 4; i++) legs[i].rotation.x = Math.sin(stride + (i % 2 ? Math.PI : 0) + (i > 1 ? 0.7 : 0)) * 0.85 * Math.max(0.25, run);
+    fg.rotation.y = Math.sin(age * 6.5) * 0.35; root.rotation.z = Math.sin(age * 8) * 0.04 * Math.max(0.3, run);
+    const s = dfxU.value, sy = Math.sin(root.rotation.y), cy = Math.cos(root.rotation.y); fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.045; for (let k = 0; k < 2; k++) { const bx = pos.x - sy * (0.4 + dfxRnd(age * 7 + k * 3) * 0.5) + (dfxRnd(age * 9 + k) - 0.5) * 0.5, bz = pos.z - cy * (0.4 + dfxRnd(age * 11 + k * 3) * 0.5) + (dfxRnd(age * 13 + k) - 0.5) * 0.5;
+        dfxCardEmit(tr, bx, pos.y + 0.2 + dfxRnd(age * 17 + k) * 0.45, bz, -sy * 0.4, 0.25, -cy * 0.4, s, 0.55, 0.34, 0.78, 0.08, 0.2, 0.2, 0.5 * Math.max(0.3, run), dfxRnd(age * 19 + k) * 6.3, 1.4, 0, 0.1, 0.5, 0.4, 1, 1);
+        if (k === 1) dfxCardEmit(tw, bx, pos.y + 0.35, bz, (dfxRnd(age * 21) - 0.5) * 0.4, 0.25, (dfxRnd(age * 23) - 0.5) * 0.4, s, 0.45, 0.3, 0.58, 0.3, 0.9, 0.82, 0.42 * Math.max(0.3, run), 0, 1.7, 0, 0.08, 0.45, 0.45, 1, 1.2); }
+      if (Math.sin(age * 5) > 0.6) dfxCardEmit(sp, pos.x, pos.y + 0.4, pos.z, (dfxRnd(age * 29) - 0.5) * 0.8, 0.6, (dfxRnd(age * 31) - 0.5) * 0.8, s, 0.35, 0.15, 0.04, 0.4, 0.95, 0.85, 0.9, 0, 3.6, 3, 0.05, 0.45, 0.45, 1, 1); }
+      fx._ng -= dt; if (fx._ng <= 0) { fx._ng = 0.16; dfxCardEmit(grd, pos.x, dfxGY(pos.x, pos.z, gy) + 0.045, pos.z, 0, 0, 0, s, 0.3, 0.9, 1.8, 0.28, 0.85, 0.8, 0.3, 0, 0, 0, 0.12, 0.4, 0, 1, 1); } };
+  const handle = dfxHandle(fx); handle.move = function (nx, ny, nz, yw) { root.position.set(nx, Number.isFinite(ny) ? ny : dfxGY(nx, nz, gy), nz); if (yw !== undefined) root.rotation.y = yw; fx.cx = nx; fx.cz = nz; };
+  return handle;
+} catch (e) { dfxErr(e); return null; } }
+
+// Thrash detain burst: teal/pink binding shockwave and sticky strands.
+function gkxThrashBoom(p, r) { try {
+  p = dfxPP(p); const R = r || 4.5, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(1.1, p.x, gy + 0.8, p.z);
+  const rl = dfxLayer(fx, "light1", "add", "ground", 22, false), garc = dfxLayer(fx, "arc2", "add", "ground", 18, false), st = dfxLayer(fx, "star3", "add", "bill", 12, false), sp = dfxLayer(fx, "spark1", "add", "bill", 30, false), tw = dfxLayer(fx, "magic5", "add", "bill", 30, false), ar = dfxLayer(fx, "arc1", "add", "bill", 26, false), bm = dfxBeamLayer(fx, "trace1", "add", 18, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 20, false);
+  dfxGroundAdd(rl, p.x, gy + 0.055, p.z, T0, 0.7, 0.5, R * 1.1, 0.32, 0.9, 0.82, 0.78, 0.05, 0.5, 0, 0);
+  dfxGroundAdd(garc, p.x, gy + 0.066, p.z, T0 + 0.01, 0.65, 0.4, R * 1.06, 0.3, 0.95, 0.88, 0.85, 0.06, 0.45, 0, 0);
+  dfxCard(st, p.x, gy + 0.75, p.z, 0, 0, 0, T0, 0.35, 0.7, 2.8, 0.6, 0.98, 0.86, 0.9, 0, 1.8, 0, 0.04, 0.35, 0.45, 1, 1);
+  dfxCard(tw, p.x, gy + 0.7, p.z, 0, 0.1, 0, T0 + 0.02, 0.5, 0.8, 2.4, 0.3, 0.85, 0.78, 0.5, 0, 1.3, 0, 0.08, 0.45, 0.45, 1, 1);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.3 + 0.2, rr = R * (0.4 + dfxRnd(i + 3) * 0.5), e = 0.8 + dfxRnd(i) * 1.3;
+    dfxBeamAdd(bm, p.x, gy + 0.1, p.z, p.x + Math.cos(a) * rr, gy + 0.12, p.z + Math.sin(a) * rr, T0 + i * 0.005, 0.45, 0.16, 0.8, 0.28, 0.9, 0.8, 1.4, 0.22, 20, 0.05, 0.5);
+    dfxCard(ar, p.x + Math.cos(a) * 0.25, gy + 0.6 + e * 0.3, p.z + Math.sin(a) * 0.25, Math.cos(a) * rr * 2.2, e, Math.sin(a) * rr * 2.2, T0 + 0.01 + i * 0.006, 0.45, 0.34, 0.72, i % 3 === 0 ? 1.0 : 0.3, i % 3 === 0 ? 0.36 : 0.9, i % 3 === 0 ? 0.62 : 0.82, 0.82, a, 2.8, 0, 0.05, 0.4, 0.45, 1, 1.5);
+    dfxCard(sp, p.x + Math.cos(a) * 0.2, gy + 0.4, p.z + Math.sin(a) * 0.2, Math.cos(a) * rr * 2.6, 1.4 + e * 1.2, Math.sin(a) * rr * 2.6, T0 + 0.01, 0.5, 0.18, 0.05, 0.42, 0.95, 0.86, 0.9, a, 4.4, 5, 0.04, 0.4, 0.45, 1, 1); }
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.3, rr = 0.4 + dfxRnd(i + 5) * 0.5; dfxCard(sm, p.x + Math.cos(a) * rr, gy + 0.35 + dfxRnd(i) * 0.3, p.z + Math.sin(a) * rr, Math.cos(a) * 1.1, 0.6, Math.sin(a) * 1.1, T0 + 0.03, 0.65, 0.3, 1.05, 0.08, 0.24, 0.24, 0.35, 0, 1.2, 0, 0.1, 0.55, 0.4, 1, 1); }
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Globule: glowing re-pickup orb left by Gekko's creatures.
+function gkxGlobule(p, seconds) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), TTL = Math.max(1.5, seconds || 8), T0 = dfxU.value, G = ifxGeos();
+  const grp = new THREE.Group(); grp.position.set(p.x, gy + 0.38, p.z);
+  const gooM = dfxMeshMat(null, "norm", 0x4f9e3a, 0.9, false), core = dfxMeshMat(null, "add", 0xb8ff6a, 0.95, false), rimM = dfxMeshMat(null, "add", 0x7fe8ff, 0.75, false);
+  b4Mesh(G.sph, gooM, 0.2, 0.2, 0.2, 0, 0, 0, grp);
+  const cr = b4Mesh(G.sph, core, 0.12, 0.12, 0.12, 0, 0, 0, grp);
+  const ring = b4Mesh(G.tor, rimM, 0.36, 0.36, 0.36, 0, 0, 0, grp, Math.PI / 2, 0, 0);
+  const glow = dfxSprite("magic5", 0x8dff6a, 0.62, 1.5); grp.add(glow);
+  grp.scale.setScalar(1.4);
+  // small orbiting motes as spheres, no boxes
+  const motes = [];
+  for (let i = 0; i < 3; i++) { const m = b4Mesh(G.sph, rimM, 0.045, 0.045, 0.045, 0, 0, 0, grp); motes.push(m); }
+  scene.add(grp);
+  const fx = dfxNew(TTL, p.x, gy + 0.4, p.z); fx.objs.push(grp); fx.centerObj = grp;
+  const rl = dfxLayer(fx, "light1", "add", "ground", 20, false), garc = dfxLayer(fx, "arc2", "add", "ground", 16, false), up = dfxLayer(fx, "magic5", "add", "bill", 30, true), sp = dfxLayer(fx, "spark4", "add", "bill", 26, true);
+  for (let k = 0; k < 3; k++) { const b = T0 + 0.1 + k * 1.1; dfxGroundAdd(rl, p.x, gy + 0.055, p.z, b, 0.8, 0.3, 2.2, 0.5, 0.95, 0.42, 0.55, 0.06, 0.5, 0, 0); dfxGroundAdd(garc, p.x, gy + 0.066, p.z, b + 0.02, 0.7, 0.25, 2.0, 0.4, 0.9, 0.95, 0.65, 0.06, 0.45, 0, 0); }
+  fx._ne = 0; fx.tick = function (dt, age) { const t = age, y0 = gy + 0.38 + Math.sin(t * 2.6) * 0.08; grp.position.y = y0; cr.scale.setScalar(0.12 * (1 + 0.14 * Math.sin(t * 5.2))); ring.rotation.z = t * 1.6; ring.rotation.x = Math.PI / 2 + Math.sin(t * 1.7) * 0.25;
+    for (let i = 0; i < motes.length; i++) { const a = t * 2.2 + i * 2.1; motes[i].position.set(Math.cos(a) * 0.42, Math.sin(t * 2.8 + i) * 0.22 + 0.05, Math.sin(a) * 0.42); }
+    const s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.08; const a = dfxRnd(age * 7) * 6.3, rr = 0.18 + dfxRnd(age * 9) * 0.35; dfxCardEmit(up, p.x + Math.cos(a) * rr, gy + 0.28 + dfxRnd(age * 11) * 0.2, p.z + Math.sin(a) * rr, Math.cos(a) * 0.15, 0.7, Math.sin(a) * 0.15, s, 0.7, 0.24, 0.44, 0.55, 0.96, 0.42, 0.56, 0, 1.6, 0, 0.1, 0.45, 0.45, 1, 1.2);
+      if (Math.sin(age * 3.3) > 0.4) dfxCardEmit(sp, p.x + Math.cos(a) * 0.2, gy + 0.35, p.z + Math.sin(a) * 0.2, Math.cos(a) * 0.3, 0.8 + dfxRnd(age * 13) * 0.6, Math.sin(a) * 0.3, s, 0.45, 0.14, 0.04, 0.56, 0.98, 0.5, 0.9, 0, 3.2, 3, 0.05, 0.45, 0.45, 1, 1); } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Planted spike prop for Wingman's plant (round device, no boxes).
+function gkxSpike(p) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), G = ifxGeos(), grp = new THREE.Group(); grp.position.set(p.x, gy, p.z);
+  const metal = dfxMeshMat(null, "norm", 0x3a414a, 0.95, false), dark = dfxMeshMat(null, "norm", 0x171c22, 0.95, false), hot = dfxMeshMat(null, "add", 0x6fffe0, 0.95, false), rim = dfxMeshMat(null, "add", 0x9fffe8, 0.8, false);
+  b4Mesh(G.cyl, dark, 0.28, 0.12, 0.28, 0, 0.06, 0, grp);
+  b4Mesh(G.cyl, metal, 0.2, 0.24, 0.2, 0, 0.22, 0, grp);
+  b4Mesh(G.cone, metal, 0.16, 0.2, 0.16, 0, 0.42, 0, grp);
+  b4Mesh(G.sph, hot, 0.09, 0.09, 0.09, 0, 0.5, 0, grp);
+  b4Mesh(G.tor, rim, 0.24, 0.24, 0.24, 0, 0.1, 0, grp, Math.PI / 2, 0, 0);
+  for (let i = 0; i < 3; i++) { const a = i * 2.09; b4Mesh(G.cone, metal, 0.05, 0.18, 0.04, Math.cos(a) * 0.2, 0.2, Math.sin(a) * 0.2, grp, 0, 0, 0.4); }
+  const glow = dfxSprite("magic5", 0x7fffe0, 0.5, 1.2); glow.position.set(0, 0.48, 0); grp.add(glow);
+  scene.add(grp);
+  const fx = dfxNew(1e9, p.x, gy + 0.4, p.z); fx.objs.push(grp); fx.centerObj = grp;
+  const gl = dfxLayer(fx, "magic5", "add", "bill", 24, true), rl = dfxLayer(fx, "light1", "add", "ground", 12, false);
+  dfxGroundAdd(rl, p.x, gy + 0.05, p.z, dfxU.value, 1e9, 0.5, 1.4, 0.3, 1.0, 0.82, 0.4, 0.1, 0.5, 0, 0);
+  fx._ne = 0; fx.tick = function (dt, age) { const s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.12; dfxCardEmit(gl, p.x + (dfxRnd(age * 7) - 0.5) * 0.3, gy + 0.35 + dfxRnd(age * 11) * 0.4, p.z + (dfxRnd(age * 13) - 0.5) * 0.3, 0, 0.35, 0, s, 0.7, 0.16, 0.3, 0.4, 1.0, 0.8, 0.55, 0, 1.6, 0, 0.1, 0.45, 0.45, 1, 1.2); } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// ---------- BRIMSTONE (shared dfx runtime) ----------
+function b4RingMesh(G, mat, R, y, grp) { return b4Mesh(G.tor, mat, R, R, R, 0, y, 0, grp, Math.PI / 2, 0, 0); }
+
+// Stim Beacon: placed orange beacon with a pulsing ring zone.
+function brxStimBeacon(p, r, life) { try {
+  p = dfxPP(p); const R = r || 5, TTL = Math.max(2, life || 12.5), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, G = ifxGeos();
+  const grp = new THREE.Group(); grp.position.set(p.x, gy, p.z);
+  const metal = dfxMeshMat(null, "norm", 0x2c333c, 0.95, false), orange = dfxMeshMat(null, "add", 0xff9a3a, 0.95, false), hot = dfxMeshMat(null, "add", 0xffd9a0, 1, false), ringM = dfxMeshMat(null, "add", 0xff8a2a, 0.8, false);
+  b4Mesh(G.cyl, metal, 0.22, 0.2, 0.22, 0, 0.1, 0, grp);
+  b4Mesh(G.sph, metal, 0.16, 0.24, 0.16, 0, 0.32, 0, grp);
+  b4Mesh(G.sph, orange, 0.11, 0.11, 0.11, 0, 0.56, 0, grp);
+  b4Mesh(G.cyl, metal, 0.025, 0.45, 0.025, 0.13, 0.42, 0, grp, 0, 0, -0.25);
+  b4Mesh(G.sph, hot, 0.045, 0.045, 0.045, 0.18, 0.63, 0, grp);
+  b4Mesh(G.tor, ringM, 0.3, 0.3, 0.3, 0, 0.1, 0, grp, Math.PI / 2, 0, 0);
+  b4Mesh(G.cone, orange, 0.09, 0.22, 0.05, 0.26, 0.5, 0, grp, 0, 0, -0.9);
+  b4Mesh(G.cone, orange, 0.09, 0.22, 0.05, -0.26, 0.5, 0, grp, 0, 0, 0.9);
+  const glow = dfxSprite("magic5", 0xffa040, 0.5, 1.6); glow.position.set(0, 0.52, 0); grp.add(glow);
+  scene.add(grp);
+  const fx = dfxNew(TTL, p.x, gy + 0.5, p.z); fx.objs.push(grp); fx.centerObj = grp;
+  const rl = dfxLayer(fx, "light1", "add", "ground", 48, false), garc = dfxLayer(fx, "arc2", "add", "ground", 36, false), up = dfxLayer(fx, "magic5", "add", "bill", 44, true), sp = dfxLayer(fx, "spark4", "add", "bill", 44, true), st = dfxLayer(fx, "star3", "add", "bill", 12, false), bm = dfxBeamLayer(fx, "trace1", "add", 8, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 20, true);
+  dfxGroundAdd(garc, p.x, gy + 0.052, p.z, T0, TTL, 0.5, R * 2, 1.0, 0.52, 0.2, 0.42, 0.2, 0.3, 0, 0);
+  const pulses = Math.max(2, Math.floor(TTL / 1.15));
+  for (let k = 0; k < pulses; k++) { const b = T0 + 0.15 + k * 1.15; dfxGroundAdd(rl, p.x, gy + 0.06, p.z, b, 0.95, 0.4, R * 2, 1.0, 0.5, 0.16, 0.62, 0.05, 0.5, 0, 0); dfxGroundAdd(garc, p.x, gy + 0.068, p.z, b + 0.02, 0.8, 0.35, R * 2.04, 1.0, 0.7, 0.3, 0.72, 0.06, 0.45, 0, 0); dfxCard(st, p.x, gy + 0.56, p.z, 0, 0, 0, b, 0.32, 0.4, 1.6, 1.0, 0.62, 0.28, 0.85, 0, 1.8, 0, 0.04, 0.35, 0.45, 1, 1); }
+  dfxBeamAdd(bm, p.x, gy + 0.15, p.z, p.x, gy + 5.5, p.z, T0, TTL, 0.65, 0.34, 1.0, 0.56, 0.24, 1.6, 0.05, 20, 0.1, 0.3);
+  fx._ne = 0; fx.tick = function (dt, age) { const s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.09; for (let k = 0; k < 2; k++) { const a = dfxRnd(age * 7 + k * 3.1) * 6.3, rr = R * (0.1 + dfxRnd(age * 9 + k) * 0.42); dfxCardEmit(up, p.x + Math.cos(a) * rr, gy + 0.2 + dfxRnd(age * 11 + k) * 0.25, p.z + Math.sin(a) * rr, Math.cos(a) * 0.2, 0.8, Math.sin(a) * 0.2, s, 0.75, 0.2, 0.42, 1.0, 0.55, 0.24, 0.55, 0, 1.6, 0, 0.1, 0.45, 0.45, 1, 1.2);
+        if (k === 0) dfxCardEmit(sp, p.x + Math.cos(a) * rr, gy + 0.3, p.z + Math.sin(a) * rr, Math.cos(a) * 0.4, 1.2 + dfxRnd(age * 13) * 0.8, Math.sin(a) * 0.4, s, 0.55, 0.14, 0.04, 1.0, 0.62, 0.28, 0.9, 0, 3.8, 2, 0.05, 0.45, 0.45, 1, 1);
+        if (Math.sin(age * 2.1) > 0.7) dfxCardEmit(sm, p.x, gy + 0.55, p.z, (dfxRnd(age * 15) - 0.5) * 0.2, 0.5, (dfxRnd(age * 17) - 0.5) * 0.2, s, 0.7, 0.2, 0.5, 0.3, 0.26, 0.22, 0.3, 0, 1.2, 0, 0.12, 0.55, 0.4, 1, 1); } } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Incendiary: grenade that leaves a long burning line on the ground.
+function brxIncendiary(p, r, life, yaw) { try {
+  p = dfxPP(p); const R = r || 2.2, TTL = Math.max(2, life || 7.5), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, Y = yaw || 0, len = Math.max(7, Math.min(18, R * 4.2)), ux = Math.sin(Y), uz = Math.cos(Y), sx = -uz, sz = ux;
+  const G = ifxGeos(), grp = new THREE.Group(); grp.position.set(p.x, gy, p.z); grp.rotation.y = Y;
+  const metal = dfxMeshMat(null, "norm", 0x2a3038, 0.95, false), hot = dfxMeshMat(null, "add", 0xff8a2a, 0.95, false), band = dfxMeshMat(null, "add", 0xffc070, 0.95, false);
+  b4Mesh(G.sph, metal, 0.14, 0.17, 0.14, 0, 0.16, 0, grp); b4Mesh(G.cyl, band, 0.145, 0.035, 0.145, 0, 0.16, 0, grp); b4Mesh(G.cone, metal, 0.06, 0.16, 0.06, 0.11, 0.22, 0, grp, 0, 0, -0.8); b4Mesh(G.sph, hot, 0.045, 0.045, 0.045, 0, 0.36, 0, grp);
+  scene.add(grp);
+  const fx = dfxNew(TTL, p.x, gy + 0.5, p.z); fx.objs.push(grp); fx.centerObj = grp; fx.cy = gy + 0.5;
+  const gd = dfxLayer(fx, "scorch1", "norm", "ground", 26, false), rl = dfxLayer(fx, "light1", "add", "ground", 60, false), arcG = dfxLayer(fx, "arc2", "add", "ground", 30, false), fl = dfxLayer(fx, "vapor3", "add", "bill", 110, true), tw = dfxLayer(fx, "magic5", "add", "bill", 70, true), sp = dfxLayer(fx, "spark4", "add", "bill", 56, true), spk = dfxLayer(fx, "spark1", "add", "bill", 56, true), sm = dfxLayer(fx, "vapor2", "norm", "bill", 44, true), bm = dfxBeamLayer(fx, "trace1", "add", 12, false), st = dfxLayer(fx, "star3", "add", "bill", 14, false);
+  // Burn line: scorch strip, glowing core, arcs and initial flash.
+  for (let i = 0; i < 10; i++) { const off = (i / 9 - 0.5) * len, oz = (dfxRnd(i * 2.7) - 0.5) * R * 0.35; dfxGroundAdd(gd, p.x + ux * off + sx * oz, gy + 0.045, p.z + uz * off + sz * oz, T0 + 0.04 + i * 0.015, TTL, R * 0.7, R * 1.15, 0.05, 0.03, 0.02, 0.65, 0.1, 0.25, 0, dfxRnd(i * 5) * 6.3);
+    dfxGroundAdd(rl, p.x + ux * off + sx * oz, gy + 0.055, p.z + uz * off + sz * oz, T0 + 0.05 + i * 0.02, TTL * 0.92, R * 0.5, R * 0.9, 1.0, 0.46, 0.14, 0.55, 0.05, 0.3, 0, 0); }
+  for (let j = -1; j <= 1; j++) { const oz = j * R * 0.2; dfxGroundAdd(arcG, p.x + sx * oz, gy + 0.066, p.z + sz * oz, T0 + 0.06, TTL * 0.9, 0.3, R * 1.0, 1.0, 0.66, 0.26, 0.6, 0.12, 0.35, 0, 0); }
+  for (let j = -1; j <= 1; j++) { const oz = j * R * 0.28; dfxBeamAdd(bm, p.x - ux * len * 0.5 + sx * oz, gy + 0.075, p.z - uz * len * 0.5 + sz * oz, p.x + ux * len * 0.5 + sx * oz, gy + 0.075, p.z + uz * len * 0.5 + sz * oz, T0 + 0.06, TTL * 0.92, j === 0 ? 0.5 : 0.26, j === 0 ? 0.85 : 0.55, 1.0, j === 0 ? 0.82 : 0.55, j === 0 ? 0.42 : 0.2, 1.8, 0.22, 26, 0.08, 0.35); }
+  dfxCard(st, p.x + ux * len * 0.5, gy + 0.55, p.z + uz * len * 0.5, 0, 0, 0, T0 + 0.05, 0.4, 0.8, 3.0, 1.0, 0.8, 0.4, 0.95, 0, 1.6, 0, 0.04, 0.35, 0.45, 1, 1);
+  dfxCard(tw, p.x + ux * len * 0.5, gy + 0.5, p.z + uz * len * 0.5, 0, 0.2, 0, T0 + 0.06, 0.5, 1.0, 2.8, 1.0, 0.5, 0.16, 0.6, 0, 1.3, 0, 0.08, 0.45, 0.45, 1, 1);
+  // Static first flames across the line then dynamic burning.
+  for (let i = 0; i < 14; i++) { const t = (i + 0.5) / 14, off = (t - 0.5) * len, oz = (dfxRnd(i * 3.3) - 0.5) * R * 0.7; const bx = p.x + ux * off + sx * oz, bz = p.z + uz * off + sz * oz, h = 0.9 + dfxRnd(i + 5) * 1.0;
+    dfxCard(fl, bx, gy + 0.25, bz, (dfxRnd(i + 2) - 0.5) * 0.3, h, (dfxRnd(i + 3) - 0.5) * 0.3, T0 + 0.08 + t * 0.32, 0.5, 0.42, 1.15, 1.0, 0.58, 0.2, 0.85, dfxRnd(i * 7) * 6.3, 1.8, 0, 0.06, 0.4, 0.45, 1, 1.5);
+    dfxCard(tw, bx, gy + 0.3, bz, 0, h * 0.8, 0, T0 + 0.1 + t * 0.32, 0.42, 0.42, 0.9, 1.0, 0.86, 0.46, 0.72, 0, 1.5, 0, 0.08, 0.4, 0.45, 1, 1.3);
+    for (let q = 0; q < 2; q++) dfxCard(sp, bx + (dfxRnd(i + q * 5) - 0.5) * 0.5, gy + 0.4, bz + (dfxRnd(i + q * 7 + 2) - 0.5) * 0.5, (dfxRnd(i + q * 3) - 0.5) * 0.7, 1.4 + dfxRnd(i + q) * 1.6, (dfxRnd(i + q * 11) - 0.5) * 0.7, T0 + 0.1 + t * 0.3 + q * 0.05, 0.7, 0.15, 0.04, 1.0, 0.64, 0.26, 0.92, 0, 3.8, 3, 0.05, 0.45, 0.45, 1, 1); }
+  fx._ne = 0; fx._ns = 0;
+  fx.tick = function (dt, age) { const s = dfxU.value, alive = Math.min(1, age / 0.25) * Math.min(1, (TTL - age) / 0.7); if (alive <= 0) return;
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.035; for (let k = 0; k < 3; k++) { const t = dfxRnd(age * 7 + k * 3.1), off = (t - 0.5) * len, oz = (dfxRnd(age * 11 + k * 5) - 0.5) * R * 0.75, bx = p.x + ux * off + sx * oz, bz = p.z + uz * off + sz * oz, h = 0.7 + dfxRnd(age * 13 + k) * 0.8, s0 = 0.34 + dfxRnd(age * 17 + k) * 0.22;
+        dfxCardEmit(fl, bx, gy + 0.16, bz, (dfxRnd(age * 19 + k) - 0.5) * 0.25, h, (dfxRnd(age * 23 + k) - 0.5) * 0.25, s, 0.42, s0, s0 * 1.5, 1.0, 0.56 + dfxRnd(age * 29 + k) * 0.1, 0.2, 0.8 * alive, dfxRnd(age * 31 + k) * 6.3, 1.8, 0, 0.08, 0.45, 0.45, 1, 1.4);
+        if (k < 2) dfxCardEmit(tw, bx, gy + 0.2 + h * 0.35, bz, 0, h * 0.65, 0, s, 0.36, s0 * 0.7, s0 * 0.9, 1.0, 0.82, 0.42, 0.6 * alive, 0, 1.5, 0, 0.1, 0.45, 0.45, 1, 1.2);
+        if (k === 0) dfxCardEmit(sm, bx, gy + 0.45 + h * 0.4, bz, (dfxRnd(age * 37 + k) - 0.5) * 0.3, 0.55, (dfxRnd(age * 41 + k) - 0.5) * 0.3, s, 0.85, 0.36, 0.95, 0.2, 0.18, 0.16, 0.42 * alive, dfxRnd(age * 43 + k) * 6.3, 1.1, 0, 0.12, 0.55, 0.4, 1, 1); } }
+      fx._ns -= dt; if (fx._ns <= 0) { fx._ns = 0.03; for (let k = 0; k < 2; k++) { const t = dfxRnd(age * 47 + k * 3.1), off = (t - 0.5) * len, oz = (dfxRnd(age * 53 + k * 5) - 0.5) * R * 0.7; dfxCardEmit(k ? sp : spk, p.x + ux * off + sx * oz, gy + 0.35, p.z + uz * off + sz * oz, (dfxRnd(age * 59 + k) - 0.5) * 0.6, 1.3 + dfxRnd(age * 61 + k) * 1.4, (dfxRnd(age * 67 + k) - 0.5) * 0.6, s, 0.6, 0.14, 0.04, 1.0, 0.62, 0.24, 0.85 * alive, 0, 3.8, 3, 0.05, 0.45, 0.45, 1, 1); } } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Sky Smoke: dense dark smoke dome dropped from the sky with a falling column.
+function brxSkySmoke(p, r, life) { try {
+  p = dfxPP(p); const R = r || 4.6, TTL = Math.max(3, life || 18), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, G = ifxGeos();
+  const grp = new THREE.Group(); grp.position.set(p.x, gy + 24, p.z);
+  const domeM = dfxMeshMat(null, "norm", 0x3b414c, 0.26, false), coreM = dfxMeshMat(null, "norm", 0x2c333d, 0.22, false), rimM = dfxMeshMat(null, "add", 0x7a8494, 0.14, false);
+  const dome = b4Mesh(G.sph, domeM, R, R * 0.86, R, 0, 0, 0, grp); dome.renderOrder = 4;
+  b4Mesh(G.sph, coreM, R * 0.82, R * 0.7, R * 0.82, 0, -0.05, 0, grp).renderOrder = 3;
+  b4Mesh(G.tor, rimM, R * 0.85, R * 0.85, R * 0.85, 0, -R * 0.5, 0, grp, Math.PI / 2, 0, 0);
+  scene.add(grp);
+  const fx = dfxNew(TTL, p.x, gy + R * 0.8, p.z); fx.objs.push(grp); fx.centerObj = grp;
+  const sm = dfxLayer(fx, "vapor2", "norm", "bill", 56, false), dk = dfxLayer(fx, "vapor3", "norm", "bill", 56, false), rl = dfxLayer(fx, "light1", "add", "ground", 16, false), col = dfxLayer(fx, "vapor2", "norm", "bill", 44, false), rl2 = dfxLayer(fx, "arc2", "add", "ground", 14, false);
+  // Falling column puffs during the drop.
+  for (let i = 0; i < 12; i++) { const h = 3 + i * 1.9, a = dfxRnd(i * 2.3) * 6.3, rr = R * 0.18 * dfxRnd(i + 4); dfxCard(col, p.x + Math.cos(a) * rr, gy + 24 - h * 0.72, p.z + Math.sin(a) * rr, 0, -16, 0, T0 + 0.04 + i * 0.032, 0.42, 0.8, 1.7, 0.26, 0.28, 0.32, 0.42, dfxRnd(i * 5) * 6.3, 0.8, 0, 0.1, 0.4, 0.5, 1, 1); }
+  // Dense shell puffs at final position.
+  for (let i = 0; i < 28; i++) { const a = (i / 28) * 6.3 + dfxRnd(i * 1.7) * 0.2, ph = -0.45 + (i % 5) * 0.23, rr = R * (0.82 + 0.18 * dfxRnd(i + 3)), yy = gy + R * 0.8 + Math.sin(ph * 1.6) * R * 0.62, rad = Math.abs(Math.cos(ph * 1.6)) * rr + 0.4;
+    dfxCard(i % 2 ? sm : dk, p.x + Math.cos(a) * rad, yy, p.z + Math.sin(a) * rad, Math.cos(a) * 0.25, 0.12, Math.sin(a) * 0.25, T0 + 0.48 + i * 0.008, TTL - 0.6, 2.0, 3.4, i % 2 ? 0.32 : 0.28, i % 2 ? 0.35 : 0.3, i % 2 ? 0.4 : 0.36, 0.68, dfxRnd(i * 3) * 6.3, 0.5, 0, 0.2, 0.45, 0.25, 1, 1); }
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.3, rr = R * 0.95; dfxCard(dk, p.x + Math.cos(a) * rr, gy + 0.6, p.z + Math.sin(a) * rr, Math.cos(a) * 0.35, 0.15, Math.sin(a) * 0.35, T0 + 0.5 + i * 0.01, TTL - 0.7, 1.4, 2.4, 0.27, 0.3, 0.34, 0.62, dfxRnd(i * 5) * 6.3, 0.5, 0, 0.18, 0.5, 0.25, 1, 1); }
+  dfxGroundAdd(rl, p.x, gy + 0.05, p.z, T0 + 0.46, 1.0, R * 0.4, R * 1.6, 0.3, 0.34, 0.4, 0.55, 0.06, 0.5, 0, 0);
+  dfxGroundAdd(rl2, p.x, gy + 0.062, p.z, T0 + 0.48, 0.85, R * 0.3, R * 1.5, 0.46, 0.5, 0.58, 0.55, 0.08, 0.45, 0, 0);
+  fx.tick = function (dt, age) { const baseY = gy + R * 0.8; const t = Math.min(1, age / 0.55), e = 1 - Math.pow(1 - t, 3); const drop = Math.max(0, 1 - age / 0.58); const fall = 20 + R * 1.4; grp.position.y = baseY + (1 - e) * fall; const sc = 0.35 + 0.65 * e; grp.scale.set(sc, sc, sc); grp.rotation.y += dt * 0.05; const out = Math.min(1, Math.max(0, (age - (TTL - 1.6)) / 1.4)); grp.visible = out < 0.95; grp.scale.multiplyScalar(1 + out * 0.18); };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// Orbital Strike: sky beam onto a burning circle with scorched ground and rising embers.
+function brxOrbitalStrike(p, r, opts) { try {
+  p = dfxPP(p); const O = opts || {}, R = r || 6, delay = O.delay !== undefined ? O.delay : 1.1, burn = O.life || 2.2, TTL = delay + burn + 1.6, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, G = ifxGeos();
+  const fx = dfxNew(TTL, p.x, gy + 1.2, p.z);
+  const rl = dfxLayer(fx, "light1", "add", "ground", 70, false), garc = dfxLayer(fx, "arc2", "add", "ground", 44, false), sc = dfxLayer(fx, "scorch1", "norm", "ground", 10, false), bm = dfxBeamLayer(fx, "trace1", "add", 18, false), bm2 = dfxBeamLayer(fx, "magic5", "add", 12, false), fl = dfxLayer(fx, "vapor3", "add", "bill", 100, true), tw = dfxLayer(fx, "magic5", "add", "bill", 64, true), sp = dfxLayer(fx, "spark1", "add", "bill", 64, true), sp4 = dfxLayer(fx, "spark4", "add", "bill", 48, true), sm = dfxLayer(fx, "vapor2", "norm", "bill", 48, true), st = dfxLayer(fx, "star3", "add", "bill", 18, false), flr = dfxLayer(fx, "flare1", "add", "bill", 12, false);
+  // Targeting guide before impact.
+  dfxGroundAdd(rl, p.x, gy + 0.05, p.z, T0, delay + burn, 0.6, R * 2, 1.0, 0.3, 0.12, 0.45, 0.1, 0.3, 0, 0);
+  dfxGroundAdd(garc, p.x, gy + 0.062, p.z, T0, delay + burn, R * 0.7, R * 2, 1.0, 0.42, 0.18, 0.6, 0.25, 0.3, 0, 0);
+  dfxBeamAdd(bm, p.x, gy + 45, p.z, p.x, gy + 0.1, p.z, T0, delay, 0.24, 0.5, 1.0, 0.34, 0.18, 2.8, 0.02, 22, 0.08, 0.35);
+  // Main strike beam.
+  const Ti = T0 + delay;
+  dfxBeamAdd(bm, p.x, gy + 55, p.z, p.x, gy + 0.05, p.z, Ti, burn, 4.8, 0.82, 1.0, 0.42, 0.14, 2.6, 0.04, 20, 0.04, 0.4);
+  dfxBeamAdd(bm2, p.x, gy + 55, p.z, p.x, gy + 0.05, p.z, Ti, burn, 2.1, 0.95, 1.0, 0.86, 0.56, 2.2, 0.03, 22, 0.03, 0.4);
+  dfxBeamAdd(bm2, p.x, gy + 55, p.z, p.x, gy + 0.05, p.z, Ti + 0.02, burn * 0.85, 0.8, 1.0, 1.0, 0.98, 0.9, 2.0, 0.02, 26, 0.03, 0.45);
+  dfxGroundAdd(sc, p.x, gy + 0.045, p.z, Ti + 0.03, TTL - delay, R * 0.7, R * 1.25, 0.03, 0.02, 0.02, 0.82, 0.06, 0.25, 0, 0);
+  for (let k = 0; k < 4; k++) { const b = Ti + k * (burn * 0.24);
+    dfxGroundAdd(rl, p.x, gy + 0.058, p.z, b, 0.95, 0.6, R * (1.5 + k * 0.22), 1.0, 0.46, 0.14, 0.8 - k * 0.12, 0.05, 0.5, 0, 0);
+    dfxGroundAdd(garc, p.x, gy + 0.07, p.z, b + 0.02, 0.8, 0.5, R * (1.62 + k * 0.22), 1.0, 0.68, 0.28, 0.75 - k * 0.1, 0.06, 0.45, 0, 0); }
+  dfxCard(flr, p.x, gy + 0.8, p.z, 0, 0, 0, Ti, 0.55, 1.6, 7.5, 1.0, 0.6, 0.26, 0.95, 0, 1.4, 0, 0.04, 0.35, 0.45, 1, 1);
+  dfxCard(st, p.x, gy + 0.8, p.z, 0, 0, 0, Ti + 0.01, 0.48, 1.4, 6.4, 1.0, 0.92, 0.7, 0.92, 0, 2.2, 0, 0.04, 0.3, 0.45, 1, 1);
+  dfxCard(tw, p.x, gy + 1.0, p.z, 0, 0.2, 0, Ti + 0.02, 0.65, 1.6, 5.8, 1.0, 0.48, 0.16, 0.62, 0, 1.6, 0, 0.08, 0.45, 0.45, 1, 1);
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.3 + 0.2, rr = R * (0.3 + dfxRnd(i + 3) * 0.65) * 2.0; dfxCard(sp, p.x + Math.cos(a) * 0.4, gy + 0.5, p.z + Math.sin(a) * 0.4, Math.cos(a) * rr, 3.0 + dfxRnd(i) * 5.0, Math.sin(a) * rr, Ti + 0.01 + i * 0.005, 0.8, 0.24, 0.05, 1.0, 0.6, 0.24, 0.95, a, 5.0, 7, 0.04, 0.4, 0.45, 1, 1);
+    if (i % 2 === 0) dfxCard(sp4, p.x + Math.cos(a) * 0.3, gy + 0.4, p.z + Math.sin(a) * 0.3, Math.cos(a) * rr * 0.7, 2.0 + dfxRnd(i + 5) * 2.4, Math.sin(a) * rr * 0.7, Ti + 0.02, 0.65, 0.16, 0.045, 1.0, 0.68, 0.3, 0.9, a, 4.2, 6, 0.04, 0.4, 0.45, 1, 1); }
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.3, rr = R * (0.25 + dfxRnd(i + 2) * 0.45); dfxCard(sm, p.x + Math.cos(a) * rr, gy + 0.5 + dfxRnd(i + 4) * 0.5, p.z + Math.sin(a) * rr, Math.cos(a) * 1.0, 1.3 + dfxRnd(i) * 0.9, Math.sin(a) * 1.0, Ti + 0.06 + i * 0.015, 1.6, 0.7, 2.0, 0.24, 0.22, 0.2, 0.5, dfxRnd(i * 5) * 6.3, 1.0, 0, 0.1, 0.55, 0.4, 1, 1); }
+  fx._ne = 0; fx._nf = 0; fx.tick = function (dt, age) { const s = dfxU.value, on = age > delay - 0.05 ? Math.min(1, (age - delay + 0.05) / 0.15) * Math.min(1, Math.max(0, (delay + burn + 0.5 - age) / 0.7)) : 0; if (on <= 0) return;
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.035; for (let k = 0; k < 3; k++) { const a = dfxRnd(age * 7 + k * 3.1) * 6.3, rr = R * (0.08 + dfxRnd(age * 11 + k * 5) * 0.62), h = 0.8 + dfxRnd(age * 13 + k) * 1.1, bx = p.x + Math.cos(a) * rr, bz = p.z + Math.sin(a) * rr, s0 = 0.36 + dfxRnd(age * 17 + k) * 0.26;
+        dfxCardEmit(fl, bx, gy + 0.14, bz, Math.cos(a) * 0.25, h, Math.sin(a) * 0.25, s, 0.45, s0, s0 * 1.5, 1.0, 0.5 + dfxRnd(age * 19 + k) * 0.16, 0.16, 0.8 * on, dfxRnd(age * 23 + k) * 6.3, 1.8, 0, 0.08, 0.45, 0.45, 1, 1.4);
+        if (k < 2) dfxCardEmit(tw, bx, gy + 0.2 + h * 0.4, bz, 0, h * 0.7, 0, s, 0.36, s0 * 0.72, s0 * 0.9, 1.0, 0.8, 0.4, 0.62 * on, 0, 1.5, 0, 0.1, 0.45, 0.45, 1, 1.2);
+        if (k === 0) dfxCardEmit(sm, bx, gy + 0.55 + h * 0.5, bz, Math.cos(a) * 0.4, 0.8, Math.sin(a) * 0.4, s, 1.0, 0.45, 1.3, 0.22, 0.2, 0.18, 0.42 * on, dfxRnd(age * 29 + k) * 6.3, 1.1, 0, 0.12, 0.55, 0.4, 1, 1); } }
+      fx._nf -= dt; if (fx._nf <= 0) { fx._nf = 0.038; for (let k = 0; k < 3; k++) { const a = dfxRnd(age * 31 + k * 3.1) * 6.3, rr = R * (0.1 + dfxRnd(age * 37 + k * 5) * 0.8), bx = p.x + Math.cos(a) * rr, bz = p.z + Math.sin(a) * rr; dfxCardEmit(k ? sp : sp4, bx, gy + 0.25, bz, Math.cos(a) * 0.4, 1.6 + dfxRnd(age * 41 + k) * 2.0, Math.sin(a) * 0.4, s, 0.7, 0.16, 0.045, 1.0, 0.6 + dfxRnd(age * 43 + k) * 0.2, 0.24, 0.9 * on, 0, 3.6, 2, 0.05, 0.45, 0.45, 1, 1); } } };
+  return dfxHandle(fx);
+} catch (e) { dfxErr(e); return null; } }
+
+// ---------- End/reset wrappers for dfx handles ----------
+function b4EndH(handle, live) { if (handle && handle.fx && handle.fx.__dfx) return dfxEnd(handle); if (!handle || !handle.fx) return; const i = live ? live.indexOf(handle.fx) : -1; if (i >= 0) live.splice(i, 1); try { if (handle.fx.done) handle.fx.done(); } catch (e) {} }
+function b4ResetLive(live) { try { if (live && live.length) { while (live.length) { const fx = live.shift(); try { if (fx && fx.done) fx.done(); } catch (e) {} } } } catch (e) {} }
+function fdxEnd(h) { return b4EndH(h, typeof fdxLive !== "undefined" ? fdxLive : null); }
+function fdxReset() { b4ResetLive(typeof fdxLive !== "undefined" ? fdxLive : null); }
+function gkxEnd(h) { if (typeof gkxVeil === "function") { try { gkxVeil(false); } catch (e) {} } return b4EndH(h, typeof gkxLive !== "undefined" ? gkxLive : null); }
+function gkxReset() { if (typeof gkxVeil === "function") { try { gkxVeil(false); } catch (e) {} } b4ResetLive(typeof gkxLive !== "undefined" ? gkxLive : null); }
+function brxEnd(h) { return b4EndH(h, typeof brxLive !== "undefined" ? brxLive : null); }
+function brxReset() { b4ResetLive(typeof brxLive !== "undefined" ? brxLive : null); }
+// ---------- SOVA + BREACH FIXES (override earlier visuals in this insert) ----------
+// Sova Owl Drone: small round hovering drone, spherical hull with two round ducted fans (no box body, no bar rotors).
+function svxOwlLaunch(p, d) { try {
+  const P = dfxPP(p), D = dfxPP(d), dl = Math.hypot(D.x, D.y, D.z) || 1, dx = D.x / dl, dy = D.y / dl, dz = D.z / dl, T0 = dfxU.value;
+  const gy = dfxGY(P.x, P.z, P.y - 1.4), start = { x: P.x + dx * 2.2, y: P.y - 0.15, z: P.z + dz * 2.2 };
+  const G = ifxGeos(), grp = new THREE.Group(); grp.position.set(start.x, start.y, start.z); grp.rotation.y = Math.atan2(dx, dz);
+  const hull = dfxMeshMat(null, "norm", 0x5d7388, 0.96, false), hullD = dfxMeshMat(null, "norm", 0x1c2c40, 0.96, false), trim = dfxMeshMat(null, "norm", 0xd6e4ee, 0.95, false), lens = dfxMeshMat(null, "add", 0x8fe6ff, 0.95, false), lensD = dfxMeshMat(null, "add", 0xff6a4a, 0.95, false), fanM = dfxMeshMat(null, "add", 0x9fe8ff, 0.55, false), duct = dfxMeshMat(null, "norm", 0x2d4058, 0.95, false);
+  // Round body: central sphere + top cap + belly + collar ring.
+  b4Mesh(G.sph, hull, 0.3, 0.25, 0.34, 0, 0, 0, grp);
+  b4Mesh(G.sph, hullD, 0.25, 0.12, 0.28, 0, -0.13, 0, grp);
+  b4Mesh(G.sph, trim, 0.2, 0.1, 0.2, 0, 0.19, 0.02, grp);
+  b4Mesh(G.tor, trim, 0.24, 0.24, 0.24, 0, 0.02, 0, grp, Math.PI / 2, 0, 0);
+  // Front round camera eye.
+  b4Mesh(G.sph, hullD, 0.14, 0.14, 0.1, 0, 0.01, 0.31, grp);
+  b4Mesh(G.sph, lens, 0.085, 0.085, 0.06, 0, 0.01, 0.37, grp);
+  b4Mesh(G.sph, lensD, 0.035, 0.035, 0.03, 0.015, 0.03, 0.42, grp);
+  b4Mesh(G.cyl, trim, 0.022, 0.16, 0.022, 0.19, 0.22, -0.12, grp, 0.2, 0, -0.45);
+  b4Mesh(G.sph, lens, 0.03, 0.03, 0.03, 0.23, 0.33, -0.12, grp);
+  // Rear round thruster + small curved fin cones.
+  b4Mesh(G.sph, hullD, 0.13, 0.13, 0.16, 0, 0, -0.34, grp);
+  b4Mesh(G.sph, lens, 0.07, 0.07, 0.05, 0, 0, -0.49, grp);
+  b4Mesh(G.cone, trim, 0.09, 0.3, 0.06, 0, 0.16, -0.36, grp, -0.85, 0, 0);
+  b4Mesh(G.cone, trim, 0.07, 0.22, 0.05, 0.24, 0.04, -0.22, grp, -0.4, 0, -0.9);
+  b4Mesh(G.cone, trim, 0.07, 0.22, 0.05, -0.24, 0.04, -0.22, grp, -0.4, 0, 0.9);
+  // Two round ducted fans: torus shroud with 3 curved fan blades each (no bar rotors).
+  const fans = [];
+  for (let s = -1; s <= 1; s += 2) {
+    const fan = new THREE.Group(); fan.position.set(s * 0.43, 0.03, 0);
+    b4Mesh(G.sph, duct, 0.14, 0.1, 0.14, 0, 0, 0, fan);
+    b4Mesh(G.tor, trim, 0.19, 0.19, 0.19, 0, 0.08, 0, fan, Math.PI / 2, 0, 0);
+    b4Mesh(G.cyl, hullD, 0.07, 0.14, 0.07, 0, -0.04, 0, fan);
+    const spin = new THREE.Group(); spin.position.set(0, 0.1, 0);
+    for (let b = 0; b < 3; b++) { const blade = b4Mesh(G.cone, fanM, 0.055, 0.15, 0.03, Math.cos(b * 2.09) * 0.08, 0, Math.sin(b * 2.09) * 0.08, spin, 0.35, -b * 2.09, 0); }
+    b4Mesh(G.sph, hullD, 0.03, 0.025, 0.03, 0, 0.02, 0, spin);
+    fan.add(spin); fans.push(spin); grp.add(fan);
+  }
+  // Small teal dart slung below the round hull.
+  const dart = new THREE.Group();
+  b4Mesh(G.cyl, dfxMeshMat(null, "add", 0x6fd4ff, 0.95, false), 0.018, 0.26, 0.018, 0, 0, 0, dart, Math.PI / 2, 0, 0);
+  b4Mesh(G.cone, dfxMeshMat(null, "add", 0xd9f7ff, 1, false), 0.04, 0.12, 0.04, 0, 0, 0.17, dart, Math.PI / 2, 0, 0);
+  b4Mesh(G.cone, dfxMeshMat(null, "add", 0x6fd4ff, 0.95, false), 0.06, 0.12, 0.02, 0, 0, -0.15, dart, -Math.PI / 2, 0, 0);
+  dart.position.set(0, -0.26, 0.06); grp.add(dart);
+  scene.add(grp);
+  const fx = dfxNew(5.2, start.x, start.y, start.z); fx.objs.push(grp); fx.centerObj = grp;
+  const gl = dfxLayer(fx, "magic5", "add", "bill", 30, true), tr = dfxLayer(fx, "magic5", "add", "bill", 20, false), sp = dfxLayer(fx, "star3", "add", "bill", 10, false), fl = dfxLayer(fx, "flare1", "add", "bill", 6, false), rp = dfxLayer(fx, "arc2", "add", "ground", 26, false), gr = dfxLayer(fx, "light1", "add", "ground", 22, false), spk = dfxLayer(fx, "spark4", "add", "bill", 24, false), bm = dfxBeamLayer(fx, "trace1", "add", 8, false);
+  dfxCard(fl, start.x, start.y, start.z, 0, 0, 0, T0, 0.45, 0.9, 2.2, 0.55, 0.85, 1.0, 0.85, 0, 1.4, 0, 0.05, 0.4, 0.45, 1, 1);
+  dfxCard(sp, start.x, start.y, start.z, 0, 0, 0, T0 + 0.01, 0.4, 0.7, 1.6, 0.72, 0.9, 1.0, 0.85, 0, 1.8, 0, 0.05, 0.35, 0.45, 1, 1);
+  for (let k = 0; k < 2; k++) { const b = T0 + 1.15 + k * 1.0, R = 3.5 + k * 1.4;
+    dfxGroundAdd(rp, start.x, gy + 0.06, start.z, b, 0.9, 0.4, R, 1.0, 0.26, 0.14, 0.9, 0.08, 0.6, 0, 0);
+    dfxGroundAdd(gr, start.x, gy + 0.05, start.z, b, 0.8, 0.8, R * 1.2, 1.0, 0.25, 0.12, 0.5, 0.08, 0.6, 0, 0);
+    dfxBeamAdd(bm, start.x - dx * R, gy + 0.06, start.z - dz * R, start.x + dx * R, gy + 0.06, start.z + dz * R, b + 0.02, 0.35, 0.2, 0.55, 1.0, 0.34, 0.2, 1.4, 0.02, 24, 0.06, 0.45);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.3; dfxCard(spk, start.x + Math.cos(a) * 0.3, gy + 0.3, start.z + Math.sin(a) * 0.3, Math.cos(a) * R * 0.9, 0.4, Math.sin(a) * R * 0.9, b + 0.01, 0.7, 0.16, 0.06, 1.0, 0.3, 0.18, 0.9, a, 3.2, 0, 0.05, 0.4, 0.4, 1, 1); }
+  }
+  let fired = false, rotorT = 0;
+  fx.tick = function (dt, age) {
+    grp.position.y = start.y + Math.sin(age * 2.8) * 0.08; grp.position.x = start.x + dx * Math.min(0.8, age * 0.35); grp.position.z = start.z + dz * Math.min(0.8, age * 0.35); grp.rotation.z = Math.sin(age * 2.2) * 0.06;
+    for (let i = 0; i < fans.length; i++) fans[i].rotation.y += dt * 28;
+    const s = dfxU.value;
+    if (!fired && age > 1.1) { fired = true; dart.visible = false; for (let i = 0; i < 14; i++) { const k = i / 14, b = T0 + 1.12 + k * 0.35; dfxCard(tr, grp.position.x + dx * (k * 6), grp.position.y - 0.2 + dy * (k * 6) + 0.15, grp.position.z + dz * (k * 6), 0, 0, 0, b, 0.34, 0.18, 0.42, 0.55, 0.86, 1.0, 0.85, 0, 2.4, 0, 0.05, 0.35, 0.45, 1, 1); } }
+    rotorT -= dt; if (rotorT <= 0) { rotorT = 0.08; dfxCardEmit(gl, grp.position.x + (dfxRnd(age * 5) - 0.5) * 0.35, grp.position.y - 0.15, grp.position.z + (dfxRnd(age * 7) - 0.5) * 0.35, 0, -0.4, 0, s, 0.35, 0.25, 0.55, 0.38, 0.72, 1.0, 0.45, 0, 1.8, 0, 0.1, 0.5, 0.45, 1, 1.2); }
+  };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Shared jagged crack strip geometry (cached, no per-frame geometry work).
+function ifxCrackStrip() {
+  return dfxGeom("ifxCrackStrip", function () {
+    const N = 34, pos = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const x = i / N, z = (dfxRnd(i * 7.3 + 1.7) - 0.5) * 0.85, w = 0.028 + 0.05 * dfxRnd(i * 3.1 + 0.4);
+      pos.push(x, 0, z - w, x, 0, z + w);
+      if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.userData.shared = 1; return g;
+  });
+}
+function ifxCrackMat(hot) { return hot ? dfxMeshMat(null, "add", 0xffe0a4, 0.96, false) : dfxMeshMat(null, "norm", 0x180c07, 0.82, false); }
+
+// Aftershock: rolling wall of orange-white light (three advancing rows), hard ground light line, no fireball.
+function a18AfterBoom(x, y, z, yaw) { try {
+  const X = x, Z = z, gy = dfxGY(X, Z, Number.isFinite(y) ? y - 1 : 0), Y = yaw || 0, T0 = dfxU.value, fx = dfxNew(1.35, X, gy + 1.0, Z);
+  const ux = Math.sin(Y), uz = Math.cos(Y), sx = -uz, sz = ux;
+  const wallA = dfxLayer(fx, "magic5", "add", "bill", 64, false), wallB = dfxLayer(fx, "vapor3", "add", "bill", 44, false), core = dfxLayer(fx, "star3", "add", "bill", 26, false), flr = dfxLayer(fx, "flare1", "add", "bill", 10, false), ar = dfxLayer(fx, "arc1", "add", "bill", 20, false), sp = dfxLayer(fx, "spark1", "add", "bill", 44, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 34, false), gr = dfxLayer(fx, "light1", "add", "ground", 20, false), garc = dfxLayer(fx, "arc2", "add", "ground", 14, false), bm = dfxBeamLayer(fx, "trace1", "add", 12, false), sc = dfxLayer(fx, "scorch1", "norm", "ground", 6, false);
+  const W = 5.2;
+  // Hard bright line across the front of the wave on the ground.
+  dfxBeamAdd(bm, X - sx * W * 0.52, gy + 0.08, Z - sz * W * 0.52, X + sx * W * 0.52, gy + 0.08, Z + sz * W * 0.52, T0, 0.95, 0.6, 0.95, 1.0, 0.86, 0.52, 1.2, 0.015, 30, 0.04, 0.45);
+  dfxBeamAdd(bm, X - sx * W * 0.44, gy + 0.065, Z - sz * W * 0.44, X + sx * W * 0.44, gy + 0.065, Z + sz * W * 0.44, T0 + 0.03, 0.85, 0.26, 0.85, 1.0, 0.62, 0.26, 1.5, 0.015, 34, 0.04, 0.5);
+  dfxGroundAdd(gr, X, gy + 0.055, Z, T0 + 0.02, 0.95, 1.0, 3.2, 1.0, 0.52, 0.18, 0.55, 0.06, 0.45, 0, 0);
+  dfxGroundAdd(sc, X, gy + 0.04, Z, T0 + 0.08, 1.25, 1.4, 2.8, 0.04, 0.03, 0.02, 0.55, 0.08, 0.45, 0, 0);
+  // Three advancing wall rows so it reads as a rolling wall of light, not a fireball.
+  for (let row = 0; row < 3; row++) {
+    const fb = T0 + row * 0.09, fw = row * 0.85, amp = 1 - row * 0.12, rX = X + ux * fw, rZ = Z + uz * fw;
+    for (let i = 0; i < 11; i++) { const t = i / 10, off = (t - 0.5) * W, edge = 1 - Math.pow(Math.abs(t - 0.5) * 2, 2.2), h = 0.5 + edge * 2.15 * amp, bx = rX + sx * off, bz = rZ + sz * off, b = fb + Math.abs(t - 0.5) * 0.16;
+      // tall thin billboard cards form the vertical curtain of light
+      dfxCard(wallA, bx, gy + h * 0.48, bz, -ux * 0.28, 0.1, -uz * 0.28, b, 0.62, 0.55 + edge * 0.5, 1.25 + edge * 0.45, 1.0, 0.62 + edge * 0.18, 0.26 + edge * 0.16, 0.8, 0, 0.4, 0, 0.05, 0.4, 0.45, 0.5, 1.75);
+      if (i % 2 === 0) dfxCard(core, bx, gy + h * 0.5, bz, -ux * 0.2, 0.12, -uz * 0.2, b + 0.02, 0.42, 0.32 + edge * 0.32, 0.62 + edge * 0.32, 1.0, 0.92, 0.68, 0.95, dfxRnd(i * 3) * 6.3, 1.4, 0, 0.05, 0.35, 0.45, 0.5, 1.15);
+      if (i % 2 === 1) dfxCard(wallB, bx, gy + 0.45 + edge * 0.5, bz - ux * 0.25, -ux * 0.5, 0.25, -uz * 0.5, b + 0.03, 0.72, 0.65, 1.35, 1.0, 0.46, 0.15, 0.5, dfxRnd(i * 5) * 6.3, 1.1, 0, 0.1, 0.5, 0.4, 0.8, 1.35);
+      if (i % 3 === 0) dfxCard(sm, bx - ux * 0.55, gy + 0.45, bz - uz * 0.55, -ux * 0.7, 0.7, -uz * 0.7, b + 0.05, 0.8, 0.65, 1.25, 0.5, 0.36, 0.24, 0.35, dfxRnd(i * 7) * 6.3, 1.0, 0, 0.12, 0.55, 0.4, 1, 1);
+      if (i % 2 === 0) dfxCard(ar, bx, gy + h * 0.72, bz, -ux * 0.5, 0.25, -uz * 0.5, b + 0.01, 0.42, 0.34, 0.62, 1.0, 0.86, 0.52, 0.85, dfxRnd(i * 3 + row) * 6.3, 2.2, 0, 0.05, 0.4, 0.45, 0.7, 1.35);
+    }
+    if (row === 0) dfxCard(flr, X, gy + 1.05, Z, 0, 0, 0, T0, 0.4, 1.0, 2.6, 1.0, 0.82, 0.46, 0.85, 0, 1.2, 0, 0.04, 0.35, 0.45, 0.62, 1.4);
+  }
+  for (let i = 0; i < 14; i++) { const t = dfxRnd(i * 3.7 + 2) - 0.5, off = t * W * 0.9; dfxCard(sp, X + sx * off, gy + 0.25, Z + sz * off, ux * (0.6 + dfxRnd(i) * 1.4) + sx * t * 0.4, 1.8 + dfxRnd(i + 4) * 2.4, uz * (0.6 + dfxRnd(i) * 1.4) + sz * t * 0.4, T0 + dfxRnd(i + 9) * 0.22, 0.55, 0.2, 0.05, 1.0, 0.66, 0.28, 0.95, 0, 4.2, 6, 0.04, 0.4, 0.45, 1, 1); }
+  for (let i = 0; i < 10; i++) { const t = dfxRnd(i * 5.1 + 3) - 0.5, off = t * W * 0.9; dfxCard(ar, X + sx * off, gy + 0.3, Z + sz * off, ux * 1.2, 0.7 + dfxRnd(i) * 1.0, uz * 1.2, T0 + 0.04 + i * 0.01, 0.4, 0.3, 0.58, 1.0, 0.72, 0.3, 0.8, dfxRnd(i) * 6.3, 2.8, 0, 0.05, 0.4, 0.45, 0.6, 1.4); }
+  dfxGroundAdd(garc, X, gy + 0.068, Z, T0 + 0.03, 0.8, 0.8, 5.4, 1.0, 0.62, 0.24, 0.7, 0.06, 0.45, 0, 0);
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Fault Line: one hard jagged crack line torn through the ground with thin white-orange core and small branches.
+function a18FaultVis(px, pz, fx, fz, nr, L, w) { try {
+  const dl = Math.hypot(fx, fz) || 1, ux = fx / dl, uz = fz / dl, start = Math.max(0, nr || 0), len = Math.max(1, L || 8), T0 = dfxU.value;
+  const hy = (typeof player !== "undefined" && player && Number.isFinite(player.y)) ? player.y : 0;
+  const sx0 = px + ux * start, sz0 = pz + uz * start, gy0 = dfxGY(sx0, sz0, hy), cx = px + ux * (start + len * 0.5), cz = pz + uz * (start + len * 0.5);
+  const ry = Math.atan2(-uz, ux), geo = ifxCrackStrip(), out = dfxNew(1.95, cx, gy0 + 0.4, cz);
+  const grp = new THREE.Group(); grp.position.set(sx0, gy0 + 0.05, sz0); grp.rotation.y = ry; scene.add(grp); out.objs.push(grp);
+  const hotM = ifxCrackMat(true), darkM = ifxCrackMat(false);
+  const under = b4Mesh(geo, darkM, 0.0001, 1, 2.6, 0, 0.0, 0, grp); under.renderOrder = 1;
+  const crack = b4Mesh(geo, hotM, 0.0001, 1, 0.95, 0, 0.012, 0, grp); crack.renderOrder = 3;
+  const branches = [];
+  const bGeo = geo;
+  for (let i = 0; i < 5; i++) { const t = 0.16 + i * 0.16 + (dfxRnd(i * 3.1) - 0.5) * 0.06, sd = i % 2 ? 1 : -1, ang = sd * (0.5 + dfxRnd(i + 2) * 0.45), bl = (0.7 + dfxRnd(i * 5.3 + 1) * 0.85) / len; const br = b4Mesh(bGeo, i % 2 ? hotM : darkM, 0.0001, 1, i % 2 ? 0.7 : 1.8, t, i % 2 ? 0.014 : 0.002, 0, grp); br.rotation.y = ang; br.userData.mb = i * 0.1; br.renderOrder = 2; branches.push(br); }
+  const gl = dfxLayer(out, "magic5", "add", "bill", 12, false), st = dfxLayer(out, "star3", "add", "bill", 8, false), ar = dfxLayer(out, "arc1", "add", "bill", 14, false), sp = dfxLayer(out, "spark4", "add", "bill", 26, false), sm = dfxLayer(out, "vapor2", "norm", "bill", 20, false), sc = dfxLayer(out, "scorch1", "norm", "ground", 12, false), bm = dfxBeamLayer(out, "trace1", "add", 10, false);
+  // Thin bright and dark-seamed lines along the crack path.
+  const ex = px + ux * (start + len), ez = pz + uz * (start + len);
+  dfxBeamAdd(bm, sx0, gy0 + 0.07, sz0, ex, gy0 + 0.07, ez, T0, 1.7, 0.24, 0.9, 1.0, 0.88, 0.56, 1.6, 0.03, 28, 0.12, 0.5);
+  dfxBeamAdd(bm, sx0, gy0 + 0.06, sz0, ex, gy0 + 0.06, ez, T0 + 0.01, 1.6, 0.65, 0.45, 0.9, 0.34, 0.1, 2.0, 0.03, 26, 0.12, 0.55);
+  const steps = Math.max(5, Math.min(14, Math.round(len / 1.2)));
+  for (let i = 0; i < steps; i++) { const t = (i + 0.5) / steps, d = len * t, x = sx0 + ux * d, z = sz0 + uz * d, gy = dfxGY(x, z, gy0), b = T0 + t * 0.7;
+    if (i % 2 === 0) dfxCard(sp, x, gy + 0.2, z, sx0 * 0 + (ux * 1.2) + (dfxRnd(i) - 0.5) * 2.0, 1.4 + dfxRnd(i + 2) * 1.6, uz * 1.2 + (dfxRnd(i + 4) - 0.5) * 2.0, b, 0.42, 0.16, 0.05, 1.0, 0.7, 0.3, 0.9, 0, 4.2, 8, 0.04, 0.4, 0.45, 1, 1);
+    if (i % 2 === 1) dfxCard(sm, x, gy + 0.35, z, (dfxRnd(i + 3) - 0.5) * 0.8, 0.8, (dfxRnd(i + 5) - 0.5) * 0.8, b + 0.02, 0.8, 0.36, 0.85, 0.48, 0.4, 0.34, 0.28, dfxRnd(i * 5) * 6.3, 1.0, 0, 0.12, 0.55, 0.4, 1, 1);
+    if (i % 3 === 0) dfxGroundAdd(sc, x, gy + 0.035, z, b + 0.02, 1.45, 0.55, 0.95, 0.04, 0.03, 0.02, 0.55, 0.1, 0.45, 0, dfxRnd(i) * 6.3); }
+  for (let i = 0; i < 8; i++) { const t = dfxRnd(i * 3.3 + 5) - 0.5, d = len * (0.12 + 0.76 * dfxRnd(i * 4.1 + 2)), x = sx0 + ux * d, z = sz0 + uz * d, gy = dfxGY(x, z, gy0); dfxCard(i % 2 ? ar : gl, x, gy + 0.16, z, 0, 0.15, 0, T0 + 0.05 + d / len * 0.65, 0.36, 0.28, 0.55, i % 2 ? 1.0 : 1.0, i % 2 ? 0.68 : 0.38, i % 2 ? 0.26 : 0.14, 0.72, dfxRnd(i) * 6.3, 2.0, 0, 0.06, 0.4, 0.45, 0.65, 1.3); }
+  dfxCard(gl, ex, dfxGY(ex, ez, gy0) + 0.35, ez, 0, 0.1, 0, T0 + 0.68, 0.5, 0.7, 2.1, 1.0, 0.52, 0.18, 0.6, 0, 1.4, 0, 0.08, 0.45, 0.45, 1, 1.4);
+  dfxCard(st, ex, dfxGY(ex, ez, gy0) + 0.3, ez, 0, 0, 0, T0 + 0.68, 0.34, 0.6, 1.7, 1.0, 0.8, 0.36, 0.85, 0, 1.8, 0, 0.06, 0.4, 0.45, 1, 1);
+  out.tick = function (dt, age) { const t = Math.min(1, age / 0.72), e = 1 - Math.pow(1 - t, 2.4); const sx = Math.max(0.0001, len * e); crack.scale.x = sx; under.scale.x = sx; for (let i = 0; i < branches.length; i++) { const a = Math.max(0, age - 0.18 - i * 0.09), k = Math.min(1, a / 0.34); branches[i].scale.x = Math.max(0.0001, len * branches[i].userData.mb * (1 - Math.pow(1 - k, 2))); } grp.visible = true; };
+  return dfxHandle(out); } catch (e) { dfxErr(e); return null; } }
+
+// Rolling Thunder: one compact ground quake burst with rings, radial ground cracks and dust, so separate bursts read separately.
+function a18QuakeBlast(cx, gy, cz, yaw, w, seg, fault) { try {
+  const hy = (typeof player !== "undefined" && player && Number.isFinite(player.y)) ? player.y : 0;
+  const GYv = Number.isFinite(gy) ? gy : dfxGY(cx, cz, hy), W = Math.max(2, w || 8), T0 = dfxU.value, fx = dfxNew(1.15, cx, GYv + 0.5, cz), geo = ifxCrackStrip();
+  const grp = new THREE.Group(); grp.position.set(cx, GYv + 0.05, cz); scene.add(grp); fx.objs.push(grp);
+  const hotM = ifxCrackMat(true), darkM = ifxCrackMat(false), cracks = [];
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.3 + 0.3 + dfxRnd(i * 3.1) * 0.4, len = W * (0.55 + dfxRnd(i + 2) * 0.35); const br = b4Mesh(geo, i % 2 ? darkM : hotM, 0.0001, 1, i % 2 ? 1.6 : 0.7, 0, i % 2 ? 0.002 : 0.012, 0, grp); br.rotation.y = a; br.userData.len = len; br.userData.delay = 0.02 + i * 0.025; cracks.push(br); }
+  const rl = dfxLayer(fx, "light1", "add", "ground", 18, false), garc = dfxLayer(fx, "arc2", "add", "ground", 16, false), sc = dfxLayer(fx, "scorch1", "norm", "ground", 6, false), gl = dfxLayer(fx, "magic5", "add", "bill", 18, false), st = dfxLayer(fx, "star3", "add", "bill", 10, false), ar = dfxLayer(fx, "arc1", "add", "bill", 16, false), sp = dfxLayer(fx, "spark4", "add", "bill", 34, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 34, false), bm = dfxBeamLayer(fx, "trace1", "add", 8, false);
+  dfxGroundAdd(rl, cx, GYv + 0.055, cz, T0 + 0.01, 0.7, 0.6, W * 0.95, 1.0, 0.5, 0.14, 0.6, 0.06, 0.45, 0, 0);
+  dfxGroundAdd(garc, cx, GYv + 0.066, cz, T0 + 0.02, 0.6, 0.5, W * 0.88, 1.0, 0.66, 0.28, 0.75, 0.06, 0.45, 0, 0);
+  dfxGroundAdd(sc, cx, GYv + 0.04, cz, T0 + 0.04, 1.05, 1.1, W * 0.62, 0.04, 0.03, 0.02, 0.62, 0.06, 0.45, 0, 0);
+  dfxCard(gl, cx, GYv + 0.4, cz, 0, 0.15, 0, T0, 0.42, 0.8, 2.3, 1.0, 0.56, 0.2, 0.55, 0, 1.2, 0, 0.07, 0.45, 0.45, 1, 1.2);
+  dfxCard(st, cx, GYv + 0.35, cz, 0, 0, 0, T0 + 0.01, 0.3, 0.55, 1.55, 1.0, 0.82, 0.42, 0.82, 0, 1.8, 0, 0.05, 0.4, 0.45, 1, 1);
+  // Dust columns kick up around the rim; sparks and shards fly upward.
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.3 + 0.2, r = W * (0.22 + dfxRnd(i + 3) * 0.34), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, gy2 = dfxGY(x, z, GYv), h = 0.8 + dfxRnd(i + 5) * 1.0;
+    dfxCard(sm, x, gy2 + 0.3, z, Math.cos(a) * 0.5, h, Math.sin(a) * 0.5, T0 + 0.03 + i * 0.01, 0.75, 0.5, 1.2, 0.56, 0.46, 0.36, 0.4, dfxRnd(i * 7) * 6.3, 1.1, 0, 0.1, 0.55, 0.4, 1, 1);
+    if (i % 2 === 0) dfxCard(ar, x, gy2 + 0.35, z, Math.cos(a) * 0.8, 0.9, Math.sin(a) * 0.8, T0 + 0.02 + i * 0.008, 0.36, 0.32, 0.56, 1.0, 0.68, 0.26, 0.8, dfxRnd(i) * 6.3, 2.6, 0, 0.05, 0.4, 0.45, 0.65, 1.35);
+    for (let q = 0; q < 2; q++) dfxCard(sp, x, gy2 + 0.2, z, Math.cos(a) * (2.0 + q * 1.4), 2.4 + dfxRnd(i + q * 3) * 2.6, Math.sin(a) * (2.0 + q * 1.4), T0 + 0.02 + i * 0.006, 0.55, 0.17, 0.045, 1.0, 0.64, 0.26, 0.92, 0, 4.4, 8, 0.04, 0.4, 0.45, 1, 1); }
+  for (let i = 0; i < 4; i++) { const a = dfxRnd(i * 3.3 + 6) * 6.3, r = W * 0.42; dfxBeamAdd(bm, cx, GYv + 0.07, cz, cx + Math.cos(a) * r, GYv + 0.07, cz + Math.sin(a) * r, T0 + 0.02 + i * 0.02, 0.45, 0.16, 0.7, 1.0, 0.74, 0.34, 1.4, 0.03, 24, 0.06, 0.45); }
+  fx.tick = function (dt, age) { for (let i = 0; i < cracks.length; i++) { const k = Math.min(1, Math.max(0, (age - cracks[i].userData.delay) / 0.28)); cracks[i].scale.x = Math.max(0.0001, cracks[i].userData.len * (1 - Math.pow(1 - k, 2.2))); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
 // Wrap end() helpers so old call sites that call yoxEnd/isoxEnd/neoxEnd with a new dfx handle also clean up.
 var b2YoxEnd0 = typeof yoxEnd === "function" ? yoxEnd : null; function yoxEnd(h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); if (b2YoxEnd0) return b2YoxEnd0(h); }
 var b2IsoxEnd0 = typeof isoxEnd === "function" ? isoxEnd : null; function isoxEnd(h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); if (b2IsoxEnd0) return b2IsoxEnd0(h); }
