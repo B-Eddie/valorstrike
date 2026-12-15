@@ -1,4 +1,4 @@
-# Duelist ability FX textures (Jett / Reyna / Raze)
+# Duelist ability FX textures (Jett / Reyna / Raze / Yoru / Neon / Iso)
 
 All textures are copied from free effect packs. They are used by `work/duelists_fx_runtime.js`
 (embedded in `index.html`) and stored in `assets/fx/duelist/`.
@@ -23,6 +23,8 @@ All textures are copied from free effect packs. They are used by `work/duelists_
 | `trace1.png` (from `trace_01.png`) | Particle Pack (80+ sprites) | Kenney (kenney.nl) | CC0 1.0 | https://opengameart.org/content/particle-pack-80-sprites |
 | `slash4.png` (from `slash_04.png`) | Particle Pack (80+ sprites) | Kenney (kenney.nl) | CC0 1.0 | https://opengameart.org/content/particle-pack-80-sprites |
 | `scorch1.png` (from `scorch_01.png`) | Particle Pack (80+ sprites) | Kenney (kenney.nl) | CC0 1.0 | https://opengameart.org/content/particle-pack-80-sprites |
+| `star3.png` (from `star_01.png`) | Particle Pack (80+ sprites) | Kenney (kenney.nl) | CC0 1.0 | https://opengameart.org/content/particle-pack-80-sprites |
+| `flare1.png` (from `flare_01.png`) | Particle Pack (80+ sprites) | Kenney (kenney.nl) | CC0 1.0 | https://opengameart.org/content/particle-pack-80-sprites |
 
 Retrieved 15 Dec 2026. Files were copied and renamed only, with no pixel edits. The effect
 shader tint and composites them as camera-facing billboards, ground decals and procedural
