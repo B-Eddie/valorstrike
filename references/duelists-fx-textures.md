@@ -96,3 +96,34 @@ characters or box props. New wrappers keep every old sentinel handle and gamepla
 | Chamber Trademark, Headhunter, Rendezvous, Tour de Force | `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `spark1.png`, `spark4.png`, `flare1.png`, `light1.png`, `trace1.png`, `smoke_aura15.png` | Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
 | Deadlock GravNet, Sonic Sensor, Barrier Mesh, Annihilation | `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `spark1.png`, `spark4.png`, `flare1.png`, `trace1.png`, `arc1.png`, `arc2.png`, `smoke_aura15.png` | Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
 | Vyse Shear, Arc Rose, Razor Vine, Steel Garden | `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `spark1.png`, `spark4.png`, `flare1.png`, `trace1.png`, `smoke_aura15.png` | Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
+
+## Batch 7 look fixes (sentinels and deferred polish)
+
+No new image files were downloaded. This batch changes only the runtime builders and their
+procedural meshes; every texture above is reused through the same pooled `dfx` layers.
+
+- Sage Barrier: solid jade slabs (no transparent vapor body), mottled front chips and a
+  raised core relief; the wall now reads as a solid crystal barrier instead of a flat board.
+- Cypher: solid tripwire rod plus glow, a smaller and stronger Spycam cone, and quieter cage rings.
+- Killjoy: larger bots, a tighter alarmbot eye, a taller turret and a thicker tracer; the turret
+  shot wrapper calls the new builder directly so the tracer keeps its full lifetime.
+- Chamber: wider Headhunter and Tour de Force beams/flares; the shot wrappers call the new
+  builders directly so the trails keep their full lifetime. Anchor and Rendezvous are staged apart.
+- Deadlock: a denser diamond net over a translucent violet barrier, a taller sensor and wider
+  blast flares/ground rings.
+- Vyse: silver metal Arc Rose petals, a compact bright flash, a more transparent Shear wall with
+  front silver/violet thorns, and a fixed local `fx` name shadowing bug in the new Shear builder.
+- Viper: Toxic Screen is a curved billowing wall with ragged edges (no neon box edges); the Pit
+  cards are redistributed with a lower dome and a wider rim.
+- Astra: gentle wavy top, translucent cosmic wall, front-biased stars/nebula and no tall end pillars.
+- Harbor: sheared forward water walls, larger foam rolls and a top curl; High Tide emits foam.
+- Clove: smaller, darker core blobs with a taller rough top cluster.
+- Omen: near-black navy/violet puffs and shadows, with no rings or glow.
+- Fade Nightfall: lighter violet crest, crest curl and static/top wisps over a dark rolling wave.
+- Gekko Mosh Pit: low goo lobes, a central dome, flying droplets, a wider puddle and green
+  smoke/glow cards; it no longer reads as a tall agave plant.
+- Breach Aftershock: solid orange fill arc with stronger outer/inner fire edges; the null-material
+  crash is fixed.
+
+Benchmark on the 36-group, n=90 offline harness: before median 8.952 ms / p95 14.024 ms;
+this build median 9.409 ms / p95 11.082 ms. The p95 is lower than the previous 11.591 ms.
