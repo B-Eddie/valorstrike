@@ -3550,9 +3550,9 @@ const XAC = { hex: "#3fe8ff", def: null, u: null, on: false, cb: "#3d8bff" };
 //    so a team in view costs nothing on the GPU.
 //  - dropped Spike: the same GREATER pass on the device meshes, attackers only.
 //  - floor gun under the crosshair: a faint additive pale-blue fresnel coat on the gun model (pickup highlight).
-// ?nosil turns the silhouettes off (A/B); ?teamring brings back the old team-colour ground ring under agents.
-const XSIL = { on: !/[?&]nosil\b/.test(location.search || ""), ring: /[?&]teamring\b/.test(location.search || ""), st: null, L: [], k: 0, t: 0,
-  uA: { value: new THREE.Color(0x4fe0c0) }, uS: { value: new THREE.Color(0xffd84a) }, uH: { value: new THREE.Color(0x9fdcff) }, m: {}, v: [] };
+// ?nosil turns the silhouettes off (A/B). No team ground ring.
+const XSIL = { on: !/[?&]nosil\b/.test(location.search || ""), st: null, L: [], k: 0, t: 0,
+  uA: { value: new THREE.Color(0x4fe0c0) }, uS: { value: new THREE.Color(0xffd84a) }, m: {}, v: [] };
 function xSilSt() { if (XSIL.st == null) { try { const a = renderer.getContext().getContextAttributes(); XSIL.st = !!(a && a.stencil); } catch (e) { XSIL.st = false; } } return XSIL.st; }
 function xSilAllyRim(rim) { return rim != null && rim !== 0xff4655 && rim !== 0xffd34d; }
 function xSilMat(k, uC, a) { if (XSIL.m[k]) return XSIL.m[k]; const st = xSilSt();
@@ -3562,10 +3562,7 @@ function xSilMat(k, uC, a) { if (XSIL.m[k]) return XSIL.m[k]; const st = xSilSt(
     fragmentShader: "uniform vec3 uC;\nuniform float uA;\nvarying float vF;\nvoid main(){ float e = smoothstep(0.55, 0.95, vF); gl_FragColor = vec4(mix(uC * 0.78, mix(uC, vec3(1.0), 0.45), e), mix(uA, 0.95, e));\n#include <colorspace_fragment>\n}" });
   if (st) { m.stencilWrite = true; m.stencilRef = 0; m.stencilFunc = THREE.EqualStencilFunc; m.stencilFail = THREE.KeepStencilOp; m.stencilZFail = THREE.KeepStencilOp; m.stencilZPass = THREE.IncrementStencilOp; }
   m.userData.xSil = 1; return XSIL.m[k] = m; }
-function xSilHlMat() { if (XSIL.m.hl) return XSIL.m.hl;
-  return XSIL.m.hl = new THREE.ShaderMaterial({ uniforms: { uC: XSIL.uH, uT: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, fog: false, toneMapped: false,
-    vertexShader: "varying float vF;\nvoid main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); vF = 1.0 - abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }",
-    fragmentShader: "uniform vec3 uC;\nuniform float uT;\nvarying float vF;\nvoid main(){ float e = 0.16 + 0.7 * smoothstep(0.35, 0.95, vF); gl_FragColor = vec4(uC * e * (0.85 + 0.15 * uT), 1.0);\n#include <colorspace_fragment>\n}" }); }
+function xSilHlMat() { return null; } // dropped-gun pickup highlight removed: guns lie on the floor with no coat or glow
 // teammate rig (xvRig): silhouette siblings for every base body part, its materials write stencil 1 where they are seen
 function xSilRig(P, rim) {
   if (!xSilAllyRim(rim) || P.sil) return; const st = xSilSt(), mat = xSilMat("ally", XSIL.uA, 0.62), out = [];
@@ -3579,7 +3576,7 @@ function xSilOn(P, on) { const S = P && P.sil; if (!S) return; for (let i = 0; i
     if (v && !s.frustumCulled && o.frustumCulled && o.boundingSphere) { s.boundingSphere = o.boundingSphere; s.frustumCulled = true; } } } // same cull sphere as its body part (xvCull): off-screen teammates cost nothing
 function xSilAttach(M, P) { if (!P || !P.sil || !P.sil.length) return; for (let i = XSIL.L.length - 1; i >= 0; i--) if (XSIL.L[i].M === M || XSIL.L[i].P === P) XSIL.L.splice(i, 1); XSIL.L.push({ M, P, hid: false, t: 0 }); xSilOn(P, false); }
 // warm the three silhouette programs (skinned / static / gun coat) with the agent prep, never on the frame one first shows
-function xSilWarm(root) { if (XSIL.w) return; XSIL.w = 1; try { const sc = new THREE.Scene(), g = new THREE.BoxGeometry(0.1, 0.1, 0.1); sc.add(new THREE.Mesh(g, xSilMat("spike", XSIL.uS, 0.55)), new THREE.Mesh(g, xSilHlMat())); renderer.compile(sc, camera); } catch (e) {} }
+function xSilWarm(root) { if (XSIL.w) return; XSIL.w = 1; try { const sc = new THREE.Scene(), g = new THREE.BoxGeometry(0.1, 0.1, 0.1); sc.add(new THREE.Mesh(g, xSilMat("spike", XSIL.uS, 0.55))); renderer.compile(sc, camera); } catch (e) {} }
 const XSIL_V = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 // per frame before the world render: which teammates are hidden from the eye (staggered los, ~5 Hz each), the dropped Spike, the floor gun
 function xSilTick() {
@@ -3592,7 +3589,7 @@ function xSilTick() {
     if (want && now >= e.t) { e.t = now + 180 + (i % 4) * 15; if (!eye) eye = camera.getWorldPosition(XSIL_V[0]); const q = M.m.getWorldPosition(XSIL_V[1]);
       if (eye.distanceTo(q) > 120) e.hid = false; else { const b = XSIL_V[2]; let h = false; for (const y of [1.7, 1.15, 0.3]) { b.set(q.x, q.y + y, q.z); if (!los(eye, b)) { h = true; break; } } e.hid = h; } }
     xSilOn(P, want && e.hid); }
-  xSilSpike(); if (XSIL.hl) xSilPick();
+  xSilSpike();
 }
 // dropped Spike: attackers see it through walls in yellow (VALORANT: the dropped Spike is marked yellow for the attackers)
 function xSilSpike() { let m = null, want = false; try { m = fsM; want = XSIL.on && mode === "five" && FV && FV.sp && FV.sp.st === "drop" && !!FV.atk && m.visible; } catch (e) { return; }
@@ -3602,11 +3599,7 @@ function xSilSpike() { let m = null, want = false; try { m = fsM; want = XSIL.on
     if (k) k.traverse(add); else add(m); XSIL.sp = XSIL.sp.map(([s, o]) => { o.add(s); return s; }); }
   for (const s of XSIL.sp) { const v = want && (s.userData.src === m || s.userData.src.visible); if (s.visible !== v) s.visible = v; } }
 // floor gun under the crosshair (xdPrompt's pick): faint pale-blue fresnel coat on its model, gently pulsing
-function xSilPick(d) { if (d === undefined) d = XSIL.pk; else XSIL.pk = d; const g = XSIL.on && d && d.m && d.m.userData && d.m.userData.xdg;
-  if (XSIL.hl && XSIL.hl.g !== g) { XSIL.hl.c.forEach((s) => (s.visible = false)); XSIL.hl = null; }
-  if (!g) return; if (!XSIL.hl) { let c = g.userData.xHl; if (!c) { c = []; const mat = xSilHlMat(); g.traverse((o) => { if (o.isMesh && !o.userData.xSil && o.geometry && o.geometry.attributes.normal) c.push(o); }); c = g.userData.xHl = c.map((o) => { const s = new THREE.Mesh(o.geometry, mat); s.userData.xSil = 1; s.raycast = XNR; s.renderOrder = 997; s.castShadow = false; o.add(s); return s; }); }
-    c.forEach((s) => (s.visible = true)); XSIL.hl = { g, c }; }
-  XSIL.m.hl.uniforms.uT.value = 0.5 + 0.5 * Math.sin(performance.now() / 260); }
+function xSilPick(d) { if (d !== undefined) XSIL.pk = d; } // no dropped-gun glow coat; only the [F] prompt stays
 function xEnemyCol(k, save) {
   if (!XEC.cols[k]) k = "red"; XEC.k = k; XEC.hex = XEC.cbh ? XEC.cb : XEC.cols[k];
   try { if (XEC.u) XEC.u.value.set(XEC.hex); } catch (e) {} // live: every enemy rim shares this uniform, no material rebuild
@@ -5628,17 +5621,16 @@ function xAgent(name, rim, w) {
   const lL = hip(0.12), lR = hip(-0.12);
   const arm = (x) => { const a = new THREE.Group(); a.position.set(x, 1.47, 0); bd.add(a); return a; };
   const aL = arm(0.31), aR = arm(-0.31);
-  const ring = new THREE.Mesh(xG("Ring", 0.42, 0.48, 24), rimM); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ring.raycast = XNR; ring.visible = XSIL.ring; m.add(ring); // shared geometry: a fresh ring per unit per round was orphaned on the GPU when the unit's model was dropped
   const g = xGun(w); g.rotation.y = Math.PI; g.position.set(-0.1, 1.22, 0.32); bd.add(g);
   aR.rotation.set(-1.35, 0, 0.15); aL.rotation.set(-1.25, 0, -0.55);
   const hd = new THREE.Group(); hd.position.set(0, 1.55, 0); bd.add(hd); // head pivot at the neck so the head can pitch with the aim
-  return { m, bd, hd, lL, lR, aL, aR, gun: g, ring, mats, nm: name, rim, w };
+  return { m, bd, hd, lL, lR, aL, aR, gun: g, ring: null, mats, nm: name, rim, w };
 }
 const XDEAD = [];
 function xDie(b) {
   if (!b || !b.xm || b.xd) return; b.xd = 1;
   const c = b.xm, p = b.g.position, ry = b.g.rotation.y; c.dead = 1; if (c.sx && c.sx.cull) for (const o of c.sx.cull) o.frustumCulled = false; // a ragdoll can leave the idle cull sphere
-  scene.add(c.m); c.m.position.set(p.x, p.y, p.z); c.m.rotation.order = "YXZ"; c.m.rotation.set(0, ry, 0); c.ring.visible = false;
+  scene.add(c.m); c.m.position.set(p.x, p.y, p.z); c.m.rotation.order = "YXZ"; c.m.rotation.set(0, ry, 0); if (c.ring) c.ring.visible = false;
   if (c.hd) c.hd.rotation.x = 0;
   const gn = c.gun; gn.rotation.x = 0; scene.add(gn); gn.position.set(p.x + Math.sin(ry + 1.2) * 0.7, p.y + 0.05, p.z + Math.cos(ry + 1.2) * 0.7); gn.rotation.set(0, ry + 2, Math.PI / 2);
   XDEAD.push({ c, gn, t: 0 });
@@ -7834,9 +7826,8 @@ function rtdBuildRetake() { rtdSwap("retake", (M) => {
   ascLetter(g, K, "B", 0, 3.6, -19.46, 0, 4.2, "#f2c94c", "#fff6e2"); ascLetter(g, K, "B", -19.46, 3.4, 4, HP, 3.4, "#a8322a", "#a8322a"); ascLetter(g, K, "B", 19.46, 3.4, 4, -HP, 3.4, "#a8322a", "#a8322a");
   ascLetter(g, K, "B", 0, 0.03, 4, 0, 4.5, "rgba(255,246,226,.85)", "rgba(255,246,226,.85)", true);
   ascPlant(kit, K, "B", 0, 0, 0xf2c94c);
-  // planted spike: dark hex plate + red ring and a red glow pool (visual, flat: the defuse radius stays clear)
-  kit.P(ascMat("", 0x24282c), xG("Cylinder", 0.62, 0.66, 0.05, 6), 0, 0.03, 0); kit.P(ascBasic(0xff4655), new THREE.TorusGeometry(0.85, 0.035, 4, 24), 0, 0.045, 0, -HP);
-  ascPools(g, [[0, 0, 2.2]], [], 0xff3040, 0.5);
+  // planted spike: dark hex plate only (no red ring or glow pool: Valorant's planted Spike has neither)
+  kit.P(ascMat("", 0x24282c), xG("Cylinder", 0.62, 0.66, 0.05, 6), 0, 0.03, 0);
   // cover at player scale: 1.4 m crates (jumpable), 2.8 m double stacks (head cover); stone low wall 1.1 m in front of the defender side
   const cw = ascMat("crateW"), cm = ascMat("crateM");
   [[-5, -3, "P"], [5, 3, "L"], [-4, 6, "s"], [7, -6, "t"], [-9, -9, "L"], [10, 9, "P"], [-12, 4, "t"], [13, -1, "s"], [3, 12, "s"]].forEach(([x, z, k]) => ascCluster(K, x, z, k, cw, cm));
@@ -10425,7 +10416,7 @@ function phKey(code) {
     if (J.rib > 0) return say("Run It Back · " + Math.ceil(J.rib) + " s", 700);
     if (J.ult < K().u) return no(), say("Run It Back " + J.ult + "/" + K().u, 800);
     J.ult = 0; J.rib = 10; J.ribP = { x: P.x, y: P.y || 0, z: P.z }; J.ribA = P.armor || 0; const ry = xFy(P.x, P.z, P.y);
-    J.ribM = new THREE.Mesh(ringGeo, fireMat(0xff9a3a, 0.9)); J.ribM.rotation.x = -Math.PI / 2; J.ribM.position.set(P.x, ry + 0.06, P.z); scene.add(J.ribM);
+    J.ribM = new THREE.Object3D(); J.ribM.position.set(P.x, ry + 0.06, P.z); // no flat ring; the marker is the fire at his feet (phxRibMarker)
     try { if (typeof phxRibMarker === "function") { J.ribFx = phxRibMarker(new THREE.Vector3(P.x, ry, P.z), 10.2); if (J.ribFx) J.ribM.visible = false; } } catch (e) {} // the flame marker he returns to
     say("Run It Back · 10 s", 1000); blip(880, 0.3, "triangle", 0.2); SFX.ab("rewind");
   }
@@ -10665,7 +10656,7 @@ function sgClear() {
 const okMat = (c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.35 });
 // Omen Paranoia (wiki.playvalorant.com/en-us/Paranoia): 20 m/s for 25 m, 4.3 m radius, nearsight 2 s; server PARANOIA.
 const XPAR = { speed: 20, range: 25, r: 4.3, ns: 2 };
-const parGeo = new THREE.BoxGeometry(5, 2.4, 1.2), kjBox = new THREE.BoxGeometry(0.45, 0.45, 0.45), kjTur = new THREE.BoxGeometry(0.5, 0.9, 0.5), kjLd = new THREE.CylinderGeometry(0.4, 0.55, 0.9, 10), ldRing = new THREE.RingGeometry(31.6, 32, 72);
+const parGeo = new THREE.BoxGeometry(5, 2.4, 1.2), kjBox = new THREE.BoxGeometry(0.45, 0.45, 0.45), kjTur = new THREE.BoxGeometry(0.5, 0.9, 0.5), kjLd = new THREE.CylinderGeometry(0.4, 0.55, 0.9, 10);
 // hk-34: the floor under (x, z) near height y. Old maps: y 0. Native maps (Ascent's floor is 7.05): the nav floor (nmHeight).
 // Offline kit devices, marks and their sight probes used literal heights (0.06 .. 1.2 = over the old y 0 floor), so on a native
 // map they sat / looked 6+ m under the floor: Alarmbot / Turret / Lockdown / Boom Bot / Trademark / slow fields drawn under the
@@ -10678,7 +10669,7 @@ function okGround(far) {
   for (let i = 0; i < 30 && blocked(p.x, p.z, 0.45, 0); i++) { const vx = player.x - p.x, vz = player.z - p.z, l = Math.hypot(vx, vz) || 1; p.x += (vx / l) * 0.5; p.z += (vz / l) * 0.5; }
   return p;
 }
-function okMark(x, z, c) { const m = new THREE.Mesh(ringGeo, fireMat(c, 0.9)); m.rotation.x = -Math.PI / 2; m.position.set(x, xFy(x, z) + 0.06, z); m.scale.setScalar(1.4); scene.add(m); return m; }
+function okMark(x, z, c) { const m = new THREE.Object3D(); m.position.set(x, xFy(x, z) + 0.06, z); return m; } // no flat ground ring; the Omen marker is the module smoke/disc
 function okRm(o) { if (o && o.m) scene.remove(o.m); if (o && o.r) scene.remove(o.r); if (o && o.jx) { try { if (o.jx.end) o.jx.end(); } catch (e) {} o.jx = null; } }
 function okPlace(geo, c, dist) { const fx = -Math.sin(yaw), fz = -Math.cos(yaw); let d = dist; while (d > 0 && blocked(player.x + fx * d, player.z + fz * d, 0.3, 0)) d -= 0.25; const m = new THREE.Mesh(geo, okMat(c)); m.position.set(player.x + fx * d, xFy(player.x + fx * d, player.z + fz * d) + geo.parameters.height / 2, player.z + fz * d); m.rotation.y = yaw; scene.add(m); return m; }
 function okMMClick(e) { // legacy minimap pick (old non-native maps only; native maps open the tactical map, work/ability_target_runtime.js)
@@ -10754,8 +10745,8 @@ function okKey(code) {
   if (code === "KeyX") {
     if (J.ld) return say("Lockdown · " + Math.ceil(J.ld.t) + " s", 700);
     if (J.ult < K().u) return sgNo(), say("Lockdown " + J.ult + "/" + K().u, 800);
-    J.ult = 0; const m = okPlace(kjLd, 0xf2c230, 1), r = new THREE.Mesh(ldRing, fireMat(0xf2c230, 0.5)); r.rotation.x = -Math.PI / 2; r.position.set(m.position.x, m.position.y - 0.45 + 0.07, m.position.z); scene.add(r);
-    J.ld = { m, r, p: m.position, t: 13, hp: 200 }; try { J.ld.jx = kjxLockdown({ x: m.position.x, y: m.position.y - 0.45, z: m.position.z }, XPAR2.ld, 13); } catch (e) {} say("Lockdown · 13 s windup", 1100); blip(220, 0.6, "sawtooth", 0.15); SFX.ab("lockdown", m.position); feed("Killjoy ▸ Lockdown");
+    J.ult = 0; const m = okPlace(kjLd, 0xf2c230, 1);
+    J.ld = { m, p: m.position, t: 13, hp: 200 }; try { J.ld.jx = kjxLockdown({ x: m.position.x, y: m.position.y - 0.45, z: m.position.z }, XPAR2.ld, 13); } catch (e) {} say("Lockdown · 13 s windup", 1100); blip(220, 0.6, "sawtooth", 0.15); SFX.ab("lockdown", m.position); feed("Killjoy ▸ Lockdown");
   }
 }
 const PF_A = new THREE.Vector3(), PF_B = new THREE.Vector3(), PF_C = new THREE.Vector3(); // perf pass 145: per-frame scratch (los does not keep them)
@@ -10804,7 +10795,7 @@ function okTick(dt) {
         if (d < XALB.trig) A.wu = XALB.windup; else { const st = Math.min(d, XALB.speed * dt); A.p.x += (dx / d) * st; A.p.z += (dz / d) * st; const fy = xFy(A.p.x, A.p.z, A.p.y); if (fy !== 0) A.p.y = fy + 0.225; } } } }
     else A.wu -= dt;
     const hit = A.wu != null && A.wu <= 1e-9 ? bots.filter((b) => b.alive && Math.hypot(b.g.position.x - e.x, b.g.position.z - e.z) < XALB.r && los(e, new V(b.g.position.x, (b.g.position.y || 0) + 1, b.g.position.z))) : [];
-    if (A.wu != null && A.wu <= 1e-9) { hit.forEach((b) => { b.vul = XALB.vul; drTag(b); }); if (hit.length) say("Alarmbot · " + hit.length + " Vulnerable 4 s", 900); blip(1000, 0.3, "square", 0.15); SFX.ab("alarm", e); { const m = jM(ringGeo, fireMat(0xf2c230, 0.85)); m.rotation.x = -Math.PI / 2; m.scale.setScalar(XALB.r); m.position.set(e.x, xFy(e.x, e.z, e.y + 0.3) + 0.08, e.z); jFx(m, 0.6); const c = jM(smokeGeo, fireMat(0xffe27a, 0.5)); c.scale.setScalar(0.3); c.position.copy(e); jFx(c, 0.25); } try { kjxAlarmbotBoom({ x: e.x, y: (A.p.y || 0) - 0.225, z: e.z }); } catch (er) {} okRm(J.ab); J.ab = null; } /* the pop: a ground pulse over the Vulnerable radius + a small burst (was a 6 m translucent yellow ball) */
+    if (A.wu != null && A.wu <= 1e-9) { hit.forEach((b) => { b.vul = XALB.vul; drTag(b); }); if (hit.length) say("Alarmbot · " + hit.length + " Vulnerable 4 s", 900); blip(1000, 0.3, "square", 0.15); SFX.ab("alarm", e); const c = jM(smokeGeo, fireMat(0xffe27a, 0.5)); c.scale.setScalar(0.3); c.position.copy(e); jFx(c, 0.25); try { kjxAlarmbotBoom({ x: e.x, y: (A.p.y || 0) - 0.225, z: e.z }); } catch (er) {} okRm(J.ab); J.ab = null; } /* the pop: module burst over the Vulnerable radius (no ground ring) */
   }
   if (J.tur) {
     const T = J.tur; if (T.hp <= 0) { okRm(T); J.tur = null; say("Turret destroyed", 800); blip(200, 0.3, "square", 0.12); }
@@ -10819,7 +10810,7 @@ function okTick(dt) {
     }
   }
   if (J.ld) {
-    const L = J.ld; okHitBy(L, dt); L.t -= dt; L.r.material.opacity = 0.3 + 0.3 * Math.abs(Math.sin(L.t * (L.t < 4 ? 8 : 3)));
+    const L = J.ld; okHitBy(L, dt); L.t -= dt; if (L.r) L.r.material.opacity = 0.3 + 0.3 * Math.abs(Math.sin(L.t * (L.t < 4 ? 8 : 3)));
     if (L.hp <= 0) { okRm(L); J.ld = null; say("Lockdown destroyed", 900); blip(200, 0.3, "square", 0.12); }
     else if (L.t <= 0) { let n = 0; bots.forEach((b) => { if (b.alive && Math.hypot(b.g.position.x - L.p.x, b.g.position.z - L.p.z) < XPAR2.ld) { b.det = 8; n++; } }); try { if (L.jx && L.jx.detonate) { L.jx.detonate(); L.jx = null; } } catch (e) {} okRm(L); J.ld = null; say("Lockdown · " + n + " detained 8 s", 1200); blip(160, 0.8, "sawtooth", 0.2); feed("Lockdown ▸ " + n + " detained"); }
   }
@@ -11325,7 +11316,7 @@ function bcKey(code) {
     if (!BC.an) {
       if (J.cd.e > 0) return no(), say("Rendezvous " + Math.ceil(J.cd.e) + " s", 700);
       const aq = xAimPlace(XPLACE.Chamber.e[0]); if (!aq || !xBpSide(aq.x, aq.z)) return no(), say("Rendezvous · not past the spawn wall", 800);
-      const m = new THREE.Mesh(ringGeo, fireMat(0xd8b04a, 0.8)); m.rotation.x = -Math.PI / 2; m.position.set(aq.x, aq.y + 0.06, aq.z); scene.add(m); jxBind(m, chxAnchorPlace({ x: aq.x, y: aq.y, z: aq.z }), 1); // at the crosshair up to 8.5 m (wiki Rendezvous), was at his feet
+      const m = new THREE.Object3D(); m.position.set(aq.x, aq.y + 0.06, aq.z); scene.add(m); jxBind(m, chxAnchorPlace({ x: aq.x, y: aq.y, z: aq.z }), 1); // at the crosshair up to 8.5 m (wiki Rendezvous); no ground ring
       BC.an = { x: aq.x, y: aq.y, z: aq.z, m }; say("Rendezvous anchor · E within " + XPAR2.rdv + " m to return", 900); return blip(700, 0.1, "sine", 0.12);
     }
     if (Math.hypot(P.x - BC.an.x, P.z - BC.an.z) > XPAR2.rdv) return no(), say("Rendezvous · more than " + XPAR2.rdv + " m from anchor", 800);
@@ -12360,7 +12351,7 @@ function xdPrompt() { // "[F] Pick up Vandal" under the crosshair while a floor 
   if (!el) { el = document.createElement("div"); el.id = "xdPrompt"; el.setAttribute("role", "status"); el.className = "x-int"; el.style.display = "none"; el.innerHTML = '<b class="x-key">F</b><span></span>'; document.body.append(el); xdPrompt.el = el; } // VALORANT interaction prompt look: <style id="xHudParity">
   const text = "Pick up " + d.w; if (el.lastChild.textContent !== text) el.lastChild.textContent = text; if (el.style.display !== "flex") el.style.display = "flex"; return d;
 }
-(function xdPromptLoop() { (window.XHK || (window.XHK = [])).push(() => { let d = null; try { d = xdPrompt(); } catch (e) {} try { xSilPick(d || null); } catch (e) {} }); })(); // per-frame perf: ticked from the main loop's screen hooks (was a second, always-on rAF chain)
+(function xdPromptLoop() { (window.XHK || (window.XHK = [])).push(() => { try { xdPrompt(); } catch (e) {} }); })(); // per-frame perf: ticked from the main loop's screen hooks; only the [F] pickup prompt draws
 function xdUse() { // F: swap the looked-at gun with the one in that slot; yours drops where it lay
   if (!xdOn() || !player || player.hp <= 0) return false; const d = xdLook(); if (!d) return false;
   const side = !!XD.SIDE[d.w], old = side ? FV.sec : FV.pri, sl = side ? "pis" : "pri", am = rw === sl ? { ammo, rsv } : slots[sl];
@@ -14734,8 +14725,8 @@ html.xt-nocm .x-cmb{display:none!important}
   const k1 = typeof kill === "function" ? kill : null; if (k1) kill = function (b) { const was = b && b.alive, r = k1.apply(this, arguments); if (was && b && !b.alive) xDeadPrune(), DEAD.push({ u: b, x: b.g.position.x, z: b.g.position.z, en: true }); return r; };
   const a1 = allyDie; allyDie = function (a) { const was = a && a.alive, r = a1.apply(this, arguments); if (was && a && !a.alive) xDeadPrune(), DEAD.push({ u: a, x: a.g.position.x, z: a.g.position.z, en: false }); return r; };
   const p1 = pDie; pDie = function () { const was = player && player.hp > 0, x = player.x, z = player.z, r = p1.apply(this, arguments); if (was && player.hp <= 0) DEAD.push({ u: player, pl: true, x, z, en: false }); return r; };
-  const RIBP = []; // pooled Run It Back markers (same ring + colour as the player's)
-  function ribStart(u) { let r = RIBP.find((q) => !q.on); if (!r) { r = { m: new THREE.Mesh(ringGeo, fireMat(0xff9a3a, 0.9)) }; r.m.rotation.x = -Math.PI / 2; RIBP.push(r); }
+  const RIBP = []; // pooled Run It Back markers (flame marker only, no ground ring)
+  function ribStart(u) { let r = RIBP.find((q) => !q.on); if (!r) { r = { m: new THREE.Object3D() }; RIBP.push(r); }
     r.on = true; r.m.position.set(u.g.position.x, (u.g.position.y || 0) + 0.06, u.g.position.z); scene.add(r.m); u.xrib = { t: 10, x: u.g.position.x, y: u.g.position.y || 0, z: u.g.position.z, r }; try { SFX.ab("rewind"); } catch (e) {}
     /* vs-abilanim: a bot's Run It Back draws what the player's does (it was the bare ring): the flame marker at the cast point and the
        burning outline on the body for the 10 s (wiki Run_It_Back: "placing a marker at his current location and outlining his body with flames") */
@@ -14768,14 +14759,14 @@ html.xt-nocm .x-cmb{display:none!important}
     const p = u.g.position, dx = d.x - p.x, dz = d.z - p.z, l = Math.hypot(dx, dz);
     if (l > 1.5) { s.t = 0; const st = Math.min(0.5, l - 1.2), nx = p.x + (dx / l) * st, nz = p.z + (dz / l) * st; if (!blocked(nx, p.z, 0.4, 0)) p.x = nx; if (!blocked(p.x, nz, 0.4, 0)) p.z = nz; return; }
     if (s.t >= XPAR2.rez.w && !s.up) { s.up = 1; try { if (!d.pl) sgRiseStart(d.u); } catch (e) {} } if ((s.t += 0.1) < XPAR2.rez.w + XPAR2.rez.r - 1e-6) return; u.xrs = null; revive(d); /* 2 s windup + 1.3 s revive (wiki) */ XU.c[u.name] = 0; say2(u, "Sage", en); }
-  function free(o) { if (!o.on) return; o.on = false; scene.remove(o.m); scene.remove(o.r); if (o.hb) { const i = XLDH.indexOf(o.hb); if (i >= 0) XLDH.splice(i, 1); } }
+  function free(o) { if (!o.on) return; o.on = false; scene.remove(o.m); if (o.r) scene.remove(o.r); if (o.hb) { const i = XLDH.indexOf(o.hb); if (i >= 0) XLDH.splice(i, 1); } }
   const LDHB_GEO = new THREE.BoxGeometry(0.8, 1, 0.8), LDHB_MAT = new THREE.MeshBasicMaterial({ visible: false }), LDR = new THREE.Raycaster();
   function kjCast(u, en, w) { const fv = typeof FV !== "undefined" ? FV : null, pl = mode === "five" ? !!(fv && fv.sp && fv.sp.st === "plant") : mode === "retake"; if (!pl && w !== "mem") return 0;
     let sx, sz; if (!pl) { sx = XM.x; sz = XM.z; } /* BotBrain.ultCall "mem": Lockdown on the remembered enemy's site / choke */ else if (spike.parent) { sx = spike.position.x; sz = spike.position.z; } else { const p = u.g.position, s = Math.hypot(SITES.A[0] - p.x, SITES.A[1] - p.z) < Math.hypot(SITES.B[0] - p.x, SITES.B[1] - p.z) ? SITES.A : SITES.B; sx = s[0]; sz = s[1]; }
     const p = u.g.position; if (Math.hypot(sx - p.x, sz - p.z) > 45) return 0; TP.x = sx; TP.z = sz; if (!cluster(en, 32)) return 0;
     let x = sx + (p.x - sx) * 0.25, z = sz + (p.z - sz) * 0.25; if (blocked(x, z, 0.5, 0)) { x = p.x; z = p.z; }
-    let o = LDP.find((q) => !q.on); if (!o) { const m = new THREE.Mesh(kjLd, fireMat(0xf2c230, 1)), r = new THREE.Mesh(ldRing, fireMat(0xf2c230, 0.5)); r.rotation.x = -Math.PI / 2; o = { m, r, p: m.position }; LDP.push(o); }
-    o.on = true; o.en = en; o.t = 13; o.hp = 200; /* same windup / HP as the player's Lockdown */ const ldy = xFy(x, z, (p.y || 0) + 0.5); o.m.position.set(x, ldy + 0.45, z); o.r.position.set(x, ldy + 0.07, z); scene.add(o.m); scene.add(o.r); // (placing the device had been swallowed by a line comment: a bot's Lockdown was never drawn)
+    let o = LDP.find((q) => !q.on); if (!o) { const m = new THREE.Mesh(kjLd, fireMat(0xf2c230, 1)); o = { m, p: m.position }; LDP.push(o); }
+    o.on = true; o.en = en; o.t = 13; o.hp = 200; /* same windup / HP as the player's Lockdown */ const ldy = xFy(x, z, (p.y || 0) + 0.5); o.m.position.set(x, ldy + 0.45, z); scene.add(o.m); // (placing the device had been swallowed by a line comment: a bot's Lockdown was never drawn)
     if (!o.hb) { o.hb = new THREE.Mesh(LDHB_GEO, LDHB_MAT); o.hb.userData.ld = o; } o.hb.position.set(x, ldy + 0.5, z); o.hb.updateMatrixWorld(true); if (en && XLDH.indexOf(o.hb) < 0) XLDH.push(o.hb);
     try { SFX.ab("lockdown", o.m.position); } catch (e) {} return 1; }
   function ldShot(a, o) { // bot shot at the device: 3D ray from the eye, counts only if the hitbox is the first thing hit
@@ -14783,7 +14774,7 @@ html.xt-nocm .x-cmb{display:none!important}
     LDT.length = 0; for (let i = 0; i < solids.length; i++) LDT.push(solids[i]); LDT.push(o.hb); LDH.length = 0;
     const h = LDR.intersectObjects(LDT, true, LDH)[0]; return !!(h && h.object === o.hb); }
   const LDT = [], LDH = []; // pooled target / hit lists for ldShot (10 Hz, per ally: no allocs)
-  function ldTick(o) { if (!o.on) return; o.t -= 0.1; o.r.material.opacity = 0.3 + 0.3 * Math.abs(Math.sin(o.t * 3));
+  function ldTick(o) { if (!o.on) return; o.t -= 0.1; if (o.r) o.r.material.opacity = 0.3 + 0.3 * Math.abs(Math.sin(o.t * 3));
     if (o.en) { const x = o.p.x, z = o.p.z; // player shots land through the gun raycast (XLDH hitbox list)
       if (typeof allies !== "undefined") for (const a of allies) if (a.alive && Math.hypot(a.g.position.x - x, a.g.position.z - z) < 30 && ldShot(V1.set(a.g.position.x + (Math.random() - 0.5) * 0.3, 1.7, a.g.position.z + (Math.random() - 0.5) * 0.3), o)) o.hp -= 1.2;
     } else okHitBy(o, 0.1);
@@ -16075,8 +16066,7 @@ function mpFx(u, ag, k, o, d, auth, p, quiet) { // u: caster unit, o/d: eye + ai
     if (!sg) blazeWall(up.x, up.y || 0, up.z, f.x, f.z, { own: u, en, nd }); // Blaze along the aim (XBLZ)
     else { const w = { p: new THREE.Vector3(up.x + f.x * 3, (up.y || 0) + 1.5, up.z + f.z * 3), ax: Math.cos(yw), az: -Math.sin(yw), h: XBAR.len / 2, t: 30, own: u, en, nd: true }; // Barrier Orb: sight blocker only (10.4 m, XBAR)
       w.m = jM(sgWallGeo, fireMat(0x9fe8ff, 0.7)); w.m.position.copy(w.p); w.m.rotation.y = yw; w.m.scale.x = XBAR.len / 6; scene.add(w.m); J.walls.push(w); } }
-  else if (ty === "heal") { if (auth && u.alive) MPC.hl.push({ u, l: ag === "Sage" ? XPAR2.heal : 50, r: ag === "Sage" ? XPAR2.heal / 5 : ag === "Reyna" ? 50 / 3 : XPAR2.regrow });
-    const m = jM(zoneGeo, fireMat(ag === "Reyna" ? 0xb05cff : 0x5fe0d0, 0.4)); m.rotation.x = -Math.PI / 2; m.scale.setScalar(0.5); m.position.set(up.x, (up.y || 0) + 0.06, up.z); jFx(m, 3); } // Reyna Devour: a purple pool, not Sage's jade
+  else if (ty === "heal") { if (auth && u.alive) MPC.hl.push({ u, l: ag === "Sage" ? XPAR2.heal : 50, r: ag === "Sage" ? XPAR2.heal / 5 : ag === "Reyna" ? 50 / 3 : XPAR2.regrow }); } // no generic heal ground disc; heal aura/motes are the module look
   else if (ty === "stun") {
     if (ag === "Sova") { const B = MPC.bolt, P = B && xBoltPath(o, d, B.pw, B.b), e = P ? (p ? p.clone() : new THREE.Vector3(P.end[0], P.end[1], P.end[2])) : tg(50, 0.2).clone(), a = o.clone(), m = jBolt(0x7fd8ff, a, e); if (P && p) P.tr[P.tr.length - 1] = [p.x, p.y, p.z, P.t]; J.arrows.push({ m, a, b: e, t: 0, dur: P ? Math.max(0.05, P.t) : Math.max(0.05, a.distanceTo(e) / 45), kind: "shock", own: u, en, nd, tr: P ? P.tr : null }); }
     else if (ag === "Breach" && k === "e") { const f = MPC.d.set(d.x, 0, d.z); if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize(); // Fault Line: the wiki strip (XFAULT) after its windup, charge from the cast message (pw)
@@ -16088,9 +16078,7 @@ function mpFx(u, ag, k, o, d, auth, p, quiet) { // u: caster unit, o/d: eye + ai
     else { const ry = ag === "Reyna", e = tg(ry ? 15 : 10, 0.4); let rx = null; if (ry) { try { rx = reyLeerCast(o.clone(), e.clone(), 0.4, 0.4, XLEER); } catch (er) {} } if (!rx) { const m = jM(orbGeo, fireMat(ry ? 0xc75cff : 0xd9d3c4, 0.9)); m.scale.setScalar(2); m.position.copy(e); jFx(m, ry ? 2 : 4); }
       if (ry && (en || (FV.dm && !FV.tdm)) && player.hp > 0 && Math.hypot(player.x - e.x, player.z - e.z) < 15) { pNs(2.5); say("Nearsighted by Leer", 900); } }
   }
-  else if (ty === "dash" && ag === "Reyna" && !XABA.nopp) { const gy = xFy(up.x, up.z, (up.y || 0) + 0.5), r1 = jM(ringGeo, fireMat(0xb05cff, 0.7)), o1 = jM(orbGeo, fireMat(0xc75cff, 0.5)); r1.rotation.x = -Math.PI / 2; r1.position.set(up.x, gy + 0.08, up.z); r1.scale.setScalar(1.6); jFx(r1, 1.5); o1.scale.setScalar(2.4); o1.position.set(up.x, (up.y || 0) + 1.1, up.z); jFx(o1, 1.5); } // Reyna Dismiss seen from outside: a purple shimmer ring + body glow for the 1.5 s
-  else if (ty !== "dash") { const UC = ty === "ult" && !XABA.nopp ? MP_ULTC[ag] : null, e = ty === "ult" ? MPC.e.set(up.x, 0.06, up.z) : tg(8, 0.4), m = jM(ringGeo, fireMat(UC ? UC[0] : col, 0.85)); m.rotation.x = -Math.PI / 2; m.position.set(e.x, xFy(e.x, e.z, (up.y || 0) + 0.5) + 0.06, e.z); m.scale.setScalar(UC ? UC[1] : ty === "ult" ? 3 : 1.5); jFx(m, 1.5);
-    if (UC) { const gy = xFy(e.x, e.z, (up.y || 0) + 0.5), r2 = jM(ringGeo, fireMat(col, 0.7)), r3 = jM(ringGeo, fireMat(UC[0], 0.8)); r2.rotation.x = r3.rotation.x = -Math.PI / 2; r2.position.set(e.x, gy + 0.08, e.z); r2.scale.setScalar(UC[1] * 1.3); jFx(r2, 1.2); r3.position.set(e.x, gy + 2.1, e.z); r3.scale.setScalar(0.9); jFx(r3, 2.2); } } // ultimates: the agent's colour ring + a team-coloured outer ring + a halo over the head // drones, traps, devices, ults: marker only
+  else if (ty === "dash" && ag === "Reyna" && !XABA.nopp) { try { reyDismiss(u.g, 1.5); } catch (e) {} } // Reyna Dismiss seen from outside: module smoke trail (no ring or orb)
   if (!quiet) { try { feed(ag + " ▸ " + nm); } catch (e) {} }
 }
 { const c0 = jClear; jClear = function () { MPC.hl.length = 0; MPC.ps.length = 0; return c0.apply(this, arguments); }; } // round start: pending remote heals / Paint Shells end
@@ -16169,11 +16157,10 @@ window.xMP = { quick: mpQuick, create: mpCreate, join: mpJoin, start: mpStart, l
   const XUO_SPOTS = { ascent: ["A Main", "B Main"], bind: ["A Short", "B Long"], haven: ["A Long", "C Long"], split: ["A Ramps", "B Alley"], lotus: ["A Main", "C Mound"], breeze: ["A Shop", "B Elbow"], sunset: ["A Main", "B Main"], icebox: ["A Belt", "B Green"], pearl: ["A Main", "B Main"], fracture: ["A Main", "B Main"], abyss: ["A Main", "B Main"] }; window.XUO_SPOTS = XUO_SPOTS;
   const LISTS = { breeze: typeof BREEZE_CALLOUTS !== "undefined" ? BREEZE_CALLOUTS : [], ascent: typeof CALLOUTS !== "undefined" ? CALLOUTS : [], bind: typeof BIND_CALLOUTS !== "undefined" ? BIND_CALLOUTS : [], haven: typeof HAVEN_CALLOUTS !== "undefined" ? HAVEN_CALLOUTS : [], split: typeof SPLIT_CALLOUTS !== "undefined" ? SPLIT_CALLOUTS : [], lotus: typeof LOTUS_CALLOUTS !== "undefined" ? LOTUS_CALLOUTS : [] };
   const coreM = new THREE.MeshBasicMaterial({ color: 0x9ffff0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
-  const ringM = new THREE.MeshBasicMaterial({ color: 0x3ff2d8, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
-  const coreG = new THREE.OctahedronGeometry(0.22, 0), ringG = new THREE.RingGeometry(0.55, 0.65, 32);
+  const coreG = new THREE.OctahedronGeometry(0.22, 0);
   const O = [0, 1].map(() => {
-    const g = new THREE.Group(), c = new THREE.Mesh(coreG, coreM), r = new THREE.Mesh(ringG, ringM);
-    c.scale.set(1, 1.5, 1); c.raycast = r.raycast = () => {}; r.rotation.x = -Math.PI / 2; r.position.y = 0.04; g.add(c, r); g.visible = false; scene.add(g);
+    const g = new THREE.Group(), c = new THREE.Mesh(coreG, coreM);
+    c.scale.set(1, 1.5, 1); c.raycast = () => {}; g.add(c); g.visible = false; scene.add(g);
     const d = document.createElement("i"); d.className = "x-orbDot"; document.body.appendChild(d);
     return { g, c, d, x: 0, y: 0, z: 0, on: false, hold: 0, bh: 0, bb: null };
   });
@@ -18733,10 +18720,7 @@ function chxGunGild(viewmodelGroup, tdf) { try { const G = chxGeos(), grp = new 
 // ---- Rendezvous ----
 function chxAnchorPlace(p) { try { const G = chxGeos(), P = chxV3(p), grp = new THREE.Group(); grp.position.copy(P);
   const card = new THREE.Mesh(G.card, chxBasic(0x14101e, 0.95, false)); card.rotation.x = -Math.PI / 2; card.position.y = 0.04; grp.add(card);
-  const mark = new THREE.Mesh(G.ringThin, chxBasic(0xffc24a, 0.8, true)); mark.rotation.x = -Math.PI / 2; mark.position.y = 0.05; mark.scale.setScalar(0.16); grp.add(mark);
-  const ring = new THREE.Mesh(G.ringThin, chxBasic(0xffc24a, 0.6, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; ring.scale.setScalar(0.4); grp.add(ring);
-  return chxFx(1e9, [grp], (dt, age, k, fx) => { mark.material.opacity = 0.8 * fx.fade * (0.6 + 0.4 * Math.sin(chxU.value * 4));
-    ring.material.opacity = Math.max(0, 0.6 * (1 - age / 1.2)) * fx.fade; ring.scale.setScalar(0.4 + Math.min(1, age) * 0.6); }); } catch (e) { chxErr(e); return null; } }
+  return chxFx(1e9, [grp], (dt, age, k, fx) => { card.material.opacity = 0.95 * fx.fade; }); } catch (e) { chxErr(e); return null; } }
 function chxRendezvous(p, opts) { try { const G = chxGeos(), P = chxV3(p), own = opts && opts.caster, grp = new THREE.Group(); grp.position.copy(P);
   const shards = chxShards(grp, 14, 0xffd68a, 2.2, 2.6, 1.3);
   const flash = new THREE.Mesh(G.sph, chxBasic(0xffe0a0, 0.7, true)); flash.scale.setScalar(0.4); flash.position.y = 0.8; grp.add(flash);
@@ -21104,14 +21088,13 @@ function skxRegrowth(x, y, z, radius, own) { try { const G = skxGeos(), grp = ne
   pg.setAttribute("color", new THREE.BufferAttribute(cols, 3));
   const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), size: own ? 0.32 : 0.55, transparent: true, vertexColors: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
   grp.add(pts);
-  const ring = new THREE.Mesh(G.ring, skxBasic(0x63ff9a, 0.22, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.scale.setScalar(Math.min(R, 5.5)); grp.add(ring);
   const glow = skxGlow(0x63ff9a, 0.3, 4.5); glow.position.y = 1.1; grp.add(glow);
   grp.position.set(x, y, z);
   const h = skxFx(1e9, [grp], (dt, age) => { const a3 = pg.attributes.position.array;
     for (let i = 0; i < N; i++) { const s = seed[i]; s[2] += dt * 0.24 * s[3]; if (s[2] > 1) s[2] -= 1;
       const sw = skxU.value * 0.7 + i; a3[i * 3] = s[0] + Math.sin(sw) * 0.4; a3[i * 3 + 1] = 0.15 + s[2] * 2.4; a3[i * 3 + 2] = s[1] + Math.cos(sw * 0.9) * 0.4; }
     pg.attributes.position.needsUpdate = true;
-    ring.material.opacity = 0.2 + 0.07 * Math.sin(skxU.value * 2.4); glow.material.opacity = 0.26 + 0.1 * Math.sin(skxU.value * 3.1); });
+    glow.material.opacity = 0.26 + 0.1 * Math.sin(skxU.value * 3.1); });
   h.move = function (nx, ny, nz) { grp.position.set(nx, ny, nz); };
   return h; } catch (e) { return skxErr(e); } }
 // Seekers: one wisp creature per seeker. move() steers it home; skxSeekerBurst on reach.
@@ -24510,7 +24493,7 @@ const netOmenFts0=okFtsAt;okFtsAt=function(x,z){if(!(NET.socket&&MP.st==='game'&
 // Chamber Headhunter (Q) is the server's: each press takes one charge and swaps in a 1-round Sheriff (Q again puts it
 // away and refunds the round). The local overlay (BC.eq 'hp') only drew the HUD; online fire went to the held gun.
 const netAbilityKey0=jKey;jKey=function(code){if(NET.socket&&MP.st==='game'&&(MP.m5||NET.tab)&&(J.pick==='Reyna'&&['KeyC','KeyQ','KeyE','KeyX'].includes(code)||(J.pick==='Chamber'||J.pick==='Breach')&&code==='KeyE'||J.pick==='Chamber'&&code==='KeyQ'||J.pick==='Omen'&&code==='KeyC'||J.pick==='Jett'&&(code==='KeyQ'||code==='KeyE'||code==='KeyX')||J.pick==='Skye'&&code==='KeyC')){if(running&&player.hp>0&&!(FV.buy>0&&(FV.menu||!xBpOk(J.pick,code[3].toLowerCase())))/* buy phase: only the VALORANT setup abilities (XBPA = server BUY_PHASE) */){const m={t:'ab',k:code[3].toLowerCase()};if(J.pick==='Jett'&&code==='KeyE'&&netTwReady()){const d=jDashKeys();m.f=d.f;m.s=d.s;m.r=+d.r.toFixed(4);J.dash=jDash(d);NET.tw=null;NET.dashUntil=performance.now()+XPAR2.dashTime*1000+250;}/* Tailwind dash predicted at once (the server runs the same shared-motor dash from these keys / yaw) */if(J.pick==='Breach'&&code==='KeyE'&&typeof XABT!=='undefined'&&XABT.hold)m.pw=+XABT.hold.pw.toFixed(3);/* Fault Line HOLD FIRE charge */netSend(m);}return;}return netAbilityKey0.apply(this,arguments);};
-function netChamberAnchor(A,time){if(J.pick!=='Chamber')return;J.cd.e=Math.max(0,(A.cool?.e||0)-time);const a=A.anchor;if(!Array.isArray(a)){if(BC.an){scene.remove(BC.an.m);BC.an=null;}return;}if(!BC.an){const m=new THREE.Mesh(ringGeo,fireMat(0xd8b04a,.8));m.rotation.x=-Math.PI/2;scene.add(m);BC.an={m};}BC.an.x=a[0];BC.an.y=a[1];BC.an.z=a[2];BC.an.m.position.set(a[0],a[1]+.06,a[2]);}
+function netChamberAnchor(A,time){if(J.pick!=='Chamber')return;J.cd.e=Math.max(0,(A.cool?.e||0)-time);const a=A.anchor;if(!Array.isArray(a)){if(BC.an){scene.remove(BC.an.m);BC.an=null;}return;}if(!BC.an){const m=new THREE.Object3D();scene.add(m);BC.an={m};}BC.an.x=a[0];BC.an.y=a[1];BC.an.z=a[2];BC.an.m.position.set(a[0],a[1]+.06,a[2]);}
 // Online Showstopper: the launcher's 1.4 s equip and 10 s window run on the server's clock (status ssr = equip left, ssu =
 // window left). The page counted RS.ssd / RS.sst down by its clamped frame dt (<= 0.1 s), so on a ~1 frame/s page the local
 // equip lasted ~14 s: clicks after the server's launcher was up were swallowed by rsFire and no rocket left. A click that
@@ -35070,7 +35053,7 @@ function xPlaceRefuse(ag, k) { const P = XPLACE[ag] && XPLACE[ag][k]; if (!P) re
   return ok1.apply(this, arguments); }; }
 { const sg1 = sgKey; sgKey = function (code) { if (code === "KeyC" && J.c >= 1 && J.cd.c <= 0 && xPlaceRefuse("Sage", "c")) return; return sg1.apply(this, arguments); }; }
 { const bc1 = bcKey; bcKey = function (code) { if (J.pick === "Chamber" && (code === "KeyC" && J.c >= 1 && J.cd.c <= 0 && xPlaceRefuse("Chamber", "c") || code === "KeyE" && !BC.an && !(J.cd.e > 0) && xPlaceRefuse("Chamber", "e"))) return; return bc1.apply(this, arguments); }; }
-// the indicator: a floor ring (radius XPLACE[1]; Sage: the 10.4 m wall line across the aim) while the ability is equipped
+// the indicator: Sage's 10.4 m wall line, the turret facing arrow and the device ghost model; no generic floor ring
 const XPI = { ring: null, line: null, mat: null };
 function xPlaceSpot(ag, k) { const P = XPLACE[ag] && XPLACE[ag][k]; if (!P) return null;
   if (ag === "Omen") { const g = okGround(P[0]), v = okFtsValid(g.x, g.z); return { x: g.x, z: g.z, y: v ? v.y : xFy(g.x, g.z, player.y + 0.1), ok: !!v, r: P[1], c: P[2] }; }
@@ -35079,7 +35062,7 @@ function xPlaceSpot(ag, k) { const P = XPLACE[ag] && XPLACE[ag][k]; if (!P) retu
   if (typeof xRotKind === "function" && J.eq && xRotKind(J.eq)) q.face = xRotFace(J.eq); return q; } // Turret facing / Barrier angle (ability_equip_runtime.js xRot*)
 function xPlaceTick() {
   const q = J.eq, show = q && (q.st === "draw" || q.st === "ready" || q.st === "hold") && running && player && player.hp > 0 && jOn(), s = show ? xPlaceSpot(J.pick, q.k) : null;
-  if (!XPI.ring) { XPI.mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }); XPI.ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40), XPI.mat); XPI.ring.rotation.x = -Math.PI / 2; XPI.ring.name = "xPlaceRing"; XPI.ring.raycast = () => {}; XPI.line = new THREE.Mesh(new THREE.BoxGeometry(1, 0.06, 0.12), XPI.mat); XPI.line.name = "xPlaceLine"; XPI.line.raycast = () => {}; }
+  if (!XPI.ring) { XPI.mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }); XPI.ring = new THREE.Object3D(); XPI.ring.name = "xPlaceRing"; XPI.line = new THREE.Mesh(new THREE.BoxGeometry(1, 0.06, 0.12), XPI.mat); XPI.line.name = "xPlaceLine"; XPI.line.raycast = () => {}; }
   if (!XPI.arrow) { const g = new THREE.ConeGeometry(0.22, 0.55, 12); g.rotateX(-Math.PI / 2); XPI.arrow = new THREE.Mesh(g, XPI.mat); XPI.arrow.name = "xPlaceArrow"; XPI.arrow.raycast = () => {}; } // Turret facing arrow (points along -z, turned by rotation.y)
   if (!s || s.wall || !Number.isFinite(s.face)) { if (XPI.arrow.parent) scene.remove(XPI.arrow); }
   else { if (!XPI.arrow.parent) scene.add(XPI.arrow); const d = Math.max(0.3, s.r) + 0.35; XPI.arrow.position.set(s.x - Math.sin(s.face) * d, s.y + 0.08, s.z - Math.cos(s.face) * d); XPI.arrow.rotation.set(0, s.face, 0); }
@@ -35088,14 +35071,12 @@ function xPlaceTick() {
   if (s.wall) { xPlaceDevHide(); if (XPI.ring.parent) scene.remove(XPI.ring); if (!XPI.line.parent) scene.add(XPI.line); XPI.line.scale.set(s.wall, 1, 1); XPI.line.position.set(s.x, s.y + 0.05, s.z); XPI.line.rotation.set(0, Number.isFinite(s.face) ? s.face : yaw, 0); }
   else { if (XPI.line.parent) scene.remove(XPI.line);
     const dn = XPDEV[J.pick + "." + q.k], ghost = dn ? xPlaceDev(J.pick + "." + q.k, s) : (xPlaceDevHide(), false);
-    // the device ghost only takes over once its model is in the scene (it loads async): until then the ring is the indicator, so a
-    // slow or failed model load can never leave the ability in hand with no placement preview at all (test_place_indicator)
-    if (ghost) { if (XPI.ring.parent) scene.remove(XPI.ring); }
-    else { if (!XPI.ring.parent) scene.add(XPI.ring); XPI.ring.scale.setScalar(Math.max(0.3, s.r)); XPI.ring.position.set(s.x, s.y + 0.05, s.z); } }
+    // only the device ghost model draws; no generic floor ring fallback (Valorant shows the crosshair / device ghost)
+    if (ghost) { if (XPI.ring.parent) scene.remove(XPI.ring); } }
 }
 (window.XHK || (window.XHK = [])).push(function xPlaceHook() { try { xPlaceTick(); } catch (e) { xE(e); } });
-// device placement ghosts: a hologram of the actual device model at the aim spot instead of a bare ring
-// (official: placing Trademark/Rendezvous/Alarmbot/Turret shows the device as a translucent ghost; zone abilities like Cyber Cage keep the ring)
+// device placement ghosts: a hologram of the actual device model at the aim spot
+// (official: placing Trademark/Rendezvous/Alarmbot/Turret shows the device as a translucent ghost)
 const XPDEV = { "Chamber.c": ["trademark", 0.42], "Chamber.e": ["rendezvous", 0.55], "Killjoy.q": ["alarmbot", 0.45], "Killjoy.e": ["turret", 0.95] };
 function xPlaceDev(name, s) { const D = XPI.dev || (XPI.dev = { key: "", g: null, mats: [], dy: 0 }); /* true when the ghost is in the scene and drawn */
   if (D.key !== name) { if (D.g && D.g.parent) D.g.parent.remove(D.g); D.key = name; D.g = null; D.mats = []; D.dy = 0;
@@ -35127,11 +35108,9 @@ function xFtsNetTick() {
 }
 (window.XHK || (window.XHK = [])).push(function xFtsHook() { try { xFtsNetTick(); } catch (e) { xE(e); } });
 window.xFts = { tick: xFtsNetTick, st: XFTS };
-// ---- Surface placement indicators (Valorant: the crosshair becomes an indicator, coloured on a viable spot, red on an unviable one):
-//  Cypher Trapwire (C): the wire line between its two anchors (cyWireSpot: 20 m reach, 15 m wire); Spycam (E): a disc on the wall facing out
-//  (cyCamSpot: vertical terrain within 20 m, <= 4.5 m up); Reyna Leer (C): the eye's spot 10 m ahead (ryLeerSpot); Breach Aftershock (C) /
-//  Flashpoint (Q): a ring on the near face where the crosshair meets the wall and a floor ring where the charge comes out on the far side
-//  (bcWallSpot: 35 m reach, 10 m through). Shown while the ability is in hand (J.eq drawing / ready); was: none of these showed anything.
+// ---- Surface placement indicators (Valorant shows the crosshair indicator; Cypher Trapwire also shows its wire preview line):
+//  Cypher Trapwire (C): the wire line between its two anchors (cyWireSpot: 20 m reach, 15 m wire). Spycam (E), Reyna Leer (C) and
+//  Breach Aftershock (C) / Flashpoint (Q) use the crosshair indicator only: their old world-space rings were removed.
 const XSURF = { Cypher: { c: "wire", e: "cam" }, Reyna: { c: "leer" }, Breach: { c: "breach", q: "breach" } };
 const XSI = { m: {} };
 function xSurfMesh(name, geo) { /* geo: a factory, called once */ let m = XSI.m[name]; if (!m) { m = XSI.m[name] = new THREE.Mesh(geo(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); m.name = name; m.raycast = () => {}; } return m; }
@@ -35141,16 +35120,10 @@ function xSurfSpot() { const q = J.eq, t = q && XSURF[J.pick], kind = t && t[q.k
     if (kind === "leer") return Object.assign({ kind }, ryLeerSpot()); const b = bcWallSpot(); return { kind, near: b && b.near, far: b && b.far, ok: !!(b && b.far), none: !b }; } catch (e) { xE(e); return null; } }
 function xSurfTick() {
   const q = J.eq, show = q && (q.st === "draw" || q.st === "ready" || q.st === "hold") && running && player && player.hp > 0 && jOn(), s = show ? xSurfSpot() : null; XSI.s = s;
-  const line = xSurfMesh("xSurfWire", () => new THREE.BoxGeometry(1, 0.05, 0.05)), cam = xSurfMesh("xSurfCam", () => new THREE.RingGeometry(0.12, 0.3, 24)), eye = xSurfMesh("xSurfLeer", () => new THREE.RingGeometry(0.35, 0.5, 24)),
-    nr = xSurfMesh("xSurfNear", () => new THREE.RingGeometry(0.4, 0.55, 32)), fr = xSurfMesh("xSurfFar", () => new THREE.RingGeometry(0.8, 1, 40)), bad = 0xff4655;
-  xSurfShow(line, !!s && s.kind === "wire" && !s.none); xSurfShow(cam, !!s && s.kind === "cam" && !s.none); xSurfShow(eye, !!s && s.kind === "leer"); xSurfShow(nr, !!s && s.kind === "breach" && !!s.near); xSurfShow(fr, !!s && s.kind === "breach" && !!s.far);
+  const line = xSurfMesh("xSurfWire", () => new THREE.BoxGeometry(1, 0.05, 0.05)), bad = 0xff4655;
+  xSurfShow(line, !!s && s.kind === "wire" && !s.none);
   if (!s) return;
   if (s.kind === "wire" && !s.none) { const L = Math.hypot(s.a.x - s.b.x, s.a.z - s.b.z); line.material.color.setHex(s.ok ? 0x3fd0c0 : bad); line.scale.set(L, 1, 1); line.position.set((s.a.x + s.b.x) / 2, s.fy + 0.35, (s.a.z + s.b.z) / 2); line.rotation.set(0, Math.atan2(-(s.a.z - s.b.z), s.a.x - s.b.x), 0); }
-  if (s.kind === "cam" && !s.none) { cam.material.color.setHex(s.ok ? 0x3fd0c0 : bad); cam.position.set(s.x, s.y, s.z); cam.lookAt(s.x + s.nx, s.y + s.ny, s.z + s.nz); }
-  if (s.kind === "leer") { eye.material.color.setHex(0xc04cff); eye.position.set(s.x, s.y, s.z); eye.lookAt(pEye()); }
-  if (s.kind === "breach") { const c = s.ok ? 0xf2a93a : bad; nr.material.color.setHex(c); fr.material.color.setHex(c);
-    if (s.near) { const n = s.near; nr.position.set(n.x + (n.nx || 0) * 0.03, n.y + (n.ny || 0) * 0.03, n.z + (n.nz || 0) * 0.03); nr.lookAt(n.x + (n.nx || 0), n.y + (n.ny || 0), n.z + (n.nz || 0)); }
-    if (s.far) { fr.position.set(s.far.x, s.far.y + 0.05, s.far.z); fr.rotation.set(-Math.PI / 2, 0, 0); } }
 }
 (window.XHK || (window.XHK = [])).push(function xSurfHook() { try { xSurfTick(); } catch (e) { xE(e); } });
 window.xSurf = { spot: xSurfSpot, tick: xSurfTick, st: XSI };
@@ -35413,7 +35386,7 @@ const XHTK = { m: [], on: 0 };
 function hushTkTick() { // Telekinesis: dropped guns and the Spike within 37 m glow pink through walls
   try { const want = J.pick === "Hush" && player && player.hp > 0 && running; let n = 0;
     if (want) { const items = XD.L.map((d) => [d.x, d.y || 0, d.z]); const s = typeof FV !== "undefined" && FV.sp; if (s && s.st === "drop") items.push([s.x, 0.4, s.z]);
-      for (const it of items) { if (Math.hypot(it[0] - player.x, it[2] - player.z) > 37) continue; let m = XHTK.m[n]; if (!m) { m = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.5, 20), new THREE.MeshBasicMaterial({ color: 0xff4fd8, transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 999; scene.add(m); XHTK.m[n] = m; } m.visible = true; m.position.set(it[0], it[1] + 0.12, it[2]); m.scale.setScalar(1 + 0.15 * Math.sin(performance.now() / 250)); n++; } }
+      for (const it of items) { if (Math.hypot(it[0] - player.x, it[2] - player.z) > 37) continue; let m = XHTK.m[n]; if (!m) { m = new THREE.Sprite(new THREE.SpriteMaterial({ map: flTex, color: 0xff4fd8, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })); m.renderOrder = 999; scene.add(m); XHTK.m[n] = m; } m.visible = true; m.position.set(it[0], it[1] + 0.25, it[2]); m.scale.setScalar(0.7 * (1 + 0.15 * Math.sin(performance.now() / 250))); n++; } }
     for (let i = n; i < XHTK.m.length; i++) XHTK.m[i].visible = false; } catch (e) {} }
 // vs-abilanim (Jeff 2026-12-11 "Neon's sliding also doesnt actually slide"): the slide was a constant-speed 7 m shove at standing
 // height that stopped dead (dashStep zeroes the velocity), so it read as a teleport-dash, not a slide. VALORANT (valorant.fandom.com/
@@ -35801,7 +35774,7 @@ function a18DrFire(d) { const C = A18C, q = d.p;
   if (d.gnd) { if (d.lunge > 0) return a18DrBoom(d); /* FIRE while lunging: explode early */ d.lunge = C.thrash.lungeT; d.ld = [-Math.sin(yaw), -Math.cos(yaw)]; say("Thrash · lunge", 500); SFX.ab("dash"); return; }
   const e = new RV(q.x, q.y, q.z), hit = [];
   for (const b of bots) { if (!b.alive || !b.g) continue; const v = b.g.position; if (Math.hypot(v.x - q.x, v.z - q.z) > C.sdrone.r || Math.abs(v.y - q.y) > 6) continue; if (!los(e, new RV(v.x, (v.y || 0) + 1.2, v.z))) continue; b.mark = Math.max(b.mark || 0, C.sdrone.reveal); b.supp = Math.max(b.supp || 0, C.sdrone.supp); hit.push(b); }
-  try { a18Imp("Tejo_Drone_pop", { x: q.x, y: q.y, z: q.z }); } catch (er) {} try { const r = a18Ring(new THREE.Vector3(q.x, q.y - 1, q.z), C.sdrone.r, 0x3fd0c0, 0.5); a18Fx({ kind: "burst", m: r, t: 0.7 }); } catch (er) {}
+  try { a18Imp("Tejo_Drone_pop", { x: q.x, y: q.y, z: q.z }); } catch (er) {}
   say(hit.length ? "Stealth Drone · " + hit.length + " suppressed" : "Stealth Drone · nobody in sight", 900); if (hit.length) feed("Stealth Drone ▸ " + hit.map((b) => b.name).join(", ")); drEnd(); }
 function a18DrBoom(d) { const C = A18C, q = d.p; if (d.boom) return; d.boom = 1; const fl = q.y - 0.6, p = { x: q.x, y: fl, z: q.z }; let n = 0;
   try { gkxThrashBoom(p, C.thrash.r); gkxFlash(); } catch (er) {}
@@ -36384,6 +36357,7 @@ function a18NetMesh(kind, e) {
     else if (kind === "nova") h = asxNovaPulse(q, e.r || 4.5, { delay: Math.max(0.05, e.tl || 1) });
     else if (kind === "stim") h = brxStimBeacon(q, e.r || 4, Math.max(1, e.tl || 12));
     else if (kind === "orbital") h = brxOrbitalStrike(q, e.r || 5, { delay: 0.05, life: Math.max(1, e.tl || 4) });
+    else if (kind === "sd") h = tjxDroneScan(q, e.r || 16);
     else if (kind === "nightfall" && Number.isFinite(e.yaw)) { jxBind(m, fdxNightfall({ x: q.x, y: q.y, z: q.z }, Math.atan2(dd.x, dd.z), 14, 9, 2.5), 1); }
     else if (kind === "bassq" && Number.isFinite(e.yaw)) { jxBind(m, mkxBassquake({ x: q.x, y: q.y + 1.2, z: q.z }, { x: dd.x, y: 0, z: dd.z }, A18C.bassq.dist), 1); }
     else if (kind === "sensor2") { jxBind(m, dlxSonicSensor({ x: q.x, y: q.y, z: q.z }, Math.max(1, e.tl || 30)), 1); }
@@ -37361,7 +37335,7 @@ function kadCreature(h, slug, opts) {
   g.userData.kad = true;
   xvLoad(slug)
     .then(function (gl) {
-      if (!g.parent) return;
+      if (!g.parent || !h.fx || h.fx.__dead || !h.fx.objs || h.fx.objs.indexOf(g) < 0) return;
       var root = kadScaled(gl, opts.height);
       root.rotation.y = opts.yaw || 0;
       if (/dizzy/.test(slug)) root.traverse(function (o) { if (!o.isMesh) return; [].concat(o.material).forEach(function (m) { if (m && /NonJelly_MI$/.test(m.name || "")) { m.map = null; m.color.set(0x4ab8ff); m.transparent = true; m.opacity = 0.34; m.depthWrite = false; m.needsUpdate = true; } }); }); /* wiki Dizzy_Showcase: the creature sits in a see-through blue jelly ball; the shell mesh rendered as opaque grey-black plates */
@@ -37389,12 +37363,13 @@ function kadCreature(h, slug, opts) {
 // static: model replaces the whole placeholder set at the effect position
 function kadStatic(h, slug, opts) {
   if (!h || !h.fx || !h.fx.objs || !h.fx.objs[0]) return;
-  var objs = h.fx.objs;
-  if (objs[0].userData.kad) return;
-  objs[0].userData.kad = true;
+  var objs = h.fx.objs, o0 = objs[0];
+  if (!o0 || o0.userData.kad) return;
+  o0.userData.kad = true;
   xvLoad(slug)
     .then(function (gl) {
-      var p = objs[0].position;
+      if (!h.fx || h.fx.__dead || !h.fx.objs || h.fx.objs.indexOf(o0) < 0 || !o0.parent) { delete o0.userData.kad; return; }
+      var p = o0.position;
       var root = kadScaled(gl, opts.height);
       if (opts.tint) root.traverse(function (o) { if (!o.isMesh) return; [].concat(o.material).forEach(function (mm) { if (!mm) return; if (mm.color) mm.color.setHex(opts.tint[0]); if (mm.emissive) { mm.emissive.setHex(opts.tint[1]); mm.emissiveIntensity = 1; } }); });
       if (opts.diameter) {
@@ -37403,7 +37378,7 @@ function kadStatic(h, slug, opts) {
         root.scale.set(root.scale.x * xz, root.scale.y, root.scale.z * xz);
       }
       root.position.set(p.x, p.y - 0.1, p.z);
-      if (opts.hide !== false) kadHideAll(objs, root);
+      if (opts.hide !== false) kadHideAll(h.fx.objs, root);
       scene.add(root);
       var rec = { root: root, mix: kadMixer(root.children[0], gl.animations), sceneAdd: true, dev: slug };
       KAD.live.push(rec);
@@ -37417,7 +37392,7 @@ function kadStatic(h, slug, opts) {
       var d0 = h.fx.done;
       h.fx.done = function () { kadDetach(rec); return d0.apply(this, arguments); };
     })
-    .catch(function () { delete objs[0].userData.kad; });
+    .catch(function () { delete o0.userData.kad; });
 }
 function kadWrapFn(f0, fn) {
   return function () {
@@ -37490,6 +37465,7 @@ function kadBarrierMesh(h) {
   orb.userData.kad = true;
   xvLoad("barrier-mesh")
     .then(function (gl) {
+      if (!h || !h.fx || h.fx.__dead) { delete orb.userData.kad; return; }
       var root = kadScaled(gl, 0.55);
       scene.add(root);
       var rec = { root: root, mix: kadMixer(root.children[0], gl.animations), sceneAdd: true, dev: "barrier-mesh" };
@@ -37506,7 +37482,7 @@ function kadBarrierMesh(h) {
         return r;
       };
       var d0 = h.fx.done;
-      h.fx.done = function () { kadDetach(rec); if (root.parent) root.parent.remove(root); return d0.apply(this, arguments); };
+      if (d0) h.fx.done = function () { kadDetach(rec); if (root.parent) root.parent.remove(root); return d0.apply(this, arguments); };
     })
     .catch(function () { delete orb.userData.kad; });
 }
@@ -37517,9 +37493,10 @@ function kadSdrone(p) {
   var grp = new THREE.Group();
   grp.position.set(p.x, (p.y || 0) + 1.2, p.z);
   scene.add(grp);
-  var rec = null;
+  var rec = null, dead = false;
   xvLoad("stealth-drone")
     .then(function (gl) {
+      if (dead || !grp.parent) return;
       var root = kadScaled(gl, 0.5);
       grp.add(root);
       rec = { root: grp, mix: kadMixer(root.children[0], gl.animations), sceneAdd: true, dev: "stealth-drone" };
@@ -37537,7 +37514,7 @@ function kadSdrone(p) {
         if (rec && rec.mix) rec.mix.mixer.update(dt);
       } catch (e) {}
     },
-    done: function () { try { if (rec) kadDetach(rec); if (grp.parent) grp.parent.remove(grp); } catch (e) {} },
+    done: function () { dead = true; try { if (rec) kadDetach(rec); if (grp.parent) grp.parent.remove(grp); } catch (e) {} },
   };
   if (typeof vtxPush === "function") vtxPush(fx);
   return { fx: fx, move: function (x, y, z) { grp.position.set(x, y, z); }, end: function () { fx.age = fx.ttl; fx.done(); } };
@@ -39179,8 +39156,7 @@ function skxRegrowth(x, y, z, radius, own) { try {
   const hr = new THREE.Sprite(handM); hr.scale.set(0.85, 0.85, 1); hr.position.set(0.34, 1.16, 0.28); hr.raycast = function () {}; root.add(hr);
   const core = new THREE.Sprite(handM); core.scale.set(0.6, 0.6, 1); core.position.set(0, 1.28, 0.2); core.raycast = function () {}; root.add(core);
   const fx = dfxNew(1e9, x, gy + 1.0, z); fx.objs.push(root); fx.centerObj = root;
-  const mot = dfxLayer(fx, "magic5", "add", "bill", 80, true), sp = dfxLayer(fx, "spark1", "add", "bill", 50, true), st = dfxLayer(fx, "star3", "add", "bill", 20, true), sm = dfxLayer(fx, "vapor3", "norm", "bill", 32, true), gr = dfxLayer(fx, "light1", "add", "ground", 12, true), ringL = dfxLayer(fx, "arc2", "add", "ground", 16, false);
-  dfxGroundAdd(ringL, x, gy + 0.055, z, dfxU.value, 999, 2.4, 2.8, 0.28, 1.0, 0.55, 0.55, 0.1, 0.55, 0, 0);
+  const mot = dfxLayer(fx, "magic5", "add", "bill", 80, true), sp = dfxLayer(fx, "spark1", "add", "bill", 50, true), st = dfxLayer(fx, "star3", "add", "bill", 20, true), sm = dfxLayer(fx, "vapor3", "norm", "bill", 32, true), gr = dfxLayer(fx, "light1", "add", "ground", 12, true);
   fx._ne = 0; fx._ng = 0;
   fx.tick = function (dt, age) { const s = dfxU.value, p = root.position;
     fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.05;
@@ -41571,10 +41547,8 @@ function b6ChamberTdfShot(o, d, len) { try {
 // Rendezvous anchor: red-gold ring anchor with light pillar.
 function b6ChamberAnchorPlace(p) { try {
   p = dfxPP(p); var gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(1e9, p.x, gy + 0.9, p.z), root = new THREE.Group(); root.position.set(p.x, gy, p.z);
-  var G = b6G("sph", function () { return new THREE.SphereGeometry(1, 16, 10); }), ringG = b6G("anchorRing", function () { return new THREE.TorusGeometry(1, 0.09, 10, 32); });
+  var G = b6G("sph", function () { return new THREE.SphereGeometry(1, 16, 10); });
   b6M(root, G, dfxMeshMat("vapor3", "norm", 0x3a2224, 0.96, false), 0.34, 0.1, 0.34, 0, 0.1, 0);
-  var ring = b6M(root, ringG, dfxMeshMat("magic5", "add", 0xffc24a, 0.86, false), 0.32, 0.42, 0.32, 0, 0.86, 0, 0, 0, 0); ring.renderOrder = 5;
-  var ring2 = b6M(root, ringG, dfxMeshMat(null, "add", 0xff5a48, 0.72, false), 0.21, 0.28, 0.21, 0, 0.86, 0, Math.PI / 2, 0, 0); ring2.renderOrder = 5;
   var core = b6M(root, G, dfxMeshMat(null, "add", 0xffe2a8, 0.92, false), 0.085, 0.085, 0.085, 0, 0.86, 0);
   var cylG = b6G("openCyl", function () { return new THREE.CylinderGeometry(1, 1, 1, 20, 2, true); });
   b6M(root, cylG, dfxMeshMat(null, "add", 0xffb84a, 0.14, false), 0.34, 2.9, 0.34, 0, 1.55, 0).renderOrder = 3;
@@ -41583,7 +41557,7 @@ function b6ChamberAnchorPlace(p) { try {
   dfxGroundAdd(gr, p.x, gy + 0.052, p.z, T0, 1e9, 0.5, 1.35, 0.95, 0.6, 0.22, 0.34, 0.1, 0.85, 0, 0);
   dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, 1e9, 0.5, 1.0, 0.34, 0.2, 0.12, 0.55, 0.12, 0.85, 0, 0);
   for (var i = 0; i < 10; i++) { var a = i * 2.4, rr = 0.4 + 0.55 * dfxRnd(i + 3), h = 0.3 + dfxRnd(i + 5) * 1.8; dfxCard(st, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, 0, 0.2, 0, T0 + i * 0.04, 1e9, 0.14, 0.32, 1.0, 0.72, 0.32, 0.55, a, 0.5, 0, 0.06, 0.9, 0.1, 1, 1); }
-  fx._ne = 0; fx.tick = function (dt, age) { ring.rotation.y += dt * 1.1; ring2.rotation.z += dt * 1.4; core.scale.setScalar(0.085 * (1 + 0.2 * Math.sin(age * 5)));
+  fx._ne = 0; fx.tick = function (dt, age) { core.scale.setScalar(0.085 * (1 + 0.2 * Math.sin(age * 5)));
     fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.12; var s = dfxU.value, a2 = dfxRnd(age * 9) * 6.3, rr2 = 0.15 + 0.55 * dfxRnd(age * 11); dfxCardEmit(sp, p.x + Math.cos(a2) * rr2, gy + 0.15, p.z + Math.sin(a2) * rr2, 0, 0.7, 0, s, 1.0, 0.1, 0.025, 1.0, 0.76, 0.36, 0.7, 0, 2.0, 0, 0.08, 0.6, 0.35, 1, 1); } };
   fx.b6_setPos = function (q) { try { root.position.set(q.x, q.y, q.z); fx.cx = q.x; fx.cz = q.z; } catch (e) {} };
   return dfxHandle(fx);
@@ -42030,11 +42004,12 @@ function tjxGuidedSalvo(pts) { try {
 function tjxDroneScan(p, r) { try {
   p = dfxPP(p); const R = r || 16, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, h = Math.max(1.2, p.y - gy + 0.6), fx = dfxNew(1.3, p.x, gy + 0.8, p.z);
   const coneG = new THREE.CylinderGeometry(0.12, R * 0.55, h, 24, 1, true); const cone = new THREE.Mesh(coneG, dfxMeshMat("vapor3", "add", 0x3fd0c0, 0.16, false)); cone.position.set(p.x, gy + h / 2, p.z); cone.material.side = THREE.DoubleSide; scene.add(cone); fx.objs.push(cone); fx.doneFns = [function () { try { coneG.dispose(); } catch (e) {} }];
-  const gd = dfxLayer(fx, "vapor3", "norm", "ground", 16, false), gl = dfxLayer(fx, "magic5", "add", "ground", 14, false), beam = dfxBeamLayer(fx, "trace1", "add", 4, false), sp = dfxLayer(fx, "spark1", "add", "bill", 18, false);
-  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, 1.0, 0.5, R, 0.15, 0.5, 0.55, 0.5, 0.1, 0.6, 0, 0);
-  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, 0.9, 0.35, R * 0.9, 0.3, 0.9, 0.9, 0.25, 0.1, 0.5, 0, 0);
+  // Real pulse: thin teal ring expands from the drone to 16 m over 0.7 s (no flat filled disc or static ring).
+  const pulse = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x3fd0c0, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); pulse.rotation.x = -Math.PI / 2; pulse.position.set(p.x, gy + 0.06, p.z); pulse.scale.setScalar(0.1); pulse.raycast = () => {}; scene.add(pulse); fx.objs.push(pulse); fx.doneFns.push(function () { try { pulse.material.dispose(); } catch (e) {} });
+  const beam = dfxBeamLayer(fx, "trace1", "add", 4, false), sp = dfxLayer(fx, "spark1", "add", "bill", 18, false);
   dfxBeamAdd(beam, p.x, p.y, p.z, p.x, gy + 0.2, p.z, T0 + 0.02, 0.5, 0.35, 0.7, 0.3, 0.9, 0.9, 1, 0, 0, 0.05, 0.9);
   for (let i = 0; i < 18; i++) { const a = dfxRnd(i * 2.9 + 1) * 6.3, rr = 0.4 + dfxRnd(i + 3) * R * 0.8, hh = 0.2 + dfxRnd(i + 5) * 1.6; dfxCard(sp, p.x + Math.cos(a) * rr, gy + hh, p.z + Math.sin(a) * rr, Math.cos(a) * 0.4, 0.8 + dfxRnd(i + 6) * 1.2, Math.sin(a) * 0.4, T0 + 0.05 + i * 0.01, 0.6, 0.1, 0.04, 0.4, 0.95, 0.95, 0.7, 0, 2.0, 3, 0.05, 0.45, 0.45, 1, 1); }
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.7); pulse.scale.setScalar(Math.max(0.1, R * (1 - (1 - k) * (1 - k)))); pulse.material.opacity = 0.85 * (1 - k) * (1 - k); pulse.visible = k < 1; };
   return dfxHandle(fx);
 } catch (e) { dfxErr(e); return null; } }
 
