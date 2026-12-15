@@ -1,3 +1,34 @@
+## Hosting: Vercel + Cloudflare assets (2026-12-15)
+
+- Vercel (`https://valorstrike.vercel.app`) still serves the page. Its free plan gives 100 GB of data sent out per month. Eddie had used 75% because `index.html` alone is 6.5 MB per load.
+- Heavy files now live on a second Cloudflare Worker, `valorstrike-assets`, at `https://valorstrike-assets.itsmybirthdayim7.workers.dev/`. Static asset requests on Workers are free and unlimited. 13,445 files, about 6.05 GiB, moved off Vercel.
+- A small Worker script fronts only `/audio/*`, `/assets/homescreens/*`, `/assets/killbanners/*`, and `/assets/voicelines/*` for CORS and byte ranges. All other files go straight from Cloudflare static assets and do not use the Worker request quota.
+- CORS is open (`Access-Control-Allow-Origin: *`). Media range requests return 206 with `Content-Range`. Non-media files do not honour `Range`: they return 200 with the full file (Cloudflare static-assets limit).
+- 11 `models/valorant/maps/*/collision.bin` files (518.6 MiB, each over the 25 MiB per-file limit) could not move. They stay on Vercel/GitHub as an offline fallback only. Online play gets collisions from `valorstrike-game` `/worlds/`.
+- R2 is not enabled on the Cloudflare account (API error 10042: "Please enable R2 through the Cloudflare Dashboard."). If R2 is enabled later, those big files can move too.
+- The Worker uses 13,445 of 20,000 static asset file slots.
+- To update assets after big asset changes, run:
+  `CLOUDFLARE_API_TOKEN=... node deploy/cf-assets.cjs`
+  Add `--fetch-missing` in a sparse checkout. The script only reads tracked repo files and uploads them. It never deletes repo files.
+- The page switch is still pending. `index.html` does not use the new base yet. After the switch, Vercel should serve about 1.86 MiB per fresh load (compressed `index.html` plus the 4.5 KiB analytics script) instead of 6.5 MB of HTML plus assets.
+
+### Still needed: `index.html` asset base switch
+
+Base address: `https://valorstrike-assets.itsmybirthdayim7.workers.dev/`
+
+- Do not use a `<base>` tag. It would break the SVG `<use href="#chxTdfFrame">` links and `/vs-m/script.js`.
+- In the inlined `// ---- ASSET VERSIONS ----` script (`work/asset_version_runtime.js`), add `var VS_ASSET_BASE='https://valorstrike-assets.itsmybirthdayim7.workers.dev/';`. In `vsAssetUrl(u)`, rewrite paths under `models/`, `assets/`, `audio/`, `vendor/`, `lobby-bg.png`, and `favicon.ico` to `VS_ASSET_BASE + path + '?v=' + hash` (hash from VSV; keep an existing `?v=`). That hook covers `fetch`, XHR, `img/audio/video/source/script.src`, and `Audio`.
+- Prefix the direct URLs that skip the hook:
+  - the 10 static `<script src="vendor/...">` and `models/valorant/...` tags, and `<link rel="icon" href="/favicon.ico">`;
+  - the CSS `url(lobby-bg.png?v=...)`;
+  - the return value of `hudPortrait()` and the early `url(models/valorant/agents/portraits/...)`;
+  - the 3 `loading.jpg` `url("models/...")` strings;
+  - `pickH.img` for the homescreen background and poster.
+- Keep `/vs-m/script.js` (and its `data-endpoint`) on Vercel.
+- If the edit must survive regeneration, update `work/install_valorant.py` too (`index.html` is its output).
+
+---
+
 # Valorstrike perf work — handoff (2026-11-26 ~21:00 EST)
 
 Branch: `handoff-three-r170` (this branch). It does NOT deploy:
