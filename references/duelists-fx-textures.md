@@ -1,4 +1,4 @@
-# Duelist ability FX textures (Jett / Reyna / Raze / Yoru / Neon / Iso)
+# Duelist and initiator ability FX textures (Jett / Reyna / Raze / Yoru / Neon / Iso / Sova / Breach / Skye)
 
 All textures are copied from free effect packs. They are used by `work/duelists_fx_runtime.js`
 (embedded in `index.html`) and stored in `assets/fx/duelist/`.
@@ -30,3 +30,17 @@ Retrieved 15 Dec 2026. Files were copied and renamed only, with no pixel edits. 
 shader tint and composites them as camera-facing billboards, ground decals and procedural
 beam ribbons. Kenney asks for credit (`Kenney.nl`) but it is not required; TheJosh asks for
 credit to `Kenney.nl` for the source explosion frames (not mandatory); all packs are CC0 1.0.
+
+## Initiator and Neon/Yoru-fix FX (Sova / Breach / Skye)
+
+This batch uses the same downloaded CC0 image files listed in the table above. No new image
+files were downloaded. The runtime composites them through the shared billboard, ground-decal
+and beam-ribbon pools:
+
+| Ability FX | Textures used | Source and licence |
+|---|---|---|
+| Sova Owl Drone, Shock Bolt, Recon Bolt, Hunter's Fury | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `arc1.png`, `arc2.png`, `arc3.png`, `light1.png`, `vapor2.png`, `trace1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi `smoke2.png` vapor (CC0 1.0) |
+| Breach Aftershock, Flashpoint, Fault Line, Rolling Thunder | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `arc1.png`, `arc2.png`, `arc3.png`, `boom` frame of `explosion_atlas.png`, `light1.png`, `vapor2.png`, `scorch1.png`, `trace1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); TheJosh `explosion_atlas.png` from Kenney smoke (CC0 1.0); Fupi vapor (CC0 1.0) |
+| Skye Regrowth, Trailblazer, Guiding Light, Seekers | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `arc1.png`, `arc2.png`, `light1.png`, `vapor2.png`, `vapor3.png`, `trace1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi `smoke2.png` / `smoke3.png` vapor (CC0 1.0) |
+| Neon Fast Lane fix | No texture: procedural GLSL solid wall/core shaders; HighGear/Overdrive/Relay Bolt reuse `magic5.png`, `arc2.png`, `spark1.png`, `spark4.png`, `vapor2.png`, `vapor3.png`, `light1.png` | Kenney (CC0 1.0); wreaderror (CC0 1.0); Fupi (CC0 1.0) |
+| Yoru Fakeout fix | Roster Yoru humanoid model from the game's loaded agent kits (no box props); glow layers use `magic5.png`, `vapor3.png`, `light1.png`; Blindside/Gatecrash/Drift reuse `star3.png`, `flare1.png`, `arc1.png`, `arc2.png`, `vapor2.png`, `vapor3.png` | Game roster model; Kenney (CC0 1.0); Fupi (CC0 1.0); wreaderror (CC0 1.0) |
