@@ -74,32 +74,43 @@ function asxNebulaSmoke(p, dur, r, opts) { try {
 } catch (e) { dfxErr(e); return null; } }
 function asxNebula(p, r, life, opts) { return asxNebulaSmoke(p, life, r, opts); }
 
-// Cosmic Divide: long dark starry curtain across the map with bright violet edges and end pillars.
+// Cosmic Divide: long curved starry nebula wall that follows a gentle bow with an irregular wavy top, no straight trim.
 function asxCosmicDivide(p, yaw, halfLen, life) { try {
-  p = dfxPP(p); const HL = halfLen || 30, L = HL * 2, TTL = Math.max(3, life || 20), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, H = 5.8, TH = 0.8, Y = yaw || 0;
+  p = dfxPP(p); const HL = halfLen || 30, L = HL * 2, TTL = Math.max(3, life || 20), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, H = 6.1, Y = yaw || 0, SEG = 52;
   const root = new THREE.Group(); root.position.set(p.x, gy, p.z); root.rotation.y = -Y;
-  const boxG = new THREE.BoxGeometry(L, H, TH);
-  const wall = b5Mesh(root, boxG, dfxMeshMat("vapor3", "norm", 0x1a0d38, 0.96, false), 1, 1, 1, 0, H / 2, 0); wall.renderOrder = 4;
-  const inner = b5Mesh(root, boxG, dfxMeshMat(null, "norm", 0x0c061f, 0.94, false), 0.996, 0.96, 0.6, 0, H / 2, 0); inner.renderOrder = 3;
-  const top = b5Mesh(root, new THREE.BoxGeometry(L, 0.16, 0.34), dfxMeshMat(null, "add", 0xa88cff, 0.6, false), 1, 1, 1, 0, H + 0.06, 0); top.renderOrder = 7;
-  const base = b5Mesh(root, new THREE.BoxGeometry(L, 0.14, 0.34), dfxMeshMat(null, "add", 0x8a5ee0, 0.5, false), 1, 1, 1, 0, 0.1, 0); base.renderOrder = 7;
+  function bowZ(u) { return -Math.sin(u * Math.PI) * 1.5; }
+  function topAt(u) { return H * (0.95 + 0.035 * Math.sin(u * Math.PI * 5 + 0.6) + 0.012 * Math.sin(u * Math.PI * 11 + 1.8)); }
+  function makeWallG(zoff, hsc) {
+    const pos = [], uv = [], ind = [];
+    for (let i = 0; i <= SEG; i++) { const u = i / SEG, x = (u - 0.5) * L, z = bowZ(u) + zoff, top = topAt(u) * hsc;
+      pos.push(x, 0, z, x, top * 0.5, z, x, top, z); uv.push(u, 0, u, 0.5, u, 1);
+      if (i < SEG) { const k = i * 3; ind.push(k, k + 3, k + 1, k + 1, k + 3, k + 4, k + 1, k + 4, k + 2, k + 2, k + 4, k + 5); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind); g.computeVertexNormals(); return g;
+  }
+  const wallG = makeWallG(0, 1);
+  const innerG = makeWallG(-0.1, 0.985);
+  const inner = b5Mesh(root, innerG, dfxMeshMat(null, "norm", 0x080418, 0.93, false), 1, 1, 1, 0, 0, 0); inner.renderOrder = 3; inner.material.side = THREE.DoubleSide;
+  const wall = b5Mesh(root, wallG, dfxMeshMat(null, "norm", 0x1c0c44, 0.78, false), 1, 1, 1, 0, 0, 0); wall.renderOrder = 4; wall.material.side = THREE.DoubleSide;
+  const wallTex = b5Mesh(root, wallG, dfxMeshMat("vapor2", "norm", 0x3d2480, 0.86, false), 1.002, 1.006, 1.02, 0, 0, 0.02); wallTex.renderOrder = 5; wallTex.material.side = THREE.DoubleSide;
+  const haze = b5Mesh(root, wallG, dfxMeshMat("arc2", "add", 0x8a6aff, 0.1, false), 1.004, 1.01, 1.04, 0, 0, 0.04); haze.renderOrder = 6; haze.material.side = THREE.DoubleSide;
   scene.add(root);
   const fx = dfxNew(TTL, p.x, gy + H / 2, p.z); fx.objs.push(root); fx.centerObj = root;
-  fx.doneFns = [function () { try { boxG.dispose(); top.geometry.dispose(); base.geometry.dispose(); } catch (e) {} }];
-  const st = dfxLayer(fx, "star3", "add", "bill", 150, false), sp = dfxLayer(fx, "spark4", "add", "bill", 120, false), gw = dfxLayer(fx, "magic5", "add", "bill", 54, false), grd = dfxLayer(fx, "vapor3", "norm", "ground", 22, false), glr = dfxLayer(fx, "light1", "add", "ground", 14, false);
+  fx.doneFns = [function () { try { wallG.dispose(); innerG.dispose(); } catch (e) {} }];
+  const cloud = dfxLayer(fx, "smoke", "norm", "bill", 34, false), neb = dfxLayer(fx, "vapor3", "norm", "bill", 24, false), st = dfxLayer(fx, "star3", "add", "bill", 170, false), sp = dfxLayer(fx, "spark4", "add", "bill", 170, false), gw = dfxLayer(fx, "magic5", "add", "bill", 46, false), grd = dfxLayer(fx, "vapor3", "norm", "ground", 22, false), glr = dfxLayer(fx, "light1", "add", "ground", 14, false);
   const cs = Math.cos(-Y), sn = Math.sin(-Y);
   function W(lx, lz) { return { x: p.x + lx * cs + lz * sn, z: p.z - lx * sn + lz * cs }; }
-  for (let i = 0; i < 110; i++) { const u = (dfxRnd(i * 2.3 + 1) - 0.5) * L, h = 0.3 + dfxRnd(i * 1.7 + 4) * (H - 0.5), side = i % 2 ? 1 : -1, q = W(u, side * (TH * 0.55));
-    if (i % 3 === 0) dfxCard(st, q.x, gy + h, q.z, 0, 0.04, 0, T0 + 0.1 + i * 0.004, TTL * 0.94, 0.28 + dfxRnd(i + 7) * 0.35, 0.35 + dfxRnd(i + 7) * 0.4, 0.92, 0.9, 1.0, 0.78 + 0.18 * dfxRnd(i + 9), dfxRnd(i) * 6.3, 0.3, 0, 0.14, 0.86, 0.2, 1, 1);
-    else dfxCard(sp, q.x, gy + h, q.z, 0, 0.03, 0, T0 + 0.1 + i * 0.004, TTL * 0.94, 0.12, 0.2, 0.85, 0.78, 1.0, 0.8, 0, 0.2, 0, 0.14, 0.86, 0.2, 1, 1); }
-  for (let i = 0; i < 24; i++) { const u = (dfxRnd(i * 3.7 + 11) - 0.5) * L, h = 0.8 + dfxRnd(i + 5) * (H - 1.2), side = i % 2 ? 1 : -1, q = W(u, side * (TH * 0.62));
-    dfxCard(gw, q.x, gy + h, q.z, 0, 0.06, 0, T0 + 0.1 + i * 0.015, TTL * 0.9, 1.6, 2.6, 0.46, 0.26, 0.85, 0.26, dfxRnd(i * 5) * 6.3, 0.3, 0, 0.16, 0.85, 0.2, 1, 1); }
-  for (let i = 0; i < 12; i++) { const u = (i / 11 - 0.5) * L, q = W(u, 0); dfxGroundAdd(grd, q.x, gy + 0.045, q.z, T0, TTL, 1.0, 2.0, 0.16, 0.08, 0.34, 0.5, 0.12, 0.55, 0, 0); dfxGroundAdd(glr, q.x, gy + 0.052, q.z, T0, TTL, 0.7, 1.4, 0.55, 0.32, 0.92, 0.22, 0.12, 0.55, 0, 0); }
-  // end light pillars
-  const p1 = W(-HL, 0), p2 = W(HL, 0);
-  const pg = new THREE.CylinderGeometry(0.75, 0.95, H * 1.7, 14, 1, true); fx.doneFns.push(function () { try { pg.dispose(); } catch (e) {} });
-  const pill = [b5Mesh(null, pg, dfxMeshMat(null, "add", 0x8a5af0, 0.28, false), 1, 1, 1, p1.x, gy + H * 0.85, p1.z), b5Mesh(null, pg, dfxMeshMat(null, "add", 0x8a5af0, 0.28, false), 1, 1, 1, p2.x, gy + H * 0.85, p2.z)];
-  for (let i = 0; i < 2; i++) { pill[i].renderOrder = 6; scene.add(pill[i]); fx.objs.push(pill[i]); }
+  function wallPt(u, frac, side) { const lx = (u - 0.5) * L, lz = bowZ(u) + (side || 0) * 0.32; const q = W(lx, lz); q.y = gy + frac * topAt(u); return q; }
+  for (let i = 0; i < 34; i++) { const u = dfxRnd(i * 2.3 + 1), f = 0.08 + dfxRnd(i * 3.1 + 5) * 0.84, q = wallPt(u, f, (i % 3 ? 1 : -1) * 0.7);
+    dfxCard(cloud, q.x, q.y, q.z, 0, 0.05, 0, T0 + 0.1 + i * 0.01, TTL * 0.93, 1.3, 2.4, 0.22, 0.13, 0.48, 0.58, dfxRnd(i * 7) * 6.3, 0.3, 0, 0.12, 0.86, 0.2, 1, 1, 9, dfxRnd(i * 5) * 4);
+    if (i % 2 === 0) { const q2 = wallPt(dfxRnd(i * 4.7 + 3), 0.12 + dfxRnd(i + 8) * 0.76, 0.68); dfxCard(neb, q2.x, q2.y, q2.z, 0, 0.04, 0, T0 + 0.1 + i * 0.012, TTL * 0.92, 1.0, 2.0, 0.36, 0.22, 0.78, 0.5, dfxRnd(i * 9) * 6.3, 0.3, 0, 0.14, 0.85, 0.2, 1, 1); } }
+  for (let i = 0; i < 14; i++) { const u = dfxRnd(i * 3.7 + 2), f = 0.2 + dfxRnd(i * 1.7 + 6) * 0.68, q = wallPt(u, f, 0.74);
+    dfxCard(gw, q.x, q.y, q.z, 0, 0.04, 0, T0 + 0.1 + i * 0.01, TTL * 0.9, 2.2, 3.4, 0.44, 0.28, 0.86, 0.2, dfxRnd(i * 5) * 6.3, 0.3, 0, 0.16, 0.85, 0.2, 1, 1); }
+  for (let i = 0; i < 170; i++) { const u = dfxRnd(i * 2.7 + 1), f = 0.18 + dfxRnd(i * 1.9 + 4) * 0.8, q = wallPt(u, f, (i % 4 === 0 ? -1 : 1) * 0.72);
+    if (i % 4 === 0) dfxCard(st, q.x, q.y, q.z, 0, 0.04, 0, T0 + 0.1 + i * 0.004, TTL * 0.94, 0.36 + dfxRnd(i + 7) * 0.5, 0.5 + dfxRnd(i + 7) * 0.62, 0.96, 0.94, 1.0, 0.94 + 0.06 * dfxRnd(i + 9), dfxRnd(i) * 6.3, 0.3, 0, 0.14, 0.86, 0.2, 1, 1);
+    else if (i % 4 === 1) dfxCard(sp, q.x, q.y, q.z, 0, 0.03, 0, T0 + 0.1 + i * 0.004, TTL * 0.94, 0.18, 0.34, 0.92, 0.86, 1.0, 0.9, 0, 0.2, 0, 0.14, 0.86, 0.2, 1, 1);
+    else if (i % 4 === 2) dfxCard(gw, q.x, q.y, q.z, 0, 0.05, 0, T0 + 0.1 + i * 0.006, TTL * 0.9, 0.7, 1.35, 0.42, 0.24, 0.82, 0.2, dfxRnd(i * 5) * 6.3, 0.3, 0, 0.16, 0.85, 0.2, 1, 1); }
+  for (let i = 0; i < 12; i++) { const u = (i / 11), q = wallPt(u, 0, 0); dfxGroundAdd(grd, q.x, gy + 0.045, q.z, T0, TTL, 1.0, 2.0, 0.16, 0.08, 0.34, 0.5, 0.12, 0.55, 0, 0); dfxGroundAdd(glr, q.x, gy + 0.052, q.z, T0, TTL, 0.7, 1.4, 0.55, 0.32, 0.92, 0.22, 0.12, 0.55, 0, 0); }
+  // wall ends at the map edge (no tall straight pillars)
   fx.tick = function (dt, age) { const grow = Math.min(1, age / 0.6), g = 1 - Math.pow(1 - grow, 3), die = Math.min(1, (TTL - age) / 0.6); root.scale.y = Math.max(0.02, g * (0.3 + 0.7 * die)); };
   return b5AsAdd(dfxHandle(fx));
 } catch (e) { dfxErr(e); return null; } }

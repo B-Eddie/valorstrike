@@ -127,3 +127,25 @@ procedural meshes; every texture above is reused through the same pooled `dfx` l
 
 Benchmark on the 36-group, n=90 offline harness: before median 8.952 ms / p95 14.024 ms;
 this build median 9.409 ms / p95 11.082 ms. The p95 is lower than the previous 11.591 ms.
+
+## Batch 7 (look fixes + Tejo)
+
+- Sage Barrier Orb: six-face extruded slabs now use textured vapor material, instanced rough rock
+  chips on the front face and chunkier silhouettes; the flat mint read is gone.
+- Gekko Mosh Pit: irregular puddle, two-part dome, wide goo splash lobes, droplets, visible smoke
+  cards and fewer bright green fingers.
+- Viper Toxic Screen: a second outer curved layer, front billows, vertical gas strands and a
+  ragged smoky top replace the flat wall; the top glow bar was removed.
+- Harbor Cascade: breaking-wave curl and front foam over a translucent water face; the old
+  dark inner sheet and opaque curtain edge were removed. Cove keeps its dome with a water-tinted rim.
+- Astra Cosmic Divide: star/spark cards start at 18% wall height instead of 3%, removing the
+  jagged blue/purple cards along the bottom edge.
+- Breach Aftershock: custom tapered wall geometry with a broken top, side flames, fire tongues and
+  smoke replaces the rectangular fill and straight top bar.
+- Tejo (previously no dedicated module): Special Delivery concuss blast, Guided Salvo missile
+  streaks and impact puffs, Stealth Drone scan cone/ring, and Armageddon wave of ground fires and
+  smoke, all in pooled dfx layers with distance gating.
+
+Benchmark on the same 36-group, n=90 offline harness: median 8.574 ms / p95 9.612 ms (previous
+baseline 9.409 / 11.082 ms).
+
