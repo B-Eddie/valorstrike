@@ -13,6 +13,9 @@ vm.runInContext(three+';this.THREE=THREE;',ctx);
 const T=ctx.THREE;ctx.scene=new T.Scene();
 const blocks=['SAGE','SKYE','DEADLOCK','GEKKO','FADE','MIKS','VETO','VYSE','HUSH'];
 for(const b of blocks){const i=html.indexOf('// ---- '+b+' FX ----'),j=html.indexOf('// ---- END '+b+' FX ----',i);assert(i>0&&j>i,b);vm.runInContext(html.slice(i,j),ctx,{filename:b});}
+// The page defines xvzZone in work/zone_volume_runtime.js (outside these 9 FX blocks); the lean VM does not load it.
+// Stub the optional visual zone builder so dlxGravNet can construct without a ReferenceError in this fixture.
+ctx.xvzZone=()=>null;
 const P={x:2,y:0,z:3};
 const cases=[
  ['Sage barrier','sgxBarrierWall(P,0.3)',h=>{h.breakSeg(1);h.setHp(0,0.5);h.fortify();}],
