@@ -58,3 +58,23 @@ ground-decal and beam-ribbon pools:
 | Gekko Mosh Pit, Wingman, Dizzy, Thrash, globule pickup, spike | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `arc1.png`, `arc2.png`, `light1.png`, `vapor2.png`, `vapor3.png`, `trace1.png`, `twirl1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi vapor (CC0 1.0) |
 | Brimstone Stim Beacon, Incendiary, Sky Smoke, Orbital Strike | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `arc1.png`, `light1.png`, `vapor2.png`, `vapor3.png`, `smoke_aura15.png`, `trace1.png`, `scorch1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi vapor (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
 | Sova round drone fix, Breach Aftershock wall / Fault Line crack / Rolling Thunder bursts | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `arc1.png`, `arc2.png`, `arc3.png`, `light1.png`, `vapor2.png`, `vapor3.png`, `scorch1.png`, `trace1.png`, `boom` frame of `explosion_atlas.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); TheJosh `explosion_atlas.png` from Kenney smoke (CC0 1.0); Fupi vapor (CC0 1.0) |
+
+## Controller FX, batch 5 (Viper / Omen / Astra / Harbor / Clove) and smoke/wall/body fixes
+
+This batch uses the same downloaded CC0 image files listed in the table above. No new image
+files were downloaded. The runtime composites them through the shared `dfx` billboard,
+ground-decal and beam-ribbon pools and a small set of procedural ring, arc, dome and column
+meshes (no box characters or box props; the only humanoid model is the game's roster KAY/O kit
+used for the downed husk).
+
+| Ability FX | Textures used | Source and licence |
+|---|---|---|
+| Viper Snakebite, Poison Cloud, Toxic Screen, Viper's Pit | `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `light1.png`, `trace1.png`, `arc1.png`, `arc2.png`, `vapor2.png`, `vapor3.png`, `smoke_aura15.png`, `scorch1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi `smoke2.png` / `smoke3.png` vapor (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
+| Omen Shrouded Step, Paranoia, Dark Cover, From the Shadows | `smoke_aura15.png`, `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `spark1.png`, `spark4.png`, `flare1.png`, `light1.png`, `trace1.png`, `arc1.png`, `arc2.png`, `scorch1.png` | Beast `smoke_aura15.png` (CC0 1.0); Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0) |
+| Astra Gravity Well, Nova Pulse, Nebula, Cosmic Divide | `magic5.png`, `star3.png`, `twirl1.png`, `flare1.png`, `spark1.png`, `spark4.png`, `light1.png`, `trace1.png`, `arc1.png`, `arc2.png`, `vapor2.png`, `vapor3.png`, `smoke_aura15.png`, `scorch1.png` | Kenney Particle Pack (CC0 1.0); wreaderror `lightning` (CC0 1.0); Fupi vapor (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
+| Harbor Cascade, Cove, High Tide, Reckoning | `vapor2.png`, `vapor3.png`, `smoke_aura15.png`, `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `light1.png`, `trace1.png` | Fupi vapor (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0); Kenney Particle Pack (CC0 1.0) |
+| Clove Pick-me-up, Meddle, Ruse, Not Dead Yet | `smoke_aura15.png`, `vapor2.png`, `vapor3.png`, `magic5.png`, `star3.png`, `flare1.png`, `spark1.png`, `spark4.png`, `light1.png`, `trace1.png`, `scorch1.png` | Beast `smoke_aura15.png` (CC0 1.0); Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0) |
+| Shared dense smoke fix: Brimstone Sky Smoke, Omen Dark Cover, Astra Nebula, Clove Ruse, Viper Poison Cloud | `smoke_aura15.png`, `vapor2.png`, `vapor3.png`, `magic5.png` | Beast `smoke_aura15.png` (CC0 1.0); Fupi vapor (CC0 1.0); Kenney Particle Pack (CC0 1.0) |
+| Fade Nightfall rolling wave fix | `vapor2.png`, `vapor3.png`, `smoke_aura15.png`, `magic5.png`, `trace1.png` | Fupi vapor (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0); Kenney Particle Pack (CC0 1.0) |
+| KAY/O downed husk fix | Roster KAY/O humanoid kit (game asset), `magic5.png`, `vapor3.png` | Game roster model; Kenney Particle Pack (CC0 1.0); Fupi vapor (CC0 1.0) |
+| Breach Aftershock wall fix, Gekko Mosh Pit fix | `magic5.png`, `light1.png`, `flare1.png`, `vapor2.png`, `vapor3.png`, `smoke_aura15.png` | Kenney Particle Pack (CC0 1.0); Fupi vapor (CC0 1.0); Beast `smoke_aura15.png` (CC0 1.0) |
