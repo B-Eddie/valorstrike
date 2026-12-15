@@ -24,7 +24,7 @@
  },
  "breeze": {
   "added": [],
-  "invisibleStops": 75,
+  "invisibleStops": 33,
   "upEdgeFailures": 9,
   "ground": {
    "float": 733,
@@ -32,7 +32,7 @@
    "hole": 1,
    "nav-off": 1
   },
-  "source": "measured on the built world"
+  "source": "measured on the built world, fixed walk starts (work/nav-walk-starts.json)"
  },
  "fracture": {
   "added": [
@@ -81,7 +81,7 @@
    "float": 24,
    "see-through": 10
   },
-  "source": "measured on the built world"
+  "source": "measured on the built world, fixed walk starts (work/nav-walk-starts.json)"
  },
  "icebox": {
   "added": [

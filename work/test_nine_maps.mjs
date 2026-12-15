@@ -10,7 +10,11 @@
 //     inside the link rules - a node outside the component is ignored by the leash and the invisible wall comes back;
 //  2. with the built world: the player capsule fits at each of those nodes, there is floor under it and the leash accepts
 //     a move to it (the exact walk that used to be refused);
-//  3. with the built world: the invisible stops of the leash sweep stay at or under the measured budget;
+//  3. with the built world: the invisible stops of the leash sweep stay at or under the measured budget. The walk starts
+//     come from the committed list work/nav-walk-starts.json (the largest valid component of each navigation.json in the
+//     state of 14 Dec 2026, every 4th node, as positions), so the same walks are replayed before and after a navigation
+//     change. The old every-4th-node number is printed next to it and labelled: it re-samples when nodes are added, which
+//     made the count jump on Breeze (75 -> 81) for a change that took the same walks from 75 to 32;
 //  4. with the map's render data present: the ground audit stays inside the measured budget (float, hole, see-through,
 //     invisible-floor, nav-off) - the same classes test_ground_walk.mjs pins for Ascent and Bind;
 //  5. the step height is the game's 0.45 m and the number of up-edges with a rise of 0.45 m or less that a running
@@ -24,6 +28,7 @@ const here = path.dirname(new URL(import.meta.url).pathname), root = path.join(h
 const WROOT = process.env.VS_WORLDS_ROOT ? path.join(root, process.env.VS_WORLDS_ROOT) : path.join(root, 'server/worlds');
 const B = JSON.parse(fs.readFileSync(path.join(here, 'validation/nine-maps.json')));
 const WORLDS = process.argv.includes('--worlds');
+const STARTS = JSON.parse(fs.readFileSync(path.join(here, 'nav-walk-starts.json')));   // fixed walk starts, all 11 maps
 const fails = [];
 let checked = 0;
 const STEP = 0.45, SPEED = 6.75, DT = 1 / 128, H = 1.8;
@@ -88,8 +93,14 @@ if (!WORLDS) {
     // 3. the leash sweep: invisible stops at or under the measured budget (the same function the report uses)
     {
       const {invisibleStops, upEdges} = await import('./leash_sweep.mjs');
-      const sw = invisibleStops(W), invisible = sw.invisible;
-      if (invisible > b.invisibleStops) fails.push(map + ': ' + invisible + ' invisible stops, budget ' + b.invisibleStops + ': the leash got worse (work/leash_sweep.mjs)');
+      const starts = STARTS.maps[map];
+      if (!starts || !starts.starts || !starts.starts.length) fails.push(map + ': no fixed walk starts in work/nav-walk-starts.json (run work/make_walk_starts.mjs)');
+      // the gate number: the same walks before and after any navigation change
+      const sw = invisibleStops(W, {starts: starts ? starts.starts : null}), invisible = sw.invisible;
+      // the old number (every 4th node of the playable component): printed for reference, not a gate, because it re-samples
+      // its walk starts when nodes are added
+      const legacy = invisibleStops(W).invisible;
+      if (invisible > b.invisibleStops) fails.push(map + ': ' + invisible + ' invisible stops on the fixed start list, budget ' + b.invisibleStops + ': the leash got worse (work/leash_sweep.mjs)');
       // 4. ground, when the visible mesh is there for the audit
       let ground = 'no render data';
       if (renderAudit) {
@@ -105,7 +116,7 @@ if (!WORLDS) {
       // 5. up-edges with a rise of 0.45 m or less must walk
       const up = upEdges(W);
       if (up.failures > b.upEdgeFailures) fails.push(map + ': ' + up.failures + ' of ' + up.edges + ' up-edges under the step height do not walk, budget ' + b.upEdgeFailures);
-      console.log(map + ': ' + invisible + ' invisible stops (budget ' + b.invisibleStops + '), up-edges ' + (up.edges - up.failures) + '/' + up.edges + ' walk (budget ' + b.upEdgeFailures + ' stops), ground ' + ground);
+      console.log(map + ': ' + invisible + ' invisible stops on ' + sw.walks + ' fixed walks (budget ' + b.invisibleStops + '), every-4th-node sampling ' + legacy + ' (reference only), up-edges ' + (up.edges - up.failures) + '/' + up.edges + ' walk (budget ' + b.upEdgeFailures + ' stops), ground ' + ground);
     }
   }
 }

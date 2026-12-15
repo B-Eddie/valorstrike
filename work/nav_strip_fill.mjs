@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as T from '../server/node_modules/three/build/three.module.js';
 import {loadWorld} from '../server/src/world.js';
+import {loadRender} from './collision_audit.mjs';
 import Motor from '../server/src/motor.cjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname), root = path.join(here, '..');
@@ -29,6 +30,7 @@ const APPLY = args.includes('--apply'), REACH = +opt('reach', 3), SPACE = +opt('
 const WROOT = process.env.VS_WORLDS ? path.join(root, process.env.VS_WORLDS) : path.join(root, 'server/worlds');
 const assets = {fetch: async r => new Response(await fs.promises.readFile(path.join(WROOT, new URL(r.url).pathname.replace(/^\/worlds\//, ''))))};
 const W = await loadWorld(assets, map);
+let R = null; try { R = loadRender(map); } catch { R = null; }   // the visible mesh, when the map's render data is here
 const ray = new T.Ray();
 
 const playable = (() => { const seen = new Uint8Array(W.nav.nodes.length), comps = [];
@@ -81,7 +83,7 @@ const kKey = (x, z) => Math.floor(x / KSPACE) + ',' + Math.floor(z / KSPACE);
 const tooNearKept = (x, z) => { for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const L = keptGrid.get(kKey(x + dx * KSPACE, z + dz * KSPACE)); if (!L) continue;
   for (const p of L) if ((p[0] - x) ** 2 + (p[2] - z) ** 2 < SPACE * SPACE) return true; } return false; };
 
-const stat = {scanned: 0, offFootprint: 0, noFloor: 0, level: 0, blocked: 0, cliff: 0, ceiling: 0, line: 0, near: 0};
+const stat = {scanned: 0, offFootprint: 0, noFloor: 0, level: 0, blocked: 0, cliff: 0, ceiling: 0, line: 0, visFloor: 0, near: 0};
 for (let x = minX; x <= maxX; x += GRID) for (let z = minZ; z <= maxZ; z += GRID) {
   const nn = nearestPlayable(x, z); if (!nn) continue;
   stat.scanned++;
@@ -95,6 +97,14 @@ for (let x = minX; x <= maxX; x += GRID) for (let z = minZ; z <= maxZ; z += GRID
     if (!Number.isFinite(g) || Math.abs(g - y) > 0.5) { cliff = true; break; } }
   if (cliff) { stat.cliff++; continue; }
   if (W.ceiling && W.ceiling(x, z, y, y + 1.8)) { stat.ceiling++; continue; }
+  // the floor you SEE under the node must be the collision floor (work/nav_snap.mjs uses the same 0.15 m): a paving bump
+  // over a slanted face, or a platform with no collision, would put the feet under the drawn floor
+  if (R) { const vf = (() => { let yy = y + 1.0;
+      for (let i = 0; i < 24; i++) { ray.origin.set(x, yy, z); ray.direction.set(0, -1, 0); ray.near = 0; ray.far = Infinity;
+        const h = R.bvh.raycastFirst(ray, T.DoubleSide); if (!h) return NaN;
+        if (Math.abs(h.face.normal.y) > 0.2) return h.point.y; yy = h.point.y - 0.005; if (y + 1.0 - yy > 4) return NaN; }
+      return NaN; })();
+    if (!Number.isFinite(vf) || Math.abs(vf - y) > 0.15) { stat.visFloor++; continue; } }
   if (!walkLine(nn.p, [x, y, z])) { stat.line++; continue; }
   if (tooNearKept(x, z)) { stat.near++; continue; }
   kept.push([+x.toFixed(3), +y.toFixed(3), +z.toFixed(3)]);

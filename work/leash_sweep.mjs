@@ -18,7 +18,10 @@ function playable(W) {
   return comps[0] || [];
 }
 
-export function invisibleStops(W, {stride = 4, walk = 1.2, speed = 4} = {}) {
+// starts: a fixed list of [x, y, z] walk starts (work/nav-walk-starts.json). The same walks are then replayed before and
+// after any navigation change, which the every-4th-node sampling cannot do: adding nodes re-samples the whole set. With
+// no starts, the every-4th-node sampling is used (the number the gate kept before the fixed list).
+export function invisibleStops(W, {stride = 4, walk = 1.2, speed = 4, starts = null} = {}) {
   const play = playable(W);
   const CELL = 1.5, grid = new Map(), CK = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
   for (const i of play) { const p = W.nav.nodes[i], k = CK(p[0], p[2]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
@@ -27,8 +30,9 @@ export function invisibleStops(W, {stride = 4, walk = 1.2, speed = 4} = {}) {
       for (const p of L) if (p[1] <= y + 1 && p[1] >= y - 3.2) best = Math.min(best, Math.hypot(p[0] - x, p[2] - z)); }
     return best; };
   let invisible = 0, walks = 0, stops = 0;
-  for (let ni = 0; ni < play.length; ni += stride) {
-    const p = W.nav.nodes[play[ni]];
+  const list = starts && starts.length ? starts : play.filter((_, i) => i % stride === 0).map(i => W.nav.nodes[i]);
+  for (let ni = 0; ni < list.length; ni++) {
+    const p = list[ni];
     for (let k = 0; k < 8; k++) {
       const th = k * Math.PI / 4, ux = Math.sin(th), uz = Math.cos(th);
       const y = W.ground(p[0], p[2], p[1] + 0.6);
@@ -44,7 +48,7 @@ export function invisibleStops(W, {stride = 4, walk = 1.2, speed = 4} = {}) {
       if (nearNode(fx, fz, u.y) > 0.6) invisible++;
     }
   }
-  return {invisible, walks, stops, nodes: play.length};
+  return {invisible, walks, stops, nodes: play.length, fixed: !!(starts && starts.length)};
 }
 
 export function upEdges(W, {speed = 6.75, dt = 1 / 128, step = 0.45} = {}) {
