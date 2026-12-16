@@ -73,9 +73,9 @@ function testZip(key,w,z,idx,zi){
  try{
   if(mode==='ride'){
    const {s,a}=fresh(w,key);const len=Math.hypot(z.bx-z.ax,z.bz-z.az);
-   // forward A -> B with Use
+   // forward A -> B: walking into the hanger auto-attaches, with no Use (real Icebox zipline)
    put(s,a,z.ax,z.ay,z.az);s.step(DT);put(s,a,z.ax,z.ay,z.az);
-   cmd(s,a,{u:1});assert.equal(a.zip,zi+1,'Use at A did not attach zipline (zip='+a.zip+' alive='+a.alive+' rd='+s.roundDelay+' useHeld='+a.useHeld+' t='+s.time+' pos='+fmt(a.x)+','+fmt(a.y)+','+fmt(a.z)+')');
+   s.step(DT);assert.equal(a.zip,zi+1,'walking to A did not auto-attach zipline (zip='+a.zip+' alive='+a.alive+' rd='+s.roundDelay+' useHeld='+a.useHeld+' t='+s.time+' pos='+fmt(a.x)+','+fmt(a.y)+','+fmt(a.z)+')');
    let t=DT,steps=0;const sx=z.ax,sz=z.az;
    while(steps++<260&&a.alive&&a.zip){s.command(a,{t:'in',seq:seq++,r:a.look,p:0,f:0,s:0});s.step(DT);t+=DT;}
    const dAB=Math.hypot(a.x-z.bx,a.z-z.bz);assert(dAB<.35,'did not reach far end B (dist '+fmt(dAB)+', at '+fmt(a.x)+','+fmt(a.z)+')');

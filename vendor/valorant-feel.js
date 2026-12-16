@@ -205,8 +205,8 @@ const ROPES={
 const ZIPLINES={
  icebox:[{name:'A Zipline',ax:32,az:-21.0,ay:9.0,bx:32,bz:4.0,by:9.0,mode:'ride',speed:12.5}],
  fracture:[
- {name:'South-North one-way zipline',ax:2.5,az:16.25,ay:4.5,bx:-0.5,bz:-54.25,by:3.43,mode:'oneway',speed:10},
- {name:'North-South one-way zipline',ax:-7.25,az:-54.25,ay:3.55,bx:-4.25,bz:16.25,by:4.32,mode:'oneway',speed:10}]
+ {name:'South-North one-way zipline',ax:2.5,az:16.25,ay:4.5,bx:-0.5,bz:-54.25,by:3.43,mode:'oneway',speed:12.5},
+ {name:'North-South one-way zipline',ax:-7.25,az:-54.25,ay:3.55,bx:-4.25,bz:16.25,by:4.32,mode:'oneway',speed:12.5}]
 };
 // reach: grab distance from the rope (capsule axis); speed: 6.75 x Operator 0.76; accel: top speed in 0.1 s (patch 1.10: no
 // sudden direction shifts); down: pitch under which W climbs down; hold: time on the rope before Jump / Use may let go;
@@ -283,8 +283,8 @@ function step(P,input,dt,world){
  const usePress=!!input.use&&!P.useHeld;P.useHeld=!!input.use;const RS=world.ropes,ZS=world.ziplines;
  if(P.zip&&(!ZS||!ZS[P.zip-1]||!P.zipAt||Math.abs(P.x-P.zipAt[0])+Math.abs(P.y-P.zipAt[1])+Math.abs(P.z-P.zipAt[2])>1e-6))zipLeave(P);
  if(ZS){P.zipCd=Math.max(0,(P.zipCd||0)-dt0);
-  const zAuto=ZS.length&&ZS[0].mode==='oneway';/* Fracture auto-attaches on approach; Icebox checks only on a Use press (no per-frame scan when riding is idle) */
-  if(!P.rope&&!P.zip&&!(P.zipCd>0)&&(usePress||zAuto)){const zf=zipFind(ZS,P,false);if(zf&&(usePress||ZS[zf.k].mode==='oneway')){const z=ZS[zf.k];P.zip=zf.k+1;P.zipDir=zf.dir;P.zipS=0;P.zipT=0;P.rope=0;P.ropeOut=null;P.vx=P.vz=P.vy=0;P.air=false;P.x=zf.dir>0?z.ax:z.bx;P.y=zf.dir>0?z.ay:z.by;P.z=zf.dir>0?z.az:z.bz;P.zipAt=[P.x,P.y,P.z];}}
+  const zAuto=ZS.length&&(ZS[0].mode==='oneway'||ZS[0].mode==='ride');/* Fracture and Icebox attach on approach, like the real ziplines */
+  if(!P.rope&&!P.zip&&!(P.zipCd>0)&&(usePress||zAuto)){const zf=zipFind(ZS,P,false);if(zf){const z=ZS[zf.k];P.zip=zf.k+1;P.zipDir=zf.dir;P.zipS=0;P.zipT=0;P.rope=0;P.ropeOut=null;P.vx=P.vz=P.vy=0;P.air=false;P.x=zf.dir>0?z.ax:z.bx;P.y=zf.dir>0?z.ay:z.by;P.z=zf.dir>0?z.az:z.bz;P.zipAt=[P.x,P.y,P.z];}}
   if(P.zip){P.jumpBuffer=0;const parts=Math.max(1,Math.ceil(dt0*128)),h=dt0/parts;let o=null;for(let k=0;k<parts&&P.zip;k++)o=zipStep(P,input,h,world,press&&k===0,usePress&&k===0);if(o){if(!P.zip&&parts>1){/* dismounted mid-step: the rest is ordinary movement */}return o;}}
  }
  if(P.rope&&(!RS||!RS[P.rope-1]||!P.ropeAt||Math.abs(P.x-P.ropeAt[0])+Math.abs(P.y-P.ropeAt[1])+Math.abs(P.z-P.ropeAt[2])>1e-6))ropeLeave(P);

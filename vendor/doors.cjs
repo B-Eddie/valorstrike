@@ -54,22 +54,23 @@
   ascent:[
    {id:'ascent-b-market', kind:'toggle', x:-19.26, y:8.05, z:-23.74, a:78.82, w:3.1, h:3.0, hp:500, tt:3, open0:1, name:'B Door (Market)'},
    {id:'ascent-a-tree', kind:'toggle', x:35.17, y:9.05, z:-18.69, a:78.82, w:3.62, h:4.0, hp:500, tt:3, open0:1, name:'A Door (A Link)'},
-   {id:'ascent-mid-panel-1', kind:'panel', x:-4.74, y:7.05, z:6.88, a:79.7, w:3.6, h:3.5, hp:400, color:0x9a8c76, name:'Mid Destructible Panel'},
-   {id:'ascent-mid-panel-2', kind:'panel', x:-3.41, y:7.05, z:14.17, a:79.7, w:3.6, h:3.5, hp:400, color:0x9a8c76, name:'Mid Destructible Panel'},
+   {id:'ascent-mid-panel-1', kind:'panel', x:-9.14, y:7.05, z:7.18, a:79.1, w:3.6, h:3.5, hp:400, color:0x9a8c76, name:'Mid Destructible Panel'},
+   {id:'ascent-mid-panel-2', kind:'panel', x:-8.32, y:6.05, z:14.60, a:-11.2, w:3.6, h:3.5, hp:400, color:0x9a8c76, name:'Mid Destructible Panel'},
    {id:'ascent-a-window-glass', kind:'panel', x:25.8, y:13.05, z:-36.13, a:0, w:2.4, h:2.4, hp:1, color:0x9fd6e8, name:'A Window Glass'}
   ],
   // Haven Mid Garage panels (2) and Mid Window panel (1): destructible gun-walls (400 HP, bullets only, do not block movement).
   haven:[
-   {id:'haven-garage-panel-1', kind:'panel', x:-22.55, y:5.0, z:6.05, a:21.2, w:2.85, h:3.7, hp:400, color:0x8d7d66, name:'Mid Garage Destructible Panel'},
-   {id:'haven-garage-panel-2', kind:'panel', x:-19.95, y:5.0, z:7.05, a:21.2, w:2.85, h:3.7, hp:400, color:0x8d7d66, name:'Mid Garage Destructible Panel'},
+   {id:'haven-garage-panel-1', kind:'panel', x:-22.333, y:5.0, z:5.491, a:21.2, w:2.85, h:3.7, hp:400, color:0x8d7d66, name:'Mid Garage Destructible Panel'},
+   {id:'haven-garage-panel-2', kind:'panel', x:-19.733, y:5.0, z:6.491, a:21.2, w:2.85, h:3.7, hp:400, color:0x8d7d66, name:'Mid Garage Destructible Panel'},
    {id:'haven-mid-window-panel', kind:'panel', x:-1.0, y:7.0, z:19.65, a:0, w:2.4, h:2.2, hp:400, color:0x8d7d66, name:'Mid Window Destructible Panel'}
   ],
   // Breeze: A mechanical switch door (closed at round start, indestructible, cannot be re-activated until it finishes
-  // moving: patch 3.09 / 8.01) and the Mid Hall automatic door (opens from either side for a player or an object: wiki).
-  // The port lacks the old Mid Hall / A Switch geometry, so both are free-standing approximations at the callout
-  // positions (free:true = no jamb / passage geometry check).
+  // moving: patch 3.09 / 8.01) in the real stone frame between A Hall and A Site: jambs at x 5.48 +/- 1.97 m along a
+  // 66.5 deg width axis, clear width 3.94 m, jamb height 3.64 m (collision y 12.0 -> 15.64). The Mid Hall automatic
+  // door opens from either side for a player or an object (wiki); the port lacks the old Mid Hall / A Switch geometry,
+  // so it stays a free-standing approximation at the callout (free:true = no jamb / passage geometry check).
   breeze:[
-   {id:'breeze-mech-door', kind:'toggle', x:6.2, y:12.0, z:-26.3, a:-16.5, w:4.5, h:3.4, tt:2.5, open0:0, free:true, name:'A Hall Mechanical Door'},
+   {id:'breeze-mech-door', kind:'toggle', x:5.48, y:12.0, z:-25.98, a:66.5, w:3.94, h:3.64, tt:2.5, open0:0, name:'A Hall Mechanical Door'},
    {id:'breeze-chute-door', kind:'auto', x:-0.6, y:6.0, z:3.9, a:0, w:3.6, h:3.2, free:true, name:'Mid Hall Automatic Door'}
   ]
  };
