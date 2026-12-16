@@ -21,7 +21,7 @@ const MODES={
   surf:{online:'surf',state:'live',note:'server-backed solo time trial on Boreas/Utopia hulls, checkpoints, per-map best, not ranked'},
   aim:{online:'aim',state:'live',note:'server-backed 60 s solo target score with every AIM_W gun, not ranked'},
   range:{online:'range',state:'live',note:'server-backed solo range drills (free, strafing bots, Spike defuse, spray wall) and free buy menu, not ranked'},
-  custom:{online:null,state:'hub',note:'online Custom is a hub only, not a rules editor'}
+  custom:{online:null,state:'hub',note:'online Custom/Practice hub lists every offline practice entry wired to its online mode or solo room, not a rules editor'}
 };
 // Gameplay systems: live, partial, missing, or online-only.
 const SYSTEMS={
@@ -71,6 +71,9 @@ const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);
   // Every system must have an explicit state.
   for(const [k,v] of Object.entries(SYSTEMS))if(!['live','partial','missing','online-only'].includes(v))fail('bad system state: '+k+'='+v);
   if(!ONLINE_BUTTONS.includes('custom'))fail('online Custom hub button missing');
+  if(!html.includes('id="xOnHub"'))fail('online Custom/Practice hub missing');
+  for(const id of ['goBtn','pmRetake','pm5v5','pmMini','vsQuick','duelBtn','rifleBtn','surfBtn','utoBtn','aimBtn','xqRange'])if(!new RegExp('data-hub-src="[^"]*\\b'+id+'\\b').test(html))fail('online Custom hub missing offline practice entry: '+id);
+  for(const d of ['free','strafe','spike','spray'])if(!html.includes('data-hub-src="xRg:'+d+'"'))fail('online Custom hub missing Range drill: '+d);
   if(/createSim\([^)]*'custom'|mode==='custom'.*connect/.test(worker))fail('Custom must not start a server mode');
 
   if(fails.length){console.error('FAIL online parity matrix:\n - '+fails.join('\n - '));process.exit(1);}

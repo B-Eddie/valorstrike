@@ -1610,6 +1610,15 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
 .x-qon__list li.bot{opacity:.4}
 #xOnWait{font-size:13px;opacity:.75}
 .x-qon__msg{margin:0;min-height:1.2em;font-size:13px;color:#c9cdd2}.x-qon__desc{margin:0;font-size:13px;color:#ece8e1;opacity:.85}
+.x-onhub{display:flex;flex-direction:column;gap:8px;padding:12px;background:rgba(236,232,225,.04);border-left:3px solid #ff4655}
+.x-onhub[hidden]{display:none}
+.x-onhub__h{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#c9cdd2}
+.x-onhub__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+.x-onhub button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;background:rgba(15,25,35,.8);border:1px solid rgba(236,232,225,.2);color:#ece8e1;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.x-onhub button:hover{border-color:#ff4655}
+.x-onhub button b{font-weight:600}
+.x-onhub button small{font-size:11px;color:#c9cdd2}
+.x-onhub button:disabled{opacity:.45;cursor:default}
 .x-qon__msg:empty{min-height:0;margin-top:-12px} /* lobby polish: an empty status line adds no extra bottom padding */
 .x-mphud{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:40;padding:3px 10px;background:rgba(15,25,35,.7);color:#5fffb0;font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.12em;pointer-events:none}
 .x-mptags{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
@@ -2093,6 +2102,25 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
       <button type="button" class="x-qrange x-qon__go" id="xOnQuick">Quick Match</button>
       <button type="button" class="x-qrange" id="xOnCreate">Create private</button>
       <span class="x-qon__join"><input id="xOnCode" maxlength="6" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false"><button type="button" class="x-qrange" id="xOnJoin">Join</button></span>
+    </div>
+    <div class="x-onhub" id="xOnHub" hidden>
+      <p class="x-onhub__h">Custom / Practice · every offline practice entry, online</p>
+      <div class="x-onhub__grid">
+        <button type="button" data-hub-mode="retake" data-hub-src="goBtn pmRetake xNcRetake"><b>Retake 3v3</b><small>Online Retake 3v3 · bots fill</small></button>
+        <button type="button" data-hub-mode="retake" data-hub-src="pmRetake"><b>Retake vs bots</b><small>Online Retake 3v3 · bots fill</small></button>
+        <button type="button" data-hub-mode="five" data-hub-src="pm5v5"><b>5v5 vs bots</b><small>Online Unrated (Spike) · bots fill</small></button>
+        <button type="button" data-hub-mode="versus" data-hub-src="pmMini vsQuick"><b>Play Versus</b><small>Online Operator Duel or Rifle 2v2</small></button>
+        <button type="button" data-hub-mode="duel" data-hub-src="duelBtn"><b>Operator Duel</b><small>Online Operator Duel 1v1 · bots fill</small></button>
+        <button type="button" data-hub-mode="rifle" data-hub-src="rifleBtn"><b>Rifle 2v2</b><small>Online Rifle 2v2 · bots fill</small></button>
+        <button type="button" data-hub-mode="surf" data-hub-map="boreas" data-hub-src="surfBtn"><b>Surf · Boreas</b><small>Online solo Surf room · Boreas</small></button>
+        <button type="button" data-hub-mode="surf" data-hub-map="utopia" data-hub-src="utoBtn"><b>Surf · Utopia</b><small>Online solo Surf room · Utopia</small></button>
+        <button type="button" data-hub-mode="aim" data-hub-src="aimBtn"><b>Aim Training</b><small>Online solo Aim Training room · 60 s</small></button>
+        <button type="button" data-hub-mode="range" data-hub-src="xqRange"><b>Range</b><small>Online solo Range room · free practice</small></button>
+        <button type="button" data-hub-mode="range" data-hub-drill="free" data-hub-src="xRg:free"><b>Range · Free practice</b><small>Online solo Range · free practice</small></button>
+        <button type="button" data-hub-mode="range" data-hub-drill="strafe" data-hub-src="xRg:strafe"><b>Range · Strafing bots</b><small>Online solo Range · strafing bots</small></button>
+        <button type="button" data-hub-mode="range" data-hub-drill="spike" data-hub-src="xRg:spike"><b>Range · Spike defuse</b><small>Online solo Range · Spike defuse</small></button>
+        <button type="button" data-hub-mode="range" data-hub-drill="spray" data-hub-src="xRg:spray"><b>Range · Spray wall</b><small>Online solo Range · spray wall</small></button>
+      </div>
     </div>
     <div class="x-qon__room" id="xOnRoom" hidden>
       <div class="x-qon__code"><small>Room code</small><b id="xOnCodeT">—</b><button type="button" class="x-qrange" id="xOnCopy">Copy</button><span id="xOnRoomM"></span></div>
@@ -29279,6 +29307,7 @@ function nmDiffUI(){try{const seg=document.querySelector('#mSet .seg[data-key="d
 const nmUI0=mpUI;mpUI=function(){nmUI0();try{netHealth();if(NET.nmNote&&MP.on&&NET.nmNote.until>performance.now()&&MP.msg!==NET.nmNote.t)mpMsg(NET.nmNote.t);const box=mpEl('xOn');if(!box)return;const R=MP.room,inR=!!MP.on,lead=netLeader(),q=inR&&R&&R.q>0&&MP.st==='room'?R.q:0;
  box.querySelectorAll('[data-om]').forEach(b=>{const m=b.dataset.om,ok=m==='custom'?true:netModeOk(m);b.disabled=!ok||(inR?!lead:mpBusy())||(m==='custom'&&inR);b.setAttribute('aria-pressed',m===MP.mode?'true':'false');b.title=!ok?'Not offered by the game server yet':m==='custom'?'Custom is a hub only: pick a game mode':inR&&!NET.host?'Only the party leader can change the mode':inR&&!netFeat('party-mode')?'This game server cannot change the mode of an open room':'';});
  const qb=mpEl('xOnQuick'),cb=mpEl('xOnCreate');if(qb)qb.disabled=MP.mode==='custom'||mpBusy();if(cb)cb.disabled=MP.mode==='custom'||mpBusy();
+ const hub=mpEl('xOnHub');if(hub){const show=MP.mode==='custom'&&!inR;hub.hidden=!show;if(show)hub.querySelectorAll('button').forEach(b=>b.disabled=mpBusy());}
  const map=mpEl('xOnMap');if(map){const surf=MP.mode==='surf';for(const v of ['boreas','utopia']){let o=map.querySelector('option[value="'+v+'"]');if(surf&&!o){o=document.createElement('option');o.value=v;o.textContent=v==='boreas'?'Boreas (Surf)':'Utopia (Surf)';map.appendChild(o);}if(!surf&&o)o.remove();}if(surf&&!['boreas','utopia'].includes(map.value))map.value=(MP.room&&['boreas','utopia'].includes(MP.room.map)?MP.room.map:['boreas','utopia'].includes(window.xQMap)?window.xQMap:['boreas','utopia'].includes(MP.map)?MP.map:'boreas');if(!surf&&['boreas','utopia'].includes(window.xQMap))window.xQMap='ascent';if(!surf&&!inR&&['boreas','utopia'].includes(MP.map))MP.map='ascent';if(inR){map.disabled=!lead;if(R&&R.map&&map.value!==R.map)map.value=R.map;}}
  const df=mpEl('xOnDiff');if(df){const dv=(inR&&R&&R.diff)||MP.diff||S.diff||'normal';if(df.value!==dv)df.value=dv;df.disabled=inR?!lead:mpBusy();}try{nmDiffUI();}catch(e){}
  const rk=mpEl('xOnRanked');if(rk){const can=['retake','rifle'].includes(MP.mode),row=mpEl('xOnRankedRow');if(row)row.hidden=!can;if(!can)MP.ranked=false;rk.checked=!!MP.ranked;rk.disabled=inR||!can||mpBusy();}
@@ -29288,6 +29317,7 @@ const nmUI0=mpUI;mpUI=function(){nmUI0();try{netHealth();if(NET.nmNote&&MP.on&&N
 }catch(e){}};
 mpStart=function(){if(!(NET.host&&MP.st==='room'))return;if(netFeat('queue'))netSend({t:'queue',on:MP.room&&MP.room.q>0?0:1});else netSend({t:'start'});};
 try{mpEl('xOn').querySelectorAll('[data-om]').forEach(b=>b.addEventListener('click',()=>{if(!netLeader())return;const want=b.dataset.om;if(MP.room&&MP.room.mode===want)return;const msg={t:'mode',mode:want};if(want==='surf')msg.map=(MP.map==='utopia'?'utopia':'boreas');else if(['boreas','utopia'].includes(MP.map))msg.map='ascent';netSend(msg);nmNote('Changing the party mode to '+(NM_NAMES[want]||want).split(' · ')[0]+'…');mpUI();}));
+ try{mpEl('xOnHub').querySelectorAll('[data-hub-mode]').forEach(b=>b.addEventListener('click',()=>{if(MP.on||mpBusy())return;let mode=b.dataset.hubMode;if(mode==='versus')mode=Math.random()<0.5?'duel':'rifle';const map=b.dataset.hubMap||'';MP.mode=mode;MP.ranked=false;const sel=mpEl('xOnMap');if(mode==='surf'){const sm=map==='utopia'?'utopia':'boreas';MP.map=sm;window.xQMap=sm;if(sel){let o=sel.querySelector('option[value="'+sm+'"]');if(!o){o=document.createElement('option');o.value=sm;o.textContent=sm==='boreas'?'Boreas (Surf)':'Utopia (Surf)';sel.appendChild(o);}sel.value=sm;sel.setAttribute('value',sm);}}else if(map){MP.map=map;window.xQMap=map;if(sel&&[...sel.options].some(o=>o.value===map)){sel.value=map;sel.setAttribute('value',map);}}else{if(['boreas','utopia'].includes(MP.map))MP.map='ascent';if(['boreas','utopia'].includes(window.xQMap))window.xQMap='ascent';if(sel&&['boreas','utopia'].includes(sel.value)){sel.value='ascent';sel.setAttribute('value','ascent');}}const drill=b.dataset.hubDrill||null;mpUI();mpCreate(false,mode);if(drill)MP.hubDrill=drill;}));}catch(e){}
  mpEl('xOnMap').addEventListener('change',()=>{if(!netLeader())return;let m=mpEl('xOnMap').value;const surf=MP.mode==='surf';if(m==='random')m=(surf?['boreas','utopia']:NM_MAPS)[Math.floor(Math.random()*(surf?2:NM_MAPS.length))];if(!(surf?['boreas','utopia']:NM_MAPS).includes(m)||(MP.room&&MP.room.map===m))return mpUI();netSend({t:'mode',map:m});nmNote('Changing the map…');});
  const df=mpEl('xOnDiff');if(df)df.addEventListener('change',()=>{const v=df.value;if(!['easy','normal','hard'].includes(v))return;if(netLeader()){netSend({t:'diff',diff:v});nmNote('Bot difficulty: '+v);}else if(!MP.on){S.diff=v;try{localStorage.setItem('vs.diff',v);}catch(e){}}mpUI();});
  const rk=mpEl('xOnRanked');if(rk)rk.addEventListener('change',()=>{if(MP.on||!['retake','rifle'].includes(MP.mode)){rk.checked=!!MP.ranked;return;}MP.ranked=!!rk.checked;mpUI();});}catch(e){}
@@ -29306,7 +29336,7 @@ const nmStart0=mpCliStart;mpCliStart=function(m){if(m&&m.diff){MP.diff=m.diff;S.
 const nmRS0=mpCliRS;mpCliRS=function(rs){try{if(rs&&MP.gm&&rs.gm===MP.gm)nmVarHud(rs);}catch(e){}return nmRS0.apply(this,arguments);};
 const nmMenu0=dmMenu;dmMenu=function(on){if(on&&MP.cl&&MP.gm==='esc'&&MP.st==='game'){say('No buy menu in Escalation',900);return;}return nmMenu0.apply(this,arguments);};
 {const bm0=buyMenu;buyMenu=function(on){if(on&&MP.cl&&NET.socket&&MP.gm==='sr'&&MP.st==='game'){try{say('No buy menu in Spike Rush',900);}catch(e){}return;}return bm0.apply(this,arguments);};}
-const nmReset0=mpReset;mpReset=function(){if(MP.repPrev){J.pick=MP.repPrev;MP.repPrev=null;}MP.gm=null;nmGmClear();return nmReset0.apply(this,arguments);};
+const nmReset0=mpReset;mpReset=function(){if(MP.repPrev){J.pick=MP.repPrev;MP.repPrev=null;}MP.gm=null;MP.pendingDrill=null;MP.hubDrill=null;nmGmClear();return nmReset0.apply(this,arguments);};
 // HUD line under the score bar for the new modes, and the Spike Rush power orbs.
 function nmHudEl(){let el=document.getElementById('xGmHud');if(!el){el=document.body.appendChild(document.createElement('div'));el.id='xGmHud';el.setAttribute('role','status');el.style.cssText='pointer-events:none;position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:60;padding:3px 10px;background:rgba(15,25,35,.72);color:#ece8e1;font:600 12px var(--sans,sans-serif);letter-spacing:.12em;white-space:nowrap;display:none';}return el;}
 function nmGmHud(){const n={esc:'ESCALATION',swift:'SWIFTPLAY · FIRST TO 5',sr:'SPIKE RUSH · FIRST TO 4',rep:'REPLICATION · FIRST TO 5'}[MP.gm];const el=nmHudEl();el.textContent=n||'';el.style.display=n?'block':'none';}
@@ -29424,7 +29454,7 @@ function nmSkmHud(K){if(!K||!Array.isArray(K.sc))return;const prev=MP.skm;MP.skm
 
 // Online panel: a one-line description of the selected mode (user 2026-10-27: mode cards said only "NEW"), the rules the game
 // server plays (simulation.js matchSeconds / maxKills, modes.js ESC / SKM / VARIANT_RULES, spike.js first to 13).
-const NET_MODE_DESC={dm:'Deathmatch · free-for-all · first to 40 kills · 9:00',tdm:'Team Deathmatch · 5v5 · first team to 100 kills · weapons upgrade every stage · 9:30',five:'Unrated · plant or defuse the Spike · first to 13 rounds',esc:'Escalation · weapons change each level · first team through all 12 levels · 10:00',swift:'Swiftplay · plant or defuse the Spike · first to 5 rounds',sr:'Spike Rush · everyone carries a Spike, one random gun each round · first to 4 rounds',rep:'Replication · each team plays one agent · first to 5 rounds',skm:'Skirmish 1v1 · elimination rounds, free loadout, no abilities · first to 5 rounds',surf:'Surf · solo · server time trial · reach the goal before the timer runs out · not ranked',aim:'Aim Training · solo · 60 seconds · shoot the server targets for score · not ranked',range:'Range · solo · 2 minutes · free practice against server targets · not ranked',retake:'Retake 3v3 · clear the attackers or defuse · first to 4 rounds · bots fill empty seats',rifle:'Rifle 2v2 · Vandal or Phantom, 50 shields · first to 5 rounds · bots fill empty seats',duel:'Operator Duel 1v1 · Operator only · first to 5 rounds · bots fill the empty seat',custom:'Custom · hub only · pick a mode above (Surf, Aim Training, Range, Retake, Rifle, Duel or any standard mode) · not a rules editor'};
+const NET_MODE_DESC={dm:'Deathmatch · free-for-all · first to 40 kills · 9:00',tdm:'Team Deathmatch · 5v5 · first team to 100 kills · weapons upgrade every stage · 9:30',five:'Unrated · plant or defuse the Spike · first to 13 rounds',esc:'Escalation · weapons change each level · first team through all 12 levels · 10:00',swift:'Swiftplay · plant or defuse the Spike · first to 5 rounds',sr:'Spike Rush · everyone carries a Spike, one random gun each round · first to 4 rounds',rep:'Replication · each team plays one agent · first to 5 rounds',skm:'Skirmish 1v1 · elimination rounds, free loadout, no abilities · first to 5 rounds',surf:'Surf · solo · server time trial · reach the goal before the timer runs out · not ranked',aim:'Aim Training · solo · 60 seconds · shoot the server targets for score · not ranked',range:'Range · solo · 2 minutes · free practice against server targets · not ranked',retake:'Retake 3v3 · clear the attackers or defuse · first to 4 rounds · bots fill empty seats',rifle:'Rifle 2v2 · Vandal or Phantom, 50 shields · first to 5 rounds · bots fill empty seats',duel:'Operator Duel 1v1 · Operator only · first to 5 rounds · bots fill the empty seat',custom:'Custom / Practice · every offline practice entry (Retake, 5v5 vs bots, Play Versus, Operator Duel, Rifle 2v2, Surf Boreas/Utopia, Aim Training, Range drills) wired to its online mode or solo room · not a rules editor'};
 {const u0=mpUI;mpUI=function(){u0.apply(this,arguments);try{const e=mpEl('xOnDesc');if(e){const t=NET_MODE_DESC[MP.mode]||'';if(e.textContent!==t)e.textContent=t;}}catch(er){}};}
 
 // Opt-in local browser capture. No telemetry endpoint, no timers, fixed memory, no wrappers while disabled.
@@ -29748,6 +29778,7 @@ function nmSoloStart(m){
  if(gm==='surf'){SM=map==='utopia'?'utopia':'boreas';startSurf();}
  else{AM.dr='free';startAim();try{aimClear();}catch(e){}try{rgInit();RG.sp.visible=false;RG.wall.visible=false;RG.line.visible=false;rgDots();rgPanel();}catch(e){}}
  MP.cl=true;MP.st='game';MP.loadT=0;NET.ready=false;NET.readyAt=0;NET.loadAt=0;NET.latest=null;
+ MP.pendingDrill=gm==='range'&&MP.hubDrill?MP.hubDrill:null;MP.hubDrill=null;
  const me=(m.u||[]).find(e=>e[0]===m.you);if(me){player.x=me[4];player.z=me[6];player.y=gm==='surf'?me[5]-R0-0.4:0;}
  if(gm==='surf'){try{sv.t=0;sv.on=false;sv.done=false;sv.cp=0;sv.sp=[];sv.best=SBEST[SM].best;sv.bestSp=SBEST[SM].bestSp;surfSplits();}catch(e){}}
  nmSoloHud();
@@ -29755,6 +29786,7 @@ function nmSoloStart(m){
 }
 function nmSoloSnap(m){
  const S=m&&m.solo;if(!S)return;MP.soloSnap=S;
+ if(MP.pendingDrill&&MP.gm==='range'&&NET.ready){const d=MP.pendingDrill;MP.pendingDrill=null;netSend({t:'solo',a:'drill',d});}
  const gm=MP.gm;
  if(gm==='surf'){
   if(S.map&&S.map!==SM&&['boreas','utopia'].includes(S.map))SM=S.map;

@@ -98,6 +98,23 @@ async function world(){
   out.push('range: free/strafe/spray/spike drills, free buy, clear');
   await leave();
  }
+ // ---- Online Custom/Practice hub entry -> real solo room (Range strafing bots) ----
+ {
+  xe("MP.mode='custom';MP.map='ascent';window.xQMap='ascent';mpUI();true");
+  const hb=[...H.doc.querySelectorAll('#xOnHub [data-hub-mode="range"][data-hub-drill="strafe"]')][0];
+  check(!!hb,'hub has Range strafing bots entry');
+  if(hb){
+   hb.click();
+   await until(()=>xe('MP.st')==='room'&&xe('NET.host')===true,15000,'hub range room');
+   const code=xe('MP.code');xe('mpStart()');
+   await until(()=>xe('MP.st')==='game'&&xe('NET.ready'),60000,'hub range start');await step(450);
+   const S=cluster.room(code).sim;
+   check(S.gm==='range'&&S.range.drill==='strafe','hub Range drill entry creates a Range solo room in strafe drill');
+   check(xe('MP.gm')==='range'&&xe('AM.dr')==='strafe','hub Range drill rendered on the page');
+   out.push('hub: Range strafing bots entry -> solo Range room');
+   await leave();
+  }
+ }
  const errs=H.errors.slice(errs0),xerr=H.xErrCalls.slice(x0);check(errs.length===0,'page errors: '+JSON.stringify(errs.slice(0,3)));check(xerr.length===0,'xErr: '+JSON.stringify(xerr.slice(0,3)));
  if(fails.length){console.log('FAIL online solo ('+fails.length+'):\n - '+fails.join('\n - '));process.exit(1);}
  console.log('Online solo rooms: server-authoritative Surf/Aim/Range rendered by the real page\n  '+out.join('\n  '));process.exit(0);
