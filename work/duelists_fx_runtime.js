@@ -4047,10 +4047,14 @@ function b6VyseSteelGarden(p, r, seconds) { try {
 })();
 
 // Wrap end() helpers so old call sites that call yoxEnd/isoxEnd/neoxEnd with a new dfx handle also clean up.
-var b2YoxEnd0 = typeof yoxEnd === "function" ? yoxEnd : null; function yoxEnd(h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); if (b2YoxEnd0) return b2YoxEnd0(h); }
-var b2IsoxEnd0 = typeof isoxEnd === "function" ? isoxEnd : null; function isoxEnd(h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); if (b2IsoxEnd0) return b2IsoxEnd0(h); }
-var b2NeoxEnd0 = typeof neoxEnd === "function" ? neoxEnd : null; function neoxEnd(h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); if (b2NeoxEnd0) return b2NeoxEnd0(h); }
-var b2IsoxReset0 = typeof isoxReset === "function" ? isoxReset : null; function isoxReset() { if (b2IsoxReset0) b2IsoxReset0(); dfxReset(); }
+var b2YoxEnd0 = typeof yoxEnd === "function" ? yoxEnd : null;
+yoxEnd = function (h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); if (b2YoxEnd0 && b2YoxEnd0 !== yoxEnd) return b2YoxEnd0(h); if (!h || !h.fx) return; const fx = h.fx, i = yoxLive.indexOf(fx); if (i < 0) return; if (fx.dieable) { fx.ttl = Math.min(fx.ttl, fx.age + (fx.die || 0.4)); return; } yoxLive.splice(i, 1); try { fx.done(); } catch (e) {} };
+var b2IsoxEnd0 = typeof isoxEnd === "function" ? isoxEnd : null;
+isoxEnd = function (h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); if (b2IsoxEnd0 && b2IsoxEnd0 !== isoxEnd) return b2IsoxEnd0(h); if (!h || !h.fx) return; const i = isoxLive.indexOf(h.fx); if (i >= 0) isoxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} };
+var b2NeoxEnd0 = typeof neoxEnd === "function" ? neoxEnd : null;
+neoxEnd = function (h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); if (b2NeoxEnd0 && b2NeoxEnd0 !== neoxEnd) return b2NeoxEnd0(h); if (!h || !h.fx) return; const i = neoxLive.indexOf(h.fx); if (i >= 0) neoxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} };
+var b2IsoxReset0 = typeof isoxReset === "function" ? isoxReset : null;
+isoxReset = function () { if (b2IsoxReset0 && b2IsoxReset0 !== isoxReset) b2IsoxReset0(); else while (isoxLive.length) { const fx = isoxLive[0]; isoxLive.splice(0, 1); try { fx.done(); } catch (e) {} } dfxReset(); };
 
 // ==== DUELISTS FX HOOKS ====
 function jfxReset() { for (let i = jfxLive.length - 1; i >= 0; i--) { try { jfxLive[i].done(); } catch (e) {} } jfxLive.length = 0; dfxReset(); }

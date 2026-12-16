@@ -82,9 +82,10 @@ Math.random=mulberry(SEED*104729+1);require('vm').runInContext(`Math.random=(${m
   await step(2500);if(page().w!=='Classic'||me().weapon!=='Classic')fail(`after the reload time: page ${page().w}, server ${me().weapon}`);
   await tap('Digit1');await step(1500);if(page().w!=='Vandal'||me().ammo!==5||page().ammo!==5)fail(`back to the Vandal: page ${JSON.stringify(page())}, server ${me().weapon} ${me().ammo}`);}
  // 2b. after a finished reload, emptying the magazine auto-reloads on the server too (a finished reload left the page's
- // timer a hair below 0, which the net loop read as still reloading: the auto-reload was never sent, the server stayed empty)
- {await arm('Vandal',3,50);await tap('KeyR');await step(3200);if(me().ammo!==25||page().ammo!==25)fail(`manual reload: server ${me().ammo}, page ${page().ammo}`);xe('pitch=0.6;fireHeld=true;true');await until(()=>page().ammo===0||page().rl,6000,'magazine emptied');await cluster.advance(50);await settle();/* the page predicts a shot a tick ahead of the server; let the queued fire input land before stopping */xe('fireHeld=false;pitch=0;true');await step(3500);
-  const u=me(),p=page();if(u.ammo!==25||u.reserve!==3||p.ammo!==25||p.rsv!==3)fail(`auto-reload after a finished reload: server ${u.ammo}/${u.reserve}, page ${p.ammo}/${p.rsv} (want 25/3)`);}
+ // timer a hair below 0, which the net loop read as still reloading: the auto-reload was never sent, the server stayed empty).
+ // Auto-reload is off by default (VALORANT parity), so switch the user setting on for this check.
+ {xe('S.autoReload=true;true');await arm('Vandal',3,50);await tap('KeyR');await step(3200);if(me().ammo!==25||page().ammo!==25)fail(`manual reload: server ${me().ammo}, page ${page().ammo}`);xe('pitch=0.6;fireHeld=true;true');await until(()=>page().ammo===0||page().rl,6000,'magazine emptied');await cluster.advance(50);await settle();/* the page predicts a shot a tick ahead of the server; let the queued fire input land before stopping */xe('fireHeld=false;pitch=0;true');await step(3500);
+  const u=me(),p=page();if(u.ammo!==25||u.reserve!==3||p.ammo!==25||p.rsv!==3)fail(`auto-reload after a finished reload: server ${u.ammo}/${u.reserve}, page ${p.ammo}/${p.rsv} (want 25/3)`);xe('S.autoReload=false;true');}
  // 3. knife swap mid-reload, then a click: the server swings the knife, the Vandal does not fire
  {await arm('Vandal',5,50);await tap('KeyR');await step(300);await tap('Digit3');await step(1000);const before=me().inventory.Vandal;xe('shoot();true');await step(400);
   if(me().weapon!=='Knife')fail('knife swap mid-reload: server holds '+me().weapon);if(me().inventory.Vandal!==before||before!==5)fail(`knife click fired the Vandal (magazine ${before} -> ${me().inventory.Vandal})`);

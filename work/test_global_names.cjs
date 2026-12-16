@@ -12,7 +12,13 @@ const KNOWN=new Set();
 const seen=new Map(),dup=[];
 html.split('\n').forEach((l,i)=>{const m=/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/.exec(l);if(!m)return;const n=m[1];if(seen.has(n)){if(!KNOWN.has(n))dup.push(`${n} (lines ${seen.get(n)+1} and ${i+1})`);}else seen.set(n,i);});
 assert.deepEqual(dup,[],'duplicate top-level function declarations: '+dup.join(', '));
+// A same-line saved reference to the function just declared (`var x = typeof X === "function" ? X : null; function X`)
+// captures the new declaration itself (function declarations hoist), so the wrapper calls itself until the stack overflows.
+const selfWrapper=/^\s*(?:var|let|const)\s+[A-Za-z_$][\w$]*\s*=\s*typeof\s+([A-Za-z_$][\w$]*)\s*===\s*["']function["']\s*\?\s*\1\s*:\s*null\s*;\s*function\s+\1\s*\(/;
+const sameLine=[];
+for(const [f,src] of [['index.html',html],['work/duelists_fx_runtime.js',fs.readFileSync(path.join(__dirname,'duelists_fx_runtime.js'),'utf8')]]) src.split('\n').forEach((l,i)=>{const m=selfWrapper.exec(l);if(m)sameLine.push(`${f}:${i+1} ${m[1]}`);});
+assert.deepEqual(sameLine,[],'same-line saved-reference self-wrappers: '+sameLine.join(', '));
 const feet=fs.readFileSync(path.join(__dirname,'feet_runtime.js'),'utf8'),fin=fs.readFileSync(path.join(__dirname,'finishers_runtime.js'),'utf8');
 assert(/function xfPose\(M, dt, C\)/.test(feet)&&/xfPose\(M, M\.sx\.poseDt/.test(feet),'foot planting keeps its xfPose');
 assert(/function xfnPose\(s,t\)/.test(fin)&&!/\bxfPose\b/.test(fin),'finishers use xfnPose only');
-console.log('global names: '+seen.size+' top-level functions unique (no known duplicates); foot planting xfPose not shadowed');
+console.log('global names: '+seen.size+' top-level functions unique (no known duplicates); no same-line saved-reference self-wrappers; foot planting xfPose not shadowed');
