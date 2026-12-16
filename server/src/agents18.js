@@ -18,7 +18,7 @@ export function slideStep18(u){const D=u.dash;if(!D||!D.sl)return;const x=Math.m
 export function slideEnd18(u,D){if(D&&D.sl){u.vx=D.dx*D.v1;u.vz=D.dz*D.v1;}}
 const slideIn=(m)=>{let f=Math.max(0,Math.min(1,Math.round(Number(m.f)||0))),s=Math.max(-1,Math.min(1,Math.round(Number(m.s)||0)));if(!f&&!s)f=1;return [f,s];};/* forward / sideways only (wiki v9.07) */
 export const AG18={Astra:1,Brimstone:1,Clove:1,Harbor:1,Miks:1,Viper:1,Hush:1,Iso:1,Neon:1,Waylay:1,Yoru:1,Fade:1,Gekko:1,'KAY/O':1,Tejo:1,Deadlock:1,Veto:1,Vyse:1};
-export const A18_NET_KINDS=new Set(['meshflight','rib','star','gwell','nova','stim','fire','orbital','conting','undercut','fastlane','blast','tide','reckon','cove','mpulse','bassq','snake','pit','susp','pull','decoy','seeker','hawk','harmon','seize','haunt','nightfall','regrowth','trail','mosh','dizzy','frag','nullcmd','zero','sdrone','sd','salvo','armag','mesh','sensor','gnet','xcut','choke','ceptor','vine','shear','rose','garden','paths','anni','gatefake','duel','quake','blaze','flash']);/* effect kinds the online client renders (work/agents18_runtime.js A18VIS) */
+export const A18_NET_KINDS=new Set(['cage','meshflight','rib','star','gwell','nova','divide','stim','fire','orbital','conting','undercut','fastlane','blast','tide','reckon','cove','mpulse','bassq','snake','pit','susp','pull','decoy','seeker','hawk','harmon','seize','haunt','nightfall','regrowth','trail','mosh','dizzy','frag','nullcmd','zero','sdrone','sd','salvo','armag','mesh','sensor','gnet','xcut','choke','ceptor','vine','shear','rose','garden','paths','anni','gatefake','duel','quake','blaze','flash']);/* effect kinds the online client renders (work/agents18_runtime.js A18VIS) */
 export const TYPES18={Astra:['pull','concuss','smoke'],Brimstone:['stim','fire','smoke'],Clove:['haste','decay','smoke'],Harbor:['surge','wall','cove'],Miks:['mpulse','harmonize','smoke'],Viper:['snakebite','smoke','wall'],Hush:['flow','flash','pull'],Iso:['wall','undercut','shield'],Neon:['wall','concuss','haste'],Waylay:['hinder','dash','teleport'],Yoru:['decoy','flash','teleport'],Fade:['prowler','tether','recon'],Gekko:['mosh','wingman','flash'],'KAY/O':['frag','flash','suppress'],Tejo:['drone','concuss','salvo'],Deadlock:['mesh','sensor','gravnet'],Veto:['crosscut','choke','interceptor'],Vyse:['vine','shear','arcrose']};
 // Wiki stats per ability (fetched 2026-11-03), project-lightweight where noted:
 export const A18={
@@ -63,7 +63,7 @@ export const A18={
  nightfall:{dist:40,w:20,decay:80,mark:12},/* Nightfall wave: 40 m x 20 m (wiki v11.08), flat 80 decay, 12 s mark */
  mosh:{r:5,life:3,dps:10,boom:70},wing:{life:5,speed:9,concuss:2.5,r:3,run:6.3,hp:60,plant:4,defuse:7,aim:.9,lost:2.5}/* wiki Wingman: 60 HP, 6.3 m/s run speed; plant / defuse use the Spike's own 4 s / 7 s (the page gives no separate figure; spike.js); aim: cos of the 25 degree cone Gekko must hold on the site / Spike; lost: s stuck before the errand is dropped */,dizzy:{life:2.5,blind:1,r:15},thrash:{r:6,detain:6,dash:12},/* Gekko; globule reclaim: used basics return after 10 s at the drop point (lightweight: auto-return) */
  globule:{reclaim:15},/* wiki: globules are granted back after 15 s */
- frag:{r:4,inner:1,pulses:4,gap:1,dmg:60,dmgOut:25,wind:.5},fdrive:{blind:2.25,delay:1.6},zero:{r:15,supp:8,wind:1},nullcmd:{life:12,pulse:3,r:42.5,supp:4,pulses:5},/* NULL/cmd: 4 s suppression per pulse, 42.5 m pulse radius (wiki) *//* KAY/O (downed state not modelled) */
+ frag:{r:4,inner:1,pulses:4,gap:1,dmg:60,dmgOut:25,wind:.5},fdrive:{blind:2.25,delay:1.6,altDelay:1.0},zero:{r:15,supp:8,wind:1},nullcmd:{life:12,pulse:3,r:42.5,supp:4,pulses:5},/* NULL/cmd: 4 s suppression per pulse, 42.5 m pulse radius (wiki) *//* KAY/O (downed state not modelled) */
  sdrone:{life:6,r:12,reveal:3,supp:8},sd:{r:4,concuss:2.5,dmg:35,dmgIn:20},/* Stealth Drone 8 s suppress; Special Delivery 20-35 falloff (wiki) */salvo:{r:4.5,inner:2.5,pulses:3,gap:.8,dmg:65,dmgOut:50,wind:1.25,fly:30},armag:{len:32,w:12,dmg:60,segs:16,seg:2,ticks:4,tick:.25,gap:.25,wind:3.08},/* Tejo */
  mesh:{life:30,len:7.5,h:3,hp:680},/* Barrier Mesh: nodes form movement-blocking segments */
  sensor:{life:30,r:8,concuss:2.5},gnet:{r:6,life:8,slowK:.35},/* Deadlock */
@@ -91,6 +91,14 @@ export function concussUnit(sim,v,seconds){if(!v||!(seconds>0))return;status(v,'
 function decay(sim,v,amt){if(v.evoUntil>sim.time)return;v.decayAmt=Math.min(99,(v.decayUntil>sim.time?v.decayAmt:0)+amt);status(v,'decayUntil',8,sim);v.hp=Math.max(1,v.hp-amt);}
 function ownStarNear(sim,u,p,r){let best=null,bd=r;for(const e of sim.effects){if(e.kind!=='star'||e.owner!==u.id)continue;const d=Math.hypot(e.p[0]-p[0],e.p[2]-p[2]);if(d<bd){bd=d;best=e;}}return best;}/* a placed Astral Star is an fx row 'star' owned by the caster */
 function land(sim,u,range){/* crosshair floor point, as aimFloor's simple form */const o=eye(u),d=aim(u),hit=sim.world.ray(o,d,range),t=Number.isFinite(hit)?Math.max(0,hit-.5):range;let x=o[0]+d[0]*t,z=o[2]+d[2]*t,g=sim.world.ground(x,z,Math.min(o[1]+d[1]*t,o[1])+.1);if(!Number.isFinite(g)){g=u.y;}return [x,g+.1,z];}
+function pickMap(sim,u,m,maxN,range){/* tactical-map picks: flat [x,z,...] pairs; validates finite numbers, map bounds, range from the caster and a standable ground point (same rules the client map draws) */
+ const p=m&&m.p;if(!Array.isArray(p)||p.length<2||p.length%2)return null;const n=p.length/2;if(n>maxN)return null;const out=[];
+ for(let i=0;i<n;i++){const x=p[i*2],z=p[i*2+1];if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>200||Math.abs(z)>200)return null;
+  if(range>0&&Math.hypot(x-u.x,z-u.z)>range+1e-6)return null;
+  const g=sim.world.ground(x,z,(u.y||0)+2);if(!Number.isFinite(g))return null;
+  if(typeof sim.world.blocked==='function'&&sim.world.blocked(x,z,.35,g,1.8))return null;
+  out.push([x,g+.05,z]);}
+ return out.length?out:null;}
 // Signature restock timers (s), extending the abilities.js map; duelist 2-kill resets are in reward18.
 export const RESTOCK18={Harbor:40,'KAY/O':40,Fade:40,Gekko:0,Viper:0,Neon:0,Iso:0,Waylay:0,Hush:0,Yoru:0,Deadlock:0,Veto:0,Vyse:0};
 export function reward18(u,A){u.ndyEnd=0;/* 2-kill signature resets (wiki): Iso Double Tap, Waylay Refract, Yoru Gatecrash (E slots), Neon slide charges */if(['Iso','Waylay','Yoru'].includes(u.agent)&&A.e<1&&++A.signatureKills>=2){A.e=1;A.signatureKills=0;}if(u.agent==='Neon'&&(A.slides||0)<1&&++A.slideKills>=2){A.slides=1;A.slideKills=0;}}
@@ -115,23 +123,23 @@ export function cast18(sim,u,m,o,d,push){
   u.pendingTeleport={kind:'gatecrash',p:[...A.gate.p],at:sim.time+1.2};A.gate=null;cast(sim,u,k,o,d,[...u.pendingTeleport.p]);return true;}
  if(ag==='Yoru'&&k==='x'&&(u.driftUntil||0)>sim.time){u.driftUntil=0;u.invulnerableUntil=0;A.cool.x=sim.time+.3;return true;}/* Dimensional Drift: REACTIVATE exits early (wiki), never a second spend */
  if(ag==='Yoru'&&(u.driftUntil||0)>sim.time&&(k==='c'||k==='q'))return false;/* drifting: only Gatecrash and the early exit (the offline a18Key gate) */
- if(ag==='Astra'&&u.human){/* Astral Form (wiki Astral_Form/Stars/Cosmic_Divide): X opens the map view; a map click (k 's') places a persistent Star, or dissipates one clicked; c/q/e on the map activate the placed star nearest the click; X across two points places Cosmic Divide and exits, X alone exits */
-  const mp=Array.isArray(m.p)&&m.p.length>=2&&m.p.slice(0,2).every(Number.isFinite)?[Math.max(-200,Math.min(200,m.p[0])),0,Math.max(-200,Math.min(200,m.p[1]))]:null;
-  if(mp){const gy=sim.world.ground(mp[0],mp[2],3);mp[1]=Number.isFinite(gy)?gy:0;}/* stars and their activations sit on the map's real ground, not y=0 */
+   if(ag==='Astra'&&u.human){/* Astral Form (wiki Astral_Form/Stars/Cosmic_Divide): X opens the map view; a map click (k 's') places a persistent Star, or dissipates one clicked; c/q/e on the map activate the placed star nearest the click; X across two points places Cosmic Divide and exits, X alone exits */
+  const one=()=>{const q=pickMap(sim,u,m,1,0);return q&&q[0];};
   if(k==='x'){
    if(!A.astral){if(A.ult<K.u)return false;A.astral=true;u.astralForm=true;return true;}
-   if(Array.isArray(m.p)&&m.p.length>=4&&m.p.slice(0,4).every(Number.isFinite)){if(sim.buy>0)return false;/* buy phase: no Cosmic Divide */const x1=Math.max(-200,Math.min(200,m.p[0])),z1=Math.max(-200,Math.min(200,m.p[1])),x2=Math.max(-200,Math.min(200,m.p[2])),z2=Math.max(-200,Math.min(200,m.p[3]));
-    A.astral=false;u.astralForm=false;A.ult=0;const cx=(x1+x2)/2,cz=(z1+z2)/2,yaw=Math.atan2(-(x2-x1),-(z2-z1)),half=Math.max(4,Math.hypot(x2-x1,z2-z1)/2);
-    fx(sim,u,'divide',[cx,0,cz],C.star.divideLife,half,{yaw});cast(sim,u,k,o,d,[cx,0,cz]);return true;}
+   if(Array.isArray(m.p)){const pts=pickMap(sim,u,m,2,0);if(!pts||pts.length!==2)return false;if(sim.buy>0)return false;/* buy phase: no Cosmic Divide */const x1=pts[0][0],z1=pts[0][2],x2=pts[1][0],z2=pts[1][2];
+    A.astral=false;u.astralForm=false;A.ult=0;const cx=(x1+x2)/2,cz=(z1+z2)/2,yaw=Math.atan2(-(x2-x1),-(z2-z1)),half=Math.max(4,Math.hypot(x2-x1,z2-z1)/2),gy0=sim.world.ground(cx,cz,3);
+    fx(sim,u,'divide',[cx,Number.isFinite(gy0)?gy0:0,cz],C.star.divideLife,half,{yaw});cast(sim,u,k,o,d,[cx,0,cz]);return true;}
    A.astral=false;u.astralForm=false;return true;}
-  if(k==='s'){if(!A.astral||!mp)return false;/* Stars place only from the Astral Form map (wiki Stars) */
+  if(k==='s'){if(!A.astral)return false;const mp=one();if(!mp)return false;/* Stars place only from the Astral Form map (wiki Stars) */
    const s0=ownStarNear(sim,u,mp,C.star.placeR);
    if(s0&&sim.buy>0)return false;/* buy phase: placement only, no Dissipate */
    if(s0){/* Dissipate (wiki Nebula): click a placed star - brief fake Nebula, the star returns after 1.25 s */
     sim.effects=sim.effects.filter(e=>e!==s0);fx(sim,u,'smoke',s0.p,C.star.fakeNebula,C.star.nebulaR);u.starBackAt=sim.time+C.star.dissipateDelay;cast(sim,u,k,o,d,s0.p);return true;}
    if(A.stars<1)return false;A.stars--;A.cool[k]=sim.time+.3;
    fx(sim,u,'star',mp,400,1,{born:sim.time});cast(sim,u,k,o,d,mp);return true;}
-  if(A.astral&&mp&&(k==='c'||k==='q'||k==='e')){/* activate the placed star nearest the clicked point (wiki: C/Q/E target a Star, any range) */
+  if(A.astral&&(k==='c'||k==='q'||k==='e')){/* activate the placed star nearest the clicked point (wiki: C/Q/E target a Star, any range) */
+   const mp=one();if(!mp)return false;
    const s0=ownStarNear(sim,u,mp,C.star.selectR);if(!s0)return false;
    sim.effects=sim.effects.filter(e=>e!==s0);A.cool[k]=sim.time+.3;const q=s0.p;
    if(k==='c')fx(sim,u,'gwell',q,C.star.wellPull,C.star.wellR,{at:sim.time+1.25});
@@ -139,12 +147,13 @@ export function cast18(sim,u,m,o,d,push){
    else fx(sim,u,'smoke',q,C.star.nebulaLife,C.star.nebulaR);
    cast(sim,u,k,o,d,q);return true;}
   if(A.astral)return false;}
- if(ag==='Tejo'&&u.human&&Array.isArray(m.p)&&m.p.length>=2&&m.p.every(Number.isFinite)){/* Guided Salvo (wiki): up to two map-picked strikes; Armageddon: map-picked origin, wave from Tejo through it */
-  if(k==='e'){if(!(A.e>0))return false;const pts=[];for(let i=0;i+1<m.p.length&&pts.length<2;i+=2)pts.push([Math.max(-200,Math.min(200,m.p[i])),0,Math.max(-200,Math.min(200,m.p[i+1]))]);
+ if(ag==='Tejo'&&Array.isArray(m.p)){/* Guided Salvo (wiki): up to two map-picked strikes, 45 m; Armageddon: map-picked origin, 52.5 m, wave from Tejo through it */
+  if(k==='e'){if(!(A.e>0))return false;const pts=pickMap(sim,u,m,2,45);if(!pts)return false;
    A.e--;A.cool.e=sim.time+.3;for(const q of pts){const dl=Math.hypot(q[0]-u.x,q[2]-u.z)/C.salvo.fly+C.salvo.wind;fx(sim,u,'salvo',q,dl+C.salvo.pulses*C.salvo.gap+1,C.salvo.r,{at:sim.time+dl,next:sim.time+dl,left:C.salvo.pulses});}
    cast(sim,u,k,o,d,pts[0]);return true;}
-  if(k==='x'){if(A.ult<K.u)return false;A.ult=0;const q=[Math.max(-200,Math.min(200,m.p[0])),0,Math.max(-200,Math.min(200,m.p[1]))],yaw=Math.atan2(-(q[0]-u.x),-(q[2]-u.z));
-   fx(sim,u,'armag',q,C.armag.wind+(C.armag.segs-1)*C.armag.gap+C.armag.ticks*C.armag.tick+.2,C.armag.len,{at:sim.time+C.armag.wind,yaw,fired:[]});cast(sim,u,k,o,d,q);return true;}}
+  if(k==='x'){if(A.ult<K.u)return false;const pts=pickMap(sim,u,m,1,52.5);if(!pts)return false;A.ult=0;const q=pts[0],yaw=Math.atan2(-(q[0]-u.x),-(q[2]-u.z));
+   fx(sim,u,'armag',q,C.armag.wind+(C.armag.segs-1)*C.armag.gap+C.armag.ticks*C.armag.tick+.2,C.armag.len,{at:sim.time+C.armag.wind,yaw,fired:[]});cast(sim,u,k,o,d,q);return true;}
+  if(k==='c'||k==='q'||k==='s')return false;}
  if(ag==='Clove'&&k==='x'&&!u.alive){/* Not Dead Yet: cast from death within the window */if(!(A.ult>=K.u)||!u.ndyDead||sim.time>u.ndyDead+C.ndy.window)return false;A.ult=0;u.ndy={at:sim.time+C.ndy.channel};u.invulnerableUntil=sim.time+C.ndy.channel;cast(sim,u,k,[u.x,u.y+1,u.z],[0,0,-1],[u.x,u.y,u.z]);return true;}
  // charge accounting mirrors castAbility0's rules for the 18: ult points, star pool, per-key charges
  if(k==='x'){if(A.ult<K.u)return false;}
@@ -166,14 +175,23 @@ export function cast18(sim,u,m,o,d,push){
    else if(k==='q'){fx(sim,u,'nova',q,C.star.novaDelay,C.star.novaR,{at:sim.time+C.star.novaDelay});}
    else{fx(sim,u,'smoke',q,C.star.nebulaLife,C.star.nebulaR);}
    cast(sim,u,k,o,d,q);return true;}
-  case 'Brimstone':{spend();
+  case 'Brimstone':{
+   if(k==='e'&&Array.isArray(m.p)){/* Sky Smoke tactical map: up to 3 picked points, one smoke per charge, the map's whole range (400 m); ground + open-point validation */
+    const pts=pickMap(sim,u,m,Math.min(3,Math.max(0,A.e)),400);if(!pts)return false;const n=pts.length;spend();A.e=Math.max(0,A.e-(n-1));A.cool.e=Math.min(A.cool.e,sim.time+.3);for(const q of pts)fx(sim,u,'smoke',q,C.skysmoke.life,C.skysmoke.r);cast(sim,u,k,o,d,pts[0]);return true;}
+   spend();
    if(k==='c')fx(sim,u,'stim',p,C.stim.life,C.stim.r);
    else if(k==='q')fx(sim,u,'fire',p,C.incend.life,C.incend.r,{rate:C.incend.rate});
    else if(k==='e')fx(sim,u,'smoke',p,C.skysmoke.life,C.skysmoke.r);
    else fx(sim,u,'orbital',p,C.orbital.delay+C.orbital.life,C.orbital.r,{at:sim.time+C.orbital.delay});
    cast(sim,u,k,o,d,p);return true;}
   case 'Clove':{if(k==='c'){/* Pick-me-up: a dead enemy you damaged inside 20 m (lightweight: your last kill within the window) */const t=sim.units.find(v=>v.team!==u.team&&!v.alive&&v.lastKiller===u.id&&sim.time-(u.killAt||0)<C.pmu.window);if(!t)return false;spend();u.hasteUntil=sim.time+C.pmu.haste;u.overheal=Math.min(50,(u.overheal||0)+C.pmu.overheal);u.hp=Math.min(150,u.hp+C.pmu.overheal);cast(sim,u,k,o,d,[t.x,t.y,t.z]);return true;}
-   spend();if(k==='q'){const W=sim.world,rayN=W.rayN?(a,b,c)=>W.rayN(a,b,c):(a,b,c)=>{const t=W.ray(a,b,c);return Number.isFinite(t)&&t<=c?{distance:t,normal:null}:null;},fl=SovaBolt.orb(o,d,rayN,(x,z,y)=>W.ground(x,z,y));p.splice(0,3,...fl.end);fx(sim,u,'blast',p,fl.t+C.meddle.wind+.1,C.meddle.r,{meddle:1,landAt:sim.time+fl.t,at:sim.time+fl.t+C.meddle.wind,dnLinger:1});}else if(k==='e'){/* Ruse (wiki): a tactical-map placement, 60 m alive / 42.5 m from the corpse, 14 s / 6 s duration when cast dead, radius 4, 1 s windup */const dead=!u.alive;if(dead&&(A.e|0)>1)A.e=1;/* v11.10: 1 charge max while dead */const pts=Array.isArray(m.p)&&m.p.length>=2?m.p:[p[0],p[2]],n=Math.max(1,Math.min(dead?1:A.e,Math.floor(pts.length/2)));for(let i=0;i<n;i++){const x=Math.max(-200,Math.min(200,pts[i*2])),z=Math.max(-200,Math.min(200,pts[i*2+1])),gy=sim.world.ground(x,z,u.y+2),q=[x,Number.isFinite(gy)?gy+.1:p[1],z];fx(sim,u,'ruse',q,C.ruse.wind+.05,C.ruse.r,{at:sim.time+C.ruse.wind,life:dead?C.ruse.deadLife:C.ruse.life,dark:dead?1:0});}p.splice(0,3,...(m.p||p));}cast(sim,u,k,o,d,p);return true;}
+   if(k==='e'){/* Ruse (wiki): a tactical-map placement, 60 m alive / 42.5 m from the corpse, 14 s / 6 s duration when cast dead, radius 4, 1 s windup; one charge per smoke (1 max dead) */const dead=!u.alive;if(dead&&(A.e|0)>1)A.e=1;let qs;
+    if(Array.isArray(m.p)){qs=pickMap(sim,u,m,dead?1:Math.max(0,A.e),dead?C.ruse.deadRange:C.ruse.range);if(!qs)return false;}
+    else{const gy=sim.world.ground(p[0],p[2],u.y+2);qs=[[p[0],Number.isFinite(gy)?gy+.1:p[1],p[2]]];}
+    spend();if(qs.length>1)A.e=Math.max(0,A.e-(qs.length-1));if(dead)A.e=0;
+    for(const q of qs)fx(sim,u,'ruse',q,C.ruse.wind+.05,C.ruse.r,{at:sim.time+C.ruse.wind,life:dead?C.ruse.deadLife:C.ruse.life,dark:dead?1:0});
+    if(Array.isArray(m.p))p.splice(0,3,...qs[0]);cast(sim,u,k,o,d,p);return true;}
+   spend();if(k==='q'){const W=sim.world,rayN=W.rayN?(a,b,c)=>W.rayN(a,b,c):(a,b,c)=>{const t=W.ray(a,b,c);return Number.isFinite(t)&&t<=c?{distance:t,normal:null}:null;},fl=SovaBolt.orb(o,d,rayN,(x,z,y)=>W.ground(x,z,y));p.splice(0,3,...fl.end);fx(sim,u,'blast',p,fl.t+C.meddle.wind+.1,C.meddle.r,{meddle:1,landAt:sim.time+fl.t,at:sim.time+fl.t+C.meddle.wind,dnLinger:1});}cast(sim,u,k,o,d,p);return true;}
   case 'Harbor':{spend();
    if(k==='c'){const W=sim.world,rayN=W.rayN?(a,b,c)=>W.rayN(a,b,c):(a,b,c)=>{const t=W.ray(a,b,c);return Number.isFinite(t)&&t<=c?{distance:t,normal:null}:null;},flight=SovaBolt.orb(o,d,rayN,(x,z,y)=>W.ground(x,z,y)),fl=flight.t;p.splice(0,3,...flight.end);fx(sim,u,'blast',p,fl+C.surge.wind+.1,C.surge.r,{surge:1,landAt:sim.time+fl,nearsight:C.surge.near,slow:C.surge.slow,at:sim.time+fl+C.surge.wind,dnLinger:1});}
    else if(k==='q')fx(sim,u,'tide',[u.x,u.y,u.z],C.tide.dist/6,C.tide.w,{d:[aim(u)[0],0,aim(u)[2]],speed:6,life:C.tide.life});
@@ -213,12 +231,12 @@ export function cast18(sim,u,m,o,d,push){
    cast(sim,u,k,o,d,p);return true;}
   case 'Waylay':{spend();
    if(k==='c')fx(sim,u,'blast',p,.6,C.satur.r,{hinder:C.satur.hinder,at:sim.time+.5});
-   else if(k==='q'){const n=m.alt===true?1:2;u.dash=Motor.dash(m.f||1,0,u.look,C.ls.dash*n,C.ls.time*n);}
+   else if(k==='q'){const n=m.alt===true?1:2;u.dash=Motor.dash(Number.isFinite(m.f)&&m.f?m.f:1,Number.isFinite(m.s)?m.s:0,Number.isFinite(m.r)?m.r:u.look,C.ls.dash*n,C.ls.time*n);}
    else if(k==='e'){A.marker=[u.x,u.y,u.z];}
    else{const P=C.cpaths;u.hasteUntil=sim.time+P.haste;fx(sim,u,'paths',[u.x-Math.sin(u.look)*P.ahead,u.y,u.z-Math.cos(u.look)*P.ahead],P.haste,P.len,{at:sim.time+P.wind,w:P.w,len:P.len,yaw:u.look,hinder:P.hinder});}
    cast(sim,u,k,o,d,p);return true;}
   case 'Yoru':{spend();
-   if(k==='c')fx(sim,u,'decoy',[u.x,u.y,u.z],C.fakeout.life,0,{d:[aim(u)[0],0,aim(u)[2]],speed:sim.buy>0?0:C.fakeout.speed,ag:u.agent});/* buy phase: stationary placement only */
+   if(k==='c'){const still=sim.buy>0||m.alt===true;fx(sim,u,'decoy',[u.x,u.y,u.z],C.fakeout.life,0,{d:[aim(u)[0],0,aim(u)[2]],speed:still?0:C.fakeout.speed,ag:u.agent,...(still?{still:1}:{})});}/* buy phase: stationary placement only; ALT FIRE: silent stationary echo (wiki Fakeout) */
    else if(k==='q')fx(sim,u,'flash',[...p],C.blindside.delay+.2,30,{at:sim.time+C.blindside.delay,blind:C.blindside.blind});
    else if(k==='e')A.gate={p:sim.buy>0?[u.x,u.y,u.z]:[...land(sim,u,C.gcrash.range)],until:sim.time+C.gcrash.life};/* buy phase: placed where Yoru stands */
    else{u.driftUntil=sim.time+C.drift.life;u.invulnerableUntil=Math.max(u.invulnerableUntil||0,sim.time+C.drift.life);}
@@ -238,7 +256,7 @@ export function cast18(sim,u,m,o,d,push){
    cast(sim,u,k,o,d,p);return true;}
   case 'KAY/O':{spend();
    if(k==='c')fx(sim,u,'frag',p,C.frag.wind+C.frag.pulses*C.frag.gap+1,C.frag.r,{at:sim.time+C.frag.wind,next:sim.time+C.frag.wind,left:C.frag.pulses});
-   else if(k==='q')fx(sim,u,'flash',[...p],C.fdrive.delay+.2,30,{at:sim.time+C.fdrive.delay,blind:C.fdrive.blind});
+   else if(k==='q'){const dl=m.alt===true?C.fdrive.altDelay:C.fdrive.delay;fx(sim,u,'flash',[...p],dl+.2,30,{at:sim.time+dl,blind:C.fdrive.blind});}
    else if(k==='e')fx(sim,u,'zero',p,C.zero.wind+C.zero.supp,C.zero.r,{supp:C.zero.supp,wind:C.zero.wind,at:sim.time+C.zero.wind});/* ZERO/point: the knife sticks, 1 s windup, 15 m sphere, 8 s suppression through terrain (wiki) */
    else{u.stimUntil=sim.time+C.nullcmd.life;u.nullCmdUntil=sim.time+C.nullcmd.life+15;/* downed can outlive the pulse field (wiki NULL/cmd: downed 15 s, 850 HP, ally revive 5 s) */fx(sim,u,'nullcmd',[u.x,u.y,u.z],C.nullcmd.life,C.nullcmd.r,{next:sim.time,left:C.nullcmd.pulses});}
    cast(sim,u,k,o,d,p);return true;}
