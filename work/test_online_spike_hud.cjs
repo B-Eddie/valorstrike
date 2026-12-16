@@ -6,6 +6,7 @@ const audit=fs.readFileSync(path.join(__dirname,'audit.js'),'utf8'),boot=audit.s
 const log=console.log;console.log=()=>{};
 const H=new Function('require','__dirname','process','module',boot+'\nreturn {win,context,errors,xErrCalls,advance};')(require,__dirname,process,module);
 console.log=log;
+H.win.xASelOff=1; // this HUD check starts the match directly; agent select is covered by its own tests
 (async()=>{
  const xe=code=>vm.runInContext('__xe',H.context)(code);
  const {localCluster}=await import('../server/tools/local-cluster.mjs');
@@ -18,7 +19,7 @@ console.log=log;
  // results-screen flag would cover the game and skip the frame's effects pass)
  H.win.getComputedStyle=el=>{const st=(el&&el.style)||{},d=el&&el.id==='timer'?'none':st.display||(el&&el.hidden?'none':(el&&el.id==='result'?'none':'block'));return new Proxy({},{get:(t,k)=>k==='display'?d:k==='visibility'?(st.visibility||'visible'):k==='getPropertyValue'?(n=>st[n]||''):(st[k]||'')});};
  WS.OPEN=1;H.win.WebSocket=WS;H.win.fetch=()=>Promise.reject(new TypeError('Failed to fetch'));
- xe('nmEnsure=function(){return Promise.resolve(null);};window.xvAgentsReady=xvAgentsReady=function(){return Promise.resolve([]);};xvPreloadAgents=function(){};true');
+ xe('nmEnsure=function(){return Promise.resolve(null);};window.xvAgentsReady=xvAgentsReady=function(){return Promise.resolve([]);};xvPreloadAgents=function(){};try{xFlags()}catch(e){}true');
  const settle=async()=>{const end=Date.now()+60000;const busy=()=>{if(pending>0)return true;const c=xe('MP.code'),r=c&&cluster.room(c);return !!r&&[...r.sessions.values()].some(s=>s.authenticating&&!s.u);};while(busy()&&Date.now()<end)await new Promise(r=>setTimeout(r,2));};
  const step=async ms=>{for(let t=0;t<ms;t+=50){await settle();await cluster.advance(50);H.advance(50);}};
  const until=async(c,ms,w)=>{for(let t=0;t<ms;t+=50){if(c())return;await step(50);}throw Error('timed out: '+w+' st '+xe('MP.st')+' errors '+JSON.stringify(H.errors.slice(0,3)));};

@@ -13,6 +13,7 @@ const audit=fs.readFileSync(path.join(__dirname,'audit.js'),'utf8'),boot=audit.s
 const log=console.log;console.log=()=>{};// the boot prints its own knife check; keep test output to one line
 const H=new Function('require','__dirname','process','module',boot+'\nreturn {win,context,errors,xErrCalls,advance,mkEvent,dispatch,setPhase:p=>{phase=p;}};')(require,__dirname,process,module);
 console.log=log;
+H.win.xASelOff=1; // this test starts each match directly; agent select is covered by its own tests
 const VERBOSE=!!process.env.VERBOSE,SEED=+(process.env.SEED||7),ONLY=process.env.AGENTS?process.env.AGENTS.split(','):null,MAP=process.env.MAP||'ascent';
 // Determinism (as test_client_online.cjs): the fight used to be decided by unseeded Math.random (server spawns / spread / bot AI in this realm, the
 // page's own in its vm realm) and by real async work (world loading on create, 'hi' crypto) racing the virtual clock,
