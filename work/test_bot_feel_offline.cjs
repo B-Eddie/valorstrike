@@ -107,7 +107,7 @@ const SECS=+(process.env.SECS||260),SEED=+(process.env.SEED||3);
    for(const [L,tm] of [[allies,'A'],[bots,'B']])for(const u of L){if(!u||!u.g||!u.alive)continue;const p=u.g.position,see=(u.see||u.ts||0)>0;o.u.push({n:tm+u.name,x:p.x,z:p.z,see,tg:see?tp(u.xTt||u.xTg):null,rl:!!(u.xAm&&u.xAm.rl>0)});}return o;})())`));
   if(r.buy>0||!r.run){prev.clear();continue;}
   if(xe('player.hp>0'))xe('pDie(null,"Vandal");true');
-  xe(`(()=>{const rd=FV.you+FV.them;if(!QBU5.rounds.has(rd)){QBU5.rounds.add(rd);QBU5.br+=bots.concat(allies).filter(u=>u&&u.alive).length;}return true;})()`);
+  xe(`(()=>{const rd=FV.you+FV.them;if(!QBU5.rounds.has(rd)){QBU5.rounds.add(rd);QBU5.br+=bots.length+allies.length;}return true;})()`);
   for(const u of r.u){const p=prev.get(u.n);prev.set(u.n,u);if(!p)continue;const vx=(u.x-p.x)/.2,vz=(u.z-p.z)/.2,sp=Math.hypot(vx,vz);
    if(u.rl){S.rl++;if(u.see){S.rlSee++;if(u.tg&&sp>.5){const dx=u.tg[0]-u.x,dz=u.tg[1]-u.z,d=Math.hypot(dx,dz)||1;if((vx*dx+vz*dz)/(d*sp)<-.3)S.rlSeeBack++;}}}}}
  const pc=(a,b)=>b?a/b*100:0;
@@ -116,7 +116,7 @@ const SECS=+(process.env.SECS||260),SEED=+(process.env.SEED||3);
  if(S.rlSee>=8)assert(pc(S.rlSeeBack,S.rlSee)>=30,`a reload in an enemy's sight is spent backing away (${pc(S.rlSeeBack,S.rlSee).toFixed(1)} % >= 30 %, above every 09a42d4 seed; 09a42d4 seeds 3/5/7: 7 / 23 / 8 %)`);
  const Q5=JSON.parse(xe('JSON.stringify({n:QBU5.c.length,br:QBU5.br,burst:QBU5.c.filter(c=>c.mc>=2).length})')),cpr=Q5.br?Q5.n/Q5.br:0;
  console.log(`5. live: ${Q5.n} casts in ${Q5.br} bot-rounds (${cpr.toFixed(2)} per bot-round), ${Q5.burst} with 2+ mates casting in the same 2 s`);
- /* br floor 20 -> 12: with the pinned classic roster the 260 s run covers 16 bot-rounds (rounds are long); the per-round rate band below is what the check is about */assert(Q5.br>=12&&cpr>=.4&&cpr<=2.5,'casts per bot-round stay plausible ('+cpr.toFixed(2)+'; fc92208 0.85)');
+ /* count all 9 bots (5 enemy + 4 mates) on every round: the first sample after the score tick can be before respawn, so counting only alive bots there undercounted bot-rounds */assert(Q5.br>=12&&cpr>=.4&&cpr<=2.5,'casts per bot-round stay plausible ('+cpr.toFixed(2)+'; fc92208 0.85)');
  assert(Q5.burst<=Math.max(1,Q5.n*.1),'few casts with 2+ mates casting in the same 2 s ('+Q5.burst+' of '+Q5.n+')');
  assert(H.errors.length<=1,'no page errors: '+JSON.stringify(H.errors.slice(1,3)));
  console.log('bots feel like players (reload, corner holds) ok');process.exit(0);
