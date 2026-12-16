@@ -43543,6 +43543,838 @@ function kayxKnife(p, yaw, seconds) { try {
   return b9Handle(fx);
 } catch (e) { dfxErr(e); return null; } }
 /* ---- B10 LOOK PASS END ---- */
+/* ---- B11 LOOK PASS BEGIN ---- */
+// ---------- B11 LOOK PASS CORE (Clove / Harbor / Waylay / Miks / Hush / Veto) ----------
+// Shared dfx runtime + 3 new shader programs (SURF / WATER / FX). No lights, no per-frame allocation.
+var B11_LIVE = [];
+function b11Add(h) { if (h) { B11_LIVE.push(h); if (B11_LIVE.length > 96) B11_LIVE.splice(0, 32); } return h; }
+function b11Reset() {
+  for (var i = B11_LIVE.length - 1; i >= 0; i--) { try { var h = B11_LIVE[i]; if (h && h.end) h.end(); else if (h && h.fx) dfxEnd(h); } catch (e) {} }
+  B11_LIVE.length = 0;
+  try { if (typeof wayxEnd === "function" && typeof wayxLive !== "undefined") while (wayxLive.length) wayxEnd({ fx: wayxLive[0] }); } catch (e) {}
+  try { if (typeof mkxEnd === "function" && typeof mkxLive !== "undefined") while (mkxLive.length) mkxEnd({ fx: mkxLive[0] }); } catch (e) {}
+  try { if (typeof hushxEnd === "function" && typeof hushxLive !== "undefined") while (hushxLive.length) hushxEnd({ fx: hushxLive[0] }); } catch (e) {}
+  try { if (typeof vtxEnd === "function" && typeof vtxLive !== "undefined") while (vtxLive.length) vtxEnd({ fx: vtxLive[0] }); } catch (e) {}
+  try { if (typeof dfxReset === "function") dfxReset(); } catch (e) {}
+  try { var os = document.querySelectorAll(".b11O"); for (var k = 0; k < os.length; k++) os[k].remove(); } catch (e) {}
+}
+function b11Css() { if (typeof document === "undefined" || document.getElementById("b11Css")) return;
+  var s = document.createElement("style"); s.id = "b11Css";
+  s.textContent = ".b11O{position:fixed;inset:0;pointer-events:none;z-index:8;animation-name:b11F;animation-timing-function:ease-out;animation-fill-mode:forwards;opacity:0}@keyframes b11F{0%{opacity:0}7%{opacity:1}68%{opacity:1}100%{opacity:0}}.b11Op{animation-name:b11Fp}@keyframes b11Fp{0%{opacity:0}6%{opacity:1}50%{opacity:.72}100%{opacity:.95}}";
+  (document.head || document.documentElement).appendChild(s); }
+function b11Overlay(bg, ttl, pulse) { try {
+  if (typeof document === "undefined" || !document.body) return null;
+  b11Css(); var d = document.createElement("div"); d.className = "b11O" + (pulse ? " b11Op" : ""); d.style.background = bg; d.style.animationDuration = ttl + "s"; document.body.appendChild(d);
+  return { el: d, end: function () { try { d.remove(); } catch (e) {} } };
+} catch (e) { return null; } }
+
+var B11_VS = "varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vUv=uv;vP=position;vec4 mv=modelViewMatrix*vec4(position,1.0);vV=-mv.xyz;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*mv;}";
+var B11_SURF_FS = B8_NOISE + "uniform float uT;uniform float uA;uniform float uP;uniform float uSeed;uniform float uMode;uniform vec3 uCol;uniform vec3 uCol2;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec3 N=normalize(vN),V=normalize(vV),D=normalize(vP);float f=pow(1.0-abs(dot(N,V)),1.6);float f2=pow(1.0-abs(dot(N,V)),3.2);vec3 c=uCol;float a=0.0;if(uMode<0.5){float ang=atan(D.z,D.x);float sp=pow(max(0.0,sin(ang*5.0+uSeed*1.3+sin(D.y*5.0+uT*0.6))),10.0);sp*=smoothstep(-0.45,0.05,D.y)*(1.0-smoothstep(0.55,0.95,D.y));vec3 base=mix(vec3(0.16,0.03,0.40),vec3(0.42,0.10,0.79),clamp(0.35+0.35*b8n(vec2(ang*1.2,D.y*2.0)+uSeed)+f*0.6,0.0,1.0));c=mix(base,vec3(0.95,0.20,0.86),clamp(sp*1.3+0.12,0.0,1.0));c=mix(c,vec3(1.0,0.72,0.98),clamp(sp*sp*0.9+f2*0.25,0.0,1.0));a=clamp((0.42+0.42*f+0.35*sp)*uA,0.0,0.95);}else if(uMode<1.5){float n1=b8n(vec2(D.x*2.6+uT*0.28+D.z*1.9,D.y*3.6-uT*0.22));float n2=b8n(vec2(D.z*6.0-uT*0.35,D.y*5.2+D.x*4.0+uT*0.15)+3.1);float rip=sin(D.y*9.0+n1*5.5-uT*1.7)*0.5+0.5;float foam=smoothstep(0.56,0.92,D.y*0.75+n2*0.55+n1*0.25-0.18);float swirl=clamp(0.25+0.5*n1+0.35*rip,0.0,1.0);vec3 w=mix(vec3(0.01,0.12,0.26),vec3(0.07,0.46,0.60),swirl);w=mix(w,vec3(0.22,0.72,0.82),smoothstep(0.55,0.92,rip)*0.45);w=mix(w,vec3(0.86,0.98,1.0),foam*0.85);w+=vec3(0.30,0.70,0.85)*f2*0.25;c=w;a=clamp((0.56+0.26*f+0.28*foam)*uA,0.0,0.97);}else if(uMode<2.5){float n=b8n(vec2(D.x*3.0+uT*0.25,D.y*3.0-uT*0.18)+D.z*1.7);vec3 g=mix(vec3(0.04,0.22,0.11),vec3(0.28,0.64,0.30),clamp(0.22+0.55*n,0.0,1.0));c=mix(g,vec3(0.25,0.34,0.92),smoothstep(0.42,1.0,f));c+=vec3(0.55,0.85,0.45)*f2*0.30;a=clamp((0.70+0.18*n+0.16*f)*uA,0.0,0.95);}else if(uMode<3.5){float ang=atan(D.z,D.x);float facet=abs(sin(D.y*11.0+ang*3.0+uSeed));float vein=smoothstep(0.86,0.99,abs(sin(ang*7.0+D.y*6.0+uSeed)));vec3 b=mix(vec3(0.22,0.03,0.38),vec3(0.66,0.14,0.80),clamp(0.32+0.46*D.y+0.22*facet,0.0,1.0));b=mix(b,vec3(0.98,0.42,0.92),clamp(f*1.3+facet*0.14,0.0,1.0));c=mix(b,vec3(1.0,0.78,0.98),vein*0.7);a=clamp((0.58+0.34*f+0.12*vein)*uA,0.0,0.96);}else if(uMode<4.5){float w=sin(vP.y*9.0+uT*2.4+uSeed)*sin(vP.x*7.0-uT*1.7+uSeed*2.0)*0.5+0.5;c=mix(vec3(0.01,0.01,0.04),vec3(0.18,0.14,0.44),clamp(f*1.1+w*0.15,0.0,1.0));c+=vec3(0.22,0.52,0.95)*f2*0.35;a=(0.92-0.25*f)*uA;}else if(uMode<5.5){float ang=atan(D.z,D.x);float hue=sin(ang*2.0+D.y*3.0+uT*0.5)*0.5+0.5;vec3 b=mix(vec3(0.50,0.58,0.54),vec3(0.56,0.46,0.78),hue);b=mix(b,vec3(0.62,0.92,0.42),f*0.45);c=b+vec3(0.45,0.85,0.95)*f2*0.30;a=clamp((0.10+0.46*f+0.07*hue)*uA,0.0,0.92);}else if(uMode<6.5){float n=b8n(vec2(D.x*4.0+uT*0.3,D.y*4.0));c=mix(vec3(0.92,0.48,0.80),vec3(1.0,0.95,0.99),clamp(0.35+0.45*f+0.25*n,0.0,1.0));a=clamp((0.80+0.18*f)*uA*(0.86+0.14*sin(uT*4.0+uSeed)),0.0,0.96);}else{float n=b8n(vec2(D.x*4.0+uT*1.2,D.y*4.0-uT*0.8)+D.z*2.0);c=mix(uCol,uCol2,clamp(0.25+0.55*n+f*0.6,0.0,1.0));a=(0.62+0.34*f)*uA;}if(a<0.004)discard;gl_FragColor=vec4(c,clamp(a,0.0,0.96));}";
+var B11_WATER_FS = B8_NOISE + "uniform float uT;uniform float uA;uniform float uP;uniform float uSeed;uniform float uMode;uniform vec3 uCol;uniform vec3 uCol2;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec3 c=uCol;float a=0.0;if(uMode<0.5){vec2 q=(vUv-0.5)*2.0;float r=length(q);if(r>1.0)discard;float ang=atan(q.y,q.x);float sw=sin(ang*2.0-r*7.0-uT*2.4+uSeed)*0.6+sin(ang*3.0+r*11.0+uT*1.7)*0.3;float n=b8n(q*2.6+vec2(uT*0.22,-uT*0.16)+uSeed);float w=clamp(0.5+0.28*sw+0.4*(n-0.5),0.0,1.0);float core=1.0-smoothstep(0.06,0.40,r);vec3 deep=mix(vec3(0.02,0.06,0.16),uCol*0.5,0.4);vec3 mid=mix(vec3(0.03,0.20,0.34),uCol,0.4);vec3 hi=mix(vec3(0.25,0.66,0.74),uCol2,0.3);c=mix(deep,mid,clamp(0.35+0.4*w+r*0.4,0.0,0.9));c=mix(c,hi,smoothstep(0.55,0.9,w+r*0.3)*0.45);c=mix(c,vec3(0.92,0.98,1.0),core*0.85);c=mix(c,uCol2,smoothstep(0.55,0.84,r)*(1.0-smoothstep(0.84,0.98,r))*0.3);float edge=1.0-smoothstep(0.60,0.99,r);a=clamp((0.62+0.38*w+core)*edge*uA,0.0,0.96);}else{float u=vUv.x,v=vUv.y;float n1=b8n(vec2(u*8.0-uT*0.33+uSeed,v*2.6+uSeed));float n2=b8n(vec2(u*20.0+uT*0.5,v*5.0-uT*0.2));float foam=smoothstep(0.58-uP*0.32,0.94-uP*0.24,v+0.22*(n1-0.5)+0.08*(n2-0.5));float streak=0.5+0.5*sin(v*18.0+n1*6.0+u*5.0-uT*1.6);vec3 deep=mix(vec3(0.02,0.16,0.30),uCol,0.55);vec3 mid=mix(vec3(0.05,0.42,0.56),uCol,0.35);vec3 hi=mix(vec3(0.55,0.90,0.95),uCol2,0.25);vec3 white=mix(vec3(0.92,0.99,1.0),uCol2,0.2);c=mix(deep,mid,clamp(0.25+0.6*v+0.25*streak,0.0,1.0));c=mix(c,hi,smoothstep(0.55,0.9,v)*(0.4+0.4*n2));c=mix(c,white,foam*0.92);float ends=smoothstep(0.04,0.30,u)*(1.0-smoothstep(0.70,0.95,u));float topW=0.08*(b8n(vec2(u*9.0+uT*0.4,uSeed*3.0))-0.5);float bot=smoothstep(0.0,0.08,v)*(1.0-smoothstep(0.84+topW,0.99+topW,v));float foamTop=foam*smoothstep(0.70,0.9,v+topW*0.5);a=clamp((0.46+0.32*foam+0.14*streak+0.24*foamTop)*ends*bot*uA,0.0,0.96);}if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
+var B11_FX_FS = B8_NOISE + "float b11sd(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);return length(pa-ba*h);}uniform float uT;uniform float uA;uniform float uP;uniform float uSeed;uniform float uMode;uniform vec3 uCol;uniform vec3 uCol2;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vec3 c=uCol;float a=0.0;if(uMode<0.5){vec2 q=(vUv-0.5)*2.0;float r=length(q);float ang=atan(q.y,q.x);float rays=pow(abs(cos(ang*4.0+uSeed)),9.0)+0.5*pow(abs(cos(ang*8.0+uSeed*2.0)),14.0);float core=exp(-r*r*9.0);c=mix(uCol,uCol2,clamp(rays*1.2+core,0.0,1.0));a=(rays*0.9+core)*uA*(1.0-smoothstep(0.70,1.0,r));}else if(uMode<1.5){vec2 q=(vUv-0.5)*2.0;float r=length(q);if(r<=1.0){float ang=atan(q.y,q.x);float sp=sin(ang*2.0-r*13.0+uT*5.0+uSeed);float arm=smoothstep(0.15,0.95,0.5+0.5*sp);float core=exp(-r*r*10.0);c=mix(uCol,uCol2,clamp(arm*0.8+core,0.0,1.0));c=mix(c,vec3(1.0),core*0.85);a=(arm*0.78+core)*uA*(1.0-smoothstep(0.72,0.99,r));}}else if(uMode<2.5){vec2 q=vUv*2.0-1.0;vec2 d=abs(q)-vec2(0.56,0.88);float sd=length(max(d,0.0))+min(max(d.x,d.y),0.0)-0.06;float m=1.0-smoothstep(-0.03,0.07,sd);float band=0.5+0.5*sin(q.x*3.2+uT*0.5+uSeed*0.7+q.y*0.8);vec3 rb=mix(vec3(0.25,0.85,1.0),vec3(0.72,0.35,1.0),smoothstep(-1.0,0.2,q.x));rb=mix(rb,vec3(0.98,0.40,0.90),smoothstep(0.0,0.8,q.x)*0.8);rb=mix(rb,vec3(0.85,1.0,0.35),smoothstep(0.0,1.0,q.y)*0.35);rb*=0.72+0.30*band;float rim=smoothstep(0.09,0.0,abs(sd+0.02));float core=1.0-smoothstep(0.0,0.55,length(q*vec2(0.9,0.75)));c=rb+vec3(0.60,0.95,1.0)*rim*0.65+vec3(0.95,0.90,1.0)*core*0.08;float drip=step(abs(q.x-sin(q.x*11.0+uSeed)*0.05),0.03)*step(0.20+0.4*abs(sin(q.x*15.0+uSeed*2.0)),q.y);c=mix(c,vec3(0.95,0.50,1.0),drip*0.75);a=clamp((0.86+0.14*rim+0.2*drip)*m*uA,0.0,0.96);}else if(uMode<3.5){vec2 q=vUv*2.0-1.0;float a0=abs(q.x),a1=abs(q.y);float box=max(a0,a1);float frame=0.0;for(int i=0;i<3;i++){float k=0.84-float(i)*0.24;float b=max(a0,a1)-k;float ln=1.0-smoothstep(0.010,0.040,abs(b));frame+=ln;}float line=1.0-smoothstep(0.018,0.055,min(min(b11sd(q,vec2(-0.36,-0.24),vec2(-0.36,0.20)),b11sd(q,vec2(0.36,-0.24),vec2(0.36,0.20))),min(b11sd(q,vec2(-0.36,0.20),vec2(0.0,-0.02)),b11sd(q,vec2(0.36,0.20),vec2(0.0,-0.02)))));float edgeF=1.0-smoothstep(0.86,0.99,box);vec3 gold=mix(vec3(0.98,0.46,0.05),vec3(1.0,0.82,0.30),clamp(frame,0.0,1.0));c=gold;c=mix(c,vec3(1.0,0.95,0.72),clamp(frame*0.35+line*0.7,0.0,1.0));c=mix(c,vec3(1.0,0.35,0.88),line*0.85);c+=vec3(0.42,0.14,0.82)*(1.0-smoothstep(0.0,0.86,box))*0.75*uP;a=clamp((frame*0.95+line*0.95+(1.0-smoothstep(0.0,0.86,box))*0.42*uP)*edgeF*uA,0.0,0.96);}else if(uMode<4.5){float u=vUv.x,v=vUv.y;float ends=smoothstep(0.0,0.14,u)*(1.0-smoothstep(0.86,1.0,u));float band=pow(sin(v*3.14159),1.4);float st=0.6+0.4*sin(u*26.0+uT*4.0+uSeed*5.0);c=mix(uCol,uCol2,clamp(band*st,0.0,1.0));c=mix(c,vec3(1.0,0.95,0.75),pow(band,3.0)*0.7);a=band*ends*(0.55+0.40*st)*uA;}else if(uMode<5.5){float y=vUv.y;float x=vUv.x;float ac=abs(x-0.5)*2.0;float body=1.0-smoothstep(0.50,1.0,ac);float core=pow(1.0-ac,3.0);float flow=0.55+0.45*sin(y*42.0-uT*9.0+uSeed);float lanes=pow(0.5+0.5*sin(x*6.2831*2.0+uSeed+sin(y*20.0-uT*3.0)*0.7),3.0);c=uCol*(0.55+0.5*flow)+uCol2*(core*0.55+lanes*0.35);float ends=smoothstep(0.0,0.04,y)*(1.0-smoothstep(0.96,1.0,y));a=(body*0.55+core*0.45+lanes*body*0.35)*(0.55+0.45*flow)*ends*uA;}else{float y=vUv.y;float x=vUv.x;float ac=abs(x-0.5)*2.0;float body=1.0-smoothstep(0.15,0.95,ac);float core=pow(1.0-ac,4.0);float ends=smoothstep(0.0,0.22,y)*(1.0-smoothstep(0.78,1.0,y));c=mix(uCol,uCol2,core);c=mix(c,vec3(1.0),core*core*0.85);a=(body*0.65+core*0.8)*ends*uA;}if(a<0.004)discard;gl_FragColor=vec4(c,clamp(a,0.0,0.96));}";
+
+function b11Mat(fs, mode, col, col2, opts) { opts = opts || {};
+  var u = { uT: dfxU, uA: { value: opts.a == null ? 1 : opts.a }, uP: { value: opts.p == null ? 0 : opts.p }, uSeed: { value: opts.seed || 0 }, uMode: { value: mode }, uCol: { value: new THREE.Color(col == null ? 0xffffff : col) }, uCol2: { value: new THREE.Color(col2 == null ? 0xffffff : col2) } };
+  return b8Shader(B11_VS, fs, u, { add: opts.add !== false, side: opts.side == null ? THREE.DoubleSide : opts.side }); }
+function b11Mk(fx, parent, geo, mat, x, y, z, sx, sy, sz, rx, ry, rz, ro) {
+  var m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0);
+  if (sx == null) sx = 1; m.scale.set(sx, sy == null ? sx : sy, sz == null ? sx : sz);
+  if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
+  m.renderOrder = ro == null ? 6 : ro; m.raycast = function () {};
+  if (parent) parent.add(m); else { scene.add(m); if (fx && fx.objs) fx.objs.push(m); }
+  if (!fx._b11m) fx._b11m = []; fx._b11m.push(mat); return m; }
+function b11Mats(fx) { if (fx && fx._b11m && fx._b11m.length) { b8Dispose(fx, fx._b11m); fx._b11m = null; } }
+function b11Group(fx, x, y, z, ry) { var g = new THREE.Group(); g.position.set(x || 0, y || 0, z || 0); if (ry) g.rotation.y = ry; scene.add(g); fx.objs.push(g); return g; }
+function b11QuadGeo() { return b8G("b11quad", function () { return new THREE.PlaneGeometry(1, 1); }); }
+function b11SphGeo() { return b8G("b11sph", function () { return new THREE.SphereGeometry(1, 30, 18); }); }
+function b11IcoGeo() { return b8G("b11ico", function () { return new THREE.IcosahedronGeometry(1, 0); }); }
+function b11CylGeo() { return b8G("b11cyl", function () { return new THREE.CylinderGeometry(1, 1, 1, 14, 1, false); }); }
+function b11ConeGeo() { return b8G("b11cone", function () { return new THREE.ConeGeometry(1, 1, 10, 1); }); }
+function b11BoxGeo() { return b8G("b11box", function () { return new THREE.BoxGeometry(1, 1, 1); }); }
+function b11CircleGeo() { return b8G("b11circle", function () { return new THREE.CircleGeometry(1, 48); }); }
+function b11ArcF(key, A, r0, r1, seg) { return b8G("b11af" + key, function () {
+  var n = seg || 26, cnt = (n + 1) * 2, pos = new Float32Array(cnt * 3), uv = new Float32Array(cnt * 2), idx = [];
+  for (var i = 0; i <= n; i++) { var t = i / n, a = -A + 2 * A * t, sa = Math.sin(a), ca = Math.cos(a), o = i * 6;
+    pos[o] = sa * r0; pos[o + 1] = 0; pos[o + 2] = -ca * r0; pos[o + 3] = sa * r1; pos[o + 4] = 0; pos[o + 5] = -ca * r1;
+    var uo = i * 4; uv[uo] = t; uv[uo + 1] = 0; uv[uo + 2] = t; uv[uo + 3] = 1;
+    if (i < n) { var q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+  var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; }); }
+function b11ArcV(key, A, r0, r1, seg) { return b8G("b11av" + key, function () {
+  var n = seg || 26, cnt = (n + 1) * 2, pos = new Float32Array(cnt * 3), uv = new Float32Array(cnt * 2), idx = [];
+  for (var i = 0; i <= n; i++) { var t = i / n, a = -A + 2 * A * t, sa = Math.sin(a), ca = Math.cos(a), o = i * 6;
+    pos[o] = sa * r0; pos[o + 1] = ca * r0; pos[o + 2] = 0; pos[o + 3] = sa * r1; pos[o + 4] = ca * r1; pos[o + 5] = 0;
+    var uo = i * 4; uv[uo] = t; uv[uo + 1] = 0; uv[uo + 2] = t; uv[uo + 3] = 1;
+    if (i < n) { var q = i * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+  var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; }); }
+function b11C(L, x, y, z, vx, vy, vz, b, tl, s0, s1, r, g, bl, a, rot, rspd, grav, fo) { dfxCard(L, x, y, z, vx, vy, vz, b, tl, s0, s1, r, g, bl, a, rot || 0, rspd || 0, grav || 0, 0.16, fo == null ? 0.55 : fo, 0.2, 1, 1, 0, 0); }
+function b11Glow(fx, x, y, z, tex, col, op, s) { var sp = dfxSprite(tex || "magic5", col == null ? 0xffffff : col, op == null ? 0.7 : op, s == null ? 1.5 : s); sp.position.set(x, y, z); sp.renderOrder = 7; scene.add(sp); fx.objs.push(sp); return sp; }
+function b11RGB(hex) { var c = new THREE.Color(hex); return [c.r, c.g, c.b]; }
+function cvxReset() { b11Reset(); }
+function hbxReset() { b11Reset(); }
+function wayxReset() { b11Reset(); }
+function mkxReset() { b11Reset(); }
+function hushxReset() { b11Reset(); }
+function vtxReset() { b11Reset(); }
+
+// ---------- B11 CLOVE ----------
+var B11_PMU_BG = "radial-gradient(60% 80% at 50% 112%,rgba(255,120,200,.55),rgba(255,150,220,0) 70%),radial-gradient(42% 55% at 6% 62%,rgba(255,90,190,.40),rgba(255,90,190,0) 70%),radial-gradient(42% 55% at 94% 62%,rgba(255,90,190,.40),rgba(255,90,190,0) 70%),linear-gradient(90deg,rgba(255,110,200,.35),rgba(255,110,200,0) 9%,rgba(255,110,200,0) 91%,rgba(255,110,200,.35))";
+var B11_NDY_BG = "radial-gradient(85% 85% at 50% 55%,rgba(255,225,246,.24),rgba(255,180,235,0) 55%),radial-gradient(125% 125% at 50% 50%,rgba(255,120,210,0) 52%,rgba(255,120,210,.40) 100%)";
+function cvxPickMeUp(dur, p) { try {
+  var TTL = Math.max(0.8, dur || 1.8); if (!p) { try { p = { x: player.x, y: player.y || 0, z: player.z }; } catch (e) { p = { x: 0, y: 0, z: 0 }; } }
+  p = dfxPP(p); var gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 1.1, p.z);
+  var gd = dfxLayer(fx, "vapor3", "norm", "ground", 12, false), gl = dfxLayer(fx, "magic5", "add", "ground", 12, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 30, false), gw = dfxLayer(fx, "magic5", "add", "bill", 30, true), sp = dfxLayer(fx, "spark4", "add", "bill", 26, true), bm = dfxBeamLayer(fx, "trace1", "add", 4, false);
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, TTL, 0.7, 2.3, 0.55, 0.20, 0.40, 0.42, 0.16, 0.6, 0.15, 0);
+  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, TTL, 0.5, 1.8, 1.0, 0.45, 0.72, 0.34, 0.14, 0.55, 0.15, 0);
+  var spir = b11Mk(fx, null, b11QuadGeo(), b11Mat(B11_FX_FS, 1, 0xff4fa8, 0xffe0f4, { seed: 1.3 }), p.x, gy + 1.15, p.z + 0.25, 1.5, 1.5, 1, 0, 0, 0);
+  b11Glow(fx, p.x, gy + 1.1, p.z, "magic5", 0xff8ad4, 0.45, 2.2);
+  b11Mats(fx);
+  for (var i = 0; i < 18; i++) { var a = i * 2.3999, rr = 0.25 + dfxRnd(i * 1.7 + 3) * 0.75;
+    b11C(sm, p.x + Math.cos(a) * rr, gy + 0.3 + dfxRnd(i + 5) * 1.5, p.z + Math.sin(a) * rr, Math.cos(a) * 0.1, 0.7 + dfxRnd(i + 7) * 0.6, Math.sin(a) * 0.1, T0 + 0.04 + i * 0.02, TTL * 0.72, 0.42, 1.15, 0.95, 0.55, 0.85, 0.40, a, 0.9, 0, 0.6); }
+  for (var j = 0; j < 12; j++) { var a2 = j * 0.524 + 0.3, rr2 = 0.3 + dfxRnd(j + 2) * 0.5; b11C(gw, p.x + Math.cos(a2) * rr2, gy + 0.55 + dfxRnd(j + 4) * 1.4, p.z + Math.sin(a2) * rr2, Math.cos(a2) * 0.12, 0.55, Math.sin(a2) * 0.12, T0 + 0.06 + j * 0.04, TTL * 0.68, 0.26, 0.62, 1.0, 0.55, 0.82, 0.55, a2, 1.1, 0, 0.55); }
+  dfxBeamAdd(bm, p.x - 0.35, gy + 0.06, p.z, p.x - 0.28, gy + 2.4, p.z, T0 + 0.03, TTL * 0.62, 0.42, 0.35, 1.0, 0.55, 0.82, 1.8, 0.08, 22, 0.08, 0.65);
+  dfxBeamAdd(bm, p.x + 0.35, gy + 0.06, p.z, p.x + 0.28, gy + 2.4, p.z, T0 + 0.05, TTL * 0.62, 0.42, 0.35, 1.0, 0.55, 0.82, 1.8, 0.08, 26, 0.08, 0.65);
+  var mat = spir.material, ov = b11Overlay(B11_PMU_BG, TTL, false);
+  fx.tick = function (dt, age) { var g = Math.min(1, age / 0.32), e = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (TTL - age) / 0.4));
+    mat.uniforms.uA.value = Math.min(1, age / 0.2) * die * 0.85; spir.scale.set(1.5 * (0.5 + 0.5 * e), 1.5 * (0.5 + 0.5 * e), 1);
+    fx._ne = (fx._ne == null ? 0.02 : fx._ne) - dt; if (fx._ne <= 0) { fx._ne = 0.055; var s = dfxU.value;
+      dfxCardEmit(gw, p.x + (dfxRnd(age * 7.1) - 0.5) * 0.6, gy + 0.4 + dfxRnd(age * 9.3) * 1.2, p.z + (dfxRnd(age * 11.7) - 0.5) * 0.6, (dfxRnd(age * 13.1) - 0.5) * 0.25, 0.8 + dfxRnd(age * 17.3) * 0.5, (dfxRnd(age * 19.9) - 0.5) * 0.25, s, 0.65, 0.2, 0.5, 1.0, 0.6, 0.86, 0.45, dfxRnd(age * 23.3) * 6.3, 1.2, 0, 0.2, 0.6, 0.2, 1, 1, 0, 0);
+      dfxCardEmit(sp, p.x + (dfxRnd(age * 29.1) - 0.5) * 0.5, gy + 0.4 + dfxRnd(age * 31.7) * 1.0, p.z + (dfxRnd(age * 37.3) - 0.5) * 0.5, (dfxRnd(age * 41.1) - 0.5) * 0.3, 1.1 + dfxRnd(age * 43.7) * 0.6, (dfxRnd(age * 47.3) - 0.5) * 0.3, s, 0.5, 0.1, 0.03, 1.0, 0.72, 0.9, 0.8, 0, 3.2, 1, 0.1, 0.5, 0.3, 1, 1, 0, 0); } };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function cvxMeddleOrb(p0) { try {
+  var root = new THREE.Group(); if (p0) root.position.set(p0.x, p0.y || 1, p0.z);
+  var fx = dfxNew(600, root.position.x, root.position.y, root.position.z);
+  b11Mk(fx, root, b11SphGeo(), b11Mat(B11_SURF_FS, 7, 0x5a1ab0, 0xe08cff, { seed: 2.1 }), 0, 0, 0, 0.25, 0.25, 0.25);
+  b11Mk(fx, root, b11SphGeo(), b11Mat(B11_SURF_FS, 0, 0x7c2ae8, 0xff5ad8, { seed: 3.4 }), 0, 0, 0, 0.3, 0.3, 0.3);
+  b11Mats(fx);
+  var gl = dfxSprite("magic5", 0xb46cff, 0.6, 1.5); root.add(gl);
+  scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  var tr = dfxLayer(fx, "vapor3", "norm", "bill", 44, true), tw = dfxLayer(fx, "magic5", "add", "bill", 34, true), sp = dfxLayer(fx, "spark4", "add", "bill", 24, true);
+  fx._ne = 0; fx.tick = function (dt, age) { var p = root.position, s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.04;
+    dfxCardEmit(tr, p.x + (dfxRnd(age * 7 + 1) - 0.5) * 0.2, p.y + (dfxRnd(age * 9 + 2) - 0.5) * 0.2, p.z + (dfxRnd(age * 11 + 3) - 0.5) * 0.2, (dfxRnd(age * 13) - 0.5) * 0.25, -0.2, (dfxRnd(age * 17) - 0.5) * 0.25, s, 0.46, 0.28, 0.62, 0.30, 0.12, 0.52, 0.62, dfxRnd(age * 19) * 6.3, 1.4, 0, 0.14, 0.55, 0.25, 1, 1, 0, 0);
+    dfxCardEmit(tw, p.x, p.y, p.z, (dfxRnd(age * 21) - 0.5) * 0.35, 0.15, (dfxRnd(age * 23) - 0.5) * 0.35, s, 0.34, 0.28, 0.58, 0.70, 0.32, 1.0, 0.48, 0, 1.8, 0, 0.14, 0.5, 0.3, 1, 1, 0, 0);
+    if (Math.sin(age * 4) > 0.55) dfxCardEmit(sp, p.x, p.y, p.z, (dfxRnd(age * 29) - 0.5) * 0.7, 0.3, (dfxRnd(age * 31) - 0.5) * 0.7, s, 0.3, 0.12, 0.04, 0.78, 0.45, 1.0, 0.82, 0, 3.4, 1, 0.1, 0.5, 0.3, 1, 1, 0, 0); } };
+  var h = dfxHandle(fx); fx.centerObj = root;
+  h.setPos = function (p) { try { root.position.set(p.x, p.y, p.z); fx.cx = p.x; fx.cy = p.y; fx.cz = p.z; } catch (e) {} };
+  h.move = function (x, y, z) { root.position.set(x, y, z); fx.cx = x; fx.cy = y; fx.cz = z; };
+  return b11Add(h);
+} catch (e) { dfxErr(e); return null; } }
+
+function cvxMeddleBurst(p, r) { try {
+  p = dfxPP(p); var R = r || 4, TTL = 4.8, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 1.3, p.z);
+  var outer = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 0, 0x7c2ae8, 0xff5ad8, { add: false, seed: 1.7 }), p.x, gy + R * 0.16, p.z, 0.2, 0.2, 0.2, 0, 0, 0, 4);
+  var inner = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 0, 0x5a1ab8, 0xd040ff, { add: false, seed: 4.2 }), p.x, gy + R * 0.16, p.z, 0.2, 0.2, 0.2, 0, 0, 0, 3);
+  b11Glow(fx, p.x, gy + R * 0.42, p.z, "magic5", 0xc45cff, 0.40, R * 0.9);
+  b11Mats(fx);
+  var gd = dfxLayer(fx, "vapor3", "norm", "ground", 8, false), gl = dfxLayer(fx, "magic5", "add", "ground", 10, false), sm = dfxLayer(fx, "vapor3", "norm", "bill", 20, false), gw = dfxLayer(fx, "magic5", "add", "bill", 22, false), st = dfxLayer(fx, "star3", "add", "bill", 6, false), sp = dfxLayer(fx, "spark4", "add", "bill", 20, false);
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, TTL * 0.85, R * 0.45, R * 0.98, 0.28, 0.10, 0.48, 0.42, 0.16, 0.6, 0.1, 0);
+  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, TTL * 0.8, R * 0.35, R * 0.9, 0.65, 0.30, 0.95, 0.32, 0.16, 0.55, 0.1, 0);
+  b11C(st, p.x, gy + R * 0.3, p.z + 0.2, 0, 0, 0, T0 + 0.02, 0.45, 0.8, R * 0.85, 0.80, 0.45, 1.0, 0.8, 0, 1.4, 0, 0.55);
+  for (var i = 0; i < 20; i++) { var a = i * 2.3999, rr = R * (0.18 + 0.72 * dfxRnd(i * 1.7 + 3)), h = 0.25 + dfxRnd(i + 5) * R * 0.34;
+    b11C(sm, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, Math.cos(a) * 0.35, 0.45, Math.sin(a) * 0.35, T0 + 0.05 + i * 0.02, TTL * 0.78, R * 0.16, R * 0.4, 0.32, 0.12, 0.55, 0.48, a, 1.0, 0, 0.6);
+    if (i % 3 === 0) b11C(gw, p.x + Math.cos(a) * rr * 0.8, gy + h + 0.2, p.z + Math.sin(a) * rr * 0.8, Math.cos(a) * 0.4, 0.5, Math.sin(a) * 0.4, T0 + 0.07 + i * 0.02, TTL * 0.55, R * 0.12, R * 0.3, 0.72, 0.34, 1.0, 0.42, a, 1.6, 0, 0.5);
+    if (i % 4 === 0) b11C(sp, p.x + Math.cos(a) * R * 0.2, gy + 0.4, p.z + Math.sin(a) * R * 0.2, Math.cos(a) * 2.4, 1.6 + dfxRnd(i + 3) * 1.8, Math.sin(a) * 2.4, T0 + 0.02 + i * 0.01, 0.75, 0.16, 0.05, 0.78, 0.42, 1.0, 0.85, a, 3.4, 4, 0.5); }
+  var oM = outer.material, iM = inner.material;
+  fx.tick = function (dt, age) { var g = Math.min(1, age / 0.36), e = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (TTL - age) / 0.95));
+    var s = R * (0.12 + 0.88 * e); outer.scale.set(s, s * 0.95, s); inner.scale.set(s * 0.93, s * 0.9, s * 0.93);
+    var f = Math.min(1, age / 0.16) * die; oM.uniforms.uA.value = f; iM.uniforms.uA.value = f * 0.9; };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function cvxRuse(p, r, life) { try {
+  p = dfxPP(p); var R = r || 4.15, TTL = Math.max(1.5, life || 12.75), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value;
+  var h = b9Smoke(p, R, TTL, 0xd6d0ec, { coreOp: 0.99 }); if (!h) return null;
+  var fx = h.fx || h; var vp = dfxLayer(fx, "vapor2", "norm", "bill", 34, false), gw = dfxLayer(fx, "magic5", "add", "bill", 10, false);
+  for (var i = 0; i < 26; i++) { var a = i * 2.3999, rr = R * (0.5 + 0.36 * dfxRnd(i + 3)), hh = gy + R * (0.5 + 0.55 * dfxRnd(i * 1.7 + 5));
+    b11C(vp, p.x + Math.cos(a) * rr, hh, p.z + Math.sin(a) * rr, Math.cos(a) * 0.12, 0.10, Math.sin(a) * 0.12, T0 + 0.05 + i * 0.004, TTL * 0.9, R * 0.44, R * 0.74, 0.86, 0.84, 0.95, 0.62, dfxRnd(i * 5) * 6.3, 0.22, 0, 0.9); }
+  for (var j = 0; j < 6; j++) { var a2 = j * 1.05 + 0.4; b11C(gw, p.x + Math.cos(a2) * R * 0.4, gy + R * (0.8 + 0.35 * dfxRnd(j + 2)), p.z + Math.sin(a2) * R * 0.4, 0, 0.15, 0, T0 + 0.08 + j * 0.02, TTL * 0.85, R * 0.34, R * 0.6, 0.72, 0.68, 0.85, 0.07, 0, 0.25, 0, 0.85); }
+  return b11Add(h);
+} catch (e) { dfxErr(e); return null; } }
+function cvxRuseAt(p, dur, r) { try { var m = a18Smoke(p, dur, r, 0xb9a8d8, 0xe8e0f4); if (m) m.visible = false; } catch (e) {} return cvxRuse(p, r, dur); }
+
+function cvxNotDeadYet(p, dur) { try {
+  p = dfxPP(p); var TTL = Math.max(2, dur || 5.3), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 1.1, p.z);
+  var root = b11Group(fx, p.x, gy, p.z), mat = b11Mat(B11_SURF_FS, 6, 0xff86d4, 0xfff4fc, { add: false, seed: 1.1 }), sph = b11SphGeo(), cyl = b11CylGeo();
+  b11Mk(fx, root, sph, mat, 0, 1.22, 0, 0.32, 0.48, 0.23, 0, 0, 0, 5);
+  b11Mk(fx, root, sph, mat, 0, 0.84, 0, 0.27, 0.24, 0.21, 0, 0, 0, 5);
+  b11Mk(fx, root, sph, mat, 0, 1.78, 0, 0.19, 0.22, 0.19, 0, 0, 0, 5);
+  b11Mk(fx, root, cyl, mat, 0, 1.56, 0, 0.085, 0.14, 0.085, 0, 0, 0, 5);
+  b11Mk(fx, root, cyl, mat, -0.42, 1.20, 0, 0.078, 0.62, 0.078, 0, 0, 0.32, 5);
+  b11Mk(fx, root, cyl, mat, 0.42, 1.20, 0, 0.078, 0.62, 0.078, 0, 0, -0.32, 5);
+  b11Mk(fx, root, cyl, mat, -0.62, 0.86, 0.04, 0.066, 0.5, 0.066, -0.2, 0, 0.1, 5);
+  b11Mk(fx, root, cyl, mat, 0.62, 0.86, 0.04, 0.066, 0.5, 0.066, -0.2, 0, -0.1, 5);
+  b11Mk(fx, root, cyl, mat, -0.16, 0.50, 0, 0.105, 0.52, 0.105, 0, 0, 0.03, 5);
+  b11Mk(fx, root, cyl, mat, 0.16, 0.50, 0, 0.105, 0.52, 0.105, 0, 0, -0.03, 5);
+  b11Mk(fx, root, cyl, mat, -0.17, 0.15, 0, 0.085, 0.36, 0.085, 0, 0, 0.01, 5);
+  b11Mk(fx, root, cyl, mat, 0.17, 0.15, 0, 0.085, 0.36, 0.085, 0, 0, -0.01, 5);
+  b11Glow(fx, p.x, gy + 1.2, p.z, "magic5", 0xffb0e6, 0.42, 2.6);
+  b11Mats(fx);
+  var gd = dfxLayer(fx, "vapor3", "norm", "ground", 12, false), gl = dfxLayer(fx, "magic5", "add", "ground", 12, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 34, false), gw = dfxLayer(fx, "magic5", "add", "bill", 44, true), st = dfxLayer(fx, "star3", "add", "bill", 24, true), fl = dfxLayer(fx, "flare1", "add", "bill", 4, false), bm = dfxBeamLayer(fx, "trace1", "add", 8, false), sp = dfxLayer(fx, "spark4", "add", "bill", 32, true);
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, TTL, 0.8, 2.8, 0.62, 0.28, 0.50, 0.42, 0.16, 0.6, 0.12, 0);
+  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, TTL, 0.6, 2.3, 1.0, 0.52, 0.78, 0.34, 0.14, 0.55, 0.12, 0);
+  b11C(fl, p.x, gy + 1.45, p.z + 0.2, 0, 0, 0, T0 + 0.05, 0.65, 1.0, 3.6, 1.0, 0.72, 0.9, 0.75, 0, 1.4, 0, 0.4);
+  b11C(st, p.x, gy + 1.55, p.z + 0.12, 0, 0, 0, T0 + 0.05, 0.75, 0.8, 2.8, 1.0, 0.85, 0.95, 0.85, 0, 2.0, 0, 0.4);
+  for (var i = 0; i < 8; i++) { var a = i * 0.785 + 0.3, rr = 0.5 + dfxRnd(i + 2) * 0.8, h = 2.8 + dfxRnd(i + 4) * 1.8, b = T0 + 0.08 + i * 0.05;
+    dfxBeamAdd(bm, p.x + Math.cos(a) * rr, gy + 0.06, p.z + Math.sin(a) * rr, p.x + Math.cos(a) * rr * 0.72, gy + h, p.z + Math.sin(a) * rr * 0.72, b, 1.3, 0.55 + (i % 3) * 0.16, 0.5, 1.0, 0.62, 0.88, 2.0, 0.12, 22 + i * 2, 0.08, 0.6); }
+  for (var j = 0; j < 22; j++) { var a3 = j * 2.3999, rr3 = 0.25 + dfxRnd(j * 1.7 + 3) * 1.4, h3 = 0.35 + dfxRnd(j + 5) * 2.3, b3 = T0 + 0.05 + j * 0.03;
+    b11C(gw, p.x + Math.cos(a3) * rr3, gy + h3, p.z + Math.sin(a3) * rr3, Math.cos(a3) * 0.14, 0.6 + dfxRnd(j + 7) * 0.5, Math.sin(a3) * 0.14, b3, 1.15, 0.28, 0.85, 1.0, 0.72, 0.92, 0.42, a3, 1.0, 0, 0.6);
+    if (j % 2 === 0) b11C(st, p.x + Math.cos(a3) * rr3 * 0.8, gy + 0.6 + dfxRnd(j + 9) * 1.8, p.z + Math.sin(a3) * rr3 * 0.8, Math.sin(a3) * 0.2, 0.5 + dfxRnd(j + 3) * 0.4, -Math.cos(a3) * 0.2, b3 + 0.08, 1.5, 0.26, 0.66, 1.0, 0.82, 0.95, 0.8, a3, 1.2, 0, 0.55); }
+  var ov = b11Overlay(B11_NDY_BG, TTL, false), m = mat;
+  fx.tick = function (dt, age) { var g = Math.min(1, age / 0.42), e = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (TTL - age) / 0.9));
+    var s = 0.55 + 0.45 * e; root.scale.set(s, 0.6 + 0.4 * e, s); m.uniforms.uA.value = (0.55 + 0.35 * e) * Math.min(1, age / 0.18) * die;
+    fx._ne = (fx._ne == null ? 0.03 : fx._ne) - dt; if (fx._ne <= 0) { fx._ne = 0.07; var ts = dfxU.value;
+      dfxCardEmit(gw, p.x + (dfxRnd(age * 5.3) - 0.5) * 1.6, gy + 0.4 + dfxRnd(age * 7.1) * 1.7, p.z + (dfxRnd(age * 9.7) - 0.5) * 1.6, (dfxRnd(age * 11.1) - 0.5) * 0.25, 0.8 + dfxRnd(age * 13.3) * 0.5, (dfxRnd(age * 15.7) - 0.5) * 0.25, ts, 1.1, 0.2, 0.56, 1.0, 0.72, 0.9, 0.42, dfxRnd(age * 17.9) * 6.3, 1.0, 0, 0.2, 0.55, 0.2, 1, 1, 0, 0); } };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+// ---------- B11 HARBOR ----------
+function b11WallGeo(Rc, TH, H, zOff, rMul, hMul, yBase) { var g = new THREE.CylinderGeometry(Rc * rMul, Rc * (rMul + 0.015), H * hMul, 36, 6, true, -TH / 2, TH); g.rotateY(Math.PI); g.translate(0, H * hMul / 2 + (yBase || 0), Rc * rMul + (zOff || 0)); return g; }
+function hbxSurgeOrb(p0) { try {
+  var root = new THREE.Group(); if (p0) root.position.set(p0.x, p0.y || 1, p0.z);
+  var fx = dfxNew(600, root.position.x, root.position.y, root.position.z);
+  b11Mk(fx, root, b11SphGeo(), b11Mat(B11_SURF_FS, 1, 0x2ab8d0, 0xdcfbff, { seed: 1.4 }), 0, 0, 0, 0.26, 0.26, 0.26);
+  b11Mk(fx, root, b11SphGeo(), b11Mat(B11_SURF_FS, 7, 0x1a6f9a, 0xc8f6ff, { seed: 2.2 }), 0, 0, 0, 0.15, 0.15, 0.15);
+  b11Mats(fx);
+  var gl = dfxSprite("magic5", 0x7adce8, 0.5, 1.0); root.add(gl);
+  scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  var tr = dfxLayer(fx, "vapor2", "norm", "bill", 40, true), tr2 = dfxLayer(fx, "vapor3", "norm", "bill", 30, true), sp = dfxLayer(fx, "spark1", "add", "bill", 26, true);
+  fx._ne = 0; fx.tick = function (dt, age) { var p = root.position, s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.04;
+    dfxCardEmit(tr, p.x + (dfxRnd(age * 7 + 1) - 0.5) * 0.2, p.y + (dfxRnd(age * 9 + 2) - 0.5) * 0.2, p.z + (dfxRnd(age * 11 + 3) - 0.5) * 0.2, (dfxRnd(age * 13) - 0.5) * 0.25, -0.3, (dfxRnd(age * 17) - 0.5) * 0.25, s, 0.42, 0.24, 0.62, 0.42, 0.78, 0.9, 0.58, 0, 1.2, 0, 0.14, 0.55, 0.25, 1, 1, 0, 0);
+    dfxCardEmit(tr2, p.x + (dfxRnd(age * 19) - 0.5) * 0.18, p.y + (dfxRnd(age * 23) - 0.5) * 0.18, p.z + (dfxRnd(age * 25) - 0.5) * 0.18, (dfxRnd(age * 27) - 0.5) * 0.2, -0.22, (dfxRnd(age * 29) - 0.5) * 0.2, s, 0.38, 0.3, 0.66, 0.78, 0.96, 1.0, 0.45, 0, 1.4, 0, 0.14, 0.55, 0.25, 1, 1, 0, 0);
+    if (Math.sin(age * 5) > 0.4) dfxCardEmit(sp, p.x, p.y, p.z, (dfxRnd(age * 21) - 0.5) * 0.6, 0.25, (dfxRnd(age * 31) - 0.5) * 0.6, s, 0.3, 0.1, 0.04, 0.78, 0.96, 1.0, 0.72, 0, 3.0, 2, 0.1, 0.5, 0.3, 1, 1, 0, 0); } };
+  var h = dfxHandle(fx);
+  h.setPos = function (p) { try { root.position.set(p.x, p.y, p.z); fx.cx = p.x; fx.cy = p.y; fx.cz = p.z; } catch (e) {} };
+  h.move = function (x, y, z) { root.position.set(x, y, z); fx.cx = x; fx.cy = y; fx.cz = z; };
+  return b11Add(h);
+} catch (e) { dfxErr(e); return null; } }
+
+function hbxCascade(p, r, life, yaw) { try {
+  p = dfxPP(p); var R = r || 6, TTL = 2.6, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 0.8, p.z);
+  var pool = b11Mk(fx, null, b11CircleGeo(), b11Mat(B11_WATER_FS, 0, 0x0a2440, 0x5fd8f0, { add: false, seed: 2.3 }), p.x, gy + 0.045, p.z, 0.2, 0.2, 0.2, -Math.PI / 2, 0, 0, 3);
+  b11Glow(fx, p.x, gy + 0.35, p.z, "magic5", 0x9ff0ff, 0.55, 1.9);
+  b11Mats(fx);
+  var gd = dfxLayer(fx, "vapor3", "norm", "ground", 8, false), sm = dfxLayer(fx, "vapor3", "norm", "bill", 30, false), gw = dfxLayer(fx, "magic5", "add", "bill", 24, false), sp = dfxLayer(fx, "spark1", "add", "bill", 28, false);
+  dfxGroundAdd(gd, p.x, gy + 0.05, p.z, T0, TTL, R * 0.7, R * 1.02, 0.62, 0.92, 1.0, 0.30, 0.14, 0.6, 0.1, 0);
+  b11C(gw, p.x, gy + 0.5, p.z + 0.1, 0, 0, 0, T0 + 0.01, 0.45, R * 0.35, R * 0.95, 0.72, 0.96, 1.0, 0.7, 0, 1.2, 0, 0.5);
+  for (var i = 0; i < 22; i++) { var a = i * 2.3999, rr = R * (0.3 + 0.66 * Math.sqrt(dfxRnd(i * 1.7 + 3)));
+    b11C(sm, p.x + Math.cos(a) * rr, gy + 0.12 + dfxRnd(i + 5) * 0.5, p.z + Math.sin(a) * rr, Math.cos(a) * 0.45, 0.35 + dfxRnd(i + 7) * 0.4, Math.sin(a) * 0.45, T0 + 0.02 + i * 0.012, 0.85, R * 0.14, R * 0.34, 0.72, 0.92, 0.98, 0.45, a, 0.9, 0, 0.55);
+    if (i % 2 === 0) b11C(sp, p.x + Math.cos(a) * rr, gy + 0.25, p.z + Math.sin(a) * rr, Math.cos(a) * (0.8 + dfxRnd(i + 9) * 0.9), 1.4 + dfxRnd(i + 3) * 1.5, Math.sin(a) * (0.8 + dfxRnd(i + 9) * 0.9), T0 + 0.03 + i * 0.01, 0.7, 0.11, 0.04, 0.74, 0.95, 1.0, 0.8, 0, 3.2, 5, 0.5); }
+  b11C(gw, p.x, gy + 0.3, p.z, 0, 0.4, 0, T0 + 0.02, 0.9, R * 0.25, R * 0.5, 0.85, 0.98, 1.0, 0.45, 0, 0.5, 0, 0.5);
+  var pm = pool.material;
+  fx.tick = function (dt, age) { var g = Math.min(1, age / 0.34), e = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (TTL - age) / 0.55));
+    var s = R * (0.25 + 0.75 * e); pool.scale.set(s, s * 0.92, 1); pm.uniforms.uA.value = Math.min(1, age / 0.14) * die * 0.9; };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+function hbxSurge(p, r, life) { return hbxCascade(p, r, life, 0); }
+
+function hbxHighTide(p0, yaw0, opts) { try {
+  var O = opts || {}, L = O.dist || 18, W = O.width || 10, H = O.height || 8, LIFE = Math.max(2, O.life || 15), TRAVEL = O.travel || 60, SPEED = 25, TTL = TRAVEL / SPEED + LIFE + 1.5, T0 = dfxU.value;
+  var pc = p0 ? dfxPP(p0) : { x: 0, y: 0, z: 0 }, gy = dfxGY(pc.x, pc.z, pc.y), Y = yaw0 || 0;
+  var Rc = 14, TH = Math.max(0.25, (W / 2) / (Rc * 0.5) * 0.5 + 0.0) ; TH = Math.min(1.9, W / Rc);
+  var fx = dfxNew(TTL, pc.x, gy + H * 0.5, pc.z), root = b11Group(fx, pc.x, gy, pc.z, Y);
+  var gA = b11WallGeo(Rc, TH, H, 0, 1, 1, 0);
+  fx.doneFns = [function () { try { gA.dispose(); } catch (e) {} }];
+  var mA = b11Mat(B11_WATER_FS, 1, 0x176a8c, 0x9fe8ff, { add: false, seed: 1.3 });
+  b11Mk(fx, root, gA, mA, 0, 0, 0, 1, 1, 1, 0, 0, 0, 4);
+  b11Mats(fx);
+  var sm = dfxLayer(fx, "smoke", "norm", "bill", 54, true), vp = dfxLayer(fx, "vapor2", "norm", "bill", 44, true), gw = dfxLayer(fx, "magic5", "add", "bill", 24, true);
+  var sx = -Math.cos(Y), sz = Math.sin(Y), ux = -Math.sin(Y), uz = -Math.cos(Y), ox = pc.x, oz = pc.z;
+  var h = dfxHandle(fx); h.obj = root;
+  h.setPos = function (p) { try { ox = p.x; oz = p.z; if (Number.isFinite(p.y)) gy = p.y; root.position.set(ox, gy, oz); fx.cx = ox; fx.cz = oz; } catch (e) {} };
+  h.setDir = function (yw) { try { Y = yw; root.rotation.y = yw; ux = -Math.sin(yw); uz = -Math.cos(yw); sx = -Math.cos(yw); sz = Math.sin(yw); } catch (e) {} };
+  fx._ne = 0; fx.tick = function (dt, age) {
+    var d = Math.min(TRAVEL, age * SPEED), hx = ox + ux * d, hz = oz + uz * d, rise = Math.min(1, age / 0.28), er = 1 - Math.pow(1 - rise, 2), die = Math.max(0, Math.min(1, (TTL - age) / 1.5));
+    root.position.set(hx, gy, hz); fx.cx = hx; fx.cz = hz; root.scale.y = Math.max(0.02, er * die);
+    var f = Math.min(1, age / 0.16) * die; mA.uniforms.uA.value = f;
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.05; var s = dfxU.value, mov = d < TRAVEL - 0.5;
+      for (var i = 0; i < 2; i++) { var off = (dfxRnd(age * 7 + i * 3.1) - 0.5) * W * 0.95, back = dfxRnd(age * 11 + i * 2.3) * (mov ? 2.2 : 6.0), wx = hx - ux * back + sx * off, wz = hz - uz * back + sz * off;
+        dfxCardEmit(sm, wx, gy + H * (0.86 + 0.13 * dfxRnd(age * 13 + i)), wz, -ux * 0.4 + (dfxRnd(age * 17 + i) - 0.5) * 0.4, 1.2 + dfxRnd(age * 19 + i) * 0.9, -uz * 0.4 + (dfxRnd(age * 23 + i) - 0.5) * 0.4, s, 0.9, 1.2, 2.6, 0.82, 0.94, 1.0, 0.75 * die, dfxRnd(age * 29 + i) * 6.3, 0.9, 0, 0.12, 0.55, 0.24, 1, 1, 9, dfxRnd(i * 3) * 4);
+        dfxCardEmit(vp, wx + sx * (i ? 1 : -1) * W * 0.28, gy + 0.5 + dfxRnd(age * 31 + i) * H * 0.7, wz + sz * (i ? 1 : -1) * W * 0.28, -ux * 0.5, 0.7 + dfxRnd(age * 37 + i) * 0.8, -uz * 0.5, s, 0.75, 0.9, 2.0, 0.12, 0.50, 0.64, 0.6 * die, dfxRnd(age * 41 + i) * 6.3, 0.7, 0, 0.14, 0.55, 0.24, 1, 1, 0, 0);
+        if (i === 0) dfxCardEmit(gw, hx + sx * off * 0.9, gy + H * (0.7 + 0.25 * dfxRnd(age * 43)), hz + sz * off * 0.9, -ux * 0.3, 0.9, -uz * 0.3, s, 0.6, 0.5, 1.1, 1.0, 0.88, 0.56, 0.35 * die, 0, 1.4, 0, 0.14, 0.5, 0.3, 1, 1, 0, 0); } } };
+  return b11Add(h);
+} catch (e) { dfxErr(e); return null; } }
+
+function hbxCove(p, r, life) { try {
+  p = dfxPP(p); var R = r || 4.6, TTL = Math.max(1.2, life || 19), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, cy = gy + R * 0.52, fx = dfxNew(TTL, p.x, cy, p.z);
+  var outer = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 1, 0x2ab8d0, 0xdcfbff, { add: false, seed: 0.7 }), p.x, cy, p.z, 0.2, 0.2, 0.2, 0, 0, 0, 4);
+  var inner = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 1, 0x0a5a78, 0x8fe8f5, { add: false, seed: 2.9 }), p.x, cy, p.z, 0.2, 0.2, 0.2, 0, 0, 0, 3);
+  b11Glow(fx, p.x, cy, p.z, "magic5", 0x8fe8f2, 0.32, R * 1.2);
+  b11Mats(fx);
+  var sm = dfxLayer(fx, "vapor3", "norm", "bill", 26, false), gw = dfxLayer(fx, "magic5", "add", "bill", 18, false), gd = dfxLayer(fx, "vapor3", "norm", "ground", 6, false), gl = dfxLayer(fx, "magic5", "add", "ground", 6, false);
+  for (var i = 0; i < 20; i++) { var a = (i / 20) * 6.283 + 0.2, yy = (dfxRnd(i * 1.3 + 2) - 0.4) * 1.1, rr = Math.sqrt(Math.max(0.05, 1 - yy * yy * 0.6)) * R * 0.94;
+    b11C(sm, p.x + Math.cos(a) * rr, cy + yy * R * 0.62, p.z + Math.sin(a) * rr, Math.cos(a) * 0.06, 0.08, Math.sin(a) * 0.06, T0 + 0.05 + i * 0.008, TTL * 0.95, R * 0.18, R * 0.36, 0.76, 0.94, 0.98, 0.34, dfxRnd(i * 5) * 6.3, 0.3, 0, 0.14, 0.85, 0.2, 1, 1, 9, dfxRnd(i * 3) * 4);
+    if (i % 4 === 0) b11C(gw, p.x + Math.cos(a) * rr * 0.9, cy + yy * R * 0.58 + R * 0.25, p.z + Math.sin(a) * rr * 0.9, 0, 0.06, 0, T0 + 0.07 + i * 0.01, TTL * 0.9, R * 0.14, R * 0.32, 0.55, 0.92, 1.0, 0.24, a, 0.4, 0, 0.85); }
+  for (var j = 0; j < 8; j++) { var a2 = j * 0.785 + 0.3; b11C(sm, p.x + Math.cos(a2) * R * 0.93, gy + 0.32, p.z + Math.sin(a2) * R * 0.93, 0, 0.18, 0, T0 + 0.08 + j * 0.01, TTL * 0.92, R * 0.14, R * 0.28, 0.82, 0.96, 1.0, 0.28, dfxRnd(j * 7) * 6.3, 0.4, 0, 0.85); }
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, TTL, R * 0.7, R * 1.02, 0.14, 0.46, 0.58, 0.42, 0.16, 0.6, 0.1, 0);
+  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, TTL, R * 0.6, R * 1.0, 0.42, 0.80, 0.92, 0.20, 0.16, 0.6, 0.1, 0);
+  var oM = outer.material, iM = inner.material;
+  fx.tick = function (dt, age) { var g = Math.min(1, age / 0.45), e = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (TTL - age) / 0.9));
+    var s = R * (0.2 + 0.8 * e); outer.scale.set(s, s * 0.92, s); inner.scale.set(s * 0.94, s * 0.87, s * 0.94);
+    var f = Math.min(1, age / 0.2) * die; oM.uniforms.uA.value = f; iM.uniforms.uA.value = f * 0.82; outer.rotation.y += dt * 0.12; inner.rotation.y -= dt * 0.08; };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+function hbxCoveAt(p, dur, r) { try { var m = a18Smoke(p, dur, r, 0x3fa0c0, 0xbfeef2); if (m) m.visible = false; } catch (e) {} return hbxCove(p, r, dur); }
+
+function hbxReckoning(p, yaw, dist, opts) { try {
+  p = dfxPP(p); var O = opts || {}, D = dist || 34, LIFE = Math.max(2.5, O.life || 7), TTL = D / 8 + LIFE, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, Y = yaw || 0;
+  var fx = dfxNew(TTL, p.x, gy + 1.0, p.z), root = b11Group(fx, p.x, gy, p.z, Y), ux = -Math.sin(Y), uz = -Math.cos(Y), sx = -Math.cos(Y), sz = Math.sin(Y), ox = p.x, oz = p.z;
+  var geos = [], mats = [], Wc = 4.0, Rc = 3.4, TH = Wc / Rc;
+  for (var i = 0; i < 5; i++) { var H = 2.3 + 0.3 * ((i * 7) % 3) / 2, g = new THREE.CylinderGeometry(Rc, Rc * 1.03, H, 18, 4, true, -TH / 2, TH); g.rotateY(Math.PI); g.translate(0, H / 2, Rc); geos.push(g);
+    var m = b11Mat(B11_WATER_FS, 1, 0x0a1c4a, 0xffc866, { add: false, p: 0.02, seed: 1.2 + i * 1.7 }); mats.push(m);
+    b11Mk(fx, root, g, m, (i - 2) * 4.25, 0, (i % 2) * 0.35, 1, 1, 1, 0, 0, 0, 4 + (i % 2)); }
+  fx.doneFns = [function () { for (var k = 0; k < geos.length; k++) { try { geos[k].dispose(); } catch (e) {} } }];
+  b11Mats(fx);
+  var sm = dfxLayer(fx, "smoke", "norm", "bill", 60, true), vp = dfxLayer(fx, "vapor3", "norm", "bill", 50, true), gw = dfxLayer(fx, "magic5", "add", "bill", 26, true), sp = dfxLayer(fx, "spark1", "add", "bill", 24, true);
+  var h = dfxHandle(fx);
+  h.setPos = function (q) { try { ox = q.x; oz = q.z; if (Number.isFinite(q.y)) gy = q.y; root.position.set(ox, gy, oz); fx.cx = ox; fx.cz = oz; } catch (e) {} };
+  h.setDir = function (yw) { try { Y = yw; root.rotation.y = yw; ux = -Math.sin(yw); uz = -Math.cos(yw); sx = -Math.cos(yw); sz = Math.sin(yw); } catch (e) {} };
+  fx._ne = 0; fx.tick = function (dt, age) {
+    var d = Math.min(D, age * 8), hx = ox + ux * d, hz = oz + uz * d, rise = Math.min(1, age / 0.25), er = 1 - Math.pow(1 - rise, 2), die = Math.max(0, Math.min(1, (TTL - age) / 0.8));
+    root.position.set(hx, gy, hz); fx.cx = hx; fx.cz = hz; root.scale.y = Math.max(0.02, er * (0.55 + 0.45 * die));
+    var f = Math.min(1, age / 0.15) * die; for (var k = 0; k < mats.length; k++) mats[k].uniforms.uA.value = f;
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.05; var s = dfxU.value;
+      for (var i = 0; i < 3; i++) { var off = (i - 1) * 3.4 + (dfxRnd(age * 7 + i * 2.9) - 0.5) * 2.8, back = dfxRnd(age * 11 + i * 1.7) * 2.4, wx = hx - ux * back + sx * off, wz = hz - uz * back + sz * off;
+        dfxCardEmit(sm, wx, gy + 1.5 + dfxRnd(age * 13 + i) * 1.5, wz, -ux * 0.5 + (dfxRnd(age * 17 + i) - 0.5) * 0.5, 1.3 + dfxRnd(age * 19 + i) * 0.9, -uz * 0.5 + (dfxRnd(age * 23 + i) - 0.5) * 0.5, s, 0.8, 0.8, 1.9, 0.80, 0.92, 0.98, 0.72 * die, dfxRnd(age * 29 + i) * 6.3, 0.9, 0, 0.12, 0.55, 0.24, 1, 1, 9, dfxRnd(i * 3) * 4);
+        dfxCardEmit(vp, wx + sx * 0.6, gy + 0.4 + dfxRnd(age * 31 + i) * 1.4, wz + sz * 0.6, -ux * 0.5, 0.7 + dfxRnd(age * 37 + i) * 0.7, -uz * 0.5, s, 0.7, 0.8, 1.7, 0.04, 0.14, 0.32, 0.66 * die, dfxRnd(age * 41 + i) * 6.3, 0.7, 0, 0.14, 0.55, 0.24, 1, 1, 0, 0); }
+      dfxCardEmit(gw, hx + sx * (dfxRnd(age * 43) - 0.5) * 10, gy + 2.2 + dfxRnd(age * 47) * 1.2, hz + sz * (dfxRnd(age * 43) - 0.5) * 10, -ux * 0.3, 1.0, -uz * 0.3, s, 0.55, 0.55, 1.2, 1.0, 0.82, 0.42, 0.4 * die, 0, 1.4, 0, 0.14, 0.5, 0.3, 1, 1, 0, 0);
+      dfxCardEmit(sp, hx + sx * (dfxRnd(age * 53) - 0.5) * 12, gy + 1.2 + dfxRnd(age * 57) * 2.0, hz + sz * (dfxRnd(age * 53) - 0.5) * 12, -ux * 0.8, 1.6 + dfxRnd(age * 59) * 1.2, -uz * 0.8, s, 0.55, 0.12, 0.04, 0.88, 0.94, 1.0, 0.75, 0, 3.2, 4, 0.5); } };
+  return b11Add(h);
+} catch (e) { dfxErr(e); return null; } }
+
+// ---------- B11 WAYLAY ----------
+var B11_LS_BG = "linear-gradient(70deg,rgba(216,255,90,0) 12%,rgba(216,255,90,.20) 15%,rgba(240,255,200,.38) 16.2%,rgba(216,255,90,.20) 17.4%,rgba(216,255,90,0) 20%),linear-gradient(110deg,rgba(216,255,90,0) 80%,rgba(216,255,90,.20) 83%,rgba(240,255,200,.38) 84.2%,rgba(216,255,90,.20) 85.4%,rgba(216,255,90,0) 88%),radial-gradient(22% 16% at 6% 104%,rgba(216,255,90,.30),rgba(160,240,60,0) 70%),radial-gradient(22% 16% at 94% 104%,rgba(216,255,90,.30),rgba(160,240,60,0) 70%)";
+var B11_RF_BG = "radial-gradient(42% 40% at 10% 108%,rgba(216,255,90,.85),rgba(160,255,80,0) 70%),radial-gradient(42% 40% at 90% 108%,rgba(216,255,90,.85),rgba(160,255,80,0) 70%),radial-gradient(120% 120% at 50% 50%,rgba(120,240,255,0) 60%,rgba(170,120,255,.35) 100%)";
+var B11_CP_BG = "radial-gradient(34% 42% at 8% 106%,rgba(216,255,90,.85),rgba(190,255,140,.35) 40%,rgba(140,240,80,0) 70%),radial-gradient(34% 42% at 92% 106%,rgba(216,255,90,.85),rgba(190,255,140,.35) 40%,rgba(140,240,80,0) 70%)";
+
+function wayxSaturate(o, p, opts) { try {
+  var G = ifxGeos(); opts = opts || {}; o = dfxPP(o); p = dfxPP(p);
+  var flyT = opts.flyT || 0.3, R = opts.radius || 4.5, TTL = flyT + 2.8, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 1.0, p.z);
+  var orb = b11Group(fx, o.x, o.y || 1.4, o.z), sph = b11SphGeo();
+  b11Mk(fx, orb, sph, b11Mat(B11_SURF_FS, 7, 0x7ab81a, 0xf4ffd0, { seed: 1.3 }), 0, 0, 0, 0.2, 0.2, 0.2);
+  var glow = dfxSprite("magic5", 0xd8ff5a, 0.65, 1.0); orb.add(glow);
+  var dome = b11Mk(fx, null, sph, b11Mat(B11_SURF_FS, 5, 0xffffff, 0xffffff, { add: false, seed: 2.4 }), p.x, gy + R * 0.2, p.z, 0.05, 0.05, 0.05, 0, 0, 0, 4);
+  var matP1 = b11Mat(B11_FX_FS, 6, 0xc8f04a, 0xffffff, { seed: 1.1 }), matP2 = b11Mat(B11_FX_FS, 6, 0xf6ffd8, 0xffffff, { seed: 3.2 });
+  var petals = [], cy = gy + 1.05 + R * 0.10, plen = 1.7 * (R / 4.5);
+  for (var i = 0; i < 6; i++) { var a = i * 1.0472 + 0.15 + (i % 2) * 0.12, L2 = plen * (i % 2 ? 0.82 : 1.0);
+    var pm = b11Mk(fx, null, b11QuadGeo(), i % 2 ? matP2 : matP1, p.x + Math.cos(a) * L2 * 0.5, cy + Math.sin(a) * L2 * 0.5, p.z + 0.16, 0.34, L2, 1, 0, 0, a - Math.PI / 2, 7); petals.push(pm); }
+  b11Glow(fx, p.x, cy, p.z + 0.2, "magic5", 0xf4ffd8, 0.5, 1.6);
+  b11Mats(fx);
+  var tr = dfxLayer(fx, "vapor2", "norm", "bill", 30, true), tw = dfxLayer(fx, "magic5", "add", "bill", 26, true), sp = dfxLayer(fx, "spark4", "add", "bill", 22, true);
+  var sm = dfxLayer(fx, "vapor3", "norm", "bill", 26, false), gw = dfxLayer(fx, "magic5", "add", "bill", 26, false), st = dfxLayer(fx, "star3", "add", "bill", 14, false), gl = dfxLayer(fx, "magic5", "add", "ground", 6, false);
+  dfxGroundAdd(gl, p.x, gy + 0.05, p.z, T0 + flyT, TTL - flyT, R * 0.4, R * 0.9, 0.76, 0.95, 0.55, 0.28, 0.14, 0.6, 0.1, 0);
+  for (var j = 0; j < 14; j++) { var a2 = j * 2.3999, rr = R * (0.2 + 0.6 * Math.sqrt(dfxRnd(j * 1.7 + 3))), h2 = 0.2 + dfxRnd(j + 5) * R * 0.45;
+    b11C(sm, p.x + Math.cos(a2) * rr, gy + h2, p.z + Math.sin(a2) * rr, Math.cos(a2) * 0.25, 0.35, Math.sin(a2) * 0.25, T0 + flyT + 0.03 + j * 0.015, 1.6, 0.55, 1.3, 0.62, 0.78, 0.52, 0.42, a2, 0.9, 0, 0.55);
+    if (j % 2 === 0) b11C(gw, p.x + Math.cos(a2) * rr * 0.8, gy + h2 + 0.2, p.z + Math.sin(a2) * rr * 0.8, Math.cos(a2) * 0.3, 0.4, Math.sin(a2) * 0.3, T0 + flyT + 0.05 + j * 0.015, 1.3, 0.32, 0.8, 0.85, 0.65, 1.0, 0.38, a2, 1.4, 0, 0.55); }
+  for (var k = 0; k < 8; k++) { var a3 = k * 0.785 + 0.2; b11C(st, p.x + Math.cos(a3) * R * 0.32, gy + 0.7 + dfxRnd(k + 2) * 0.9, p.z + Math.sin(a3) * R * 0.32 + 0.1, Math.cos(a3) * 0.3, 0.25, Math.sin(a3) * 0.3, T0 + flyT + 0.04 + k * 0.02, 0.9, 0.34, 0.9, 0.72, 0.48, 1.0, 0.55, a3, 1.0, 0, 0.5); }
+  var oM = orb, dM = dome.material, pM1 = matP1, pM2 = matP2;
+  fx._ne = 0;
+  fx.tick = function (dt, age) {
+    if (age < flyT) { var kk = age / flyT; orb.position.set(o.x + (p.x - o.x) * kk, (o.y || 1.4) + ((gy + 1.1) - (o.y || 1.4)) * kk + Math.sin(kk * Math.PI) * 0.5, o.z + (p.z - o.z) * kk); orb.rotation.y += dt * 7;
+      fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.035; var s = dfxU.value, q = orb.position;
+        dfxCardEmit(tr, q.x, q.y, q.z, (dfxRnd(age * 7) - 0.5) * 0.2, -0.1, (dfxRnd(age * 9) - 0.5) * 0.2, s, 0.38, 0.22, 0.55, 0.82, 0.95, 0.5, 0.55, 0, 1.4, 0, 0.14, 0.55, 0.25, 1, 1, 0, 0);
+        dfxCardEmit(tw, q.x, q.y, q.z, 0, 0, 0, s, 0.3, 0.24, 0.5, 0.9, 0.85, 0.45, 0.55, 0, 1.8, 0, 0.14, 0.5, 0.3, 1, 1, 0, 0);
+        dfxCardEmit(sp, q.x, q.y, q.z, (dfxRnd(age * 11) - 0.5) * 0.5, 0.25, (dfxRnd(age * 13) - 0.5) * 0.5, s, 0.3, 0.1, 0.04, 0.85, 0.95, 0.5, 0.8, 0, 3.0, 2, 0.1, 0.5, 0.3, 1, 1, 0, 0); }
+      return; }
+    if (orb.visible) { orb.visible = false; }
+    var ba = age - flyT, g = Math.min(1, ba / 0.32), e = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (TTL - age) / 0.8));
+    var s = R * (0.1 + 0.9 * e); dome.scale.set(s, s * 0.86, s); dM.uniforms.uA.value = Math.min(1, ba / 0.14) * die;
+    var ps = Math.min(1, ba / 0.2) * die; pM1.uniforms.uA.value = ps * 0.95; pM2.uniforms.uA.value = ps * 0.95;
+    for (var i2 = 0; i2 < petals.length; i2++) { var pm2 = petals[i2], sc = (0.35 + 0.65 * e) * (0.75 + 0.25 * Math.min(1, ba / 0.5)); pm2.rotation.z += dt * (i2 % 2 ? 0.5 : -0.5); pm2.scale.set(0.34 * sc, plen * sc * (i2 % 2 ? 0.82 : 1.0), 1); } };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function wayxLightspeed(o, d, opts) { try {
+  opts = opts || {}; o = dfxPP(o); var ddx = d.x || 0, ddz = d.z || 0, dl = Math.hypot(ddx, ddz) || 1; ddx /= dl; ddz /= dl;
+  var LEN = opts.len || 9, TTL = 0.6, T0 = dfxU.value, gy = dfxGY(o.x, o.z, o.y), yw = Math.atan2(-ddx, -ddz), fx = dfxNew(TTL, o.x, gy + 1.0, o.z);
+  var root = b11Group(fx, o.x, gy, o.z, yw), geo = b11QuadGeo();
+  var mc = b11Mat(B11_FX_FS, 6, 0xd4ff4a, 0xffffff, { seed: 1.1 }), mp = b11Mat(B11_FX_FS, 6, 0xff6ad8, 0xffe4fa, { seed: 2.3 }), mw = b11Mat(B11_FX_FS, 6, 0xf4ffd8, 0xffffff, { seed: 3.5 });
+  var defs = [[-0.52, 1.05, 0.46, mc], [0.52, 1.05, 0.46, mc], [-0.95, 0.82, 0.30, mp], [0.95, 0.82, 0.30, mp], [0, 1.24, 0.20, mw]];
+  for (var i = 0; i < defs.length; i++) { var df = defs[i]; b11Mk(fx, root, geo, df[3], df[0], df[1], -LEN / 2, df[2], LEN, 1, -Math.PI / 2, 0, 0, 6); }
+  b11Mats(fx);
+  var ex = o.x + ddx * LEN, ez = o.z + ddz * LEN, sx = -ddz, sz = ddx;
+  var sp = dfxLayer(fx, "spark4", "add", "bill", 26, false), gw = dfxLayer(fx, "magic5", "add", "bill", 18, false), tr = dfxLayer(fx, "vapor2", "norm", "bill", 18, false);
+  for (var j = 0; j < 12; j++) { var u = dfxRnd(j * 1.7 + 2); b11C(sp, o.x + ddx * LEN * u + sx * (dfxRnd(j + 5) - 0.5) * 0.7, gy + 0.8 + dfxRnd(j + 7) * 0.7, o.z + ddz * LEN * u + sz * (dfxRnd(j + 5) - 0.5) * 0.7, ddx * (1.5 + dfxRnd(j + 3) * 2.0), 0.2, ddz * (1.5 + dfxRnd(j + 3) * 2.0), T0 + 0.02 + u * 0.08, 0.34, 0.12, 0.04, j % 2 ? 1.0 : 0.96, j % 2 ? 0.72 : 0.48, j % 2 ? 0.9 : 0.85, 0.85, 0, 3.4, 0, 0.1, 0.5, 0.3, 1, 1, 0, 0); }
+  for (var k = 0; k < 8; k++) { var a = k * 0.785; b11C(gw, ex + sx * Math.cos(a) * 0.3, gy + 1.0 + Math.sin(a) * 0.3, ez + sz * Math.cos(a) * 0.3, sx * Math.cos(a) * 2.2, Math.sin(a) * 1.6, sz * Math.cos(a) * 2.2, T0 + 0.08, 0.4, 0.42, 1.0, 1.0, 0.85, 0.42, 0.7, a, 1.4, 0, 0.5); }
+  for (var q = 0; q < 6; q++) { var u2 = dfxRnd(q * 2.3 + 1); b11C(tr, o.x + ddx * LEN * u2, gy + 0.75 + dfxRnd(q + 2) * 0.5, o.z + ddz * LEN * u2, ddx * 1.2, 0.15, ddz * 1.2, T0 + 0.02, 0.35, 0.35, 0.8, 0.86, 0.98, 0.56, 0.45, 0, 0.8, 0, 0.55); }
+  var ov = b11Overlay(B11_LS_BG, 0.42, false), mats = [mc, mp, mw];
+  fx.tick = function (dt, age) { var g = Math.min(1, age / 0.06), die = Math.pow(Math.max(0, 1 - age / TTL), 1.3), f = g * die;
+    for (var m = 0; m < mats.length; m++) mats[m].uniforms.uA.value = f;
+    root.position.x = o.x + ddx * (age * 6); root.position.z = o.z + ddz * (age * 6); };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function wayxRefractBeacon(p) { try {
+  p = dfxPP(p); var gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(1e9, p.x, gy + 2.0, p.z);
+  var root = b11Group(fx, p.x, gy, p.z, 0);
+  var portal = b11Mk(fx, root, b11QuadGeo(), b11Mat(B11_FX_FS, 2, 0xffffff, 0xffffff, { add: false, seed: 1.6 }), 0, 2.15, 0.02, 3.0, 4.3, 1, 0, 0, 0, 6);
+  var curtain = b11Mk(fx, root, b11QuadGeo(), b11Mat(B11_FX_FS, 1, 0x8fe8ff, 0xd8b8ff, { seed: 2.2 }), 0, 0.1, 0.15, 2.4, 2.4, 1, -Math.PI / 2, 0, 0, 5);
+  b11Glow(fx, p.x, gy + 0.5, p.z + 0.1, "magic5", 0xc8ff5a, 0.42, 2.4);
+  b11Mats(fx);
+  var gd = dfxLayer(fx, "vapor3", "norm", "ground", 6, false), gl = dfxLayer(fx, "magic5", "add", "ground", 6, false), sp = dfxLayer(fx, "spark4", "add", "bill", 20, false), gw = dfxLayer(fx, "magic5", "add", "bill", 14, false);
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, 8, 1.0, 1.9, 0.55, 0.95, 0.32, 0.34, 0.4, 0.6, 0.1, 0);
+  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, 8, 0.8, 1.5, 0.78, 1.0, 0.42, 0.32, 0.4, 0.55, 0.1, 0);
+  for (var i = 0; i < 12; i++) { var a = i * 0.524, rr = 1.0 + dfxRnd(i + 2) * 0.45, h = 0.25 + dfxRnd(i + 4) * 3.4;
+    b11C(sp, p.x + Math.cos(a) * rr, gy + h, p.z + 0.2 + Math.sin(a) * 0.3, Math.sin(a) * 0.15, 0.25 + dfxRnd(i + 6) * 0.25, 0, T0 + 0.05 + i * 0.06, 1.4, 0.1, 0.03, i % 2 ? 0.85 : 1.0, i % 2 ? 0.98 : 0.72, i % 2 ? 0.5 : 0.98, 0.85, 0, 3.0, 0, 0.4, 0.5, 0.2, 1, 1, 0, 0);
+    if (i % 3 === 0) b11C(gw, p.x + Math.cos(a) * rr * 0.8, gy + h * 0.8, p.z + 0.18, 0, 0.2, 0, T0 + 0.08 + i * 0.05, 1.0, 0.26, 0.7, 0.8, 1.0, 0.72, 0.32, a, 1.2, 0, 0.5); }
+  var ov = b11Overlay(B11_RF_BG, 1.2, false), pM = portal.material, cM = curtain.material;
+  var h = dfxHandle(fx); h.obj = root;
+  h.setPos = function (q) { try { root.position.set(q.x, gy, q.z); fx.cx = q.x; fx.cz = q.z; } catch (e) {} };
+  fx.tick = function (dt, age) { var f = Math.min(1, age / 0.25), fl = Math.max(0, 1 - (age - 7.4) / 0.6); if (age > 7.4 && fl <= 0) { root.visible = false; return; }
+    pM.uniforms.uA.value = f * fl * (0.92 + 0.08 * Math.sin(age * 3.1)); cM.uniforms.uA.value = f * fl * (0.65 + 0.2 * Math.sin(age * 2.3)); };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(h);
+} catch (e) { dfxErr(e); return null; } }
+
+function wayxRefractReturn(p) { try {
+  p = dfxPP(p); var gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, TTL = 0.8, fx = dfxNew(TTL, p.x, gy + 1.2, p.z);
+  var star = b11Mk(fx, null, b11QuadGeo(), b11Mat(B11_FX_FS, 0, 0xc8f04a, 0xffffff, { seed: 1.9 }), p.x, gy + 1.25, p.z + 0.2, 0.5, 0.5, 1, 0, 0, 0, 6);
+  var portal = b11Mk(fx, null, b11QuadGeo(), b11Mat(B11_FX_FS, 2, 0xffffff, 0xffffff, { add: false, seed: 4.1 }), p.x, gy + 2.1, p.z + 0.05, 0.4, 0.6, 1, 0, 0, 0, 5);
+  b11Glow(fx, p.x, gy + 1.25, p.z + 0.2, "magic5", 0xf4ffd8, 0.75, 2.4);
+  b11Mats(fx);
+  var sp = dfxLayer(fx, "spark4", "add", "bill", 38, false), gw = dfxLayer(fx, "magic5", "add", "bill", 26, false), st = dfxLayer(fx, "star3", "add", "bill", 12, false);
+  for (var i = 0; i < 18; i++) { var a = i * 0.349 + 0.2, rr = 1.1 + dfxRnd(i + 2) * 0.9, ve = 2.6 + dfxRnd(i + 4) * 3.0;
+    b11C(sp, p.x + Math.cos(a) * 0.2, gy + 1.25 + Math.sin(a) * 0.2, p.z + 0.15, Math.cos(a) * ve, Math.sin(a) * ve * 0.8 + 0.6, 0.2, T0 + 0.01 + i * 0.006, 0.62, 0.2, 0.06, i % 3 === 0 ? 0.85 : (i % 3 === 1 ? 1.0 : 0.5), i % 3 === 0 ? 0.98 : (i % 3 === 1 ? 0.5 : 0.85), i % 3 === 0 ? 0.5 : (i % 3 === 1 ? 0.9 : 1.0), 0.9, a, 1.5, 0, 0.5); }
+  for (var j = 0; j < 8; j++) { var a2 = j * 0.785 + 0.3; b11C(gw, p.x + Math.cos(a2) * 0.15, gy + 1.25, p.z + 0.2, Math.cos(a2) * 2.0, Math.sin(a2) * 2.0, 0, T0 + 0.02, 0.5, 0.45, 1.3, j % 2 ? 0.8 : 1.0, j % 2 ? 1.0 : 0.8, j % 2 ? 0.35 : 0.9, 0.72, a2, 1.4, 0, 0.5); }
+  b11C(st, p.x, gy + 1.25, p.z + 0.25, 0, 0, 0, T0 + 0.01, 0.4, 0.7, 3.2, 0.9, 1.0, 0.65, 0.85, 0, 1.4, 0, 0.5);
+  var ov = b11Overlay(B11_RF_BG, 0.7, false), sM = star.material, pM = portal.material;
+  fx.tick = function (dt, age) { var k = Math.min(1, age / 0.7), e = 1 - Math.pow(1 - k, 2); sM.uniforms.uA.value = Math.max(0, 1 - k * 1.05); sM.uniforms.uSeed.value = 1.9;
+    var s = 1.0 + e * 4.2; star.scale.set(s, s, 1); pM.uniforms.uA.value = Math.max(0, 1 - k * 1.6); var ps = 0.5 + e * 1.6; portal.scale.set(ps * 2.6, ps * 3.6, 1); };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function wayxConvergentPaths(o, yaw, opts) { try {
+  opts = opts || {}; o = dfxPP(o); var LEN = opts.len || 36, W = opts.w || 13.5, WIND = opts.wind == null ? 1 : opts.wind, LIFE = Math.max(1.5, opts.life || 3), TTL = WIND + LIFE, gy = dfxGY(o.x, o.z, o.y), T0 = dfxU.value, Y = yaw || 0;
+  var fx = dfxNew(TTL, o.x, gy + 0.5, o.z), root = b11Group(fx, o.x, gy + 0.07, o.z, Y), geo = b11QuadGeo();
+  var cols = [[-4.9, 3.1, 0x7a3aff, 0xc090ff, 1.3], [4.9, 3.1, 0x7a3aff, 0xc090ff, 2.6], [-2.55, 1.1, 0x35e0a0, 0x8affd0, 3.4], [2.55, 1.1, 0x35e0a0, 0x8affd0, 4.7], [-1.35, 0.75, 0xc8f04a, 0xf6ffd8, 5.2], [1.35, 0.75, 0xc8f04a, 0xf6ffd8, 6.4], [0, 0.3, 0xf4ffd8, 0xffffff, 7.1]];
+  var strips = [], mats = [];
+  for (var i = 0; i < cols.length; i++) { var c = cols[i], m = b11Mat(B11_FX_FS, 5, c[2], c[3], { seed: c[4], a: 0 }); mats.push(m);
+    var me = b11Mk(fx, root, geo, m, c[0] * (W / 13.5), 0.01 * (i % 3), -LEN / 2, c[1] * (W / 13.5), 0.001, 1, -Math.PI / 2, 0, 0, 2); me.visible = false; strips.push(me); }
+  var charge = b11Mk(fx, root, b11SphGeo(), b11Mat(B11_SURF_FS, 7, 0x9ac81e, 0xf4ffd0, { seed: 1.7 }), 0, 0.45, -0.3, 0.2, 0.2, 0.2, 0, 0, 0, 6);
+  b11Mats(fx);
+  var sp = dfxLayer(fx, "spark4", "add", "bill", 26, false), gw = dfxLayer(fx, "magic5", "add", "bill", 18, false);
+  for (var j = 0; j < 14; j++) { var u = dfxRnd(j * 1.7 + 1), side = (j % 2 ? 1 : -1) * W * 0.34 * (0.4 + 0.6 * dfxRnd(j + 3));
+    b11C(sp, o.x - Math.sin(Y) * LEN * u - Math.cos(Y) * side, gy + 0.14, o.z - Math.cos(Y) * LEN * u + Math.sin(Y) * side, 0, 0.3 + dfxRnd(j + 5) * 0.4, 0, T0 + WIND + 0.05 + u * 0.4, 0.7, 0.11, 0.035, j % 2 ? 0.8 : 0.68, j % 2 ? 1.0 : 1.0, j % 2 ? 0.35 : 0.2, 0.8, 0, 2.6, 0, 0.35, 0.5, 0.25, 1, 1, 0, 0); }
+  for (var k = 0; k < 8; k++) { var u2 = dfxRnd(k * 2.3 + 4); b11C(gw, o.x - Math.sin(Y) * LEN * u2, gy + 0.2, o.z - Math.cos(Y) * LEN * u2, 0, 0.4, 0, T0 + WIND + 0.08 + u2 * 0.3, 0.6, 0.4, 1.0, 0.9, 0.9, 0.45, 0.28, 0, 1.2, 0, 0.45); }
+  var ov = b11Overlay(B11_CP_BG, TTL - 0.3, false), cM = charge.material;
+  fx.tick = function (dt, age) {
+    if (age < WIND) { var w = age / WIND; charge.visible = true; cM.uniforms.uA.value = 0.45 + 0.5 * w; var cs = 0.16 + 0.16 * w + 0.04 * Math.sin(age * 14); charge.scale.set(cs, cs, cs); return; }
+    if (charge.visible) { charge.visible = false; for (var i2 = 0; i2 < strips.length; i2++) strips[i2].visible = true; }
+    var ba = age - WIND, ex = Math.min(1, ba / 0.5), e = 1 - Math.pow(1 - ex, 2), f = ba < LIFE - 0.6 ? 1 : Math.max(0, (LIFE - ba) / 0.6);
+    var sc = LEN * (0.06 + 0.94 * e); for (var s2 = 0; s2 < strips.length; s2++) { strips[s2].scale.y = sc; mats[s2].uniforms.uA.value = Math.min(1, ba / 0.08) * f * 0.92; } };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+// ---------- B11 MIKS ----------
+var B11_HM_BG = "radial-gradient(30% 40% at 76% 88%,rgba(255,205,80,.95) 0 9%,rgba(255,120,20,.9) 9% 17%,rgba(255,175,50,.85) 17% 25%,rgba(255,95,20,.8) 25% 33%,rgba(255,150,60,.6) 33% 41%,rgba(255,140,40,0) 56%),radial-gradient(38% 38% at 86% 96%,rgba(255,110,220,.45),rgba(255,110,220,0) 70%)";
+
+function mkxMPulse(p, r, seconds, opts) { try {
+  p = dfxPP(p); var R = r || 5.5, ttl = Math.max(1.5, seconds || 6), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, heal = !!(opts && opts.heal), fx = dfxNew(ttl, p.x, gy + 1.4, p.z);
+  var root = b11Group(fx, p.x, gy, p.z, 0), mDark = b11Mat(B11_SURF_FS, 4, 0x1a1d24, 0x333a48, { add: false, seed: 1.1 }), lensM = b11Mat(B11_SURF_FS, 7, heal ? 0x1a9a55 : 0xff8a20, heal ? 0xc8ffd8 : 0xfff0b0, { seed: 2.2 });
+  b11Mk(fx, root, b11CylGeo(), mDark, 0, 0.08, 0, 0.19, 0.14, 0.19, 0, 0, 0, 5);
+  b11Mk(fx, root, b11ConeGeo(), mDark, 0, 0.24, 0, 0.16, 0.2, 0.16, Math.PI, 0, 0, 5);
+  b11Mk(fx, root, b11SphGeo(), lensM, 0, 0.19, 0.04, 0.075, 0.075, 0.075, 0, 0, 0, 6);
+  var frames = [], fMat = [], gold = heal ? 0x6ae8a0 : 0xff8a20, gold2 = heal ? 0xe0ffe8 : 0xfff0b0;
+  for (var i = 0; i < 3; i++) { for (var j = 0; j < 2; j++) { var m = b11Mat(B11_FX_FS, 3, gold2, gold, { add: false, seed: 1.2 + i * 1.7 + j * 0.9, p: j ? 0.55 : 1.0, a: 0 });
+      var me = b11Mk(fx, null, b11QuadGeo(), m, p.x, gy + 1.45, p.z + 0.35 + i * 0.12 + j * 0.04, 1, 1, 1, 0, 0, j ? 0.42 : 0, 8); me.visible = false; frames.push({ m: me, i: i, j: j, b: j ? 0.8 : 1.0, r: j ? -0.42 : 0 }); fMat.push(m); } }
+  b11Glow(fx, p.x, gy + 1.4, p.z + 0.3, "magic5", heal ? 0x8ff0b0 : 0xffb050, 0.34, R * 1.1);
+  b11Mats(fx);
+  var gd = dfxLayer(fx, "vapor3", "norm", "ground", 8, false), gl = dfxLayer(fx, "magic5", "add", "ground", 8, false), st = dfxLayer(fx, "star3", "add", "bill", 8, false), sp = dfxLayer(fx, "spark4", "add", "bill", 24, false);
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, ttl, R * 0.4, R * 0.95, 0.30, 0.10, 0.50, 0.34, 0.16, 0.6, 0.1, 0);
+  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, ttl, R * 0.32, R * 0.85, 0.58, 0.26, 0.95, 0.24, 0.16, 0.55, 0.1, 0);
+  for (var k = 0; k < 16; k++) { var a = k * 2.3999, rr = R * (0.2 + 0.6 * Math.sqrt(dfxRnd(k * 1.7 + 3)));
+    b11C(sp, p.x + Math.cos(a) * rr, gy + 0.3 + dfxRnd(k + 5) * 1.1, p.z + Math.sin(a) * rr, Math.cos(a) * 0.4, 0.6 + dfxRnd(k + 7) * 0.6, Math.sin(a) * 0.4, T0 + 0.3 + k * 0.06, 0.9, 0.13, 0.04, 1.0, 0.62, 0.2, 0.8, a, 3.0, 1, 0.5); }
+  for (var q = 0; q < 6; q++) { var a2 = q * 1.047 + 0.3; b11C(st, p.x + Math.cos(a2) * R * 0.18, gy + 0.8 + dfxRnd(q + 2) * 0.8, p.z + Math.sin(a2) * R * 0.18 + 0.15, 0, 0.4, 0, T0 + 0.35 + q * 0.08, 0.75, 0.3, 1.0, 1.0, 0.8, 0.5, 0.6, a2, 1.2, 0, 0.5); }
+  fx.tick = function (dt, age) {
+    var fIn = Math.min(1, age / 0.25);
+    for (var i2 = 0; i2 < frames.length; i2++) { var fr = frames[i2], mm = fr.m, tp = age - (1.0 + fr.i * 0.5), on = tp >= 0 && tp <= 0.62;
+      if (!on) { if (mm.visible) mm.visible = false; continue; }
+      if (!mm.visible) mm.visible = true; var k = tp / 0.62, e = 1 - Math.pow(1 - k, 2), f = Math.min(1, k / 0.10) * Math.pow(1 - k, 0.7) * fIn;
+      var s = R * fr.b * (0.52 + 0.62 * e); mm.scale.set(s, s, 1); mm.rotation.z = fr.r + (fr.j ? -0.25 : 0.18) * k * fr.b;
+      fMat[i2].uniforms.uA.value = f * 0.95; } };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function mkxHarmonize(selfP, allyP, seconds, opts) { try {
+  selfP = selfP ? dfxPP(selfP) : { x: 0, y: 0, z: 0 }; var ttl = Math.max(1, seconds || 8), wantVeil = !!(opts && opts.local);
+  var fx = dfxNew(ttl, selfP.x, selfP.y + 1.0, selfP.z);
+  function unit(x, y, z, seed) { var g = b11Group(fx, x, y, z, 0); var m = b11Mat(B11_FX_FS, 1, 0xff8a1e, 0xffe08a, { seed: seed });
+    var s1 = b11Mk(fx, g, b11QuadGeo(), m, 0.33, 1.15, 0.32, 1.35, 1.35, 1, 0, 0, 0, 6); var sp = dfxSprite("magic5", 0xffb84a, 0.5, 1.1); sp.position.set(0.33, 1.15, 0.34); g.add(sp); return { g: g, m: m, s: s1 }; }
+  var uA = unit(selfP.x, selfP.y, selfP.z, 1.3), uB = allyP ? (function () { var a = dfxPP(allyP); return unit(a.x, a.y, a.z, 2.7); })() : null;
+  b11Mats(fx);
+  var tr = dfxLayer(fx, "vapor2", "norm", "bill", 44, true), gw = dfxLayer(fx, "magic5", "add", "bill", 34, true), sp4 = dfxLayer(fx, "spark4", "add", "bill", 26, true);
+  var ov = wantVeil ? b11Overlay(B11_HM_BG, ttl, false) : null;
+  fx.selfP = selfP; fx.allyP = allyP ? dfxPP(allyP) : null;
+  var h = dfxHandle(fx); h.setTargets = function (s, a) { fx.selfP = s ? dfxPP(s) : null; fx.allyP = a ? dfxPP(a) : null; };
+  fx._ne = 0; fx.tick = function (dt, age) {
+    var die = Math.max(0, (age - (ttl - 0.4)) / 0.4), keep = 1 - die, set = age < ttl ? 1 : 0;
+    var ps = fx.selfP, pa = fx.allyP;
+    if (ps) { uA.g.position.set(ps.x, ps.y || 0, ps.z); uA.m.uniforms.uA.value = keep * 0.95; uA.s.rotation.z -= dt * 0.7; } else if (uA.g.visible) uA.g.visible = false;
+    if (uB) { if (pa) { uB.g.visible = true; uB.g.position.set(pa.x, pa.y || 0, pa.z); uB.m.uniforms.uA.value = keep * 0.95; uB.s.rotation.z -= dt * 0.7; } else uB.g.visible = false; }
+    fx._ne -= dt; if (fx._ne <= 0 && age < ttl - 0.15) { fx._ne = 0.045; var s = dfxU.value;
+      if (ps) { var hx = ps.x + 0.33, hy = (ps.y || 0) + 1.15, hz = ps.z + 0.25;
+        dfxCardEmit(tr, hx + (dfxRnd(age * 7.1) - 0.5) * 0.3, hy + (dfxRnd(age * 9.3) - 0.5) * 0.3, hz + (dfxRnd(age * 11.7) - 0.5) * 0.3, (dfxRnd(age * 13.1) - 0.2) * 0.35, 0.28, (dfxRnd(age * 15.3) - 0.5) * 0.35, s, 0.7, 0.28, 0.72, 0.96, 0.44, 0.84, 0.55, dfxRnd(age * 17.7) * 6.3, 1.2, 0, 0.16, 0.55, 0.22, 1, 1, 0, 0);
+        dfxCardEmit(gw, hx, hy, hz, (dfxRnd(age * 19.1) - 0.5) * 0.2, 0.7 + dfxRnd(age * 21.3) * 0.4, (dfxRnd(age * 23.9) - 0.5) * 0.2, s, 0.6, 0.2, 0.5, 1.0, 0.72, 0.3, 0.55, 0, 1.6, 0, 0.18, 0.55, 0.24, 1, 1, 0, 0);
+        if (Math.sin(age * 13) > 0.3) dfxCardEmit(sp4, hx, hy, hz, (dfxRnd(age * 29.3) - 0.5) * 0.5, 0.7, (dfxRnd(age * 31.7) - 0.5) * 0.5, s, 0.5, 0.1, 0.03, 1.0, 0.78, 0.4, 0.82, 0, 3.2, 1, 0.12, 0.5, 0.3, 1, 1, 0, 0); }
+      if (pa) { var ax = pa.x - 0.28, ay = (pa.y || 0) + 1.2, az = pa.z + 0.2;
+        dfxCardEmit(tr, ax + (dfxRnd(age * 7.3) - 0.5) * 0.3, ay + (dfxRnd(age * 9.7) - 0.5) * 0.3, az + (dfxRnd(age * 11.9) - 0.5) * 0.3, (dfxRnd(age * 13.7) - 0.5) * 0.3, 0.26, (dfxRnd(age * 15.9) - 0.5) * 0.3, s, 0.7, 0.28, 0.7, 0.96, 0.44, 0.84, 0.5, dfxRnd(age * 17.3) * 6.3, 1.2, 0, 0.16, 0.55, 0.22, 1, 1, 0, 0);
+        dfxCardEmit(gw, ax, ay, az, 0, 0.65, 0, s, 0.6, 0.2, 0.48, 1.0, 0.72, 0.3, 0.5, 0, 1.6, 0, 0.18, 0.55, 0.24, 1, 1, 0, 0); } } };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(h);
+} catch (e) { dfxErr(e); return null; } }
+
+function mkxWaveformSmoke(p, r, seconds) { try {
+  p = dfxPP(p); var R = r || 4.72, ttl = Math.max(1, seconds || 14), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, cy = gy + R * 0.58, fx = dfxNew(ttl, p.x, cy, p.z);
+  var dome = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 2, 0x4ad060, 0x6a7aff, { add: false, seed: 1.4 }), p.x, cy, p.z, 0.2, 0.2, 0.2, 0, 0, 0, 4);
+  b11Glow(fx, p.x, cy, p.z, "magic5", 0x8fe08a, 0.22, R * 1.5);
+  b11Mats(fx);
+  var sm = dfxLayer(fx, "vapor3", "norm", "bill", 22, false), gw = dfxLayer(fx, "magic5", "add", "bill", 16, false), gd = dfxLayer(fx, "vapor3", "norm", "ground", 5, false);
+  for (var i = 0; i < 16; i++) { var a = i * 2.3999, yy = (dfxRnd(i * 1.3 + 2) - 0.3) * 1.2, rr = R * 0.9 * Math.sqrt(Math.max(0.08, 1 - yy * yy * 0.5));
+    b11C(sm, p.x + Math.cos(a) * rr, cy + yy * R * 0.5, p.z + Math.sin(a) * rr, Math.cos(a) * 0.08, 0.1, Math.sin(a) * 0.08, T0 + 0.04 + i * 0.008, ttl * 0.95, R * 0.24, R * 0.5, 0.42, 0.78, 0.5, 0.34, dfxRnd(i * 5) * 6.3, 0.22, 0, 0.9);
+    if (i % 4 === 0) b11C(gw, p.x + Math.cos(a) * rr * 0.85, cy + yy * R * 0.5 + R * 0.2, p.z + Math.sin(a) * rr * 0.85, 0, 0.08, 0, T0 + 0.06 + i * 0.01, ttl * 0.92, R * 0.18, R * 0.4, 0.42, 0.55, 0.95, 0.22, 0, 0.3, 0, 0.85); }
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, ttl, R * 0.7, R * 1.02, 0.30, 0.62, 0.38, 0.30, 0.16, 0.6, 0.1, 0);
+  var dM = dome.material;
+  fx.tick = function (dt, age) { var g = Math.min(1, age / 0.42), e = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (ttl - age) / 0.7));
+    var s = R * (0.15 + 0.85 * e); dome.scale.set(s, s * 0.94, s); dome.rotation.y += dt * 0.12;
+    dM.uniforms.uA.value = Math.min(1, age / 0.25) * die; };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function mkxBassquake(o, d, dist) { try {
+  o = dfxPP(o); var D = dist || 40, dx = (d && d.x) || 0, dz = (d && d.z) || 0, dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+  var yaw = Math.atan2(-dx, -dz), gy = dfxGY(o.x, o.z, o.y), T0 = dfxU.value, WIND = 0.6, TTL = WIND + 1.9, fx = dfxNew(TTL, o.x, gy + 1.2, o.z);
+  var root = b11Group(fx, o.x, gy, o.z, yaw), gArc = b11ArcF("bq", 0.62, 0.84, 1.0, 30), gArch = b11ArcV("bqv", 1.25, 0.92, 1.0, 30), mats = [], arcs = [], arches = [];
+  var pulse = b11Mk(fx, root, b11SphGeo(), b11Mat(B11_SURF_FS, 7, 0x9a4a10, 0xffc060, { seed: 1.9 }), 0, 1.2, 0, 0.5, 0.5, 0.5, 0, 0, 0, 6);
+  for (var i = 0; i < 6; i++) { var m = b11Mat(B11_FX_FS, 4, 0xff9a22, 0xffe08a, { seed: 1.3 + i * 1.1, a: 0 }); mats.push(m);
+    var me = b11Mk(fx, root, gArc, m, 0, 0.08 + i * 0.012, 0, 2, 1, 2, 0, 0, 0, 4); me.visible = false; arcs.push({ m: me, sp: WIND + i * 0.12, dur: 1.0 }); }
+  for (var j = 0; j < 3; j++) { var m2 = b11Mat(B11_FX_FS, 4, 0xffa02a, 0xfff0c0, { seed: 5.1 + j * 1.3, a: 0 }); mats.push(m2);
+    var me2 = b11Mk(fx, root, gArch, m2, 0, 0, -5 - j * 5.5, 6.4 + j * 2.6, 6.4 + j * 2.6, 1, 0, 0, 0, 5); me2.visible = false; arches.push({ m: me2, sp: WIND + 0.05 + j * 0.2, dur: 1.1, r: 6.4 + j * 2.6 }); }
+  b11Mats(fx);
+  var hz = dfxLayer(fx, "vapor3", "norm", "bill", 30, false), gw = dfxLayer(fx, "magic5", "add", "bill", 26, false), st = dfxLayer(fx, "star3", "add", "bill", 10, false), sp4 = dfxLayer(fx, "spark4", "add", "bill", 34, false);
+  var latx = -dz, latz = dx;
+  for (var k = 0; k < 22; k++) { var u = (dfxRnd(k * 1.7 + 1) - 0.5) * 2, dd = 2.5 + dfxRnd(k * 2.3 + 4) * (D * 0.82 - 2.5), px = o.x + dx * dd + latx * u * dd * 0.5, pz = o.z + dz * dd + latz * u * dd * 0.5, hh = 0.4 + dfxRnd(k + 7) * 3.2;
+    b11C(hz, px, gy + hh, pz, dx * 0.4, 0.2 + dfxRnd(k + 9) * 0.3, dz * 0.4, T0 + WIND + dd / D * 0.5, 1.5, 1.4, 3.0, 0.38, 0.18, 0.56, 0.42, dfxRnd(k * 5) * 6.3, 0.25, 0, 0.85);
+    if (k % 2 === 0) b11C(gw, px, gy + hh + 0.4, pz, dx * 0.6, 0.5, dz * 0.6, T0 + WIND + dd / D * 0.45, 1.0, 0.5, 1.2, 1.0, 0.72, 0.26, 0.42, dfxRnd(k * 3) * 6.3, 0.9, 0, 0.55); }
+  for (var q = 0; q < 26; q++) { var u2 = (dfxRnd(q * 3.1 + 2) - 0.5) * 2, dd2 = 2 + dfxRnd(q * 1.3 + 5) * D * 0.7, sx2 = o.x + dx * dd2 + latx * u2 * dd2 * 0.55, sz2 = o.z + dz * dd2 + latz * u2 * dd2 * 0.55;
+    b11C(sp4, sx2, gy + 0.3 + dfxRnd(q + 8) * 1.4, sz2, latx * u2 * 1.6, 1.4 + dfxRnd(q + 6) * 2.2, latz * u2 * 1.6, T0 + WIND + dd2 / D * 0.4, 0.9, 0.12, 0.04, 1.0, 0.7, 0.24, 0.85, 0, 3.2, 2, 0.5); }
+  for (var s3 = 0; s3 < 4; s3++) { b11C(st, o.x + dx * 0.4, gy + 1.2, o.z + dz * 0.4, 0, 0, 0, T0 + WIND + s3 * 0.14, 0.35, 0.8, 2.4, 1.0, 0.82, 0.45, 0.7, 0, 1.4, 0, 0.5); }
+  var pM = pulse.material;
+  fx.tick = function (dt, age) {
+    if (age < WIND) { var w = age / WIND; pulse.visible = true; pM.uniforms.uA.value = 0.55 + 0.45 * w; var ps = 0.55 - 0.3 * w + 0.04 * Math.sin(age * 18); pulse.scale.set(ps, ps, ps); }
+    else if (pulse.visible) pulse.visible = false;
+    for (var i2 = 0; i2 < arcs.length; i2++) { var a = arcs[i2], k = (age - a.sp) / a.dur; if (k <= 0 || k >= 1) { if (a.m.visible) a.m.visible = false; continue; }
+      if (!a.m.visible) a.m.visible = true; var e = 1 - Math.pow(1 - k, 1.5), r = 2.2 + (D - 2.2) * e, f = Math.min(1, k / 0.12) * Math.pow(1 - k, 0.7);
+      a.m.scale.set(r, 1, r); mats[i2].uniforms.uA.value = f * 0.95; }
+    for (var j2 = 0; j2 < arches.length; j2++) { var b = arches[j2], k2 = (age - b.sp) / b.dur; if (k2 <= 0 || k2 >= 1) { if (b.m.visible) b.m.visible = false; continue; }
+      if (!b.m.visible) b.m.visible = true; var e2 = 1 - Math.pow(1 - k2, 2), r2 = b.r * (0.45 + 0.65 * e2), f2 = Math.min(1, k2 / 0.16) * Math.pow(1 - k2, 0.8);
+      b.m.scale.set(r2, r2, 1); b.m.position.y = -0.2 + 1.2 * e2; mats[6 + j2].uniforms.uA.value = f2 * 0.9; } };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+// ---------- B11 HUSH ----------
+var B11_FL_BG = "radial-gradient(38% 40% at 22% 82%,rgba(225,120,255,.85) 0 10%,rgba(170,60,230,.7) 10% 20%,rgba(225,130,255,.55) 20% 30%,rgba(170,60,230,0) 48%),radial-gradient(120% 120% at 50% 50%,rgba(180,80,255,0) 62%,rgba(180,80,255,.32) 100%)";
+var B11_DP_BG = "radial-gradient(120% 120% at 50% 50%,rgba(255,70,220,0) 48%,rgba(255,70,220,.42) 100%),radial-gradient(55% 70% at 50% 50%,rgba(255,150,250,.22),rgba(200,50,230,0) 70%)";
+
+function hushxFlow(p, opts) { try {
+  p = dfxPP(p); opts = opts || {}; var delay = opts.delay == null ? 0.75 : opts.delay, TTL = delay + 0.95, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 0.5, p.z);
+  var spir = b11Mk(fx, null, b11QuadGeo(), b11Mat(B11_FX_FS, 1, 0xa63ae8, 0xf0b0ff, { seed: 1.4 }), p.x, gy + 0.075, p.z, 0.5, 0.5, 1, -Math.PI / 2, 0, 0, 4);
+  var core = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 7, 0x6a1ab0, 0xe4a0ff, { seed: 2.3 }), p.x, gy + 0.32, p.z, 0.18, 0.18, 0.18, 0, 0, 0, 6);
+  b11Glow(fx, p.x, gy + 0.35, p.z, "magic5", 0xb44aff, 0.45, 1.5);
+  b11Mats(fx);
+  var sm = dfxLayer(fx, "vapor3", "norm", "bill", 24, false), gw = dfxLayer(fx, "magic5", "add", "bill", 26, false), sp = dfxLayer(fx, "spark4", "add", "bill", 26, false);
+  for (var i = 0; i < 16; i++) { var a = i * 2.3999, rr = 0.2 + dfxRnd(i * 1.7 + 3) * 0.6, b = T0 + delay - 0.08 + i * 0.012;
+    b11C(sm, p.x + Math.cos(a) * rr, gy + 0.2 + dfxRnd(i + 5) * 0.4, p.z + Math.sin(a) * rr, Math.cos(a) * 0.4, 0.6 + dfxRnd(i + 7) * 0.6, Math.sin(a) * 0.4, b, 0.8, 0.3, 0.85, 0.72, 0.34, 0.92, 0.5, a, 1.0, 0, 0.55);
+    b11C(gw, p.x + Math.cos(a) * rr * 0.8, gy + 0.3 + dfxRnd(i + 9) * 0.5, p.z + Math.sin(a) * rr * 0.8, Math.cos(a) * 0.5, 1.2 + dfxRnd(i + 2) * 1.4, Math.sin(a) * 0.5, b + 0.01, 0.65, 0.22, 0.62, 0.88, 0.48, 1.0, 0.58, a, 1.4, 0, 0.5);
+    if (i % 2 === 0) b11C(sp, p.x + Math.cos(a) * 0.15, gy + 0.25, p.z + Math.sin(a) * 0.15, Math.cos(a) * 0.9, 1.8 + dfxRnd(i + 4) * 1.2, Math.sin(a) * 0.9, b, 0.55, 0.1, 0.03, 0.92, 0.6, 1.0, 0.82, 0, 3.2, 2, 0.5); }
+  var ov = b11Overlay(B11_FL_BG, delay + 0.65, false), sM = spir.material, cM = core.material;
+  fx.tick = function (dt, age) {
+    if (age < delay) { var g = age / delay; var s = 0.5 + 0.85 * g; spir.scale.set(s, s, 1); sM.uniforms.uA.value = 0.45 + 0.45 * g; cM.uniforms.uA.value = 0.5 + 0.4 * g; var cs = 0.14 + 0.12 * g + 0.02 * Math.sin(age * 16); core.scale.set(cs, cs, cs); }
+    else { var ba = age - delay, e = Math.min(1, ba / 0.35); var s2 = 1.35 * (1 + 1.5 * e); spir.scale.set(s2, s2, 1); sM.uniforms.uA.value = Math.max(0, 1 - e) * 0.9; cM.uniforms.uA.value = Math.max(0, 1 - ba / 0.2) * 0.9; var cs2 = 0.1 + 0.25 * e; core.scale.set(cs2, cs2, cs2); }
+    spir.rotation.y = Math.atan2(camera.position.x - spir.position.x, camera.position.z - spir.position.z); };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function hushxFlashbulb(o, p, opts) { try {
+  o = dfxPP(o); p = dfxPP(p); opts = opts || {}; var flyT = opts.flyT || 0.45, TTL = flyT + 1.9, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 1.3, p.z);
+  var orb = b11Group(fx, o.x, o.y || 1.5, o.z), mPod = b11Mat(B11_SURF_FS, 4, 0x100818, 0xff2ad8, { add: false, seed: 1.2 }), mCore = b11Mat(B11_SURF_FS, 7, 0xd018b8, 0xffd8f8, { seed: 2.4 });
+  b11Mk(fx, orb, b11IcoGeo(), mPod, 0, 0, 0, 0.12, 0.17, 0.12, 0, 0, 0, 5);
+  b11Mk(fx, orb, b11SphGeo(), mCore, 0, 0, 0, 0.075, 0.075, 0.075, 0, 0, 0, 6);
+  var glow = dfxSprite("magic5", 0xff3ad0, 0.75, 0.9); orb.add(glow);
+  var star = b11Mk(fx, null, b11QuadGeo(), b11Mat(B11_FX_FS, 0, 0xff2ad8, 0xffe8ff, { seed: 1.7, a: 0 }), p.x, gy + 1.3, p.z + 0.25, 0.3, 0.3, 1, 0, 0, 0, 7); star.visible = false;
+  var flash = b11Glow(fx, p.x, gy + 1.3, p.z + 0.3, "magic5", 0xfff0ff, 0.95, 0.4); flash.visible = false;
+  var haze = b11Glow(fx, p.x, gy + 1.3, p.z + 0.1, "magic5", 0xff5ad8, 0.5, 0.5); haze.visible = false;
+  b11Mats(fx);
+  var tr = dfxLayer(fx, "vapor2", "norm", "bill", 36, true), tw = dfxLayer(fx, "magic5", "add", "bill", 26, true);
+  var sm = dfxLayer(fx, "vapor2", "norm", "bill", 26, false), gw = dfxLayer(fx, "magic5", "add", "bill", 24, false), sp = dfxLayer(fx, "spark4", "add", "bill", 30, false), st = dfxLayer(fx, "star3", "add", "bill", 10, false), gd = dfxLayer(fx, "vapor3", "norm", "ground", 6, false);
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0 + flyT, TTL - flyT, 0.6, 2.4, 0.55, 0.16, 0.72, 0.45, 0.16, 0.6, 0.1, 0);
+  var bs = T0 + flyT;
+  for (var i = 0; i < 18; i++) { var a = i * 0.349 + 0.2, ve = 2.2 + dfxRnd(i + 2) * 3.0;
+    b11C(sp, p.x, gy + 1.3, p.z + 0.12, Math.cos(a) * ve, Math.sin(a) * ve + 0.5, (dfxRnd(i + 4) - 0.5) * 1.2, bs + 0.01 + i * 0.004, 0.65, 0.2, 0.06, i % 2 ? 1.0 : 0.95, i % 2 ? 0.55 : 0.25, i % 2 ? 0.9 : 0.85, 0.9, a, 1.5, 0, 0.5); }
+  for (var j = 0; j < 10; j++) { var a2 = j * 0.628 + 0.1; b11C(gw, p.x, gy + 1.3, p.z + 0.14, Math.cos(a2) * (1.6 + dfxRnd(j + 3) * 1.4), Math.sin(a2) * (1.6 + dfxRnd(j + 3) * 1.4), 0, bs + 0.015, 0.55, 0.45, 1.5, 1.0, 0.82, 1.0, 0.72, a2, 1.4, 0, 0.5); }
+  for (var k = 0; k < 12; k++) { var a3 = k * 2.3999, rr = 0.3 + dfxRnd(k * 1.7 + 3) * 1.0;
+    b11C(sm, p.x + Math.cos(a3) * rr, gy + 0.9 + dfxRnd(k + 5) * 1.2, p.z + Math.sin(a3) * rr, Math.cos(a3) * 0.25, 0.25 + dfxRnd(k + 7) * 0.3, Math.sin(a3) * 0.25, bs + 0.02 + k * 0.01, 1.25, 0.8, 2.0, 0.82, 0.42, 0.88, 0.42, a3, 0.8, 0, 0.55); }
+  b11C(st, p.x, gy + 1.3, p.z + 0.25, 0, 0, 0, bs + 0.01, 0.45, 0.8, 4.4, 1.0, 0.78, 1.0, 0.9, 0, 1.4, 0, 0.5); b11C(st, p.x, gy + 1.3, p.z + 0.2, 0, 0, 0, bs + 0.01, 0.5, 0.5, 1.6, 1.0, 0.95, 1.0, 0.95, 0, 2.4, 0, 0.5);
+  var sM = star.material; fx._ne = 0;
+  fx.tick = function (dt, age) {
+    if (age < flyT) { var kk = age / flyT; orb.position.set(o.x + (p.x - o.x) * kk, (o.y || 1.5) + ((gy + 1.3) - (o.y || 1.5)) * kk + Math.sin(kk * Math.PI) * 0.7, o.z + (p.z - o.z) * kk); orb.rotation.y += dt * 9;
+      fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.03; var s = dfxU.value, q = orb.position;
+        dfxCardEmit(tr, q.x, q.y, q.z, (dfxRnd(age * 7) - 0.5) * 0.2, -0.1, (dfxRnd(age * 9) - 0.5) * 0.2, s, 0.5, 0.22, 0.58, 0.18, 0.08, 0.28, 0.5, 0, 1.2, 0, 0.16, 0.55, 0.25, 1, 1, 0, 0);
+        dfxCardEmit(tw, q.x, q.y, q.z, 0, 0, 0, s, 0.24, 0.18, 0.3, 1.0, 0.25, 0.88, 0.6, 0, 2.0, 0, 0.16, 0.5, 0.3, 1, 1, 0, 0); }
+      return; }
+    if (orb.visible) { orb.visible = false; star.visible = true; flash.visible = true; haze.visible = true; }
+    var ba = age - flyT, k = Math.min(1, ba / 0.5), e = 1 - Math.pow(1 - k, 2), die = Math.max(0, Math.min(1, (TTL - age) / 0.5));
+    var s2 = 0.35 + 4.8 * e; star.scale.set(s2, s2, 1); star.quaternion.copy(camera.quaternion); sM.uniforms.uA.value = Math.min(1, ba / 0.05) * Math.max(0, 1 - k * 1.05) * die;
+    var fs = 0.35 + 2.6 * e; flash.scale.set(fs, fs, 1); if (ba > 0.2) flash.visible = false;
+    var hs = 0.5 + 3.8 * e; haze.scale.set(hs, hs, 1); if (ba > 0.85) haze.visible = false; };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function hushxDisplacement(o, p, opts) { try {
+  o = dfxPP(o); p = dfxPP(p); opts = opts || {}; var flyT = opts.flyT || 0.4, delay = opts.delay == null ? 0.8 : opts.delay, TTL = flyT + delay + 0.95, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 1.3, p.z);
+  var pod = b11Group(fx, o.x, o.y || 1.4, o.z), mPod = b11Mat(B11_SURF_FS, 4, 0x100a22, 0xff4ad8, { add: false, seed: 1.5 }), mRun = b11Mat(B11_SURF_FS, 7, 0xc81eb0, 0xffd0f8, { seed: 2.8 });
+  b11Mk(fx, pod, b11BoxGeo(), mPod, 0, 0, 0, 0.3, 0.3, 0.3, 0.5, 0.4, 0, 5);
+  b11Mk(fx, pod, b11SphGeo(), mRun, 0, 0, 0, 0.07, 0.07, 0.07, 0, 0, 0, 6);
+  var gl = dfxSprite("magic5", 0xff3ad0, 0.65, 1.1); pod.add(gl);
+  var lobeA = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 3, 0x8a20c0, 0xffa0f0, { seed: 1.1, a: 0 }), p.x, gy + 1.55, p.z, 0.01, 0.01, 0.01, 0, 0, 0, 4);
+  var lobeB = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 3, 0x8a20c0, 0xffa0f0, { seed: 3.7, a: 0 }), p.x + 2.2, gy + 1.15, p.z + 0.5, 0.01, 0.01, 0.01, 0, 0, 0, 4);
+  var lobeC = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 3, 0x7a1ab0, 0xff90e8, { seed: 6.2, a: 0 }), p.x - 2.2, gy + 1.25, p.z - 0.4, 0.01, 0.01, 0.01, 0, 0, 0, 4);
+  lobeA.visible = lobeB.visible = lobeC.visible = false;
+  var star = b11Mk(fx, null, b11QuadGeo(), b11Mat(B11_FX_FS, 0, 0xff3ad8, 0xfff0ff, { seed: 2.6, a: 0 }), p.x, gy + 1.35, p.z + 0.35, 0.3, 0.3, 1, 0, 0, 0, 7); star.visible = false;
+  b11Mats(fx);
+  var tr = dfxLayer(fx, "vapor2", "norm", "bill", 40, true), tw = dfxLayer(fx, "magic5", "add", "bill", 30, true);
+  var sm = dfxLayer(fx, "vapor3", "norm", "bill", 30, false), gw = dfxLayer(fx, "magic5", "add", "bill", 34, false), sp = dfxLayer(fx, "spark4", "add", "bill", 36, false), st = dfxLayer(fx, "star3", "add", "bill", 10, false), gd = dfxLayer(fx, "vapor3", "norm", "ground", 10, false), gd2 = dfxLayer(fx, "magic5", "add", "ground", 8, false);
+  var bs = T0 + flyT + delay;
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, bs, TTL - flyT - delay, 1.4, 4.2, 0.55, 0.16, 0.72, 0.45, 0.14, 0.6, 0.1, 0);
+  dfxGroundAdd(gd2, p.x, gy + 0.052, p.z, bs, TTL - flyT - delay, 1.0, 3.4, 0.95, 0.40, 0.92, 0.32, 0.14, 0.55, 0.1, 0);
+  for (var i = 0; i < 18; i++) { var a = i * 0.349 + 0.15, ve = 2.6 + dfxRnd(i + 2) * 3.4;
+    b11C(gw, p.x, gy + 1.35, p.z + 0.15, Math.cos(a) * ve, Math.sin(a) * ve + 0.4, (dfxRnd(i + 4) - 0.5) * 1.6, bs + 0.01 + i * 0.004, 0.62, 0.3, 0.9, i % 2 ? 1.0 : 0.95, i % 2 ? 0.72 : 0.4, i % 2 ? 0.95 : 0.9, 0.8, a, 1.4, 0, 0.5);
+    b11C(sp, p.x, gy + 1.35, p.z + 0.15, Math.cos(a) * ve * 0.8, Math.sin(a) * ve * 0.8 + 0.8, (dfxRnd(i + 6) - 0.5) * 1.4, bs + 0.015 + i * 0.004, 0.7, 0.14, 0.04, 1.0, 0.72, 1.0, 0.88, 0, 3.2, 2, 0.5); }
+  for (var j = 0; j < 16; j++) { var a2 = j * 2.3999, rr = 1.4 + dfxRnd(j * 1.7 + 3) * 2.6;
+    b11C(sm, p.x + Math.cos(a2) * rr, gy + 0.8 + dfxRnd(j + 5) * 2.0, p.z + Math.sin(a2) * rr, Math.cos(a2) * 0.5, 0.35, Math.sin(a2) * 0.5, bs + 0.02 + j * 0.01, 1.05, 1.2, 2.4, 0.62, 0.24, 0.86, 0.46, a2, 0.8, 0, 0.55); }
+  b11C(st, p.x, gy + 1.35, p.z + 0.3, 0, 0, 0, bs + 0.01, 0.45, 1.2, 6.0, 1.0, 0.82, 1.0, 0.9, 0, 1.4, 0, 0.5);
+  var ov = b11Overlay(B11_DP_BG, TTL - 0.05, false), mA = lobeA.material, mB = lobeB.material, mC = lobeC.material, sM = star.material;
+  fx._ne = 0;
+  fx.tick = function (dt, age) {
+    if (age < flyT) { var kk = age / flyT; pod.position.set(o.x + (p.x - o.x) * kk, (o.y || 1.4) + ((gy + 0.3) - (o.y || 1.4)) * kk + Math.sin(kk * Math.PI) * 1.0, o.z + (p.z - o.z) * kk); pod.rotation.x += dt * 6; pod.rotation.z += dt * 4.5;
+      fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.035; var s = dfxU.value, q = pod.position;
+        dfxCardEmit(tr, q.x, q.y, q.z, (dfxRnd(age * 7) - 0.5) * 0.2, -0.05, (dfxRnd(age * 9) - 0.5) * 0.2, s, 0.5, 0.24, 0.6, 0.34, 0.12, 0.58, 0.42, 0, 1.2, 0, 0.16, 0.55, 0.25, 1, 1, 0, 0);
+        dfxCardEmit(tw, q.x, q.y, q.z, 0, 0, 0, s, 0.22, 0.16, 0.3, 1.0, 0.25, 0.88, 0.45, 0, 2.0, 0, 0.16, 0.5, 0.3, 1, 1, 0, 0); }
+      return; }
+    var bt = flyT + delay;
+    if (age < bt) { if (pod.visible) { pod.position.set(p.x, gy + 0.16, p.z); pod.rotation.x = 0.2; } pod.rotation.y += dt * 3; return; }
+    if (pod.visible) { pod.visible = false; lobeA.visible = lobeB.visible = lobeC.visible = true; star.visible = true; }
+    var ba = age - bt, g = Math.min(1, ba / 0.28), e = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (TTL - age) / 0.5)), f = Math.min(1, ba / 0.07) * die;
+    var s1 = 5.6 * (0.18 + 0.82 * e); lobeA.scale.set(s1, s1 * 0.86, s1); lobeA.position.set(p.x, gy + 1.55, p.z);
+    var s2 = 3.6 * (0.18 + 0.82 * e); lobeB.scale.set(s2, s2 * 0.9, s2); lobeC.scale.set(s2 * 0.93, s2 * 0.84, s2 * 0.93);
+    mA.uniforms.uA.value = f; mB.uniforms.uA.value = f; mC.uniforms.uA.value = f;
+    var ss = 1.4 + 6.6 * e; star.scale.set(ss, ss, 1); star.quaternion.copy(camera.quaternion); sM.uniforms.uA.value = Math.min(1, ba / 0.05) * Math.max(0, 1 - ba / 0.55) * die; };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function hushxSuspension(o, d, opts) { try {
+  o = dfxPP(o); var od = dfxPP(d), dl = Math.hypot(od.x, od.y || 0, od.z) || 1, dx = od.x / dl, dy = (od.y || 0) / dl, dz = od.z / dl;
+  opts = opts || {}; var speed = opts.speed || 14, maxT = opts.travelT == null ? 4 : opts.travelT, TTL = maxT + 2.6, R = 7, T0 = dfxU.value;
+  var px = o.x, py = o.y || 1.5, pz = o.z, fx = dfxNew(TTL, px, py, pz), root = b11Group(fx, px, py, pz, 0);
+  var m1 = b11Mat(B11_FX_FS, 6, 0xe82ac8, 0xffd8f8, { seed: 1.3 }), m2 = b11Mat(B11_FX_FS, 6, 0xff7ae0, 0xffffff, { seed: 2.7 }), coreM = b11Mat(B11_SURF_FS, 7, 0xd018b8, 0xffe0fa, { seed: 3.1 });
+  b11Mk(fx, root, b11QuadGeo(), m1, 0, 0, 0, 0.16, 1.05, 1, 0, 0, Math.PI / 4, 6);
+  b11Mk(fx, root, b11QuadGeo(), m2, 0, 0, 0, 0.14, 0.95, 1, 0, 0, -Math.PI / 4, 6);
+  b11Mk(fx, root, b11SphGeo(), coreM, 0, 0, 0, 0.11, 0.11, 0.11, 0, 0, 0, 7);
+  var glow = dfxSprite("magic5", 0xff5ae0, 0.7, 1.1); root.add(glow);
+  var dome = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 3, 0x8a20c0, 0xffa0f0, { add: false, seed: 1.9, a: 0 }), 0, 0.4, 0, 0.01, 0.01, 0.01, 0, 0, 0, 4); dome.visible = false;
+  var dg = b11Glow(fx, 0, 1, 0, "magic5", 0xff6ae0, 0.35, 2.6); dg.visible = false;
+  b11Mats(fx);
+  var tr = dfxLayer(fx, "vapor2", "norm", "bill", 36, true), tw = dfxLayer(fx, "magic5", "add", "bill", 28, true);
+  var sm = dfxLayer(fx, "vapor3", "norm", "bill", 28, false), gw = dfxLayer(fx, "magic5", "add", "bill", 26, false), sp = dfxLayer(fx, "spark4", "add", "bill", 26, false), st = dfxLayer(fx, "star3", "add", "bill", 8, false), gd = dfxLayer(fx, "vapor3", "norm", "ground", 8, false), gd2 = dfxLayer(fx, "magic5", "add", "ground", 6, false);
+  var ex = o.x + dx * speed * maxT, ez = o.z + dz * speed * maxT, gyE = dfxGY(ex, ez, 0.5), bs = T0 + maxT;
+  dfxGroundAdd(gd, ex, gyE + 0.045, ez, bs, TTL - maxT, 3.2, 7.6, 0.55, 0.16, 0.72, 0.45, 0.14, 0.6, 0.1, 0);
+  dfxGroundAdd(gd2, ex, gyE + 0.052, ez, bs, TTL - maxT, 2.6, 6.4, 0.95, 0.40, 0.92, 0.32, 0.14, 0.55, 0.1, 0);
+  for (var i = 0; i < 16; i++) { var a = i * 2.3999, rr = 1.6 + dfxRnd(i * 1.7 + 3) * 4.0;
+    b11C(sm, ex + Math.cos(a) * rr, gyE + 0.5 + dfxRnd(i + 5) * 2.4, ez + Math.sin(a) * rr, Math.cos(a) * 0.5, 0.4, Math.sin(a) * 0.5, bs + 0.02 + i * 0.01, 1.5, 1.2, 2.6, 0.66, 0.26, 0.86, 0.42, a, 0.8, 0, 0.55);
+    if (i % 2 === 0) b11C(gw, ex + Math.cos(a) * rr * 0.9, gyE + 0.8 + dfxRnd(i + 7) * 2.0, ez + Math.sin(a) * rr * 0.9, Math.cos(a) * 0.6, 0.6, Math.sin(a) * 0.6, bs + 0.03 + i * 0.01, 1.2, 0.5, 1.3, 1.0, 0.6, 1.0, 0.42, a, 1.0, 0, 0.55); }
+  for (var j = 0; j < 16; j++) { var a2 = j * 0.3927 + 0.2, ve = 2.4 + dfxRnd(j + 2) * 3.0;
+    b11C(sp, ex, gyE + 1.2, ez, Math.cos(a2) * ve, 1.0 + dfxRnd(j + 4) * 2.6, Math.sin(a2) * ve, bs + 0.01 + j * 0.005, 0.8, 0.16, 0.05, 1.0, 0.5, 0.95, 0.88, a2, 1.6, 1, 0.5); }
+  b11C(st, ex, gyE + 1.4, ez, 0, 0, 0, bs + 0.01, 0.5, 1.0, 5.0, 1.0, 0.72, 1.0, 0.85, 0, 1.4, 0, 0.5);
+  var burstAt = -1, bx = 0, by = 0, bz = 0, dM = dome.material, sM = coreM;
+  function bNow() { if (burstAt >= 0) return; burstAt = fx.age; bx = px; bz = pz; by = dfxGY(bx, bz, 0.5); dome.position.set(bx, by + R * 0.16, bz); dg.position.set(bx, by + R * 0.3, bz); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) {
+    if (burstAt < 0) { px += dx * speed * dt; py += dy * speed * dt; pz += dz * speed * dt; root.position.set(px, py, pz); fx.cx = px; fx.cy = py; fx.cz = pz; root.rotation.z += dt * 2;
+      root.quaternion.copy(camera.quaternion); root.rotateZ(age * 2.2);
+      fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.03; var s = dfxU.value;
+        dfxCardEmit(tr, px, py, pz, (dfxRnd(age * 7) - 0.5) * 0.25, -0.08, (dfxRnd(age * 9) - 0.5) * 0.25, s, 0.45, 0.22, 0.5, 0.78, 0.24, 0.86, 0.5, 0, 1.2, 0, 0.16, 0.55, 0.25, 1, 1, 0, 0);
+        dfxCardEmit(tw, px, py, pz, 0, 0, 0, s, 0.22, 0.2, 0.36, 1.0, 0.3, 0.9, 0.55, 0, 2.0, 0, 0.16, 0.5, 0.3, 1, 1, 0, 0); }
+      if (age >= maxT) bNow();
+      return; }
+    if (root.visible) root.visible = false;
+    if (!dome.visible) { dome.visible = true; dg.visible = true; }
+    var ba = age - burstAt, g = Math.min(1, ba / 0.30), e = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (TTL - age) / 0.8));
+    var s2 = R * (0.12 + 0.88 * e) * (0.955 + 0.045 * die); dome.scale.set(s2, s2 * 0.96, s2); dome.position.set(bx, by + R * 0.16, bz); dome.rotation.y += dt * 0.25;
+    dM.uniforms.uA.value = Math.min(1, ba / 0.10) * die; dg.scale.set(s2 * 0.9, s2 * 0.9, 1); targetCheck(); };
+  function targetCheck() {}
+  var h = dfxHandle(fx);
+  var oldEnd = h.end; h.end = function () { if (burstAt < 0) bNow(); else oldEnd.call(h); };
+  return b11Add(h);
+} catch (e) { dfxErr(e); return null; } }
+
+// ---------- B11 VETO ----------
+var B11_CR_BG = "radial-gradient(110% 110% at 50% 50%,rgba(60,160,255,0) 60%,rgba(60,160,255,.30) 100%)";
+var B11_TP_BG = "radial-gradient(80% 80% at 50% 50%,rgba(40,140,255,.5) 0%,rgba(10,60,180,.7) 55%,rgba(4,20,70,.9) 100%)";
+var B11_EVO_BG = "radial-gradient(55% 75% at 16% 108%,rgba(70,210,255,.85),rgba(30,130,255,.45) 42%,rgba(10,60,200,0) 72%),radial-gradient(50% 60% at 86% 100%,rgba(60,190,255,.6),rgba(20,100,255,0) 70%),radial-gradient(120% 120% at 50% 50%,rgba(40,150,255,0) 55%,rgba(30,120,255,.42) 100%)";
+
+function vtxVeil(kind, seconds) { try {
+  if (kind === "Evo") return b11Overlay(B11_EVO_BG, seconds || 12, true);
+  return b11Overlay(B11_TP_BG, seconds || 0.7, false);
+} catch (e) { return null; } }
+
+function vtxCrosscut(p) { try {
+  p = dfxPP(p); var gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(1e9, p.x, gy + 0.4, p.z);
+  var disc = b11Mk(fx, null, b11QuadGeo(), b11Mat(B11_FX_FS, 1, 0x1668ff, 0xb0f0ff, { seed: 1.7 }), p.x, gy + 0.07, p.z, 2.2, 2.2, 1, -Math.PI / 2, 0, 0, 4);
+  var core = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 7, 0x1a6cff, 0xb8f0ff, { seed: 2.3 }), p.x, gy + 0.24, p.z, 0.09, 0.09, 0.09, 0, 0, 0, 6);
+  b11Glow(fx, p.x, gy + 0.3, p.z, "magic5", 0x6fc8ff, 0.45, 1.3);
+  b11Mats(fx);
+  var gw = dfxLayer(fx, "magic5", "add", "bill", 22, true), sp = dfxLayer(fx, "spark4", "add", "bill", 16, true);
+  var ov = b11Overlay(B11_CR_BG, 0.9, false), dM = disc.material, cM = core.material;
+  var h = dfxHandle(fx); h.obj = disc;
+  h.setPos = function (q) { try { disc.position.set(q.x, gy + 0.07, q.z); core.position.set(q.x, gy + 0.24, q.z); fx.cx = q.x; fx.cz = q.z; } catch (e) {} };
+  fx._ne = 0;
+  fx.tick = function (dt, age) { var f = Math.min(1, age / 0.2); dM.uniforms.uA.value = f * (0.78 + 0.12 * Math.sin(age * 4.2)); cM.uniforms.uA.value = f; core.rotation.y += dt * 2;
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.07; var s = dfxU.value, a = dfxRnd(age * 7.1) * 6.3, rr = 0.2 + 0.55 * dfxRnd(age * 9.3);
+      dfxCardEmit(gw, p.x + Math.cos(a) * rr, gy + 0.1, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.4, 0.5 + dfxRnd(age * 11.7) * 0.4, Math.cos(a) * 0.4, s, 0.55, 0.18, 0.42, 0.5, 0.82, 1.0, 0.5, a, 1.6, 0, 0.18, 0.55, 0.25, 1, 1, 0, 0);
+      if (Math.sin(age * 5.3) > 0.5) dfxCardEmit(sp, p.x, gy + 0.2, p.z, (dfxRnd(age * 13.1) - 0.5) * 0.7, 0.5, (dfxRnd(age * 17.3) - 0.5) * 0.7, s, 0.4, 0.09, 0.03, 0.6, 0.86, 1.0, 0.8, 0, 3.0, 1, 0.12, 0.5, 0.3, 1, 1, 0, 0); } };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(h);
+} catch (e) { dfxErr(e); return null; } }
+
+function vtxCrosscutTP(from, to, opts) { try {
+  var own = !!(opts && opts.caster === true), TTL = 1.05, fx = dfxNew(TTL, (from ? from.x : 0), 1.0, (from ? from.z : 0));
+  var m1 = b11Mat(B11_FX_FS, 6, 0x1f7cff, 0xc8f2ff, { seed: 1.3 }), m2 = b11Mat(B11_FX_FS, 6, 0x5fd0ff, 0xf0fbff, { seed: 2.6 }), m3 = b11Mat(B11_FX_FS, 1, 0x1668ff, 0xb0f0ff, { seed: 3.4 });
+  function col(p, seed) { if (!p) return null; p = dfxPP(p); var gy = dfxGY(p.x, p.z, p.y), g = b11Group(fx, p.x, gy, p.z, 0), gp = [];
+    for (var i = 0; i < 6; i++) { var a = i * 1.047 + seed, pl = b11Mk(fx, g, b11QuadGeo(), i % 2 ? m2 : m1, Math.cos(a) * 0.55, 1.1, Math.sin(a) * 0.55, 0.24, 2.2, 1, 0, Math.PI / 2 - a, 0, 6); pl.userData.b = a; gp.push(pl); }
+    var sw = b11Mk(fx, g, b11QuadGeo(), m3, 0, 0.07, 0, 1.3, 1.3, 1, -Math.PI / 2, 0, 0, 4); var gl = b11Glow(fx, p.x, gy + 1.05, p.z, "magic5", 0x7fd0ff, 0.65, 1.8);
+    return { g: g, gp: gp, sw: sw, gl: gl, x: p.x, z: p.z }; }
+  var A = col(from, 0.3), B = col(to, 0.9);
+  b11Mats(fx);
+  var ov = own ? b11Overlay(B11_TP_BG, 0.7, false) : null, mats = [m1, m2, m3];
+  fx.tick = function (dt, age) { var k = Math.min(1, age / TTL), e = 1 - Math.pow(1 - k, 2), f = Math.min(1, age / 0.08) * Math.max(0, 1 - k);
+    for (var i = 0; i < mats.length; i++) mats[i].uniforms.uA.value = f * 0.92;
+    if (A) { A.g.rotation.y += dt * 5; A.sw.scale.set(1.2 * (0.45 + 0.55 * e), 1.2 * (0.45 + 0.55 * e), 1); for (var j = 0; j < A.gp.length; j++) { var pl = A.gp[j], a = pl.userData.b, rr = 0.3 + 0.7 * e; pl.position.set(Math.cos(a) * rr, 1.0 + 0.1 * e, Math.sin(a) * rr); pl.scale.y = 2.2 * (0.45 + 0.55 * e); } A.gl.scale.set(1.8 * (0.5 + 0.6 * e), 1.8 * (0.5 + 0.6 * e), 1); }
+    if (B) { B.g.rotation.y -= dt * 7; B.sw.scale.set(1.2 * (0.4 + 0.6 * e), 1.2 * (0.4 + 0.6 * e), 1); for (var q = 0; q < B.gp.length; q++) { var pq = B.gp[q], a2 = pq.userData.b, r2 = 1.15 * (1 - 0.72 * e); pq.position.set(Math.cos(a2) * r2, 1.0 - 0.25 * e, Math.sin(a2) * r2); pq.scale.y = 2.2 * (0.4 + 0.6 * e); } B.gl.scale.set(1.8 * (0.55 + 0.5 * e), 1.8 * (0.55 + 0.5 * e), 1); } };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  b11Add(dfxHandle(fx)); return null;
+} catch (e) { dfxErr(e); return null; } }
+
+function vtxChokehold(p, seconds) { try {
+  p = dfxPP(p); var ttl = Math.max(1, seconds || 30), gy = dfxGY(p.x, p.z, p.y), fx = dfxNew(ttl, p.x, gy + 0.2, p.z);
+  var blob = b11Mk(fx, null, b11SphGeo(), b11Mat(B11_SURF_FS, 4, 0x0a0a1e, 0x2a2a6a, { add: false, seed: 2.2 }), p.x, gy + 0.07, p.z, 0.42, 0.15, 0.42, 0, 0, 0, 4);
+  b11Glow(fx, p.x, gy + 0.14, p.z, "magic5", 0x55b8ff, 0.32, 0.32);
+  b11Mats(fx);
+  var bM = blob.material;
+  fx.tick = function (dt, age) { var f = Math.min(1, age / 0.3) * Math.max(0, Math.min(1, (ttl - age) / 0.4)); bM.uniforms.uA.value = f * (0.72 + 0.1 * Math.sin(age * 2.4)); blob.scale.set(0.42 * (0.9 + 0.06 * Math.sin(age * 1.7)), 0.15, 0.42 * (0.9 + 0.06 * Math.cos(age * 1.3))); };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function vtxChokeSnare(p, seconds) { try {
+  p = dfxPP(p); var ttl = Math.max(1.5, seconds || 4.5), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(ttl, p.x, gy + 1.0, p.z);
+  var root = b11Group(fx, p.x, gy, p.z, 0), mGoo = b11Mat(B11_SURF_FS, 4, 0x08081a, 0x2a2a6a, { add: false, seed: 1.1 });
+  b11Mk(fx, root, b11SphGeo(), mGoo, 0, 0.05, 0, 1.9, 0.17, 1.9, 0, 0, 0, 3);
+  var tens = [];
+  for (var i = 0; i < 6; i++) { var a = i * 1.047 + 0.2, r = 0.72 + 0.16 * (i % 2), h = 2.0 + 0.5 * ((i * 3) % 3) / 2, c = b11Mk(fx, root, b11ConeGeo(), mGoo, Math.cos(a) * r, h * 0.5, Math.sin(a) * r, 0.15, h, 0.15, 0, 0, 0, 5); c.rotation.x = Math.sin(a) * 0.3; c.rotation.z = -Math.cos(a) * 0.3; c.userData.bx = c.rotation.x; c.userData.bz = c.rotation.z; c.userData.ph = i * 1.7; tens.push(c); }
+  for (var j = 0; j < 4; j++) { var a2 = j * 1.571 + 0.5, c2 = b11Mk(fx, root, b11ConeGeo(), mGoo, Math.cos(a2) * 0.38, 0.62, Math.sin(a2) * 0.38, 0.11, 1.3, 0.11, 0, 0, 0, 5); c2.rotation.x = Math.sin(a2) * 0.42; c2.rotation.z = -Math.cos(a2) * 0.42; c2.userData.bx = c2.rotation.x; c2.userData.bz = c2.rotation.z; c2.userData.ph = j * 1.3 + 0.5; tens.push(c2); }
+  b11Mats(fx);
+  var gw = dfxLayer(fx, "magic5", "add", "bill", 30, true), sm = dfxLayer(fx, "vapor3", "norm", "bill", 20, false), gd = dfxLayer(fx, "vapor3", "norm", "ground", 6, false);
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, ttl, 1.4, 2.1, 0.10, 0.08, 0.22, 0.5, 0.14, 0.6, 0.1, 0);
+  for (var k = 0; k < 10; k++) { var a3 = k * 0.628 + 0.3; b11C(sm, p.x + Math.cos(a3) * 1.2, gy + 0.5 + dfxRnd(k + 2) * 1.2, p.z + Math.sin(a3) * 1.2, Math.cos(a3) * 0.2, 0.25, Math.sin(a3) * 0.2, T0 + 0.06 + k * 0.02, 1.9, 0.6, 1.3, 0.10, 0.09, 0.22, 0.55, a3, 0.6, 0, 0.55); }
+  var gM = mGoo; fx._ne = 0;
+  fx.tick = function (dt, age) { var g = Math.min(1, age / 0.32), e = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (ttl - age) / 0.5)), f = Math.min(1, age / 0.15) * die;
+    gM.uniforms.uA.value = f * 0.9; root.scale.set(0.7 + 0.3 * e, 0.2 + 0.8 * e, 0.7 + 0.3 * e);
+    for (var i2 = 0; i2 < tens.length; i2++) { var c3 = tens[i2], sw = Math.sin(age * 3.0 + c3.userData.ph) * 0.06; c3.rotation.x = c3.userData.bx + sw; c3.rotation.z = c3.userData.bz + sw * 0.7; }
+    fx._ne -= dt; if (fx._ne <= 0 && age < ttl - 0.4) { fx._ne = 0.075; var s = dfxU.value, a4 = dfxRnd(age * 7.3) * 6.3, rr2 = 0.55 + 0.4 * dfxRnd(age * 9.7), hh = age < 0.3 ? age / 0.3 : 1;
+      dfxCardEmit(gw, p.x + Math.cos(a4) * rr2, gy + 1.2 * hh + dfxRnd(age * 11.3) * 0.8, p.z + Math.sin(a4) * rr2, Math.cos(a4) * 0.12, 0.45, Math.sin(a4) * 0.12, s, 0.5, 0.22, 0.5, 0.32, 0.22, 0.62, 0.55 * f, a4, 1.4, 0, 0.16, 0.55, 0.25, 1, 1, 0, 0); } };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function vtxInterceptor(p, r, seconds) { try {
+  p = dfxPP(p); var ttl = Math.max(1.5, seconds || 30), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(ttl, p.x, gy + 0.4, p.z);
+  var root = b11Group(fx, p.x, gy, p.z, 0), mDark = b11Mat(B11_SURF_FS, 4, 0x0c141a, 0x1e3a34, { add: false, seed: 1.1 }), mLens = b11Mat(B11_SURF_FS, 7, 0x18c060, 0xd8ffe4, { seed: 2.2 });
+  b11Mk(fx, root, b11BoxGeo(), mDark, 0, 0.08, 0, 0.36, 0.13, 0.26, 0, 0.6, 0, 5);
+  b11Mk(fx, root, b11ConeGeo(), mDark, 0.14, 0.2, 0.02, 0.05, 0.2, 0.05, 0, 0.6, -0.35, 5);
+  b11Mk(fx, root, b11ConeGeo(), mDark, -0.14, 0.2, 0.02, 0.05, 0.2, 0.05, 0, 0.6, 0.35, 5);
+  b11Mk(fx, root, b11SphGeo(), mLens, 0, 0.21, 0, 0.08, 0.08, 0.08, 0, 0, 0, 6);
+  b11Glow(fx, p.x, gy + 0.22, p.z, "magic5", 0x5aff9a, 0.55, 1.0);
+  b11Mats(fx);
+  var arcs = [], am = [];
+  for (var i = 0; i < 3; i++) { var m = b11Mat(B11_FX_FS, 4, 0x2ad07a, 0xb8ffd8, { seed: 1.4 + i * 1.3, a: 0 }); am.push(m);
+    var ar = b11Mk(fx, null, b11ArcF("cep", 1.0, 0.88, 1.0, 24), m, p.x, gy + 0.09 + i * 0.008, p.z, 1, 1, 1, 0, 0, 0, 4); arcs.push(ar); }
+  b11Mats(fx);
+  var sm = dfxLayer(fx, "vapor3", "norm", "bill", 16, false), gw = dfxLayer(fx, "magic5", "add", "bill", 22, true), sp = dfxLayer(fx, "spark4", "add", "bill", 18, true), gd = dfxLayer(fx, "vapor3", "norm", "ground", 6, false), gl = dfxLayer(fx, "magic5", "add", "ground", 6, false);
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, ttl, 1.4, 2.6, 0.30, 0.72, 0.45, 0.38, 0.16, 0.6, 0.1, 0);
+  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, ttl, 1.0, 2.2, 0.42, 0.95, 0.62, 0.28, 0.16, 0.55, 0.1, 0);
+  for (var k = 0; k < 10; k++) { var a = k * 2.3999, rr = 0.3 + dfxRnd(k * 1.7 + 3) * 0.7;
+    b11C(sm, p.x + Math.cos(a) * rr, gy + 0.2 + dfxRnd(k + 5) * 0.5, p.z + Math.sin(a) * rr, Math.cos(a) * 0.15, 0.22, Math.sin(a) * 0.15, T0 + 0.05 + k * 0.02, ttl * 0.96, 0.35, 0.85, 0.42, 0.85, 0.55, 0.36, a, 0.8, 0, 0.85); }
+  var lM = mLens; fx._ne = 0;
+  fx.tick = function (dt, age) { var f = Math.min(1, age / 0.2) * Math.max(0, Math.min(1, (ttl - age) / 0.4));
+    lM.uniforms.uA.value = f * (0.78 + 0.22 * Math.sin(age * 6.0));
+    for (var i2 = 0; i2 < arcs.length; i2++) { var ph = ((age * 0.62 + i2 * 0.33) % 1), rr2 = 0.8 + 4.2 * ph; arcs[i2].scale.set(rr2, 1, rr2); am[i2].uniforms.uA.value = f * Math.max(0, 1 - ph) * 0.55; }
+    fx._ne -= dt; if (fx._ne <= 0 && age < ttl - 0.3) { fx._ne = 0.06; var s = dfxU.value, a2 = age * 2.4 + dfxRnd(age * 3.1) * 1.2, rr3 = 0.35 + 0.25 * dfxRnd(age * 5.3);
+      dfxCardEmit(gw, p.x + Math.cos(a2) * rr3, gy + 0.28, p.z + Math.sin(a2) * rr3, -Math.sin(a2) * 0.3, 0.55 + dfxRnd(age * 7.7) * 0.4, Math.cos(a2) * 0.3, s, 0.55, 0.18, 0.4, 0.42, 0.95, 0.66, 0.55, a2, 1.6, 0, 0.16, 0.55, 0.25, 1, 1, 0, 0);
+      if (Math.sin(age * 9.1) > 0.2) dfxCardEmit(sp, p.x, gy + 0.26, p.z, Math.cos(a2) * 0.8, 0.9, Math.sin(a2) * 0.8, s, 0.45, 0.09, 0.03, 0.5, 0.98, 0.68, 0.8, 0, 3.0, 1, 0.12, 0.5, 0.3, 1, 1, 0, 0); } };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function vtxInterceptorZap(from, to) { try {
+  from = dfxPP(from); to = dfxPP(to); var TTL = 0.5, T0 = dfxU.value, ya = from.y == null ? 0.2 : from.y, yb = to.y == null ? 0.5 : to.y, mx = (from.x + to.x) / 2, my = (ya + yb) / 2, mz = (from.z + to.z) / 2, fx = dfxNew(TTL, mx, my, mz);
+  var bm = dfxBeamLayer(fx, "trace1", "add", 4, false);
+  dfxBeamAdd(bm, from.x, ya, from.z, to.x, yb, to.z, T0, TTL * 0.95, 0.55, 0.45, 0.25, 0.90, 0.62, 2.0, 0.08, 18, 0.03, 0.5);
+  dfxBeamAdd(bm, from.x, ya, from.z, to.x, yb, to.z, T0, TTL * 0.95, 0.32, 0.80, 0.35, 1.0, 0.55, 2.4, 0.05, 24, 0.03, 0.45);
+  dfxBeamAdd(bm, from.x, ya, from.z, to.x, yb, to.z, T0, TTL * 0.9, 0.13, 0.95, 0.88, 1.0, 0.92, 3.0, 0.03, 32, 0.03, 0.4);
+  var star = b11Mk(fx, null, b11QuadGeo(), b11Mat(B11_FX_FS, 0, 0x3ae88a, 0xf0fff4, { seed: 1.8, a: 0 }), to.x, yb, to.z, 1.0, 1.0, 1, 0, 0, 0, 7);
+  b11Glow(fx, to.x, yb, to.z, "magic5", 0xaaffd0, 0.85, 1.8);
+  b11Mats(fx);
+  var sp = dfxLayer(fx, "spark4", "add", "bill", 22, false), gw = dfxLayer(fx, "magic5", "add", "bill", 14, false);
+  for (var i = 0; i < 12; i++) { var a = i * 0.524 + 0.2, ve = 1.8 + dfxRnd(i + 2) * 2.2;
+    b11C(sp, to.x, yb, to.z, Math.cos(a) * ve, Math.sin(a) * ve + 0.6, Math.sin(a * 1.7) * ve * 0.5, T0 + 0.02 + i * 0.004, 0.42, 0.12, 0.04, 0.45, 1.0, 0.62, 0.9, a, 1.5, 4, 0.5); }
+  for (var j = 0; j < 6; j++) { var a2 = j * 1.047 + 0.3; b11C(gw, to.x, yb, to.z, Math.cos(a2) * 1.3, Math.sin(a2) * 1.3, 0, T0 + 0.02, 0.36, 0.3, 0.8, 0.55, 1.0, 0.72, 0.75, a2, 1.4, 0, 0.5); }
+  var sM = star.material;
+  fx.tick = function (dt, age) { var k = Math.min(1, age / TTL), e = 1 - Math.pow(1 - k, 2); star.quaternion.copy(camera.quaternion); var s = 0.8 + 2.6 * e; star.scale.set(s, s, 1); sM.uniforms.uA.value = Math.min(1, age / 0.04) * Math.max(0, 1 - k); };
+  return b11Add(dfxHandle(fx));
+} catch (e) { dfxErr(e); return null; } }
+
+function vtxEvolution(p, seconds, opts) { try {
+  p = dfxPP(p); var ttl = Math.max(1, seconds || 12), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(ttl, p.x, gy + 1.0, p.z);
+  var root = b11Group(fx, p.x, gy, p.z, 0);
+  var orbs = [], oM = [];
+  for (var i = 0; i < 4; i++) { var om = b11Mat(B11_SURF_FS, 7, 0x1a6cff, 0xb8f0ff, { seed: 1.2 + i * 0.9 }); oM.push(om);
+    var o = b11Mk(fx, root, b11SphGeo(), om, 0.55, 0.6 + i * 0.28, 0, 0.11, 0.11, 0.11, 0, 0, 0, 6); o.userData.b = i * 1.57; orbs.push(o); }
+  var tq = b11QuadGeo(), tm1 = b11Mat(B11_FX_FS, 6, 0x2aa8ff, 0xd8f8ff, { seed: 2.1 }), tm2 = b11Mat(B11_FX_FS, 6, 0x4ad0ff, 0xffffff, { seed: 3.6 });
+  for (var k = 0; k < 10; k++) { var a = k * 0.628, rr = 0.42 + 0.16 * (k % 2), h = 1.5 + 0.35 * ((k * 3) % 3) / 2; b11Mk(fx, root, tq, k % 2 ? tm2 : tm1, Math.cos(a) * rr, 0.45 + h * 0.4, Math.sin(a) * rr, 0.12, h, 1, 0.12 * Math.sin(a * 2), Math.PI / 2 - a + 0.2 * k, 0.12 * Math.cos(a), 6); }
+  b11Glow(fx, p.x, gy + 1.0, p.z, "magic5", 0x4ab8ff, 0.35, 2.2);
+  b11Mats(fx);
+  var gd = dfxLayer(fx, "vapor3", "norm", "ground", 6, false), gl = dfxLayer(fx, "magic5", "add", "ground", 6, false), gw = dfxLayer(fx, "magic5", "add", "bill", 24, true), sp = dfxLayer(fx, "spark4", "add", "bill", 18, true);
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, ttl, 0.9, 1.8, 0.16, 0.42, 0.85, 0.36, 0.16, 0.6, 0.1, 0);
+  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, ttl, 0.7, 1.5, 0.35, 0.78, 1.0, 0.26, 0.16, 0.55, 0.1, 0);
+  var ov = opts && opts.local ? b11Overlay(B11_EVO_BG, ttl, true) : null;
+  fx._ne = 0;
+  fx.tick = function (dt, age) { var f = Math.min(1, age / 0.25) * Math.max(0, Math.min(1, (ttl - age) / 0.6)); root.rotation.y += dt * 0.9;
+    for (var i2 = 0; i2 < orbs.length; i2++) { var o2 = orbs[i2], a2 = o2.userData.b + age * 1.8 + i2 * 0.5, rr2 = 0.5 + 0.08 * Math.sin(age * 2.1 + i2); o2.position.set(Math.cos(a2) * rr2, 0.55 + i2 * 0.28 + 0.1 * Math.sin(age * 2.6 + i2), Math.sin(a2) * rr2); oM[i2].uniforms.uA.value = f * (0.65 + 0.3 * Math.sin(age * 4 + i2)); }
+    for (var j = 0; j < 3; j++) { tm1.uniforms.uA.value = f * 0.85; tm2.uniforms.uA.value = f * 0.85; }
+    fx._ne -= dt; if (fx._ne <= 0 && age < ttl - 0.3) { fx._ne = 0.055; var s = dfxU.value, a3 = dfxRnd(age * 5.1) * 6.3, hh = 0.2 + dfxRnd(age * 7.3) * 1.8, rr3 = 0.25 + 0.3 * dfxRnd(age * 9.7);
+      dfxCardEmit(gw, p.x + Math.cos(a3 + age * 2) * rr3, gy + hh, p.z + Math.sin(a3 + age * 2) * rr3, -Math.sin(a3) * 0.25, 0.55 + dfxRnd(age * 11.1) * 0.5, Math.cos(a3) * 0.25, s, 0.55, 0.18, 0.44, 0.35, 0.78, 1.0, 0.55, a3, 1.4, 0, 0.16, 0.55, 0.25, 1, 1, 0, 0);
+      if (Math.sin(age * 8.3) > 0.1) dfxCardEmit(sp, p.x + (dfxRnd(age * 13.7) - 0.5) * 0.8, gy + 0.4 + dfxRnd(age * 17.3) * 1.4, p.z + (dfxRnd(age * 19.1) - 0.5) * 0.8, (dfxRnd(age * 23.3) - 0.5) * 0.5, 0.9, (dfxRnd(age * 29.3) - 0.5) * 0.5, s, 0.45, 0.09, 0.03, 0.48, 0.85, 1.0, 0.85, 0, 3.0, 1, 0.12, 0.5, 0.3, 1, 1, 0, 0); } };
+  var h = dfxHandle(fx), oe = h.end;
+  h.end = function () { try { if (ov) ov.end(); } catch (e) {} oe.call(h); };
+  fx.doneFns.push(function () { try { if (ov) ov.end(); } catch (e) {} });
+  return b11Add(h);
+} catch (e) { dfxErr(e); return null; } }
+
+/* ---- B11 LOOK PASS END ---- */
+
 /* ---- B8 LOOK PASS END ---- */
 })();
 </script>
