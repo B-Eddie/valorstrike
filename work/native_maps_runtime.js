@@ -905,14 +905,14 @@ function nmMmClip(ctx){const V=NM_MV;ctx.beginPath();if(V.whole){const f=V.fr;ct
 // known once the art is restyled). Riot's art is shown upright, turned by the quarter turn that puts the attackers' spawn at the
 // bottom (Ascent / Haven / Split a quarter turn clockwise; Bind / Breeze / Lotus as drawn). Cached per map / canvas size / art box;
 // returns {m: map-canvas -> canvas, q: [cos, sin] of the quarter turn, k: art px -> canvas px, fr: frame}.
-function nmMmWhole(C,pr,W,H,px,V){const key=W+','+H+','+px+','+(C.mmBox?C.mmBox.join(','):'');let F=C.mmWh;if(F&&F.key===key&&F.pr===pr)return F;
+function nmMmWhole(C,pr,W,H,px,V){const key=W+','+H+','+px+','+(typeof S!=='undefined'&&S&&Number.isFinite(+S.mmZoom)?Math.max(.5,Math.min(1.5,+S.mmZoom)):1)+','+(C.mmBox?C.mmBox.join(','):'');let F=C.mmWh;if(F&&F.key===key&&F.pr===pr)return F;
  const me=C.meta||{},L=me.transform&&me.apiProjection?nmMmImg(C,pr.s,pr.X,pr.Z,[0,0,0,0,0,0]):[1,0,0,1,0,0]/* no Riot projection: map-canvas as is */,dt=L[0]*L[3]-L[1]*L[2],I=[L[3]/dt,-L[1]/dt,-L[2]/dt,L[0]/dt],uv=(X,Z)=>{const x=X-L[4],z=Z-L[5];return [I[0]*x+I[2]*z,I[1]*x+I[3]*z];};
  const Q=[[1,0],[0,1],[-1,0],[0,-1]];let q=Q[0],best=-Infinity;
  if(me.attacker&&me.defender){const au=uv(pr.X(me.attacker[0]),pr.Z(me.attacker[2])),du=uv(pr.X(me.defender[0]),pr.Z(me.defender[2]));for(const r of Q){const dy=r[1]*(au[0]-du[0])+r[0]*(au[1]-du[1]);if(dy>best+1e-9){best=dy;q=r;}}}
  const b=C.bounds,N=C.nav&&C.nav.nodes,pts=[];if(N&&N.length){let a0=Infinity,b0=Infinity,a1=-Infinity,b1=-Infinity;for(const n of N){const t=uv(pr.X(n[0]),pr.Z(n[2]));if(t[0]<a0)a0=t[0];if(t[0]>a1)a1=t[0];if(t[1]<b0)b0=t[1];if(t[1]>b1)b1=t[1];}pts.push([a0,b0],[a1,b0],[a0,b1],[a1,b1]);}/* the walkable shape's own box in art space (the world-axis bounds turned by the map angle would be loose) */
  else pts.push(uv(pr.X(b.x1),pr.Z(b.z1)),uv(pr.X(b.x2),pr.Z(b.z1)),uv(pr.X(b.x1),pr.Z(b.z2)),uv(pr.X(b.x2),pr.Z(b.z2)));if(C.mmBox){const m=C.mmBox;pts.push([m[0],m[1]],[m[2],m[1]],[m[0],m[3]],[m[2],m[3]]);}
  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of pts){const x=q[0]*p[0]-q[1]*p[1],y=q[1]*p[0]+q[0]*p[1];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
- const fr=[px,V.cy-V.R,W-px,H-px],k=Math.min((fr[2]-fr[0])/(x1-x0),(fr[3]-fr[1])/(y1-y0)),ox=(fr[0]+fr[2])/2-k*(x0+x1)/2,oy=(fr[1]+fr[3])/2-k*(y0+y1)/2;
+ const fr=[px,V.cy-V.R,W-px,H-px],k=Math.min((fr[2]-fr[0])/(x1-x0),(fr[3]-fr[1])/(y1-y0))*(typeof S!=='undefined'&&S&&Number.isFinite(+S.mmZoom)?Math.max(.5,Math.min(1.5,+S.mmZoom)):1),ox=(fr[0]+fr[2])/2-k*(x0+x1)/2,oy=(fr[1]+fr[3])/2-k*(y0+y1)/2;
  // canvas = k Q (I (P - L45)) + o
  const g=[k*q[0],k*q[1],-k*q[1],k*q[0]],m=[g[0]*I[0]+g[2]*I[1],g[1]*I[0]+g[3]*I[1],g[0]*I[2]+g[2]*I[3],g[1]*I[2]+g[3]*I[3],0,0];m[4]=ox-(m[0]*L[4]+m[2]*L[5]);m[5]=oy-(m[1]*L[4]+m[3]*L[5]);
  return C.mmWh={key,pr,m,q,k,fr};}
@@ -924,7 +924,7 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  const s=pr.s,V=nmMmCircle(W,H,px);
  const whole=!(typeof XOB!=='undefined'&&XOB.mc),M=V.m;let vy,zm,bL,bz,brc,brs;V.X0=pr.X;V.Z0=pr.Z;V.whole=whole;
  if(whole){const Wh=nmMmWhole(C,pr,W,H,px,V),m=Wh.m;for(let i=0;i<6;i++)M[i]=m[i];V.fr=Wh.fr;vy=Math.atan2(m[1],m[0]);zm=Math.hypot(m[0],m[1]);bL=nmMinimap.qL||(nmMinimap.qL=[1,0,0,1]);bL[0]=Wh.q[0];bL[1]=Wh.q[1];bL[2]=-Wh.q[1];bL[3]=Wh.q[0];bz=Wh.k;brc=1;brs=0;/* fixed whole map: the art is baked turned and scaled, blitted 1:1 */}
- else{const rot=typeof XOB!=='undefined'&&!!XOB.mr,obs=rot&&player.hp<=0&&Number.isFinite(XOB.vx)&&Number.isFinite(XOB.vz),vx=obs?XOB.vx:player.x,vz=obs?XOB.vz:player.z;vy=!rot?0:Number.isFinite(XOB.vy)?XOB.vy:yaw;zm=V.R/(NM_MM.rm*s);/* radar ("Keep player centered"): fixed world radius, the ring is NM_MM.rm m from the centre on every map */
+ else{const rot=typeof XOB!=='undefined'&&!!XOB.mr,obs=rot&&player.hp<=0&&Number.isFinite(XOB.vx)&&Number.isFinite(XOB.vz),vx=obs?XOB.vx:player.x,vz=obs?XOB.vz:player.z;vy=!rot?0:Number.isFinite(XOB.vy)?XOB.vy:yaw;zm=V.R/(NM_MM.rm*s)*(typeof S!=='undefined'&&S&&Number.isFinite(+S.mmZoom)?Math.max(.5,Math.min(1.5,+S.mmZoom)):1);/* radar ("Keep player centered"): fixed world radius, the ring is NM_MM.rm m from the centre on every map */
   V.ax=pr.X(vx);V.az=pr.Z(vz);const c=Math.cos(vy),n=Math.sin(vy);M[0]=zm*c;M[1]=zm*n;M[2]=-zm*n;M[3]=zm*c;M[4]=V.cx-(M[0]*V.ax+M[2]*V.az);M[5]=V.cy-(M[1]*V.ax+M[3]*V.az);bz=zm;brc=c;brs=n;/* centred on you while alive (your body, not the camera: shake / chase cameras move XOB.vx), on the spectated eye while dead */}
  V.rc=Math.cos(vy);V.rs=Math.sin(vy);V.zm=zm;
  const P=nmMmP;nmMinimap.P=P;nmMinimap.zm=zm;nmMinimap.clip=nmMmClip;minimap.r=vy;
@@ -940,9 +940,9 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  ctx.font='700 '+Math.round(15*px)+'px '+F0;const st=C.meta.sites;for(const k in st){const q=st[k],m=P(q[0],q[2]);ctx.lineWidth=2.5*px;ctx.strokeStyle='rgba(8,12,16,.45)';ctx.strokeText(k,m[0],m[1]);ctx.fillStyle='rgba(246,244,236,.95)';ctx.fillText(k,m[0],m[1]);}
  const vis=nmSpot(now),ur=4.6*px,ac=(typeof XAC!=='undefined'&&XAC.on&&XAC.hex)||'#5fe4df',ec=(typeof XEC!=='undefined'&&XEC.hex)||'#ff4655';
  // you: the flat view cone (as wide as the current horizontal FOV, scoping narrows it) under every marker
- const yf=Math.atan2(-Math.cos(yaw),-Math.sin(yaw)),yd=yf+vy;if(player.hp>0){const half=nmViewHalf(),m=P(player.x,player.z),r=Math.max(22*px,Math.min(44*px,NM_CONE_M*s*zm));nmMmCone(ctx,m[0],m[1],r,yd,half,'rgba(255,255,255,.22)',{C,x:player.x,z:player.z,y:(player.y||0)+1.2,face:yf});}
+ const yf=Math.atan2(-Math.cos(yaw),-Math.sin(yaw)),yd=yf+vy;if(player.hp>0&&(typeof S==='undefined'||!S||S.mmCone!==false)){const half=nmViewHalf(),m=P(player.x,player.z),r=Math.max(22*px,Math.min(44*px,NM_CONE_M*s*zm));nmMmCone(ctx,m[0],m[1],r,yd,half,'rgba(255,255,255,.22)',{C,x:player.x,z:player.z,y:(player.y||0)+1.2,face:yf});}
  // teammates: small view cone + portrait on the team ring (dead: a small X where they fell), then enemies only while spotted
- for(const u of allies){const q=u.g.position,m=P(q.x,q.z),x=m[0],z=m[1];if(u.alive){const ry=u.g.rotation?u.g.rotation.y||0:0,uf=Math.atan2(Math.cos(ry),Math.sin(ry));nmMmCone(ctx,x,z,ur*3.2,uf+vy,nmViewHalf(),'rgba(255,255,255,.22)',{C,x:q.x,z:q.z,y:(q.y||0)+1.2,face:uf});nmMmFace(ctx,x,z,ur,typeof xAg==='function'?xAg(u)||u.ag:u.ag,ac,lw);}else nmMmX(ctx,x,z,2.2*px,ac,lw);}
+ for(const u of allies){const q=u.g.position,m=P(q.x,q.z),x=m[0],z=m[1];if(u.alive){const ry=u.g.rotation?u.g.rotation.y||0:0,uf=Math.atan2(Math.cos(ry),Math.sin(ry));if((typeof S==='undefined'||!S||S.mmCone!==false))nmMmCone(ctx,x,z,ur*3.2,uf+vy,nmViewHalf(),'rgba(255,255,255,.22)',{C,x:q.x,z:q.z,y:(q.y||0)+1.2,face:uf});nmMmFace(ctx,x,z,ur,typeof xAg==='function'?xAg(u)||u.ag:u.ag,ac,lw);}else nmMmX(ctx,x,z,2.2*px,ac,lw);}
  if(player.hp<=0&&typeof XOB!=='undefined'){const u=XOB.fp||XOB.fpU;if(u&&u.alive&&u.g&&allies.includes(u)){const q=u.g.position,m=P(q.x,q.z);ctx.beginPath();ctx.arc(m[0],m[1],ur+2.2*px,0,6.2832);ctx.lineWidth=1.6*px;ctx.strokeStyle='#ffffff';ctx.stroke();}}/* dead: the teammate you spectate */
  for(const u of bots)if(u.alive&&!u.fog&&vis.has(u)){const m=P(u.g.position.x,u.g.position.z);nmMmFace(ctx,m[0],m[1],ur,typeof xAg==='function'?xAg(u)||u.agent:u.agent,ec,lw);}
  // last seen: a fading red "?" for NM_LOST_MS where a spotted enemy dropped out of the team's sight
@@ -952,7 +952,7 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  if(window.xCMk)for(const q of window.xCMk){if(!q.on)continue;const f=1-(now-q.t)/4000;if(f<=0){q.on=false;continue;}const m=P(q.x,q.z);ctx.globalAlpha=f;ctx.beginPath();ctx.arc(m[0],m[1],5*px,0,Math.PI*2);ctx.strokeStyle=q.en?ec:ac;ctx.lineWidth=1.5*px;ctx.stroke();ctx.globalAlpha=1;}
  if(window.xPG)for(const q of window.xPG.s){if(!q.on)continue;ctx.globalAlpha=q.a==null?1:q.a;nmMmDia(ctx,q.x,q.z,3.5*px);ctx.strokeStyle=q.en?ec:'#ffd84a';ctx.lineWidth=1.5*px;ctx.stroke();ctx.globalAlpha=1;}
  // you on top: your portrait on a yellow ring (white when enemies are yellow; dead: an X where you fell); the Spike last
- {const m=P(player.x,player.z);const yc=typeof XEC!=='undefined'&&XEC.k==='yellow'&&!XEC.cbh?'#ffffff':NM_MM.you;if(player.hp>0)nmMmFace(ctx,m[0],m[1],ur*1.1,typeof J!=='undefined'&&J.pick||'Jett',yc,lw);else nmMmX(ctx,m[0],m[1],2.4*px,yc,lw);}
+ {const m=P(player.x,player.z);const yc=typeof XEC!=='undefined'&&(XEC.k==='yellow'||XEC.k==='yellow-p')&&!XEC.cbh?'#ffffff':NM_MM.you;if(player.hp>0)nmMmFace(ctx,m[0],m[1],ur*1.1,typeof J!=='undefined'&&J.pick||'Jett',yc,lw);else nmMmX(ctx,m[0],m[1],2.4*px,yc,lw);}
  if(mode==='five'&&FV.sp){const S=FV.sp;if(S.st==='plant'||S.st==='drop'&&(FV.atk||S.seen)){const m=P(S.x,S.z);nmMmSpike(ctx,m[0],m[1],5*px,lw,S.st==='plant');}else if(S.st==='carry'&&S.c&&S.c!==player&&allies.includes(S.c)&&S.c.g){const m=P(S.c.g.position.x,S.c.g.position.z);nmMmSpike(ctx,m[0]+5*px,m[1]-5*px,3.4*px,lw,false);}}
  ctx.restore();
  // the thin light ring (radar only; the whole map has no frame, like VALORANT's)

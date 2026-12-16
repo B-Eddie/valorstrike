@@ -12,7 +12,7 @@ const run=(b,dt,sk,d)=>{const k=c.xbSnipe(b,dt,sk,d);b.cd=Math.max(0,b.cd-dt);re
  for(let t=0;t<1.6;t+=0.1){run(b,0.1,true,30);assert(!b.xsc,'unscoped through the bolt cycle');}
  let n=0;while(!b.xsc&&n++<10)run(b,0.05,true,30);assert(b.xsc&&n<=4,'re-scoped ~0.1 s after the bolt ('+n+')');}
 // strafe scale: slow while the bolt cycles, planted for the shot
-{const b=mk();b.cd=1;assert.equal(run(b,0.01,true,30),0.4);b.cd=0.3;assert.equal(run(b,0.01,true,30),0);}
+{const b=mk();b.cd=1;assert.equal(run(b,0.01,true,30),0.72);b.cd=0.3;assert.equal(run(b,0.01,true,30),0);} // VALORANT Operator scoped move 72%
 // close range / hysteresis / lost target / reload / other weapons
 {const b=mk();assert.equal(run(b,0.1,true,10),1);assert(!b.xscW,'inside 15 m: hip');for(let k=0;k<6;k++)run(b,0.05,true,20);assert(b.xsc);run(b,0.05,true,13);assert(b.xsc,'hysteresis: 13 m stays scoped');run(b,0.05,true,11);assert(!b.xsc,'inside 12 m drops the lens');}
 {const b=mk();for(let k=0;k<6;k++)run(b,0.05,true,30);assert(b.xsc);run(b,0.05,false,30);assert(!b.xsc&&!b.xscW,'target lost');}

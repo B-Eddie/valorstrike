@@ -484,10 +484,10 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 .x-pw button:hover,.x-pw button.on{border-color:var(--red);background:rgba(255,70,85,.15)}
 .x-pw kbd{font:inherit;font-size:12px;color:var(--red)}.x-pw small{font-size:12px;opacity:.75;text-transform:none;letter-spacing:.02em}
 /* 5v5 vs bots: minimap + buy menu */
-#xMap{left:12px;top:12px;width:160px;height:160px;display:none;padding:0;border:1px solid rgba(236,232,225,.18);background:rgba(10,16,22,.55)}
+#xMap{left:12px;top:12px;width:calc(160px * var(--mm-s,1));height:calc(160px * var(--mm-s,1));display:none;padding:0;border:1px solid rgba(236,232,225,.18);background:rgba(10,16,22,.55)}
 #game.x-mm #xMap{display:block}
 #game.x-mm #fps{left:184px} /* observer hardening: FPS readout moves right of the 160 px minimap instead of covering it */
-@media (max-width:700px){#xMap{left:8px;top:8px;width:112px;height:112px}#game.x-mm #fps{left:128px;top:8px}} /* narrow: smaller minimap clears the centred score / timer bar */
+@media (max-width:700px){#xMap{left:8px;top:8px;width:calc(112px * var(--mm-s,1));height:calc(112px * var(--mm-s,1))}#game.x-mm #fps{left:128px;top:8px}} /* narrow: smaller minimap clears the centred score / timer bar */
 .x-brs{position:fixed;right:24px;bottom:22px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 .x-brs>.hud{position:static}
 /* BUY MENU FIT START: the whole buy menu fits the screen with no scrolling (user, 2026-10-26: "Make it so you don't need to scroll in the buy menu"), as Valorant's buy screen. Every size comes from the custom properties below (clamp() of the viewport height / width), the menu is a fixed grid (header / main / key hints) and the six weapon columns share five equal card tracks that stretch to the space left, so cards grow or shrink with the window instead of overflowing. Landscape phones get the compact card (name, price + status) and no key hints. Only portrait phones and screens under 360 px tall keep a scrolling stacked layout. work/test_buy_menu_fit.cjs evaluates these rules for every listed viewport. */
@@ -987,7 +987,7 @@ body.x-cbh #game{--ha:#3d8bff;--he:#ff9f1c}
 }
 @media (pointer: coarse){
   #game #hint{display:none} /* keyboard hints are dead weight on touch; the touch buttons carry their own labels */
-  #xMap{left:8px;top:8px;width:96px;height:96px} /* was 160px desktop / 112px narrow: 160px is 40%+ of a landscape phone's height */
+  #xMap{left:8px;top:8px;width:calc(96px * var(--mm-s,1));height:calc(96px * var(--mm-s,1))} /* was 160px desktop / 112px narrow: 160px is 40%+ of a landscape phone's height */
   #game.x-mm #fps{left:112px;top:8px}
   #game .hud.x-top{top:8px}
   #game .x-top>*{height:32px;padding:0 8px}
@@ -1424,6 +1424,7 @@ body:has(#result[style*="flex"]) .x-cbt{display:none!important} /* the combat re
    gives the label only what it needs, so the segment fits on one line wherever the settings panel is wide enough */
 #mSet .srow.x-sr{grid-template-columns:auto minmax(0,1fr)}
 #mSet .srow.x-sr .seg button{white-space:nowrap}
+.x-nv{display:none!important} /* VALORANT parity: non-Valorant rows stay in the DOM for saved state / old tests, hidden from players */
 /* Scoreboard ULT column: Killjoy's 9 pips (5 px diamonds, 1 px margins, 3 px gaps = 87 px) overflowed the 84 px inside the
    104 px column and were cut with an ellipsis */
 #xBoard .x-sbt td.ul{text-overflow:clip}
@@ -2373,21 +2374,35 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="x-tabs" role="tablist" id="xSTab" aria-orientation="vertical"><button class="on" data-st="g" role="tab" aria-selected="true">General</button><button data-st="c" role="tab" aria-selected="false">Controls</button><button data-st="x" role="tab" aria-selected="false">Crosshair</button><button data-st="v" role="tab" aria-selected="false">Video</button><button data-st="a" role="tab" aria-selected="false">Audio</button></div>
   <div class="st-c">
   <div data-sp="g" role="tabpanel" aria-label="General">
-  <p class="st-h">Gameplay</p>
-  <div class="srow"><label for="xAuR">Auto-reload<br /><small class="st-n">Reload automatically when the magazine runs empty</small></label><input type="checkbox" id="xAuR" role="switch" checked /></div>
+  <p class="st-h">Accessibility</p>
+  <div class="srow x-sr"><span class="st-l">Enemy highlight color</span><div class="seg" id="xEnC"><button data-v="red" class="on">Red (default)</button><button data-v="yellow">Yellow (Deuteranopia)</button><button data-v="yellow-p">Yellow (Protanopia)</button><button data-v="purple">Purple (Tritanopia)</button></div></div>
+  <div class="srow x-sr x-nv"><span class="st-l">Colourblind HUD</span><div class="seg" id="xCbH"><button data-v="0" class="on">Off</button><button data-v="1">On (orange / blue teams)</button></div></div>
+  <p class="st-h">Mouse</p>
+  <div class="st-sl x-msn"><div class="srow"><label for="sSens">Mouse sensitivity (VALORANT scale)</label><b id="vSens">0.40</b></div><input type="range" id="sSens" min="0.01" max="5" step="0.01" value="0.4" /></div>
+  <div class="st-sl x-msn"><div class="srow"><label for="sScoped">Scoped sensitivity multiplier</label><b id="vScoped">1.00</b></div><input type="range" id="sScoped" min="0.1" max="5" step="0.01" value="1" /></div>
+  <div class="st-sl x-msn"><div class="srow"><label for="sAds">ADS sensitivity multiplier</label><b id="vAds">1.00</b></div><input type="range" id="sAds" min="0.1" max="5" step="0.01" value="1" /></div>
+  <div class="srow x-msn"><label for="xInvM">Invert Mouse<br /><small class="st-n">Move the view down when the mouse moves up</small></label><input type="checkbox" id="xInvM" role="switch" /></div>
+  <p class="st-h">Minimap</p>
   <div class="srow"><label for="xMiniCtr">Keep player centered<br /><small class="st-n">Off shows the whole map, fixed; on is a radar centred on you</small></label><input type="checkbox" id="xMiniCtr" role="switch" /></div>
   <div class="srow"><label for="xMiniRot">Rotate minimap<br /><small class="st-n">With Keep player centered on, turn the minimap with your view</small></label><input type="checkbox" id="xMiniRot" role="switch" checked /></div>
-  <div class="srow">Bot difficulty<div class="seg" data-key="diff"><button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button></div></div>
-  <p class="st-h">Accessibility</p>
-  <div class="srow x-sr"><span class="st-l">Enemy highlight colour</span><div class="seg" id="xEnC"><button data-v="red" class="on">Red (default)</button><button data-v="yellow">Yellow (Deuteranopia)</button><button data-v="purple">Purple (Tritanopia)</button></div></div>
-  <div class="srow x-sr"><span class="st-l">Colourblind HUD</span><div class="seg" id="xCbH"><button data-v="0" class="on">Off</button><button data-v="1">On (orange / blue teams)</button></div></div>
+  <div class="st-sl"><div class="srow"><label for="sMmSize">Minimap size</label><b id="vMmSize">1.00</b></div><input type="range" id="sMmSize" min="0.7" max="1.4" step="0.05" value="1" /></div>
+  <div class="st-sl"><div class="srow"><label for="sMmZoom">Minimap zoom</label><b id="vMmZoom">1.00</b></div><input type="range" id="sMmZoom" min="0.5" max="1.5" step="0.05" value="1" /></div>
+  <div class="srow"><label for="xMmCone">Minimap vision cones<br /><small class="st-n">Show the direction each player is looking on the minimap</small></label><input type="checkbox" id="xMmCone" role="switch" checked /></div>
+  <p class="st-h x-nv">Gameplay</p>
+  <div class="srow x-nv"><label for="xAuR">Auto-reload<br /><small class="st-n">Reload automatically when the magazine runs empty</small></label><input type="checkbox" id="xAuR" role="switch" /></div>
+  <div class="srow x-nv">Bot difficulty<div class="seg" data-key="diff"><button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button></div></div>
   </div>
   <div data-sp="c" role="tabpanel" aria-label="Controls" hidden>
-  <p class="st-h x-msn">Mouse</p>
-  <div class="st-sl x-msn"><div class="srow"><label for="sSens">Mouse sensitivity (VALORANT scale)</label><b id="vSens">0.40</b></div><input type="range" id="sSens" min="0.01" max="5" step="0.01" value="0.4" /></div>
+  <p class="st-h">Aim</p>
+  <div class="srow x-sr"><span class="st-l">Aim Down Sights (other weapons)</span><div class="seg" id="xAimMode"><button data-v="hold" class="on">Hold</button><button data-v="toggle">Toggle</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Sniper Rifle Aim</span><div class="seg" id="xSniperAim"><button data-v="hold" class="on">Hold</button><button data-v="toggle">Toggle</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Auto Re-enter Scope<br /><small class="st-n">After a scoped shot, re-scope when the gun is ready while aim is held</small></span><div class="seg" id="xAutoRS"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
+  <p class="st-h">Movement</p>
+  <div class="srow"><label for="xTogWalk">Toggle Walk<br /><small class="st-n">Press Walk once to walk, again to run</small></label><input type="checkbox" id="xTogWalk" role="switch" /></div>
+  <div class="srow"><label for="xTogCrouch">Toggle Crouch<br /><small class="st-n">Press Crouch once to crouch, again to stand</small></label><input type="checkbox" id="xTogCrouch" role="switch" /></div>
   <p class="st-h x-tch">Touch</p>
   <div class="st-sl x-tch"><div class="srow"><label for="sTs">Touch aim</label><b id="vTs">1.00</b></div><input type="range" id="sTs" min="0.2" max="3" step="0.01" value="1" /></div>
-  <div class="srow x-sr x-tch"><span class="st-l">Aim assist</span><div class="seg" id="xAim"><button data-v="aim" class="on">Aim only</button><button data-v="fire">Aim and fire</button><button data-v="off">Off</button></div></div>
+  <div class="srow x-sr x-tch x-nv"><span class="st-l">Aim assist</span><div class="seg" id="xAim"><button data-v="aim" class="on">Aim only</button><button data-v="fire">Aim and fire</button><button data-v="off">Off</button></div></div>
   <div class="srow x-tch">Touch buttons<button class="ghost" id="xArr">Arrange on screen</button></div>
   <div class="st-sl x-tch"><div class="srow"><label for="sTz">Touch button size</label><b id="vTz">100%</b></div><input type="range" id="sTz" min="70" max="140" step="5" value="100" /></div>
   <div class="st-sl x-tch"><div class="srow"><label for="sTo">Touch button opacity</label><b id="vTo">80%</b></div><input type="range" id="sTo" min="30" max="100" step="5" value="80" /></div>
@@ -2398,16 +2413,17 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="x-xhp"><canvas id="xhPrev" width="480" height="320" role="img" aria-label="Crosshair preview"></canvas></div>
   <div class="srow">Crosshair color<div class="sw" id="xhSw"></div></div>
   <div class="srow x-sr"><span class="st-l">Crosshair</span><div class="seg" id="xXhM"><button data-v="static">Static</button><button data-v="dynamic" class="on">Dynamic</button></div></div>
-  <div class="srow">Hit marker<div class="seg" data-key="hm"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
-  <div class="srow">Damage numbers<div class="seg" data-key="dn"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
+  <div class="srow x-nv">Hit marker<div class="seg" data-key="hm"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
+  <div class="srow x-nv">Damage numbers<div class="seg" data-key="dn"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
   <div class="x-xcs" id="xcSet"></div>
   </div>
   <div data-sp="v" id="xVid" role="tabpanel" aria-label="Video" hidden>
   <div class="srow x-sr"><span class="st-l">Graphics quality <b id="vGQ">HIGH</b></span><div class="seg" id="xGQ"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high" class="on">High</button></div></div>
   <div class="srow x-sr"><span class="st-l">Limit FPS</span><div class="seg" id="xFpsL"><button data-v="auto">Auto</button><button data-v="0" class="on">Off</button><button data-v="60">60</button><button data-v="120">120</button><button data-v="144">144</button></div></div>
+  <div class="srow x-sr"><span class="st-l">VSync</span><div class="seg" id="xVsync"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
   <div class="srow x-sr"><span class="st-l">Dynamic resolution</span><div class="seg" id="xGov"><button data-v="1">On</button><button data-v="0" class="on">Off</button></div></div>
   <div class="srow">Show FPS and ping<div class="seg" data-key="fps"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
-  <div class="st-sl"><div class="srow"><label for="sBri">Brightness</label><b id="vBri">1.00</b></div><input type="range" id="sBri" min="50" max="150" step="1" value="100" /></div>
+  <div class="st-sl x-nv"><div class="srow"><label for="sBri">Brightness</label><b id="vBri">1.00</b></div><input type="range" id="sBri" min="50" max="150" step="1" value="100" /></div>
   <div class="srow x-sr"><span class="st-l">Resolution</span><div class="seg" id="xRes"><button data-v="std" class="on">Standard</button><button data-v="retina">Native (sharp)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Render scale</span><div class="seg" id="xRsc"><button data-v="auto">Auto (may lower to hold 60 FPS)</button><button data-v="1" class="on">100%</button><button data-v="0.85">85%</button><button data-v="0.8">80%</button><button data-v="0.7">70%</button><button data-v="0.5">50% (fastest)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Anti-aliasing</span><div class="seg" id="xAA"><button data-v="1" class="on">On</button><button data-v="0">Off (faster on weak graphics)</button></div></div>
@@ -2415,10 +2431,13 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="srow x-sr"><span class="st-l">Skyline and far decor</span><div class="seg" id="xSky"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
   </div>
   <div data-sp="a" role="tabpanel" aria-label="Audio" hidden>
-  <div class="st-sl"><div class="srow"><label for="sVol">Volume</label><b id="vVol">70%</b></div><input type="range" id="sVol" min="0" max="100" step="1" value="70" /></div>
+  <p class="st-h">Sounds</p>
+  <div class="st-sl"><div class="srow"><label for="sVol">Master volume</label><b id="vVol">70%</b></div><input type="range" id="sVol" min="0" max="100" step="1" value="70" /></div>
+  <div class="st-sl"><div class="srow"><label for="sSfx">Sound effects</label><b id="vSfx">100%</b></div><input type="range" id="sSfx" min="0" max="100" step="1" value="100" /></div>
+  <div class="st-sl"><div class="srow"><label for="sVoice">Voice-over</label><b id="vVoice">100%</b></div><input type="range" id="sVoice" min="0" max="100" step="1" value="100" /></div>
   <div class="st-sl"><div class="srow"><label for="sMus">Music volume</label><b id="vMus">40%</b></div><input type="range" id="sMus" min="0" max="100" step="1" value="40" /></div>
   </div>
-  </div>
+
   <div class="row"><button class="play" data-close>Done</button></div>
 </div></div>
 <div class="modal" id="mInv"><div class="mbox" role="dialog" aria-labelledby="hInv"><button class="x" data-close aria-label="Close">×</button>
@@ -2452,7 +2471,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   #xAg .x-tlk svg{width:12px;height:12px}
 </style>
 <div id="xAg" role="dialog" aria-label="Agent select">
-  <p class="mt"><span>AGENT SELECT</span><b id="xAgT">25</b><span class="x-mtm" id="xAgMp"></span></p>
+  <p class="mt"><span>AGENT SELECT</span><b id="xAgT">30</b><span class="x-mtm" id="xAgMp"></span></p>
   <div class="x-agm">
     <ul class="x-tm" id="xAgTm" aria-label="Your team" aria-live="polite"></ul>
     <div class="x-agp">
@@ -2857,7 +2876,8 @@ const toast = $("toast"); let tt;
 const say = (msg, ms) => { toast.textContent = msg; toast.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove("on"), ms || 1600); };
 document.querySelectorAll(".soon").forEach((b) => b.onclick = () => say("Coming soon"));
 // ---- settings, inventory, stats (in memory) ----
-const S = { sens: 0.4, vol: 70, bright: 100, fps: false, xh: "#ffffff", diff: "normal", muted: false, weapon: "Vandal", hm: false, dn: false }; // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
+const S = { sens: 0.4, vol: 70, sfx: 100, voice: 100, bright: 100, fps: false, xh: "#ffffff", diff: "normal", muted: false, weapon: "Vandal", hm: false, dn: false,
+  scopedSens: 1, adsSens: 1, invMouse: false, adsHold: true, sniperHold: true, autoRescope: true, togWalk: false, togCrouch: false, mmSize: 1, mmZoom: 1, mmCone: true, vsync: false, autoReload: false }; // VALORANT parity: no auto-reload default, aim assist removed (hidden row x-nv keeps legacy state) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
 let mode = "retake";
 // rate = shots/s, body/head/legs = damage 0-30 m, ff = [body, head, legs] past ffd m (ff2 past ffd2), rec = recoil. mag / rate / pel / damage
 // = models/valorant/weapon-calibration.js (= server weapons.json = valorant-api 13.08, floored; qa-36: was stale - Operator 0.75/s,
@@ -2944,7 +2964,15 @@ function audio() {
   if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A || !audAct()) return; // no context before the first user activation
     try { ac = new A(); master = ac.createGain(); const limiter = ac.createDynamicsCompressor ? ac.createDynamicsCompressor() : null; if (limiter) { limiter.threshold.value = -3; limiter.knee.value = 2; limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.1; master.connect(limiter); limiter.connect(ac.destination); } else master.connect(ac.destination); AUD.bus = limiter || ac.destination; } catch (e) { ac = undefined; master = undefined; AUD.fails++; AUD.err = String((e && e.message) || e); return; } // retried on the next call / gesture; a peak limiter (was -6 / knee 12 / 8:1 / 3 ms / 250 ms: Chromium's knee sits above the threshold, so +3 dBFS overs came out at +0.5 and the slow release held the bed down; test_audio_limiter)
     try { ac.addEventListener("statechange", () => { if (ac && ac.state !== "running" && !document.hidden) audKick(false); }); } catch (e) {} }
-  master.gain.value = S.muted ? 0 : S.vol / 100; audKick(AUD.gest > 0);
+  if (!AUD.sfxG) { try { AUD.sfxG = ac.createGain(); AUD.sfxG.connect(master); AUD.voiceG = ac.createGain(); AUD.voiceG.connect(master); } catch (e) {} }
+  audVol(); audKick(AUD.gest > 0);
+}
+function audVol() { // VALORANT Audio tab: Master volume, Sound effects, Voice-over (music keeps its own S.mvol path)
+  try {
+    if (master) master.gain.value = S.muted ? 0 : S.vol / 100;
+    if (AUD.sfxG) AUD.sfxG.gain.value = (S.sfx == null ? 100 : S.sfx) / 100;
+    if (AUD.voiceG) AUD.voiceG.gain.value = (S.voice == null ? 100 : S.voice) / 100;
+  } catch (e) {}
 }
 function audGesture(e) { // every gesture while sound is on: create / resume the context; iOS also needs a sound started inside the gesture
   audAct(e); if (S.muted) return; AUD.gest++;
@@ -2961,7 +2989,7 @@ function blip(f, dur, type, vol) {
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
   o.type = type || "square"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.3, t + dur);
   g.gain.setValueAtTime(vol || 0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g); g.connect(master); sEnd(o, g); o.start(t); o.stop(t + dur);
+  o.connect(g); g.connect(AUD.sfxG || master); sEnd(o, g); o.start(t); o.stop(t + dur);
 }
 // sound design: every sound synthesized, routed through master (Volume) and gated by S.muted (Tap for sound)
 let shk = 0, nzB = null, sfxW = 0;
@@ -2970,13 +2998,13 @@ function sNz(dl, dur, ft, f0, f1, vol, out, q) {
   const t = ac.currentTime + dl, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   s.buffer = sNzBuf(); sEnd(s, f, g); f.type = ft; f.Q.value = q || 0.8; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(f); f.connect(g); g.connect(out || master); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+  s.connect(f); f.connect(g); g.connect(out || AUD.sfxG || master); s.start(t, Math.random()); s.stop(t + dur + 0.02);
 }
 function sTn(dl, f0, f1, dur, type, vol, out, att) {
   const t = ac.currentTime + dl, o = ac.createOscillator(), g = ac.createGain();
   o.type = type || "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(vol, t + (att || 0.005)); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g); g.connect(out || master); sEnd(o, g); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(g); g.connect(out || AUD.sfxG || master); sEnd(o, g); o.start(t); o.stop(t + dur + 0.02);
 }
 function sPos(n, p) { const y = p.y > 0.5 ? p.y : 1.5; if (n.positionX) { n.positionX.value = p.x; n.positionY.value = y; n.positionZ.value = p.z; } else n.setPosition(p.x, y, p.z); return n; }
 function sPan(p) { // 3D source relative to the camera listener: louder when close
@@ -3355,7 +3383,7 @@ function xLobbyInit() {
     tabs.forEach((t) => { t.classList.toggle("on", t === b); t.setAttribute("aria-selected", t === b ? "true" : "false"); });
     document.querySelectorAll("#mSet .st-c > [data-sp]").forEach((p) => { p.hidden = p.dataset.sp !== b.dataset.st; }); })); });
   bind("auto-reload", () => { let v = null; try { v = localStorage.getItem("vs.autoreload"); } catch (e) {} // default on; off = an empty mag waits for R (S.autoReload is the in-memory copy when storage is blocked)
-    S.autoReload = v !== "0"; const cb = $("xAuR"); cb.checked = S.autoReload;
+    S.autoReload = v === "1"; const cb = $("xAuR"); cb.checked = S.autoReload; // VALORANT: no auto-reload by default (row hidden); an old saved choice still loads
     cb.onchange = () => { S.autoReload = !!cb.checked; try { localStorage.setItem("vs.autoreload", S.autoReload ? "1" : "0"); } catch (e) {} }; });
   bind("crosshair colors", () => Object.entries(XC_COL).forEach(([nm, c], i) => {
     const b = document.createElement("button"); b.style.background = c; b.setAttribute("aria-label", "Crosshair " + nm); b.title = nm; if (!i) b.classList.add("on");
@@ -3365,14 +3393,32 @@ function xLobbyInit() {
   bind("crosshair settings", xcUI);
   bind("arrange buttons", () => $("xArr").onclick = () => say("Button layout opens once the 3D engine has loaded")); // replaced by the editor once it loads
   bind("inventory list", renderInv);
+  bind("mouse extras", () => {
+    const rng = (id, key, lab, fmt) => { const el = $(id), lb = $(lab); if (!el) return; el.oninput = (e) => { S[key] = +e.target.value; if (lb) lb.textContent = fmt ? fmt(+e.target.value) : (+e.target.value).toFixed(2); if (key === "mmSize") try { document.documentElement.style.setProperty("--mm-s", String(S.mmSize)); } catch (er) {} if (key === "sfx" || key === "voice") audVol(); }; };
+    rng("sScoped", "scopedSens", "vScoped"); rng("sAds", "adsSens", "vAds"); rng("sSfx", "sfx", "vSfx", (v) => v + "%"); rng("sVoice", "voice", "vVoice", (v) => v + "%"); rng("sMmSize", "mmSize", "vMmSize"); rng("sMmZoom", "mmZoom", "vMmZoom");
+    const cb = (id, key) => { const el = $(id); if (el) el.onchange = () => { S[key] = !!el.checked; }; };
+    cb("xInvM", "invMouse"); cb("xMmCone", "mmCone"); cb("xTogWalk", "togWalk"); cb("xTogCrouch", "togCrouch");
+    try { document.documentElement.style.setProperty("--mm-s", String(S.mmSize || 1)); } catch (e) {}
+  });
   bind("settings persistence", () => { // sensitivity, touch aim, volume, brightness, FPS, difficulty and crosshair colour were in memory only: lost on every reload
     const K = "vs.set", mem = window.xSetMem || (window.xSetMem = { v: null });
     const save = () => setTimeout(save0, 0); // after the inputs' own handlers have updated S
-    const save0 = () => { const v = JSON.stringify({ sens: S.sens, tsens: S.tsens, vol: S.vol, bright: S.bright, fps: !!S.fps, diff: S.diff, xh: S.xh, hm: !!S.hm, dn: !!S.dn, xhd: S.xhd !== false, xc: S.xc }); mem.v = v; try { localStorage.setItem(K, v); } catch (e) {} };
+    const save0 = () => { const v = JSON.stringify({ sens: S.sens, tsens: S.tsens, vol: S.vol, sfx: S.sfx, voice: S.voice, bright: S.bright, fps: !!S.fps, diff: S.diff, xh: S.xh, hm: !!S.hm, dn: !!S.dn, xhd: S.xhd !== false, xc: S.xc, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: !!S.invMouse, adsHold: S.adsHold !== false, sniperHold: S.sniperHold !== false, autoRescope: S.autoRescope !== false, togWalk: !!S.togWalk, togCrouch: !!S.togCrouch, mmSize: S.mmSize || 1, mmZoom: S.mmZoom || 1, mmCone: S.mmCone !== false, vsync: !!S.vsync }); mem.v = v; try { localStorage.setItem(K, v); } catch (e) {} };
     let o = null; try { o = JSON.parse(localStorage.getItem(K) || mem.v || "null"); } catch (e) { try { o = JSON.parse(mem.v || "null"); } catch (_) {} }
     if (o && typeof o === "object") {
+      // VALORANT parity settings (old saves have none of these keys: keep the defaults)
+      if (typeof o.invMouse === "boolean") S.invMouse = o.invMouse;
+      if (typeof o.togWalk === "boolean") S.togWalk = o.togWalk;
+      if (typeof o.togCrouch === "boolean") S.togCrouch = o.togCrouch;
+      if (typeof o.mmCone === "boolean") S.mmCone = o.mmCone;
+      if (typeof o.adsHold === "boolean") S.adsHold = o.adsHold;
+      if (typeof o.sniperHold === "boolean") S.sniperHold = o.sniperHold;
+      if (typeof o.autoRescope === "boolean") S.autoRescope = o.autoRescope;
+      if (typeof o.vsync === "boolean") S.vsync = o.vsync;
+      { const xcb = { xInvM: !!S.invMouse, xTogWalk: !!S.togWalk, xTogCrouch: !!S.togCrouch, xMmCone: S.mmCone !== false }; for (const id in xcb) { const el = $(id); if (el) el.checked = xcb[id]; } }
+      { const xsg = { xAimMode: S.adsHold === false ? "toggle" : "hold", xSniperAim: S.sniperHold === false ? "toggle" : "hold", xAutoRS: S.autoRescope === false ? "0" : "1", xVsync: S.vsync ? "1" : "0" }; for (const id in xsg) { const sg = $(id); if (sg) sg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === xsg[id])); } }
       const rg = (id, v) => { const el = $(id); if (el && v != null && Number.isFinite(+v) && el.oninput) { el.value = String(v); try { el.oninput({ target: el }); } catch (e) {} } };
-      rg("sSens", o.sens); rg("sTs", o.tsens); rg("sVol", o.vol); rg("sBri", o.bright);
+      rg("sSens", o.sens); rg("sTs", o.tsens); rg("sVol", o.vol); rg("sBri", o.bright); rg("sScoped", o.scopedSens); rg("sAds", o.adsSens); rg("sSfx", o.sfx); rg("sVoice", o.voice); rg("sMmSize", o.mmSize); rg("sMmZoom", o.mmZoom);
       document.querySelectorAll(".seg").forEach((seg) => { const dk = seg.dataset.key, v = dk === "fps" ? (o.fps ? "1" : "0") : dk === "diff" ? o.diff : (dk === "hm" || dk === "dn") && typeof o[dk] === "boolean" ? (o[dk] ? "1" : "0") : seg.id === "xXhM" && typeof o.xhd === "boolean" ? (o.xhd ? "dynamic" : "static") : null; if (v == null) return;
         if (seg.id === "xXhM") S.xhd = o.xhd; // its own click listener (static / dynamic) is registered with the game, after this restore
         const b = seg.querySelector('button[data-v="' + v + '"]'); if (b && b.onclick) b.onclick(); });
@@ -3381,10 +3427,11 @@ function xLobbyInit() {
         try { xcUI(); xhAll(); } catch (e) {} }
       if (typeof o.xh === "string") { const b = Array.from($("xhSw").querySelectorAll("button")).find((x) => XC_COL[x.title] === o.xh); if (b && b.onclick) b.onclick(); }
     }
-    ["sSens", "sTs", "sVol", "sBri"].forEach((id) => { const el = $(id); if (el) { el.addEventListener("change", save); el.addEventListener("input", save); } });
-    document.querySelectorAll(".seg").forEach((seg) => { if (["fps", "diff", "hm", "dn"].includes(seg.dataset.key) || seg.id === "xXhM") seg.addEventListener("click", save); });
+    ["sSens", "sTs", "sVol", "sBri", "sScoped", "sAds", "sSfx", "sVoice", "sMmSize", "sMmZoom"].forEach((id) => { const el = $(id); if (el) { el.addEventListener("change", save); el.addEventListener("input", save); } });
+    document.querySelectorAll(".seg").forEach((seg) => { if (["fps", "diff", "hm", "dn"].includes(seg.dataset.key) || ["xXhM", "xAimMode", "xSniperAim", "xAutoRS", "xVsync"].includes(seg.id)) seg.addEventListener("click", save); });
     ["input", "change"].forEach((t) => $("xcSet").addEventListener(t, save)); // crosshair options (rows are rebuilt by xcUI; the box stays)
     $("xhSw").addEventListener("click", save);
+    ["xInvM", "xMmCone", "xTogWalk", "xTogCrouch"].forEach((id) => { const el = $(id); if (el) el.addEventListener("change", save); });
     window.xSetSave = save0; });
   // modes
   bind("retake GO", () => $("goBtn").onclick = () => xGo(() => openPre("retake")));
@@ -3580,7 +3627,7 @@ const XLIGHT0 = { sky: 0xb8d0ff, gnd: 0x9a8670, hemi: 1.25, sunC: 0xfff0c4, sun:
 const XLIGHT_NM = { def: { sky: 0xe0d8d0, gnd: 0xd0a070, hemi: 2.4, sunC: 0xffd49a, sun: 1.6 }, icebox: { sky: 0xd6e2f2, gnd: 0xb8b0a8, hemi: 2.3, sunC: 0xfff2e0, sun: 1.7 } };
 function xLookLights(key) { const L = key ? Object.assign({}, XLIGHT_NM.def, XLIGHT_NM[key] || {}) : XLIGHT0; xHemi.color.setHex(L.sky); xHemi.groundColor.setHex(L.gnd); xHemi.intensity = L.hemi; sun.color.setHex(L.sunC); sun.intensity = L.sun; return L; }
 // accessibility (General tab): one shared enemy colour (XEC.hex for canvas/DOM, XEC.u uniform for enemy rims, --x-enemy in CSS); colourblind HUD swaps team red/teal for orange/blue
-const XEC = { hex: "#ff4655", u: null, cbh: false, cb: "#ff9f1c", cols: { red: "#ff4655", yellow: "#f0f020", purple: "#b45cff" }, g: null, w: null };
+const XEC = { hex: "#ff4655", u: null, cbh: false, cb: "#ff9f1c", cols: { red: "#ff4655", yellow: "#f0f020", "yellow-p": "#f0f020", purple: "#b45cff" }, g: null, w: null };
 // Enemy edge width from projected size (perf2, 3 Dec 2026, Jeff: "far enemy outline too big"). Measured on VALORANT 1080p Twitch clips
 // (qa/perf2/PROGRESS.md): the edge is ~2.5-3 px on a ~300 px tall enemy (~5 m), ~1 px or a faint hairline at ~110-130 px (~11-13 m) -> about
 // 0.85 % of the enemy's on-screen height, at most 3 px per 1080 rows. xEnW.x = 0.0085 * (pixels a 1.8 m body spans at 1 m depth), so the
@@ -4411,12 +4458,19 @@ function allyDie(a, by, w) {
 }
 // movement shared by both modes: Space jump, Ctrl crouch (C is abilities only), Shift walk, footsteps when running
 // Valorant movement (1 world unit = 1 m; eye 1.6 m): run 6.75 m/s with knife, guns slower (VRUN, share of knife speed); walk x0.6, crouch x0.45, ADS x0.76
-const VRUN = { Classic: 0.85, Frenzy: 0.85, Ghost: 0.85, Stinger: 0.85, Spectre: 0.85, Operator: 0.76, Odin: 0.76, Ares: 0.76 }; // pistols / SMGs 5.73 · rifles, shotguns, Sheriff, Marshal 5.4 (0.8 default) · heavies + Operator 5.13
+const VRUN = { Classic: 0.85, Frenzy: 0.85, Ghost: 0.85, Stinger: 0.85, Spectre: 0.85, Bucky: 0.75, Judge: 0.75, Operator: 0.76, Odin: 0.76, Ares: 0.76 }; // VALORANT speeds: pistols/SMGs 5.73 · shotguns 5.06 (0.75) · rifles, Sheriff, Marshal, Outlaw, Bandit 5.4 (0.8 default) · heavies + Operator 5.13
 const vRunK = (n) => (!n || n === "Knife" || n === "knife" ? 1 : VRUN[n] || 0.8);
+let xTw = null; // Toggle Walk / Toggle Crouch edge state
 const V_ACC = 0.12, V_DEC = 0.075; // s to full run speed / s to stop from full run on release or counter-strafe (no ice-skating)
 function moveP(dt, run, hold) {
   const kk = J.dr ? {} : keys; // Owl Drone: the body stays put
-  const P = player, cr = !!(kk.ControlLeft || kk.ControlRight) || !!(J.dash && J.dash.sl), wk = !!(kk.ShiftLeft || kk.ShiftRight); // Neon slide: crouched (xNeonSlide)
+  const P = player; let cr = !!(kk.ControlLeft || kk.ControlRight) || !!(J.dash && J.dash.sl), wk = !!(kk.ShiftLeft || kk.ShiftRight); // Neon slide: crouched (xNeonSlide)
+  if (S.togWalk || S.togCrouch) { // VALORANT Toggle Walk / Toggle Crouch: key edge flips the state (keyup does not clear it)
+    const ck = !!(kk.ControlLeft || kk.ControlRight), wkk = !!(kk.ShiftLeft || kk.ShiftRight), T = xTw || (xTw = { c: 0, w: 0, pc: 0, pw: 0 });
+    if (S.togCrouch) { if (ck && !T.pc) T.c = !T.c; cr = !!T.c || !!(J.dash && J.dash.sl); } else T.c = 0;
+    if (S.togWalk) { if (wkk && !T.pw) T.w = !T.w; wk = !!T.w; } else T.w = 0;
+    T.pc = ck; T.pw = wkk;
+  }
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw); let mx = 0, mz = 0;
   if (kk.KeyW) { mx += fx; mz += fz; } if (kk.KeyS) { mx -= fx; mz -= fz; }
   if (kk.KeyA) { mx += fz; mz -= fx; } if (kk.KeyD) { mx -= fz; mz += fx; }
@@ -4646,7 +4700,12 @@ const xMD = (e) => {
   if (e.button === 2 && J.pick === "Neon" && typeof xNeonSlide === "function" && xNeonSlide()) return;
   if (e.button === 2 && mode !== "duel" && rw === "knife" && !xChSightGun() && !J.dr && !(jOn() && J.bs > 0)) return shoot(true);
   if (e.button === 2 && mode !== "duel" && !J.dr && jOn() && J.bs > 0 && rw === "knife") return jBurst(); // Blade Storm ALT FIRE: all remaining knives
-  if (e.button === 2) { if (mode === "duel" || !J.dr) xScopeT(); return; }
+  if (e.button === 2) { if (mode === "duel" || !J.dr) {
+    let sn = mode === "duel" || ads === 2; try { if (!sn && XSZ[xSCw()]) sn = true; } catch (e) {}
+    const hold = !xTouch && (sn ? S.sniperHold !== false : S.adsHold !== false), was = mode === "duel" ? !!du.scoped : ads > 0;
+    xScopeT();
+    if (hold && !was && xRH && (mode === "duel" ? !!du.scoped : ads > 0)) xRH.hold = 1; // Hold aim (VALORANT default): releasing right mouse unscopes
+  } return; }
   if (e.button !== 0) return;
   if (J.dr) return drDart();
   if (rsFire()) return;
@@ -4656,11 +4715,12 @@ const xMD = (e) => {
 };
 function xBind(cv) { cv.addEventListener("mousedown", xMD); cv.addEventListener("contextmenu", (e) => e.preventDefault()); }
 xBind(renderer.domElement);
-addEventListener("mouseup", (e) => { drag = false; if (e.button === 0) fireHeld = false; });
+addEventListener("mouseup", (e) => { drag = false; if (e.button === 0) fireHeld = false; if (e.button === 2 && typeof xRSHoldUp === "function") { try { xRSHoldUp(); } catch (er) {} } });
 addEventListener("mousemove", (e) => {
   if (!running || paused || !(document.pointerLockElement || drag)) return;
-  const k = (0.07 * Math.PI / 180) * S.sens * (Math.tan((camera.fov * Math.PI) / 360) / Math.tan((typeof xHipVFov === "function" ? xHipVFov() : window.ValorantFeel.C.verticalFov) * Math.PI / 360)); // scoped sens = 1 / zoom; hip sens never depends on the window shape
-  yaw -= e.movementX * k; pitch = Math.max(-1.4, Math.min(1.4, pitch - e.movementY * k));
+  const zm = ads === 2 ? (S.scopedSens == null ? 1 : +S.scopedSens) : ads === 1 ? (S.adsSens == null ? 1 : +S.adsSens) : 1; // VALORANT Scoped / ADS Sensitivity Multiplier
+  const k = (0.07 * Math.PI / 180) * S.sens * zm * (Math.tan((camera.fov * Math.PI) / 360) / Math.tan((typeof xHipVFov === "function" ? xHipVFov() : window.ValorantFeel.C.verticalFov) * Math.PI / 360)); // scoped sens = 1 / zoom; hip sens never depends on the window shape
+  yaw -= e.movementX * k; pitch = Math.max(-1.4, Math.min(1.4, pitch - e.movementY * k * (S.invMouse ? -1 : 1)));
 });
 
 let fcd = 0, spray = 0, since = 1, fireHeld = false;
@@ -4747,7 +4807,7 @@ function xbSnipe(b, dt, sk, d) {
   const want = d > (b.xscW ? XBSN.near : XBSN.far); if (!want) return off();
   b.xscW = true;
   if (!b.xsc) { if (!(b.cd > 0)) b.xscT = (b.xscT || 0) + dt; if (b.xscT >= XBSN.scopeIn) { b.xsc = true; xbSnipeVis(b, true); } }
-  return b.cd > 0.4 ? 0.4 : 0; // strafe slowly through the bolt cycle, planted for the last 0.4 s and the shot
+  return b.cd > 0.4 ? 0.72 : 0; // strafe slowly through the bolt cycle (Operator scoped 72%), planted for the last 0.4 s and the shot
 }
 function bSpread(b, w, W, dir, d, D) {
   const M = window.ValorantFeel, t = performance.now() / 1000, R = b.xsp || (b.xsp = {});
@@ -6195,7 +6255,6 @@ function loop(ts) {
   let rt = 0; try { rt = running && !paused ? xSimRun(rt0, xSimStep) : (XRT.debt = 0); } catch (e) { xE(e); }
   if (!(running && !paused)) try { jTick(0); } catch (e) { xE(e); }
   try { if (running) xHud(); } catch (e) { xE(e); }
-  try { xAssist(dt); } catch (e) { xE(e); }
   try { if (ads && mode !== "duel" && (reloading > 0 || !running || !player || player.hp <= 0 || rw === "knife" && !xChSightGun())) setScope(false); } catch (e) { xE(e); }
   try { vmTick(Math.max(dt, rt)); } catch (e) { xE(e); } // equip / inspect timers on real time
   try { if (kSwing <= 0) kHv = 0; const kk = kHv ? Math.sin(Math.PI * Math.max(0, kSwing)) : kick; knife.rotation.x = 0.15 - kk * 0.9; knife.position.z = -0.38 - kick * 0.12; if (VM.ins > 0) xKnIns(); else if (knife.rotation.z || knife.rotation.y !== 0.25) { knife.rotation.y = 0.25; knife.rotation.z = 0; } } catch (e) { xE(e); }
@@ -6656,7 +6715,7 @@ function duelShoot() {
 }
 function duelTick(dt) {
   if (du.wait > 0) { du.wait -= dt; if (du.wait <= 0) duelSpawn(); return; }
-  moveP(dt, du.w === "knife" ? 6.75 : 6.75 * vRunK("Operator") * (du.scoped ? 0.76 : 1), false); // knife 6.75 · Operator 5.13 · scoped 3.9 m/s
+  moveP(dt, du.w === "knife" ? 6.75 : 6.75 * vRunK("Operator") * (du.scoped ? 0.72 : 1), false); // knife 6.75 · Operator 5.13 · scoped 3.69 m/s (72%)
   const l = player.mv;
   if (du.bolt > 0) du.bolt -= dt;
   if (du.swing > 0) du.swing -= dt;
@@ -10725,7 +10784,7 @@ function okPlace(geo, c, dist) { const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
 function okMMClick(e) { // legacy minimap pick (old non-native maps only; native maps open the tactical map, work/ability_target_runtime.js)
   if (!J.ftp || !running || player.hp <= 0) return; e.stopPropagation();
   const r = MM.getBoundingClientRect(), W = MM.width, cx = (e.clientX - r.left) * W / r.width, cy = (e.clientY - r.top) * W / r.height;
-  const C0 = typeof nmActive === "function" && nmActive(), k = W / 160, P = 8 * k, bb = !C0 && mode === "five" && FV.map === "ascent" ? { x1: -55 * AK, x2: 55 * AK, z1: -60 * AK, z2: 60 * AK } : mmBounds(mode), bw = bb.x2 - bb.x1, bd = bb.z2 - bb.z1, s = (W - 2 * P) / Math.max(bw, bd), ox = P + (W - 2 * P - bw * s) / 2, oz = P + (W - 2 * P - bd * s) / 2; // native maps: mmBounds returns C.bounds; the legacy Ascent box must not reject valid native spots
+  const C0 = typeof nmActive === "function" && nmActive(), k = W / 160, P = 8 * k, bb = !C0 && mode === "five" && FV.map === "ascent" ? { x1: -55 * AK, x2: 55 * AK, z1: -60 * AK, z2: 60 * AK } : mmBounds(mode), bw = bb.x2 - bb.x1, bd = bb.z2 - bb.z1, s = (W - 2 * P) / Math.max(bw, bd) * (typeof S !== "undefined" && S && Number.isFinite(+S.mmZoom) ? Math.max(0.5, Math.min(1.5, +S.mmZoom)) : 1), ox = P + (W - 2 * P - bw * s) / 2, oz = P + (W - 2 * P - bd * s) / 2; // native maps: mmBounds returns C.bounds; the legacy Ascent box must not reject valid native spots
   const point = C0 ? nmMapProjection(C0, W, MM.height).world(cx, cy) : [bb.x1 + (cx - ox) / s, bb.z1 + (cy - oz) / s];
   okFtsAt(point[0], point[1]);
 }
@@ -13102,18 +13161,21 @@ function xChSightGun() { try { return J.pick === "Chamber" && BC.eq === "hp" ? "
 function xTdfOp() { try { return J.pick === "Chamber" && BC.eq === "sn"; } catch (e) { return false; } } // Chamber holding Tour De Force shares the Operator zoom values and spread (= server ULT.tdf.weapon), not its reticle
 { const g1 = gSpread; gSpread = function (w, W, B) { return !B && xAD.bs ? xClassicAlt(player) + (xCU > performance.now() ? 0.06 : 0) : g1(w, W, B); }; } // Classic ALT FIRE: the wiki Alt Fire spread row (xClassicAlt)
 { const m0 = moveP; moveP = function (dt, run, hold) { const kn = rw === "knife" || (mode === "aim" && aimW() === "Knife"); return m0(dt, mode === "duel" ? run : run * vRunK(kn ? "knife" : wName()), hold); }; } // weapon run speed (VRUN): knife 6.75, pistols/SMGs 5.73, rifles 5.4, heavies 5.13
-{ const m1 = moveP; moveP = function (dt, run, hold) { return m1(dt, mode === "duel" ? run : ads === 1 ? run * 0.76 : ads === 2 ? run * 0.4 : run, hold); }; } // ADS x0.76, sniper scoped x0.4 (~2.7 m/s)
+{ const m1 = moveP; moveP = function (dt, run, hold) { let k = 1; if (mode !== "duel") { if (ads === 1) k = 0.76; else if (ads === 2) { let w = ""; try { w = xSCw(); } catch (e) {} k = w === "Marshal" ? 0.90 : w === "Outlaw" ? 0.80 : 0.72; } } return m1(dt, run * k, hold); }; } // VALORANT zoomed move speed: Operator / Tour De Force 72% (3.69 m/s), Outlaw 80% (4.32), Marshal 90% (4.86); other ADS 76%
 // SNIPER AUTO RE-SCOPE (user: "snipers are supposed to auto aim after you take a shot while aiming"; wiki.playvalorant.com/Operator patch v9.03:
 // "Fixed an issue with auto re-scoping staying active while the gun goes through a reload"). A scoped shot drops the lens for the bolt cycle
 // (fcd / du.bolt / AM.cd); when it ends and the aim button is still down the lens comes back at the zoom level the player had. Released aim
 // in the meantime, reload, weapon switch, death, round end or a manual re-scope cancel it. Unscoped shots keep the hip inaccuracy (gSpread).
 var xRH = { down: false }, xRS = null; // xRH: right mouse button held; xRS: pending re-scope { w, lv }
-addEventListener("mousedown", (e) => { if (e.button === 2) xRH.down = true; }, true); addEventListener("mouseup", (e) => { if (e.button === 2) xRH.down = false; }, true); addEventListener("blur", () => { xRH.down = false; xRS = null; });
+addEventListener("mousedown", (e) => { if (e.button === 2) xRH.down = true; }, true); addEventListener("mouseup", (e) => { if (e.button === 2) xRH.down = false; }, true); addEventListener("blur", () => { xRH.down = false; xRS = null; if (xRH.hold) { xRH.hold = 0; try { if (mode === "duel" ? du.scoped : ads > 0) setScope(false); } catch (e) {} } });
+function xRSHoldUp() { if (!xRH.hold) return; xRH.hold = 0; xRS = null; try { if (mode === "duel" ? du.scoped : ads > 0) { xSC.soft = 1; try { setScope(false); } finally { xSC.soft = 0; } } } catch (e) {} } // Hold aim: releasing right mouse unscopes (Auto Re-enter Scope works only while held)
 function xRSbolt() { return mode === "duel" ? du.bolt > 0 : mode === "aim" ? AM.cd > 0 : fcd > 0; }
 function xRSwrap(f, sn) { return function () { const sc = mode === "duel" ? du.scoped : ads === 2, lv = xSC.lv, a0 = typeof ammo === "number" ? ammo : 0, r = f.apply(this, arguments); const now = mode === "duel" ? du.scoped : ads === 2;
+  const w0 = xSCw(), left = mode === "aim" ? (typeof AM !== "undefined" && AM ? AM.ammo : 0) : mode === "duel" ? (typeof du !== "undefined" && du.ammo != null ? du.ammo : 0) : (typeof ammo === "number" ? ammo : 0);
+  if (w0 === "Outlaw" && sn !== "duel" && left > 0) return r; // VALORANT Outlaw: the first barrel keeps the scope; only the last barrel drops it and arms Auto Re-enter Scope
   if (sc && now && (sn === "duel" || sn === "aim" || (typeof ammo === "number" && ammo < a0)) && XSZ[xSCw()]) { setScope(false); xRS = { w: xSCw(), lv: lv || 1 }; } else if (sc && !now && xSCw() in XSZ && xRSbolt()) xRS = { w: xSCw(), lv: lv || 1 }; return r; }; }
 shoot = xRSwrap(shoot, "shoot"); if (typeof duelShoot === "function") duelShoot = xRSwrap(duelShoot, "duel"); if (typeof aimFire === "function") aimFire = xRSwrap(aimFire, "aim");
-function xRSstep() { if (!xRS) return;
+function xRSstep() { if (!xRS) return; if (typeof S !== "undefined" && S.autoRescope === false) { xRS = null; return; } // Auto Re-enter Scope Off: the scope stays down
   const sc = mode === "duel" ? du.scoped : ads === 2, dead = mode !== "duel" && (!player || player.hp <= 0);
   if (!running || dead || sc || !xRH.down || xSCw() !== xRS.w || (mode === "duel" ? du.reload > 0 : mode === "aim" ? AM.rl > 0 : reloading > 0)) { xRS = null; return; }
   if (xRSbolt()) return; // still cycling the bolt
@@ -13433,7 +13495,7 @@ function minimap() {
   const now = performance.now();
   if (now - (minimap.d || 0) < 50) return; minimap.d = now; // 20 Hz cap
   const W = MM.width, k = W / 160, P = 8 * k, bb = mode === "five" && FV.map === "ascent" ? { x1: -55 * AK, x2: 55 * AK, z1: -60 * AK, z2: 60 * AK } : mmBounds(mode), bw = bb.x2 - bb.x1, bd = bb.z2 - bb.z1;
-  const s = (W - 2 * P) / Math.max(bw, bd), ox = P + (W - 2 * P - bw * s) / 2, oz = P + (W - 2 * P - bd * s) / 2;
+  const MmZ = (function () { try { return S.mmZoom == null ? 1 : Math.max(0.5, Math.min(1.5, +S.mmZoom || 1)); } catch (e) { return 1; } })(), s = (W - 2 * P) / Math.max(bw, bd) * MmZ, ox = P + (W - 2 * P - bw * s) / 2, oz = P + (W - 2 * P - bd * s) / 2; // Minimap zoom scales the map about its centre
   const X = (x) => ox + (x - bb.x1) * s, Z = (z) => oz + (z - bb.z1) * s;
   if (now - mmT > 150) {
     mmT = now; mmVis = new Set(); const V3 = THREE.Vector3, eyes = [];
@@ -13446,7 +13508,7 @@ function minimap() {
     mmVis.forEach((b) => mmLost.delete(b)); mmPrev = mmVis;
   }
   // static layer (walls, callouts, site letters) drawn once to an offscreen canvas, then blitted
-  const sk = [mode, mode === "five" ? FV.map : "", W, boxes.length, document.fonts ? document.fonts.status : ""].join("|");
+  const sk = [mode, mode === "five" ? FV.map : "", W, boxes.length, document.fonts ? document.fonts.status : "", MmZ].join("|");
   if (minimap.k !== sk) {
     minimap.k = sk; const oc = minimap.c || (minimap.c = document.createElement("canvas")); oc.width = W; oc.height = W;
     const real = mmx; mmx = oc.getContext("2d"); mmx.clearRect(0, 0, W, W);
@@ -13480,7 +13542,7 @@ function mmDyn(X, Z, k) {
   if (mode === "retake") sp = spike.visible !== false ? spike.position : null;
   else { const f = FV.sp; if (f.st === "plant" || (f.st === "drop" && (FV.atk || f.seen))) sp = fsM.position; /* defenders see a dropped spike only once spotted */ else if (f.st === "carry" && f.c && (f.c === player || allies.includes(f.c))) sp = fPos(f.c); }
   const now = performance.now();
-  const cone = (x, y, ry, a) => { const ang = Math.atan2(-Math.cos(ry), -Math.sin(ry)), R = 20 * k; mmx.beginPath(); mmx.moveTo(x, y); mmx.arc(x, y, R, ang - 0.55, ang + 0.55); mmx.closePath(); mmx.fillStyle = `rgba(255,255,255,${a})`; mmx.fill(); };
+  const cone = (x, y, ry, a) => { if (S.mmCone === false) return; const ang = Math.atan2(-Math.cos(ry), -Math.sin(ry)), R = 20 * k; mmx.beginPath(); mmx.moveTo(x, y); mmx.arc(x, y, R, ang - 0.55, ang + 0.55); mmx.closePath(); mmx.fillStyle = `rgba(255,255,255,${a})`; mmx.fill(); };
   // feel pass: active smokes as soft agent-colour circles, from a cached layer rebuilt only when the smoke set changes
   mmSmk(X, Z, k);
   // allies: agent-colour circle + initial + soft vision cone
@@ -14224,6 +14286,10 @@ xAASync();
 xSeg("xAim", (v) => { XS.aim = v; xAAMem.aim = v; try { localStorage.setItem("vs.aim", v); } catch (e) {} });
 try { let v = null; try { v = localStorage.getItem("vs.aim"); } catch (e) {} if (v == null) v = xAAMem.aim; if (["aim", "fire", "off"].includes(v)) XS.aim = v; } catch (e) {}
 xSegOn("xAim", XS.aim);
+xSeg("xAimMode", (v) => { S.adsHold = v !== "toggle"; });
+xSeg("xSniperAim", (v) => { S.sniperHold = v !== "toggle"; });
+xSeg("xAutoRS", (v) => { S.autoRescope = v !== "0"; });
+xSeg("xVsync", (v) => { S.vsync = v === "1"; try { localStorage.setItem("vs.vsync", v); } catch (e) {} });
 xSeg("xShd", (v) => { XS.shd = v; xVidSave(); xApplyShadows(); });
 // VIDEO tab: graphics quality presets over the perf knobs; any individual change after shows CUSTOM
 const xGQP = {
@@ -14270,26 +14336,8 @@ XS.cap = (() => { try { const c = localStorage.getItem("vs.cap"); if (c) return 
 try { let g = null; try { g = localStorage.getItem("vs.gq"); } catch (e) {} if (!g) g = xLowDev ? "low" : "medium"; if (g === "custom") { let o = null; try { o = JSON.parse(localStorage.getItem("vs.vid") || "null"); } catch (e) {}
     if (o && typeof o === "object") { if (["std", "retina"].includes(o.res)) XS.res = o.res; if (["off", "map", "all"].includes(o.shd)) XS.shd = o.shd; if (typeof o.sky === "boolean") XS.sky = o.sky; }
     xGQUi(); xGQSync(); xApplyShadows(); xSkyApply(); resize(); } else xGQApply(g); } catch (e) {}
-// Aim assist (touch only): slight pull toward the nearest visible enemy head; "Aim and fire" fires while the crosshair is on an enemy
-const xTouch = matchMedia("(pointer: coarse)").matches, xRay = new THREE.Raycaster(), xV = new THREE.Vector3(), xC = new THREE.Vector3(), xD = new THREE.Vector3(), xO = new THREE.Vector2(0, 0);
-let xAF = false;
-function xAssist(dt) {
-  const ok = xTouch && XS.aim !== "off" && running && !paused && player && player.hp > 0 && mode !== "surf" && mode !== "duel" && !J.dr && rw !== "knife" && !(mode === "five" && FV.menu);
-  if (!ok) { if (xAF) { xAF = false; fireHeld = false; } return; }
-  camera.getWorldPosition(xC); let best = null, bd = 0.14, by = 0, bp = 0;
-  for (const b of bots) {
-    if (!b.alive) continue;
-    b.head.getWorldPosition(xV); xD.subVectors(xV, xC); const dist = xD.length(); if (dist < 0.5 || dist > 80) continue;
-    let ey = Math.atan2(-xD.x, -xD.z) - yaw; ey = Math.atan2(Math.sin(ey), Math.cos(ey));
-    const ep = Math.asin(xD.y / dist) - pitch, a = Math.hypot(ey, ep); if (a >= bd) continue;
-    xRay.set(xC, xD.normalize()); xRay.far = dist - 0.3; if (xRay.intersectObjects(solids)[0]) continue;
-    best = b; bd = a; by = ey; bp = ep;
-  }
-  if (best) { const k = Math.min(1, 3 * dt) * 0.5; yaw += by * k; pitch = Math.max(-1.4, Math.min(1.4, pitch + bp * k)); }
-  let on = false;
-  if (XS.aim === "fire" && best) { xRay.setFromCamera(xO, camera); xRay.far = 200; const h = xRay.intersectObjects(solids.concat(bots.filter((b) => b.alive).flatMap((b) => [b.body, b.head])))[0]; on = !!(h && h.object.userData.bot); }
-  if (on && !xAF && !fireHeld) { xAF = true; fireHeld = true; shoot(); } else if (!on && xAF) { xAF = false; fireHeld = false; }
-}
+// Aim assist removed for VALORANT parity (PC Valorant has no aim assist or auto-shoot; the hidden row is x-nv). xTouch stays the touch-device flag.
+const xTouch = matchMedia("(pointer: coarse)").matches;
 function resize() { renderer.setPixelRatio(xPR()); renderer.setSize(innerWidth, innerHeight); if (XEC.w) xEnW(XEC.w.value); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 let xRzT = 0; addEventListener("resize", () => { clearTimeout(xRzT); xRzT = setTimeout(resize, 150); }); resize(); if (!loop.id) loop(); // perf pass 15: resize debounced to 150 ms
 // lag (17 Nov 2026): the embedded HUD fonts load on first use; "VS Hud" is first used by the banner subtitle, so it decoded inside the
@@ -14452,7 +14500,8 @@ html.xt-nocm .x-cmb{display:none!important}
   const live = () => running && !paused && player;
   function aim(dx, dy) {
     if (!live()) return;
-    const k = 0.005 * S.tsens * (Math.tan((camera.fov * Math.PI) / 360) / Math.tan((37.5 * Math.PI) / 180)); // scoped sens = 1 / zoom
+    const zm = ads === 2 ? (S.scopedSens == null ? 1 : +S.scopedSens) : ads === 1 ? (S.adsSens == null ? 1 : +S.adsSens) : 1;
+    const k = 0.005 * S.tsens * zm * (Math.tan((camera.fov * Math.PI) / 360) / Math.tan((37.5 * Math.PI) / 180)); // scoped sens = 1 / zoom * multiplier
     yaw -= dx * k; pitch = Math.max(-1.4, Math.min(1.4, pitch - dy * k));
     VM.sx = Math.max(-1, Math.min(1, VM.sx + dx * 0.01)); VM.sy = Math.max(-1, Math.min(1, VM.sy + dy * 0.01));
   }
@@ -24217,14 +24266,14 @@ function nmMmClip(ctx){const V=NM_MV;ctx.beginPath();if(V.whole){const f=V.fr;ct
 // known once the art is restyled). Riot's art is shown upright, turned by the quarter turn that puts the attackers' spawn at the
 // bottom (Ascent / Haven / Split a quarter turn clockwise; Bind / Breeze / Lotus as drawn). Cached per map / canvas size / art box;
 // returns {m: map-canvas -> canvas, q: [cos, sin] of the quarter turn, k: art px -> canvas px, fr: frame}.
-function nmMmWhole(C,pr,W,H,px,V){const key=W+','+H+','+px+','+(C.mmBox?C.mmBox.join(','):'');let F=C.mmWh;if(F&&F.key===key&&F.pr===pr)return F;
+function nmMmWhole(C,pr,W,H,px,V){const key=W+','+H+','+px+','+(typeof S!=='undefined'&&S&&Number.isFinite(+S.mmZoom)?Math.max(.5,Math.min(1.5,+S.mmZoom)):1)+','+(C.mmBox?C.mmBox.join(','):'');let F=C.mmWh;if(F&&F.key===key&&F.pr===pr)return F;
  const me=C.meta||{},L=me.transform&&me.apiProjection?nmMmImg(C,pr.s,pr.X,pr.Z,[0,0,0,0,0,0]):[1,0,0,1,0,0]/* no Riot projection: map-canvas as is */,dt=L[0]*L[3]-L[1]*L[2],I=[L[3]/dt,-L[1]/dt,-L[2]/dt,L[0]/dt],uv=(X,Z)=>{const x=X-L[4],z=Z-L[5];return [I[0]*x+I[2]*z,I[1]*x+I[3]*z];};
  const Q=[[1,0],[0,1],[-1,0],[0,-1]];let q=Q[0],best=-Infinity;
  if(me.attacker&&me.defender){const au=uv(pr.X(me.attacker[0]),pr.Z(me.attacker[2])),du=uv(pr.X(me.defender[0]),pr.Z(me.defender[2]));for(const r of Q){const dy=r[1]*(au[0]-du[0])+r[0]*(au[1]-du[1]);if(dy>best+1e-9){best=dy;q=r;}}}
  const b=C.bounds,N=C.nav&&C.nav.nodes,pts=[];if(N&&N.length){let a0=Infinity,b0=Infinity,a1=-Infinity,b1=-Infinity;for(const n of N){const t=uv(pr.X(n[0]),pr.Z(n[2]));if(t[0]<a0)a0=t[0];if(t[0]>a1)a1=t[0];if(t[1]<b0)b0=t[1];if(t[1]>b1)b1=t[1];}pts.push([a0,b0],[a1,b0],[a0,b1],[a1,b1]);}/* the walkable shape's own box in art space (the world-axis bounds turned by the map angle would be loose) */
  else pts.push(uv(pr.X(b.x1),pr.Z(b.z1)),uv(pr.X(b.x2),pr.Z(b.z1)),uv(pr.X(b.x1),pr.Z(b.z2)),uv(pr.X(b.x2),pr.Z(b.z2)));if(C.mmBox){const m=C.mmBox;pts.push([m[0],m[1]],[m[2],m[1]],[m[0],m[3]],[m[2],m[3]]);}
  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of pts){const x=q[0]*p[0]-q[1]*p[1],y=q[1]*p[0]+q[0]*p[1];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
- const fr=[px,V.cy-V.R,W-px,H-px],k=Math.min((fr[2]-fr[0])/(x1-x0),(fr[3]-fr[1])/(y1-y0)),ox=(fr[0]+fr[2])/2-k*(x0+x1)/2,oy=(fr[1]+fr[3])/2-k*(y0+y1)/2;
+ const fr=[px,V.cy-V.R,W-px,H-px],k=Math.min((fr[2]-fr[0])/(x1-x0),(fr[3]-fr[1])/(y1-y0))*(typeof S!=='undefined'&&S&&Number.isFinite(+S.mmZoom)?Math.max(.5,Math.min(1.5,+S.mmZoom)):1),ox=(fr[0]+fr[2])/2-k*(x0+x1)/2,oy=(fr[1]+fr[3])/2-k*(y0+y1)/2;
  // canvas = k Q (I (P - L45)) + o
  const g=[k*q[0],k*q[1],-k*q[1],k*q[0]],m=[g[0]*I[0]+g[2]*I[1],g[1]*I[0]+g[3]*I[1],g[0]*I[2]+g[2]*I[3],g[1]*I[2]+g[3]*I[3],0,0];m[4]=ox-(m[0]*L[4]+m[2]*L[5]);m[5]=oy-(m[1]*L[4]+m[3]*L[5]);
  return C.mmWh={key,pr,m,q,k,fr};}
@@ -24236,7 +24285,7 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  const s=pr.s,V=nmMmCircle(W,H,px);
  const whole=!(typeof XOB!=='undefined'&&XOB.mc),M=V.m;let vy,zm,bL,bz,brc,brs;V.X0=pr.X;V.Z0=pr.Z;V.whole=whole;
  if(whole){const Wh=nmMmWhole(C,pr,W,H,px,V),m=Wh.m;for(let i=0;i<6;i++)M[i]=m[i];V.fr=Wh.fr;vy=Math.atan2(m[1],m[0]);zm=Math.hypot(m[0],m[1]);bL=nmMinimap.qL||(nmMinimap.qL=[1,0,0,1]);bL[0]=Wh.q[0];bL[1]=Wh.q[1];bL[2]=-Wh.q[1];bL[3]=Wh.q[0];bz=Wh.k;brc=1;brs=0;/* fixed whole map: the art is baked turned and scaled, blitted 1:1 */}
- else{const rot=typeof XOB!=='undefined'&&!!XOB.mr,obs=rot&&player.hp<=0&&Number.isFinite(XOB.vx)&&Number.isFinite(XOB.vz),vx=obs?XOB.vx:player.x,vz=obs?XOB.vz:player.z;vy=!rot?0:Number.isFinite(XOB.vy)?XOB.vy:yaw;zm=V.R/(NM_MM.rm*s);/* radar ("Keep player centered"): fixed world radius, the ring is NM_MM.rm m from the centre on every map */
+ else{const rot=typeof XOB!=='undefined'&&!!XOB.mr,obs=rot&&player.hp<=0&&Number.isFinite(XOB.vx)&&Number.isFinite(XOB.vz),vx=obs?XOB.vx:player.x,vz=obs?XOB.vz:player.z;vy=!rot?0:Number.isFinite(XOB.vy)?XOB.vy:yaw;zm=V.R/(NM_MM.rm*s)*(typeof S!=='undefined'&&S&&Number.isFinite(+S.mmZoom)?Math.max(.5,Math.min(1.5,+S.mmZoom)):1);/* radar ("Keep player centered"): fixed world radius, the ring is NM_MM.rm m from the centre on every map */
   V.ax=pr.X(vx);V.az=pr.Z(vz);const c=Math.cos(vy),n=Math.sin(vy);M[0]=zm*c;M[1]=zm*n;M[2]=-zm*n;M[3]=zm*c;M[4]=V.cx-(M[0]*V.ax+M[2]*V.az);M[5]=V.cy-(M[1]*V.ax+M[3]*V.az);bz=zm;brc=c;brs=n;/* centred on you while alive (your body, not the camera: shake / chase cameras move XOB.vx), on the spectated eye while dead */}
  V.rc=Math.cos(vy);V.rs=Math.sin(vy);V.zm=zm;
  const P=nmMmP;nmMinimap.P=P;nmMinimap.zm=zm;nmMinimap.clip=nmMmClip;minimap.r=vy;
@@ -24252,9 +24301,9 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  ctx.font='700 '+Math.round(15*px)+'px '+F0;const st=C.meta.sites;for(const k in st){const q=st[k],m=P(q[0],q[2]);ctx.lineWidth=2.5*px;ctx.strokeStyle='rgba(8,12,16,.45)';ctx.strokeText(k,m[0],m[1]);ctx.fillStyle='rgba(246,244,236,.95)';ctx.fillText(k,m[0],m[1]);}
  const vis=nmSpot(now),ur=4.6*px,ac=(typeof XAC!=='undefined'&&XAC.on&&XAC.hex)||'#5fe4df',ec=(typeof XEC!=='undefined'&&XEC.hex)||'#ff4655';
  // you: the flat view cone (as wide as the current horizontal FOV, scoping narrows it) under every marker
- const yf=Math.atan2(-Math.cos(yaw),-Math.sin(yaw)),yd=yf+vy;if(player.hp>0){const half=nmViewHalf(),m=P(player.x,player.z),r=Math.max(22*px,Math.min(44*px,NM_CONE_M*s*zm));nmMmCone(ctx,m[0],m[1],r,yd,half,'rgba(255,255,255,.22)',{C,x:player.x,z:player.z,y:(player.y||0)+1.2,face:yf});}
+ const yf=Math.atan2(-Math.cos(yaw),-Math.sin(yaw)),yd=yf+vy;if(player.hp>0&&(typeof S==='undefined'||!S||S.mmCone!==false)){const half=nmViewHalf(),m=P(player.x,player.z),r=Math.max(22*px,Math.min(44*px,NM_CONE_M*s*zm));nmMmCone(ctx,m[0],m[1],r,yd,half,'rgba(255,255,255,.22)',{C,x:player.x,z:player.z,y:(player.y||0)+1.2,face:yf});}
  // teammates: small view cone + portrait on the team ring (dead: a small X where they fell), then enemies only while spotted
- for(const u of allies){const q=u.g.position,m=P(q.x,q.z),x=m[0],z=m[1];if(u.alive){const ry=u.g.rotation?u.g.rotation.y||0:0,uf=Math.atan2(Math.cos(ry),Math.sin(ry));nmMmCone(ctx,x,z,ur*3.2,uf+vy,nmViewHalf(),'rgba(255,255,255,.22)',{C,x:q.x,z:q.z,y:(q.y||0)+1.2,face:uf});nmMmFace(ctx,x,z,ur,typeof xAg==='function'?xAg(u)||u.ag:u.ag,ac,lw);}else nmMmX(ctx,x,z,2.2*px,ac,lw);}
+ for(const u of allies){const q=u.g.position,m=P(q.x,q.z),x=m[0],z=m[1];if(u.alive){const ry=u.g.rotation?u.g.rotation.y||0:0,uf=Math.atan2(Math.cos(ry),Math.sin(ry));if((typeof S==='undefined'||!S||S.mmCone!==false))nmMmCone(ctx,x,z,ur*3.2,uf+vy,nmViewHalf(),'rgba(255,255,255,.22)',{C,x:q.x,z:q.z,y:(q.y||0)+1.2,face:uf});nmMmFace(ctx,x,z,ur,typeof xAg==='function'?xAg(u)||u.ag:u.ag,ac,lw);}else nmMmX(ctx,x,z,2.2*px,ac,lw);}
  if(player.hp<=0&&typeof XOB!=='undefined'){const u=XOB.fp||XOB.fpU;if(u&&u.alive&&u.g&&allies.includes(u)){const q=u.g.position,m=P(q.x,q.z);ctx.beginPath();ctx.arc(m[0],m[1],ur+2.2*px,0,6.2832);ctx.lineWidth=1.6*px;ctx.strokeStyle='#ffffff';ctx.stroke();}}/* dead: the teammate you spectate */
  for(const u of bots)if(u.alive&&!u.fog&&vis.has(u)){const m=P(u.g.position.x,u.g.position.z);nmMmFace(ctx,m[0],m[1],ur,typeof xAg==='function'?xAg(u)||u.agent:u.agent,ec,lw);}
  // last seen: a fading red "?" for NM_LOST_MS where a spotted enemy dropped out of the team's sight
@@ -24264,7 +24313,7 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  if(window.xCMk)for(const q of window.xCMk){if(!q.on)continue;const f=1-(now-q.t)/4000;if(f<=0){q.on=false;continue;}const m=P(q.x,q.z);ctx.globalAlpha=f;ctx.beginPath();ctx.arc(m[0],m[1],5*px,0,Math.PI*2);ctx.strokeStyle=q.en?ec:ac;ctx.lineWidth=1.5*px;ctx.stroke();ctx.globalAlpha=1;}
  if(window.xPG)for(const q of window.xPG.s){if(!q.on)continue;ctx.globalAlpha=q.a==null?1:q.a;nmMmDia(ctx,q.x,q.z,3.5*px);ctx.strokeStyle=q.en?ec:'#ffd84a';ctx.lineWidth=1.5*px;ctx.stroke();ctx.globalAlpha=1;}
  // you on top: your portrait on a yellow ring (white when enemies are yellow; dead: an X where you fell); the Spike last
- {const m=P(player.x,player.z);const yc=typeof XEC!=='undefined'&&XEC.k==='yellow'&&!XEC.cbh?'#ffffff':NM_MM.you;if(player.hp>0)nmMmFace(ctx,m[0],m[1],ur*1.1,typeof J!=='undefined'&&J.pick||'Jett',yc,lw);else nmMmX(ctx,m[0],m[1],2.4*px,yc,lw);}
+ {const m=P(player.x,player.z);const yc=typeof XEC!=='undefined'&&(XEC.k==='yellow'||XEC.k==='yellow-p')&&!XEC.cbh?'#ffffff':NM_MM.you;if(player.hp>0)nmMmFace(ctx,m[0],m[1],ur*1.1,typeof J!=='undefined'&&J.pick||'Jett',yc,lw);else nmMmX(ctx,m[0],m[1],2.4*px,yc,lw);}
  if(mode==='five'&&FV.sp){const S=FV.sp;if(S.st==='plant'||S.st==='drop'&&(FV.atk||S.seen)){const m=P(S.x,S.z);nmMmSpike(ctx,m[0],m[1],5*px,lw,S.st==='plant');}else if(S.st==='carry'&&S.c&&S.c!==player&&allies.includes(S.c)&&S.c.g){const m=P(S.c.g.position.x,S.c.g.position.z);nmMmSpike(ctx,m[0]+5*px,m[1]-5*px,3.4*px,lw,false);}}
  ctx.restore();
  // the thin light ring (radar only; the whole map has no frame, like VALORANT's)
@@ -34173,7 +34222,7 @@ function gaWarm(key){if(!gaFile(key))return;gaFetch(key).then(()=>{if(typeof ac!
 function gaNodeOK(n){return !!n&&(!n.context||n.context===ac);}
 function gaConnect(n,target){if(!gaNodeOK(n)||!gaNodeOK(target))throw Error('Audio graph context changed');return n.connect(target);}
 function gaDiscardPool(){for(const slot of GA.slots){gaRelease(slot,true);try{slot.pan.disconnect();}catch(e){}}GA.slots=[];GA.poolContext=null;GA.poolMaster=null;}
-function gaPool(){if(typeof ac==='undefined'||!ac||!master||!gaNodeOK(master))return false;if(GA.poolContext!==ac||GA.poolMaster!==master||GA.slots.some(s=>!gaNodeOK(s.gain)||!gaNodeOK(s.pan)))gaDiscardPool();if(GA.slots.length)return true;for(let i=0;i<32;i++){const gain=ac.createGain(),pan=ac.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=3;pan.maxDistance=90;pan.rolloffFactor=1.3;gaConnect(pan,master);GA.slots.push({gain,pan,source:null,group:null,time:0,context:ac});}GA.poolContext=ac;GA.poolMaster=master;return true;}
+function gaPool(){if(typeof ac==='undefined'||!ac||!master||!gaNodeOK(master))return false;if(GA.poolContext!==ac||GA.poolMaster!==master||GA.slots.some(s=>!gaNodeOK(s.gain)||!gaNodeOK(s.pan)))gaDiscardPool();if(GA.slots.length)return true;for(let i=0;i<32;i++){const gain=ac.createGain(),pan=ac.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=3;pan.maxDistance=90;pan.rolloffFactor=1.3;gaConnect(pan,AUD.sfxG||master);GA.slots.push({gain,pan,source:null,group:null,time:0,context:ac});}GA.poolContext=ac;GA.poolMaster=master;return true;}
 function gaRelease(slot,hard){const src=slot.source,env=slot.gain;if(src){src.onended=null;slot.source=null;let faded=false;
  /* 12 ms fade, then stop: a hard stop at full level is a click. The fading tail keeps its own envelope gain (slot.gain), so the slot is free at once */
  if(!hard&&env&&env.gain&&env.gain.linearRampToValueAtTime&&typeof ac!=='undefined'&&ac&&src.context===ac&&ac.state==='running')try{const t=ac.currentTime,P=env.gain;if(P.cancelAndHoldAtTime)P.cancelAndHoldAtTime(t);else{const v=P.value;P.cancelScheduledValues(t);P.setValueAtTime(v,t);}P.linearRampToValueAtTime(0,t+GA_FADE);src.stop(t+GA_FADE+.002);src.onended=()=>{try{src.disconnect();}catch(e){}try{env.disconnect();}catch(e){}};faded=true;}catch(e){}
@@ -34188,7 +34237,7 @@ function gaPlay(key,group='ui',options={}){if(!gaFile(key))return false;if(S.mut
  const L=gaLevel(key),vary=GA_VARY[group],rate=(options.rate||1)*(vary&&!options.loop?1+(gaRnd()*2-1)*vary[0]:1),gain=(options.gain==null?.65:options.gain)*(L?Math.pow(10,L[0]/20):1)*(vary&&!options.loop?Math.pow(10,(gaRnd()*2-1)*vary[1]/20):1),offset=L&&!options.loop?Math.min(L[1],Math.max(0,b.duration-.03)):0;
  slot=free;const env=ac.createGain();source=ac.createBufferSource();slot.gain=env;slot.source=source;slot.group=group;slot.key=key;slot.time=ac.currentTime;slot.vid=++GA.vid;source.buffer=b;source.loop=!!options.loop;source.playbackRate.value=rate;
  const t=ac.currentTime,P=env.gain;if(P.linearRampToValueAtTime){P.setValueAtTime(0,t);P.linearRampToValueAtTime(gain,t+GA_ATTACK);/* end fade: 27 of 57 gun cuts end above -30 dBFS */const end=t+(b.duration-offset)/rate;if(!source.loop&&end-t>GA_ATTACK+GA_TAIL+.005){P.setValueAtTime(gain,end-GA_TAIL);P.linearRampToValueAtTime(0,end);}}else P.value=gain;
- if(options.position){const p=options.position;if(!Number.isFinite(p.x)||!Number.isFinite(p.z)){gaRelease(slot,true);return true;}const D=GA_DIST[group]||[3,1.3];slot.pan.refDistance=D[0];slot.pan.rolloffFactor=D[1];sPos(slot.pan,p);gaConnect(env,slot.pan);}else gaConnect(env,master);
+ if(options.position){const p=options.position;if(!Number.isFinite(p.x)||!Number.isFinite(p.z)){gaRelease(slot,true);return true;}const D=GA_DIST[group]||[3,1.3];slot.pan.refDistance=D[0];slot.pan.rolloffFactor=D[1];sPos(slot.pan,p);gaConnect(env,slot.pan);}else gaConnect(env,(group==='voice'&&AUD.voiceG)||AUD.sfxG||master);
  gaConnect(source,env);source.onended=()=>{try{source.disconnect();}catch(e){}try{env.disconnect();}catch(e){}if(slot.source===source){slot.source=null;slot.group=null;slot.key=null;}};if(offset>0)source.start(t,offset);else source.start(t);GA.lastKey=key;GA.plays++;GA.counts[key]=(GA.counts[key]||0)+1;return slot;
  }catch(e){if(slot&&slot.source===source)gaRelease(slot);GA.errors[key]=String(e);return false;}}
 function gaPick(prefix){const ids=[];for(let i=0;i<5;i++){const k=prefix+String(i).padStart(3,'0');if(gaFile(k))ids.push(k);}return ids.length?ids[(GA.plays||0)%ids.length]:prefix;}
