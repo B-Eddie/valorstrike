@@ -2088,6 +2088,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
     <div class="x-qon__row">
       <div class="x-qon__seg" role="group" aria-label="Online mode"><button type="button" data-om="dm" aria-pressed="false">Deathmatch</button><button type="button" data-om="tdm" aria-pressed="true">Team Deathmatch</button><button type="button" data-om="five" aria-pressed="false">Unrated (Spike)</button><button type="button" data-om="esc" aria-pressed="false">Escalation</button><button type="button" data-om="swift" aria-pressed="false">Swiftplay</button><button type="button" data-om="sr" aria-pressed="false">Spike Rush</button><button type="button" data-om="rep" aria-pressed="false">Replication</button><button type="button" data-om="skm" aria-pressed="false">Skirmish 1v1</button></div>
       <label class="x-qon__nm">Map <select id="xOnMap"><option value="ascent">Ascent</option><option value="bind">Bind</option><option value="haven">Haven</option><option value="split">Split</option><option value="lotus">Lotus</option><option value="breeze">Breeze</option><option value="sunset">Sunset</option><option value="abyss">Abyss</option><option value="fracture">Fracture</option><option value="pearl">Pearl</option><option value="icebox">Icebox</option><option value="random">Random</option></select></label>
+      <label class="x-qon__nm">Bots <select id="xOnDiff"><option value="easy">Easy (practice)</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
       <button type="button" class="x-qrange x-qon__go" id="xOnQuick">Quick Match</button>
       <button type="button" class="x-qrange" id="xOnCreate">Create private</button>
       <span class="x-qon__join"><input id="xOnCode" maxlength="6" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false"><button type="button" class="x-qrange" id="xOnJoin">Join</button></span>
@@ -15281,7 +15282,7 @@ function fpaWeap() { let w = "Vandal"; try { w = mode === "duel" ? "Operator" : 
   startSR = xLd(startSR, "SPIKE RUSH"); startREP = xLd(startREP, "REPLICATION"); startTDM = xLd(startTDM, "TEAM DEATHMATCH"); startDM = xLd(startDM, "DEATHMATCH"); startDuel = xLd(startDuel, "OPERATOR DUEL"); startRifle = xLd(startRifle, "RIFLE 2V2"); startSurf = xLd(startSurf, "SURF"); startAim = xLd(startAim, "AIM PRACTICE"); start = xLd(start, "RETAKE"); startESC = xLd(startESC, "ESCALATION"); } // every bot-spawning or player-kit start rides the readiness gate // duel spawns a native agent too: it takes the same readiness gate
 // ---- ONLINE MULTIPLAYER (P2P, PeerJS): host-authoritative DM / TDM. Host runs the sim (bots fill empty slots); clients send
 // inputs + shots at 30 Hz, get 20 Hz snapshots (100 ms interpolation) and predict their own movement. Inert unless MP.on. ----
-const MP = { on: false, role: null, st: "idle", pub: false, mode: "tdm", map: "ascent", code: "", peer: null, hc: null, conns: new Map(), name: "", me: -1, team: 0, sq: 0, ping: 0,
+const MP = { on: false, role: null, st: "idle", pub: false, mode: "tdm", map: "ascent", diff: "normal", code: "", peer: null, hc: null, conns: new Map(), name: "", me: -1, team: 0, sq: 0, ping: 0,
   cd: 0, ev: [], DELAY: 100, last: 0, msg: "", closing: false, pt: 0, nsT: 0, inT: 0, piT: 0, rmT: 0, hsq: 0, hitT: {} };
 const MP_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", MP_PUB = 8, MP_MAX = 10; var MP_V = 1;
 const MP_ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
@@ -28799,7 +28800,7 @@ function netConnect(create,code,publicRoom){
  MP.code=code;MP.pub=!!publicRoom;MP.loadT=performance.now();netOpenSocket(create,code,publicRoom);
 }
 function netOpenSocket(create,code,publicRoom){
- const q=new URLSearchParams({code,create:create?'1':'0',mode:MP.mode,map:MP.map==='random'?['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'][Math.floor(Math.random()*11)]:MP.map,public:publicRoom?'1':'0'});
+ const q=new URLSearchParams({code,create:create?'1':'0',mode:MP.mode,map:MP.map==='random'?['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'][Math.floor(Math.random()*11)]:MP.map,public:publicRoom?'1':'0',diff:S.diff||'normal'});
  if(NET.reconnecting&&NET.resume)q.set('resume',NET.resume);
  let ws;try{ws=new WebSocket(NET.url.replace(/^http/,'ws')+'/connect?'+q);}catch(e){return netFinishConnection({code:1006,reason:''});}
  try{ws.addEventListener('close',e=>{try{if(window.xCrash)xCrash.ws(e.code,e.reason);}catch(x){}});}catch(e){}/* crash report: every online socket close, code + reason */
@@ -28819,7 +28820,7 @@ function netOpenSocket(create,code,publicRoom){
   if((m.t==='sk'||m.t==='sks'||m.t==='skr')&&typeof xskNet==='function')return xskNet(m);
   if(m.t==='welcome'){NET.welcomed=true;if(typeof m.resume==='string')NET.resume=m.resume;MP.name=String(m.name);MP.me=m.you;const input=mpEl('xOnName');if(input)input.value=MP.name;return;}
   if(m.t==='room'){
-   MP.on=true;MP.role='client';MP.room=m;MP.mode=m.mode;MP.map=m.map;if(MP.st!=='game'&&MP.st!=='post')MP.st='room';NET.host=!!m.pl.find(p=>(p.id!=null?p.id===MP.me:p.n===MP.name)&&p.h);
+   MP.on=true;MP.role='client';MP.room=m;MP.mode=m.mode;MP.map=m.map;MP.diff=m.diff||MP.diff||'normal';S.diff=MP.diff;try{const df=mpEl('xOnDiff');if(df&&df.value!==MP.diff)df.value=MP.diff;}catch(e){}if(MP.st!=='game'&&MP.st!=='post')MP.st='room';NET.host=!!m.pl.find(p=>(p.id!=null?p.id===MP.me:p.n===MP.name)&&p.h);
    /* loadfast 1: the room's map is known now, the match starts after the countdown: fetch its geometry + textures meanwhile (xMapPrefetch, loader_retry_runtime); a new map replaces the prefetch, a map already in memory needs none */
    try{if(window.xMapPrefetch&&MP.st==='room'&&typeof m.map==='string'&&!(NM.current&&NM.current.key===m.map)&&!(typeof __vsLightOn==='function'&&__vsLightOn()))xMapPrefetch.start(m.map);}catch(e){}
    if(NET.reconnecting&&!NET.recoverGame&&!NET.recoverLoading){NET.reconnecting=false;NET.retryUntil=0;}
@@ -28918,7 +28919,7 @@ function netTransportTick(){
 
 mpCreate=function(pub,mode){MP.mode=mode||MP.mode;netConnect(true,mpCode(),pub);};
 mpJoin=function(code){code=String(code||'').toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){mpMsg('Enter the six-character room code.');return;}netConnect(false,code,false);};
-mpQuick=async function(mode){MP.mode=mode||MP.mode;mpMsg('Finding a live server room…');try{const r=await fetch(NET.url+'/rooms'),data=await r.json(),room=data.rooms.find(r=>r.mode===MP.mode&&r.players<10&&(window.xQMap==='random'||r.map===(window.xQMap||MP.map)));if(room)netConnect(false,room.code,true);else mpCreate(true,MP.mode);}catch(e){mpMsg('Room list unavailable. Try a private room.');}};
+mpQuick=async function(mode){MP.mode=mode||MP.mode;mpMsg('Finding a live server room…');try{const r=await fetch(NET.url+'/rooms'),data=await r.json(),room=data.rooms.find(r=>r.mode===MP.mode&&r.players<10&&(r.diff||'normal')===(S.diff||'normal')&&(window.xQMap==='random'||r.map===(window.xQMap||MP.map)));if(room)netConnect(false,room.code,true);else mpCreate(true,MP.mode);}catch(e){mpMsg('Room list unavailable. Try a private room.');}};
 mpStart=function(){if(NET.host&&MP.st==='room')netSend({t:'start'});};
 const netUI0=mpUI;mpUI=function(){netUI0();const start=mpEl('xOnStart');if(start){start.hidden=!NET.host;start.disabled=MP.st!=='room';}const map=mpEl('xOnMap');if(map){map.disabled=!!MP.on;/* outside a room it is the lobby map choice that Create / Quick Match use (window.xQMap); in a room, the room's map */if(!MP.on&&typeof window.xQMap==='string'&&map.value!==window.xQMap)map.value=window.xQMap;}const wait=mpEl('xOnWait');if(wait&&NET.host)wait.textContent='Server room ready';document.querySelectorAll('#xOn [data-om]').forEach(b=>{b.disabled=MP.on;});};
 // Bots are a room setting; the server independently checks the leader and lobby phase.
@@ -29197,21 +29198,24 @@ function nmNote(t){NET.nmNote={t:String(t),until:performance.now()+4000};mpMsg(t
 const nmUI0=mpUI;mpUI=function(){nmUI0();try{netHealth();if(NET.nmNote&&MP.on&&NET.nmNote.until>performance.now()&&MP.msg!==NET.nmNote.t)mpMsg(NET.nmNote.t);const box=mpEl('xOn');if(!box)return;const R=MP.room,inR=!!MP.on,lead=netLeader(),q=inR&&R&&R.q>0&&MP.st==='room'?R.q:0;
  box.querySelectorAll('[data-om]').forEach(b=>{const m=b.dataset.om,ok=netModeOk(m);b.disabled=!ok||(inR?!lead:mpBusy());b.setAttribute('aria-pressed',m===MP.mode?'true':'false');b.title=!ok?'Not offered by the game server yet':inR&&!NET.host?'Only the party leader can change the mode':inR&&!netFeat('party-mode')?'This game server cannot change the mode of an open room':'';});
  const map=mpEl('xOnMap');if(map&&inR){map.disabled=!lead;if(R&&R.map&&map.value!==R.map)map.value=R.map;}
+ const df=mpEl('xOnDiff');if(df){const dv=(inR&&R&&R.diff)||MP.diff||S.diff||'normal';if(df.value!==dv)df.value=dv;df.disabled=inR?!lead:mpBusy();}
  if(inR){const set=(id,t)=>{const e=mpEl(id);if(e&&e.textContent!==t)e.textContent=t;};set('xOnRoomM',(NM_NAMES[MP.mode]||MP.mode)+' · '+String((R&&R.map)||MP.map||'ascent').replace(/^./,c=>c.toUpperCase())+(q?' · match starts in '+q+' s':'')+((R&&R.st)==='game'?' · match in progress':''));
   const st=mpEl('xOnStart');if(st&&NET.host&&MP.st==='room'){st.textContent=q?'Cancel queue ('+q+')':MP.pub?'Start now':'Start';st.disabled=false;}
   set('xOnWait',q?'Match starts in '+q+' s':NET.host?(MP.st==='room'?'Party leader · pick the mode and map':''):MP.st==='post'?'Match over · waiting for the party leader':'Party leader picks the mode · waiting to start');}
 }catch(e){}};
 mpStart=function(){if(!(NET.host&&MP.st==='room'))return;if(netFeat('queue'))netSend({t:'queue',on:MP.room&&MP.room.q>0?0:1});else netSend({t:'start'});};
 try{mpEl('xOn').querySelectorAll('[data-om]').forEach(b=>b.addEventListener('click',()=>{if(!netLeader())return;const want=b.dataset.om;if(MP.room&&MP.room.mode===want)return;netSend({t:'mode',mode:want});nmNote('Changing the party mode to '+(NM_NAMES[want]||want).split(' · ')[0]+'…');mpUI();}));
- mpEl('xOnMap').addEventListener('change',()=>{if(!netLeader())return;let m=mpEl('xOnMap').value;if(m==='random')m=NM_MAPS[Math.floor(Math.random()*NM_MAPS.length)];if(!NM_MAPS.includes(m)||(MP.room&&MP.room.map===m))return mpUI();netSend({t:'mode',map:m});nmNote('Changing the map…');});}catch(e){}
+ mpEl('xOnMap').addEventListener('change',()=>{if(!netLeader())return;let m=mpEl('xOnMap').value;if(m==='random')m=NM_MAPS[Math.floor(Math.random()*NM_MAPS.length)];if(!NM_MAPS.includes(m)||(MP.room&&MP.room.map===m))return mpUI();netSend({t:'mode',map:m});nmNote('Changing the map…');});
+ const df=mpEl('xOnDiff');if(df)df.addEventListener('change',()=>{const v=df.value;if(!['easy','normal','hard'].includes(v))return;if(netLeader()){netSend({t:'diff',diff:v});nmNote('Bot difficulty: '+v);}else if(!MP.on){S.diff=v;try{localStorage.setItem('vs.diff',v);}catch(e){}}mpUI();});}catch(e){}
 // Room replies: a refused change ('mo') puts the selector back on the room's mode; a cancelled queue ('qx') says why.
-const nmMsg0=mpCliMsg;mpCliMsg=function(m){
+ const nmMsg0=mpCliMsg;mpCliMsg=function(m){
+ if(m&&m.t==='df'){if(m.ok&&m.diff){S.diff=m.diff;MP.diff=m.diff;}else if(m.why)nmNote(m.why);return mpUI();}
  if(m&&m.t==='mo'){if(!m.ok){if(MP.room){MP.mode=MP.room.mode;MP.map=MP.room.map;}nmNote(typeof m.why==='string'?m.why:'Mode not changed');}else{const n=(NM_NAMES[MP.mode]||MP.mode).split(' · ')[0];nmNote(performance.now()-(NET.qxAt||-1e9)<3000&&NET.nmNote?NET.nmNote.t+' · now '+n:'Party mode: '+n);}return mpUI();}
  if(m&&m.t==='qx'){NET.qxAt=performance.now();nmNote(typeof m.why==='string'?m.why:'Queue cancelled');return mpUI();}
  if(m&&m.t==='s'&&MP.st==='game'){if(m.esc)nmEscHud(m.esc);if(MP.gm==='esc')try{const me=(m.u||[]).find(e=>e[0]===MP.me);if(me&&me[11]==='Knife'&&rw!=='knife'&&running)swapW('knife');}catch(e){}}
  return nmMsg0.apply(this,arguments);};
 // Match start: Escalation plays the TDM path (levels and weapons come from the server); Replication switches the page to the team's agent.
-const nmStart0=mpCliStart;mpCliStart=function(m){MP.gm=m&&typeof m.gm==='string'?m.gm:m&&m.mode;
+const nmStart0=mpCliStart;mpCliStart=function(m){if(m&&m.diff){MP.diff=m.diff;S.diff=m.diff;}MP.gm=m&&typeof m.gm==='string'?m.gm:m&&m.mode;
  if(m&&m.gm==='rep'&&m.rs&&typeof m.rs.rag==='string'&&KITS[m.rs.rag]&&m.rs.rag!==J.pick){MP.repPrev=MP.repPrev||J.pick;J.pick=m.rs.rag;try{xVmAg(J.pick);}catch(e){}}
  if(m&&m.mode==='esc')m=Object.assign({},m,{mode:'tdm'});const r=nmStart0.call(this,m);nmGmHud();return r;};
 const nmRS0=mpCliRS;mpCliRS=function(rs){try{if(rs&&MP.gm&&rs.gm===MP.gm)nmVarHud(rs);}catch(e){}return nmRS0.apply(this,arguments);};

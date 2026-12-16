@@ -2,7 +2,8 @@ import BotRoutes from '../../vendor/bot-routes.cjs';
 import BotBrain from '../../vendor/bot-brain.cjs';
 import SpawnBarriers from '../../vendor/spawn-barriers.cjs';
 import {blockedNodes,path} from './path.js';
-import {hyp2,hyp3} from './hyp.js';/* perf3: Math.hypot bit for bit without the builtin's per-call array (variedPath's cached-route check runs per bot per tick) */
+import {hyp2,hyp3} from './hyp.js';
+import {diffOf} from './difficulty.js';/* perf3: Math.hypot bit for bit without the builtin's per-call array (variedPath's cached-route check runs per bot per tick) */
 // Server-authoritative bot personalities. Every bot gets a deterministic seed (its name, id and the map), its own
 // random stream, a role profile and per-bot jittered traits, so bots under identical conditions still move,
 // aim, peek, route and use utility differently, while the same bot replays identically (stable tests).
@@ -31,7 +32,7 @@ export function persona(sim,u){
   // shared human-like traits (vendor/bot-brain.cjs, same as the offline bots): reaction 180-320 ms re-drawn per fight
   // around this bot's own mean, crosshair error that settles, fire rhythm, peeks, trade / fall-back / sound reactions
   brain:BotBrain.personality(hash('brain|'+u.name+'|'+u.id+'|'+sim.map+'|'+botSeed(sim)),role)};
- out.react=out.brain.react;out.head=Math.min(.75,(P.head+out.brain.head)/2);return u.persona=out;
+ out.react=out.brain.react;out.head=Math.min(.75,(P.head+out.brain.head)/2);const D=diffOf(sim.diff);out.aim*=D.aim;out.react*=D.react;return u.persona=out;
 }
 // Match seed for bot decisions: random per room in production (sim.random is Math.random there), 0 under a seeded
 // test RNG (or set sim.botSeed) so tests replay exactly. Never drawn from sim.random: that stream belongs to the shots.
@@ -40,7 +41,7 @@ export function botSeed(sim){if(sim.botSeed==null)sim.botSeed=sim.random===Math.
 // ctx (or a boolean: pre-aimed): {pre, off: rad between the view and the enemy, flashed, dist, e0y / e0p: crosshair minus the aim
 // point (rad)}. The reaction grows off-angle / after a flash (BotBrain.reaction); the crosshair then follows a human flick
 // (BotBrain.aimPlan: min-jerk, overshoot, correction, resting error) that starts when the reaction ends.
-export function engage(sim,u,P,ctx){if(typeof ctx!=='object'||!ctx)ctx={pre:!!ctx};u.cp0=Math.hypot(ctx.e0y||0,ctx.e0p||0);/* crosshair placement at first contact (rad), read by the soak harness soak.mjs */const B=P.brain,r=P.r;u.reactNow=BotBrain.reaction(B,r,ctx);u.xhE=BotBrain.crosshair(B,r,!!ctx.pre);u.aimPlan=BotBrain.aimPlan(B,r,ctx.e0y||0,ctx.e0p||0,ctx.dist||15,{start:u.reactNow,moving:!!ctx.moving});u.firePat=null;u.fireUntil=0;u.pauseUntil=0;u.crouchFight=r()<(P.crouch?.45+B.crouchSpray*.5:B.crouchSpray*.4);u.stopShoot=r()<BotBrain.discipline(B);return u.reactNow;}
+export function engage(sim,u,P,ctx){if(typeof ctx!=='object'||!ctx)ctx={pre:!!ctx};u.cp0=Math.hypot(ctx.e0y||0,ctx.e0p||0);/* crosshair placement at first contact (rad), read by the soak harness soak.mjs */const B=P.brain,r=P.r,D=diffOf(sim.diff),lvl=sim.diff||'normal';u.reactNow=BotBrain.reaction(B,r,{...ctx,k:D.react});u.xhE=BotBrain.crosshair(B,r,!!ctx.pre);u.aimPlan=BotBrain.aimPlan(B,r,ctx.e0y||0,ctx.e0p||0,ctx.dist||15,{start:u.reactNow,moving:!!ctx.moving,level:lvl});u.firePat=null;u.fireUntil=0;u.pauseUntil=0;u.crouchFight=r()<(P.crouch?.45+B.crouchSpray*.5:B.crouchSpray*.4);u.stopShoot=r()<BotBrain.discipline(B);return u.reactNow;}
 const XH=[0,0];
 export function crosshairErr(u,P,t){return u.xhE?BotBrain.crosshairAt(u.xhE,P.brain,t,XH):(XH[0]=XH[1]=0,XH);}
 // Trigger discipline: taps far, bursts mid, sprays close, with pauses between; true while the trigger should be held.
