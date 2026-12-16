@@ -14255,7 +14255,7 @@ try { if (document.fonts && document.fonts.load) for (const f of ['16px "VS Hud"
 // computed font (hidden ones too) lays the symbol set out once, off screen, in small idle chunks while no match runs, so those
 // lookups are cached before the first fight.
 (() => {
-  const CH = "A·▸◆◎◇★✦✓✕×—–→←↑↓↔…±°∞≤≥−‹’◀▶©ÉÈÍé", HOSTS = "#toast,#xSub,#xAnn .x-ant,#xAnn .x-ans,#feed,#xLog,#xVo,#hint,#xCnS,#meStats";
+  const CH = "A·¤▸◆◎◇★✦✓✕×—–→←↑↓↔…±°∞≤≥−‹’◀▶©ÉÈÍé", HOSTS = "#toast,#xSub,#xAnn .x-ant,#xAnn .x-ans,#feed,#xLog,#xVo,#hint,#xCnS,#meStats";
   let todo = null, done = new Set();
   const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 200));
   function scan() {
