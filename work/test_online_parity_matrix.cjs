@@ -21,7 +21,7 @@ const MODES={
   surf:{online:'surf',state:'live',note:'server-backed solo time trial, not ranked'},
   aim:{online:'aim',state:'live',note:'server-backed solo target score, not ranked'},
   range:{online:'range',state:'live',note:'server-backed solo range score, not ranked'},
-  custom:{online:null,state:'missing',note:'offline single-player hub, not a rules editor'}
+  custom:{online:null,state:'hub',note:'online Custom is a hub only, not a rules editor'}
 };
 // Gameplay systems: live, partial, missing, or online-only.
 const SYSTEMS={
@@ -56,11 +56,12 @@ const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);
   // State must agree with the mode lists and the online buttons.
   for(const [q,m] of Object.entries(MODES)){
     if(m.state==='live'&&!live.has(m.online))fail(q+': live mode is not in the live worker list: '+m.online);
+    if(m.state==='hub'&&m.online!==null)fail(q+': hub entry has an online server id');
     if(m.state==='gated'&&!spike.has(m.online))fail(q+': gated mode is not a Spike-gated mode: '+m.online);
     if(m.state==='missing'&&m.online!==null)fail(q+': missing mode has an online id');
     if(m.online&&!ONLINE_BUTTONS.includes(m.online))fail(q+': online button missing for '+m.online);
   }
-  for(const b of ONLINE_BUTTONS)if(!mapped.has(b)&&b!=='skm')fail('online button has no inventory mapping: '+b);
+  for(const b of ONLINE_BUTTONS)if(!mapped.has(b)&&b!=='skm'&&b!=='custom')fail('online button has no inventory mapping: '+b);
 
   // The worker must still expose the live list and the Spike gate.
   if(!/const KEYS=\[[^\]]+\],MODES=\['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel'\]/.test(worker))fail('worker live mode list changed; update the parity test');
@@ -69,6 +70,8 @@ const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);
 
   // Every system must have an explicit state.
   for(const [k,v] of Object.entries(SYSTEMS))if(!['live','partial','missing','online-only'].includes(v))fail('bad system state: '+k+'='+v);
+  if(!ONLINE_BUTTONS.includes('custom'))fail('online Custom hub button missing');
+  if(/createSim\([^)]*'custom'|mode==='custom'.*connect/.test(worker))fail('Custom must not start a server mode');
 
   if(fails.length){console.error('FAIL online parity matrix:\n - '+fails.join('\n - '));process.exit(1);}
   const missing=Object.entries(MODES).filter(([,m])=>m.state==='missing').map(([q])=>q);
