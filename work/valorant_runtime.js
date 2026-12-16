@@ -105,6 +105,7 @@ function xvAgentName(n) { const a = xAgOf(n); return XUB_AG[a] ? a : Object.keys
 // Every file is fetched in parallel from the moment the page opens, kept in Cache Storage under its content hash so
 // repeat visits skip the network, and integrity-checked before it is stored. Kits are built in pick order.
 var XVA = { files: (window.VALORANT_AGENT_FILES || {}).files || {}, dir: 'models/valorant/agents/', buf: {}, got: {}, kits: {}, loco: null, cache: null, subs: [], tries: 4, wait: 800, started: false };
+function xvaPhone(f) { try { return /\.glb$/.test(f) && ((typeof xLowDev !== 'undefined' && xLowDev) || (typeof nmIOSWebKit === 'function' && nmIOSWebKit())) && !/[?&]fulltex\b/.test(location.search || ''); } catch (e) { return false; } }
 function xvaUrl(f) { const m = XVA.files[f]; return XVA.dir + f + (m && m.sha256 ? '?v=' + m.sha256.slice(0, 16) : ''); }
 function xvaNotify() { XVA.subs.slice().forEach((f) => { try { f(); } catch (e) {} }); }
 function xvaHex(b) { return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join(''); }

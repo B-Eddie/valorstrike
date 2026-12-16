@@ -592,6 +592,33 @@ function xAfGunKey() { // the held ult / ability gun right now ("" none): Showst
 }
 function xAfGunFire(k, tail, alt) { let s = XAF.gs; if (!s || s.k !== k) s = XAF.gs = { k, t: 99, f: -1, n: 0, fired: 0, tail: 0 };
   s.f = 0; s.n++; s.fired = 1; const G = XAF_GUN[k]; s.alt = !!(alt && G.alt); if (tail) s.tail = Math.min(0.6, s.alt ? G.L.alt : G.L.fire[(s.n - 1) % G.fire.length]); }
+function xAfTdfHip(M, show) {
+  if (!M.ok) return;
+  if (!M.hip) {
+    // Bind the three projection panes to the rifle's authored optic bones, not to the HUD.
+    const root = M.g.getObjectByName("Root"), bones = ["A", "B", "C"].map(a => M.g.getObjectByName("Scope_" + a + "_Base"));
+    if (!root || bones.some(b => !b || b.parent !== root)) return;
+    M.hip = new THREE.Group(); M.hip.name = "tdf-hip-projection"; root.add(M.hip);
+    const corners = [[-.058,-.039],[.058,-.039],[.073,-.024],[.073,.024],[.058,.039],[-.058,.039],[-.073,.024],[-.073,-.024]];
+    for (let i=0;i<3;i++) {
+      const pane=new THREE.Group(); pane.position.copy(bones[i].position); pane.position.y += .073;
+      const edge = (width,color,opacity) => {
+        const g=new THREE.BufferGeometry(), xyz=[];
+        for(let j=0;j<corners.length;j++) {
+          const a=corners[j], b=corners[(j+1)%corners.length], A=[a[0]*(1+width),a[1]*(1+width)], B=[b[0]*(1+width),b[1]*(1+width)];
+          xyz.push(...a,0,...b,0,...A,0,...b,0,...B,0,...A,0);
+        }
+        g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+        return new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:true,opacity,depthWrite:false,toneMapped:false}));
+      };
+      const glow=edge(.08,0xff5f22,[.29,.21,.14][i]), rim=edge(.029,0xffa46c,[1,.83,.63][i]);
+      const glass=new THREE.Shape(corners.map(([x,y])=>new THREE.Vector2(x,y)));
+      const face=new THREE.Mesh(new THREE.ShapeGeometry(glass),new THREE.MeshBasicMaterial({color:0x545987,side:THREE.DoubleSide,transparent:true,opacity:[.095,.065,.05][i],depthWrite:false,toneMapped:false}));
+      face.renderOrder=12+i*3; glow.renderOrder=13+i*3; rim.renderOrder=14+i*3; pane.add(face,glow,rim); M.hip.add(pane);
+    }
+  }
+  M.hip.visible = show;
+}
 function xAfGunTick(dt, k, ag) {
   let s = XAF.gs; if (!s || s.k !== k) s = XAF.gs = { k, t: 0, f: -1, n: 0, fired: 0, tail: 0 };
   s.t += dt; if (s.f >= 0) s.f += dt; if (s.tail > 0) s.tail -= dt;

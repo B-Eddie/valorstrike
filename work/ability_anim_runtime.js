@@ -149,6 +149,30 @@ function xAbaPose(M, dt) {
 if (typeof xUbPost === "function") { const p0 = xUbPost; xUbPost = function (M) { p0.apply(this, arguments); try { if (M && M.xab && M.xab.on) xAbaPose(M, M.sx && M.sx.poseDt); } catch (e) { XABA.err = String(e && e.stack || e); } }; }
 // the weapon grip lets go while the cast pose runs (it fades the arms to the clip pose and resets the gun's hold)
 if (typeof xgTarget === "function") { const g0 = xgTarget; xgTarget = function (M) { if (M && M.xab && M.xab.on) return 0; return g0.apply(this, arguments); }; }
+function xAbaTpX(u, M, A, ag, k, ty) {
+  A.hold = 0; A.kn = 0; if (XABA.nopp) return; const S = XABA_ST[ty], now = performance.now() / 1000; A.kn = S && S.kn ? 1 : 0;
+  if (ag === "Neon" && k === "x") { M.xod = now + 20; A.hold = 1; if (XODX.L.indexOf(M) < 0) XODX.L.push(M); try { neoxOverdrive(u.g.position, 1.2); } catch (e) {} }
+  else if (ag === "Chamber" && k === "x") { M.xtdf = 5; M.xtdfT = now + 20; if (XODX.L.indexOf(M) < 0) XODX.L.push(M); try { if (!M.xtdfG && M.gun) M.xtdfG = chxGunGild(M.gun, true); } catch (e) {} }
+}
+function xOdGlowOff(A) { const g = A.odG; if (!g) return; A.odG = null; try { scene.remove(g); g.material.dispose(); } catch (e) {} }
+function xAbaHoldT(M, A) { const n = performance.now() / 1000; if (M.xod > n && !M.dead) { const c = A.T * 0.85; if (A.t > c) A.t = c; } else { A.hold = 0; xOdGlowOff(A); } }
+function xAbaEndX(M, A) { if (A.kn0 && M.unit) M.unit.cr = A.crS; A.kn0 = 0; if (A.hold) { A.hold = 0; if (M.dead) M.xod = 0; } xOdGlowOff(A); }
+function xAbaPostX(M, A, G, w, dt) {
+  if (A.kn && M.unit) { if (!A.kn0) { A.kn0 = 1; A.crS = M.unit.cr; } M.unit.cr = true; }
+  if (A.hold && w > 0.5 && G.R && G.R.hand) {
+    const hp = A.hp || (A.hp = new THREE.Vector3()); G.R.hand.getWorldPosition(hp);
+    if (!A.odG) { const g = neoxGeos(); A.odG = new THREE.Mesh(g.sph, neoxBasic(0x9fd8ff, 0.8, true)); A.odG.frustumCulled = false; scene.add(A.odG); }
+    A.odG.position.copy(hp); A.odG.scale.setScalar(0.04 + 0.015 * Math.sin(performance.now() * 0.05)); A.odG.material.opacity = 0.35 + 0.25 * Math.random();
+    A.odN = (A.odN || 0) - dt; if (A.odN <= 0) { A.odN = 0.14 + Math.random() * 0.12; const d = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.2, Math.random() - 0.5).normalize(); try { const h = neoxOverdriveBeam(hp, d, 0.35 + Math.random() * 0.3, true), g = h && h.fx.objs[0]; if (g) g.remove(g.children[g.children.length - 1]); /* no impact ball on a palm crackle */ } catch (e) {} }
+  }
+}
+const XHR = { att: 0.05, dec: 0.38, lean: 0.5, roll: 0.38, hs: 0.7, df: 0.24, ex: /blast|grenade|bomb|boom|rocket|explo|orbital|nade|frag|showstopper|molly|incendiary|shock|paint|salvo|armageddon|special delivery/i };
+function xhrEquipT(w) { w = String(w || ""); return /Knife/.test(w) ? 0.18 : /Classic|Shorty|Frenzy|Ghost|Sheriff/.test(w) ? 0.18 : /Operator|Marshal/.test(w) ? 0.5 : /Odin|Ares|Judge|Bucky/.test(w) ? 0.4 : 0.3; }
+const XHR_KS = 0.34;
+function xhrKnife(X) { const t = X.ksT / XHR_KS, e = Math.sin(Math.PI * Math.min(1, t)), sw = -0.55 + 1.3 * Math.min(1, t * 1.15); return [e, sw]; }
+function xhrLocal(X, b) { const d = b.xhd; if (!b.xhdOn || !d) return [1, 0]; b.xhdOn = 0; const ry = b.g.rotation.y, s = Math.sin(ry), c = Math.cos(ry); return [d.x * s + d.z * c, d.x * c - d.z * s]; } // [front(+) / back(-), left(+) / right(-)] of where the hit came from
+function xhrStart(X, b, hs) { const L = xhrLocal(X, b); X.flF = L[0]; X.flS = L[1]; X.flH = hs ? 1 : 0; X.flT = 0; }
+function xhrDeathPick(M) { const C = M.xdc || { f: 1 }; return { n: C.f < -0.2 ? "death2" : "death1", r: C.ex ? 1.6 : C.hs ? 1.3 : 1 }; }
 // the relay path (P2P host / client, trusted-server replay: mpFx -> xEqTpGo): the legacy right-arm swing for non-native rigs, then the typed pose
 function xEqType(k, ag) { const t = xAbaType(ag, k); return t === "throw" || t === "under" ? "throw" : "cast"; } // kept for callers of the old name (removed in f95aa9e)
 if (typeof xEqTpGo === "function") { xEqTpGo = function (u, ag, k) {

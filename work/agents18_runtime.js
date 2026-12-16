@@ -33,12 +33,18 @@ J.a18 = null; // per-agent state (stars, fuel, anchors, slides), reset by a18Res
 function a18Reset() { try { a18OdEdge(false); a18RefractFx(false, false); } catch (e) {} J.medClock=0;for(const b of bots)if(b)b.gnet=null; /* GravNet nets end with the round */for(const u of [player].concat(bots,typeof allies!=="undefined"?allies:[]))if(u)u.medDecay=null; const a = J.pick; J.a18 = { starList: [], starBack: 0, stars: a === "Astra" ? 2 : 0, fuel: a === "Viper" || a === "Neon" ? A18C.fuel.max : 0, slides: 1, slideK: 0, /* wiki v9.11: one slide charge */ dtapW: 0, cloud: 0, screen: 0, pit: 0, gate: 0, gateTp: 0, mark: 0, rose: 0, xcut: 0, gear: 0, drift: 0, od: 0, evo: 0, shield: 0, duel: 0, ndyT: 0, haste: 0, stim: 0, decay: 0, decayAmt: 0, jam: 0, supp: 0 }; }
 function a18Aim(dist) { const o = pEye(), d = jAim(); ray.set(o, d); ray.far = dist || 14; const h = ray.intersectObjects(solids)[0]; const t = h ? Math.max(0, h.distance - 0.5) : (dist || 14); const p = o.clone().addScaledVector(d, t); p.y = Math.max(0.05, p.y); try { const g = xFy(p.x, p.z, Math.min(p.y, o.y) + 0.1); if (Number.isFinite(g)) p.y = Math.max(0.05, g); } catch (e) {} return p; } // lands on the floor under the aim point (was left hanging in the air at the aim height: rings, pools and devices floated ~1.5 m up)
 function a18Smoke(p, dur, r, c1, c2, quiet) { const m = jM(smokeGeo, xSmokeM("a18" + (a18Smoke.n = (a18Smoke.n || 0) + 1), c1, c2)); m.position.set(p.x, (p.y || 0) + 1.7, p.z); scene.add(m); J.smokes.push({ m, p: m.position, t: dur, r: xSmk(m, r) }); if (!quiet) SFX.smoke(); return m; }
+function a18SmokeImpl(p, dur, r, c1, c2, quiet) { const m = jM(smokeGeo, xSmokeM("a18" + (a18SmokeImpl.n = (a18SmokeImpl.n || 0) + 1), c1, c2)); m.position.set(p.x, (p.y || 0) + 1.7, p.z); scene.add(m); J.smokes.push({ m, p: m.position, t: dur, r: xSmk(m, r) }); if (!quiet) SFX.smoke(); return m; }
 // Viper Poison Cloud (showcase): a bright half dome with a petal (flower) pattern over its top. A transparent shell child of the smoke body.
 function a18Petals(m) { if (!m) return m; a18VipBody(m, 1); try { const mat = a18Petals.mat || (a18Petals.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
     vertexShader: "varying vec3 vP;varying vec3 vN;varying vec3 vV;void main(){vP=position;vec4 mv=modelViewMatrix*vec4(position,1.0);vV=-mv.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*mv;}",
     fragmentShader: "varying vec3 vP;varying vec3 vN;varying vec3 vV;void main(){vec3 n=normalize(vP);float ang=atan(n.z,n.x);float pol=acos(clamp(n.y,-1.0,1.0));float pet=.8+.5*abs(sin(ang*3.0));float l1=smoothstep(.035,.0,abs(pol-pet));float l2=smoothstep(.03,.0,abs(pol-pet*.62));float core=smoothstep(.55,.0,pol)*.35;float rim=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.2)*.5;float a=(l1*.75+l2*.5+core+rim)*step(-.12,n.y);float rk=pow(1.0-abs(dot(normalize(vN),normalize(vV))),3.0);gl_FragColor=vec4(mix(vec3(.62,1.0,.5),vec3(.15,.95,.72),rk)*a,a);}" }));
     const k = new THREE.Mesh(new THREE.SphereGeometry(4.04, 28, 18), mat); k.raycast = () => {}; m.add(k); m.userData.kids = (m.userData.kids || []).concat([k]); } catch (e) {} return m; }
+function a18PetalsImpl(m) { if (!m) return m; a18VipBody(m, 1); try { const mat = a18PetalsImpl.mat || (a18PetalsImpl.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+    vertexShader: "varying vec3 vP;varying vec3 vN;varying vec3 vV;void main(){vP=position;vec4 mv=modelViewMatrix*vec4(position,1.0);vV=-mv.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*mv;}",
+    fragmentShader: "varying vec3 vP;varying vec3 vN;varying vec3 vV;void main(){vec3 n=normalize(vP);float ang=atan(n.z,n.x);float pol=acos(clamp(n.y,-1.0,1.0));float pet=.8+.5*abs(sin(ang*3.0));float l1=smoothstep(.035,.0,abs(pol-pet));float l2=smoothstep(.03,.0,abs(pol-pet*.62));float core=smoothstep(.55,.0,pol)*.35;float rim=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.2)*.5;float a=(l1*.75+l2*.5+core+rim)*step(-.12,n.y);float rk=pow(1.0-abs(dot(normalize(vN),normalize(vV))),3.0);gl_FragColor=vec4(mix(vec3(.62,1.0,.5),vec3(.15,.95,.72),rk)*a,a);}" }));
+    const k = new THREE.Mesh(new THREE.SphereGeometry(4.04, 28, 18), mat); k.raycast = () => {}; m.add(k); m.userData.kids = (m.userData.kids || []).concat([k]); } catch (e) {} return m; }
 function a18SmokeEnd(m) { if (!m) return; const s = J.smokes.find((q) => q.m === m); if (s) s.t = Math.min(s.t, 0.4); else jRel(m); } // a toggled-off / spent emitter: the cloud fades out and stops blocking sight (was: the mesh went, its sight block stayed)
+function a18SmokeEndImpl(m) { if (!m) return; const s = J.smokes.find((q) => q.m === m); if (s) s.t = Math.min(s.t, 0.4); else jRel(m); } // a toggled-off / spent emitter: the cloud fades out and stops blocking sight (was: the mesh went, its sight block stayed)
 // Viper Toxic Screen (VALORANT: a long line of gas emitters that raises a tall thin wall of poison through terrain): a row of small clouds along the
 // cast line, each on the floor under it. Was: ONE smoke sphere 15 m in radius (a 30 m ball of green that swallowed the whole site).
 /* Viper gas bodies (desktop only: phones and ?flatfx keep the flat smoke / slab). The Poison Cloud / Viper's Pit dome gets a translucent swirling gas shader (spiral arms of
@@ -138,6 +144,12 @@ function a18RefractFx(edge, travel) { const mk = (id, css) => { let el = documen
   const t = mk("xRfTravel", "position:fixed;inset:0;pointer-events:none;z-index:6;display:none;mix-blend-mode:screen;background:radial-gradient(ellipse at 50% 55%,rgba(210,255,120,.65) 0,rgba(120,240,230,.55) 35%,rgba(150,90,255,.7) 75%,rgba(120,60,230,.8) 100%)");
   const d = (el, on) => { const w = on ? "block" : "none"; if (el.style.display !== w) el.style.display = w; };
   d(e, edge); d(t, travel); }
+const XSVB = { g: null, load: 0 };
+function xSovaBowTick() { const want = J.pick === "Sova" && J.eq && (J.eq.k === "q" || J.eq.k === "e") && J.eq.st !== "rec" && running && player && player.hp > 0;
+  if (!want) { if (XSVB.g && XSVB.g.visible) XSVB.g.visible = false; return; }
+  if (!XSVB.g) { if (XSVB.load) return; XSVB.load = 1; try { xvLoad("agents/sova").then((gl) => { const m = xAfBowMesh(gl); if (!m.children.length) { XSVB.load = 2; return; } const s = 0.62 / (m.userData.size || 0.62); m.scale.setScalar(s); m.traverse((x) => { if (x.isMesh) { x.frustumCulled = false; x.renderOrder = 20; x.castShadow = false; x.raycast = () => {}; x.material = [].concat(x.material).map((q) => { q = q.clone(); q.depthTest = false; return q; }); if (x.material.length === 1) x.material = x.material[0]; } }); const g = new THREE.Group(); m.rotation.set(0, 1.45, 0); g.add(m); g.rotation.set(0, 0, -0.95); g.position.set(0.16, -0.26, -0.72); g.visible = false; camera.add(g); if (!camera.parent) scene.add(camera); XSVB.g = g; }).catch(() => { XSVB.load = 2; }); } catch (e) { XSVB.load = 2; } return; }
+  if (!XSVB.g.visible) XSVB.g.visible = true; }
+const xSovaBowJ = jTick; jTick = function (dt) { xSovaBowJ(dt); try { xSovaBowTick(); } catch (e) {} };
 // Neon Overdrive weapon HUD (wiki Overdrive: 40 rounds, infinite reserve, replaces the gun): the ammo block reads OVERDRIVE and the rounds left while the ult is active.
 function a18OdHud() { const A = J.a18; if (!A || !(A.od > 0) || J.pick !== "Neon") return; const q = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
   const rel = A.odRel > performance.now() / 1000; q("xWn", "Overdrive"); q("xMag", rel ? "…" : String(A.odAmmo === undefined ? 40 : A.odAmmo)); q("xRs", "∞"); }
@@ -586,6 +598,8 @@ function a18DrFire(d) { const C = A18C, q = d.p;
 function a18DrBoom(d) { const C = A18C, q = d.p; if (d.boom) return; d.boom = 1; const fl = q.y - 0.6, p = { x: q.x, y: fl, z: q.z }; let n = 0;
   try { gkxThrashBoom(p, C.thrash.r); gkxFlash(); } catch (er) {} for (const b of bots) { if (!b.alive || !b.g) continue; const v = b.g.position; if (Math.hypot(v.x - q.x, v.z - q.z) < C.thrash.r && Math.abs(v.y - fl) < 3) { b.det = Math.max(b.det || 0, C.thrash.detain); n++; } }
   SFX.ab("cbPop", p); say(n ? "Thrash · " + n + " detained" : "Thrash · missed", 900); drEnd(); }
+function a18ThrashDetain(list, q, r, dur) { let n = 0; for (const u of list) { if (!u || u.alive === false) continue; const v = u.g ? u.g.position : u; if (!v || !Number.isFinite(v.x) || !Number.isFinite(v.z)) continue;
+  if (Math.hypot(v.x - q.x, v.z - q.z) < r && Math.abs((v.y || 0) - (q.y - 0.6)) < 3) { u.det = Math.max(u.det || 0, dur); n++; } } return n; }
 { const drT0 = drTick; drTick = function (dt) { const d = J.dr; if (d && d.a18) return a18DrTick(d, dt); return drT0.apply(this, arguments); }; }
 { const drF0 = drDart; drDart = function () { const d = J.dr; if (d && d.a18) return a18DrFire(d); return drF0.apply(this, arguments); }; }
 { const drE0 = drEnd; drEnd = function () { const d = J.dr; if (d && d.a18) { try { if (d.h && d.h.end) d.h.end(); } catch (e) {} d.h = null; } return drE0.apply(this, arguments); }; }
@@ -611,6 +625,21 @@ function a18ArenaCast(o, d, max) { let best = Infinity; // slab tests: floor, 4 
     if (ok && t0 > 1e-6 && t0 < max && t0 < best) best = t0; }
   return best; }
 function a18ArenaShell(ox) { // the visible cell, styled toward the real Kill Contract arena (dark platform, glowing Iso-blue energy walls with a bright grid + top rail, two cover blocks); still an approximation, not Riot's hex-field shader
+  const g = new THREE.Group(); g.userData.jp = 1; /* not a pooled mesh: freed as a group */
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(A18_ARENA_HALF * 2, 0.2, A18_ARENA_HALF * 2), new THREE.MeshLambertMaterial({ color: 0x232a36 })); floor.position.set(0, -0.1, 0); g.add(floor);
+  const edgeM = new THREE.MeshBasicMaterial({ color: 0x6a8cf0 });
+  for (const [ex, ez, ew, ed] of [[0, -A18_ARENA_HALF + .1, A18_ARENA_HALF * 2, .18], [0, A18_ARENA_HALF - .1, A18_ARENA_HALF * 2, .18], [-A18_ARENA_HALF + .1, 0, .18, A18_ARENA_HALF * 2], [A18_ARENA_HALF - .1, 0, .18, A18_ARENA_HALF * 2]]) { const e = new THREE.Mesh(new THREE.BoxGeometry(ew, .06, ed), edgeM); e.position.set(ex, .03, ez); g.add(e); } // glowing floor rim
+  const wallM = () => new THREE.MeshBasicMaterial({ color: 0x4a6cf0, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
+  const lineM = () => new THREE.LineBasicMaterial({ color: 0x8ab0ff, transparent: true, opacity: .55 });
+  for (const [rx, rz, ry] of [[0, -A18_ARENA_HALF, 0], [0, A18_ARENA_HALF, 0], [-A18_ARENA_HALF, 0, Math.PI / 2], [A18_ARENA_HALF, 0, Math.PI / 2]]) {
+    const geo = new THREE.PlaneGeometry(A18_ARENA_HALF * 2, A18_ARENA_WALL_H, 8, 3);
+    const w = new THREE.Mesh(geo, wallM()); w.position.set(rx, A18_ARENA_WALL_H / 2, rz); w.rotation.y = ry; g.add(w);
+    const grid = new THREE.LineSegments(new THREE.WireframeGeometry(geo), lineM()); grid.position.copy(w.position); grid.rotation.y = ry; g.add(grid); // the energy-field shimmer
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(A18_ARENA_HALF * 2, .12, .12), edgeM); rail.position.set(rx, A18_ARENA_WALL_H, rz); rail.rotation.y = ry; g.add(rail); }
+  for (const [cx, cz, w, d, hh] of A18_ARENA_COVER) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), new THREE.MeshLambertMaterial({ color: 0x39445c, emissive: 0x2a4aaa, emissiveIntensity: 0.55 })); b.position.set(cx, hh / 2, cz); g.add(b);
+    const be = new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry), lineM()); be.position.copy(b.position); g.add(be); }
+  g.position.set(ox, 0, 0); scene.add(g); return g; }
+function a18ArenaShell0(ox) { // the visible cell, styled toward the real Kill Contract arena (dark platform, glowing Iso-blue energy walls with a bright grid + top rail, two cover blocks); still an approximation, not Riot's hex-field shader
   const g = new THREE.Group(); g.userData.jp = 1; /* not a pooled mesh: freed as a group */
   const floor = new THREE.Mesh(new THREE.BoxGeometry(A18_ARENA_HALF * 2, 0.2, A18_ARENA_HALF * 2), new THREE.MeshLambertMaterial({ color: 0x232a36 })); floor.position.set(0, -0.1, 0); g.add(floor);
   const edgeM = new THREE.MeshBasicMaterial({ color: 0x6a8cf0 });
@@ -988,6 +1017,14 @@ function a18AfterCracks(x, y, z) { const pos = [], R = Math.random, N = 9, W = 0
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff9a28, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.frustumCulled = false; scene.add(m);
   a18Fx({ kind: "crack", m, age: 0, life: 0.6, t: 99 }); }
+function a18RockGeyser(x, fy, z) { // fy = floor height: dark rock chunks thrown up and falling back, a grey-brown dust column billowing out of the cracks
+  if (!a18GeyBox) a18GeyBox = new THREE.BoxGeometry(1, 1, 1);
+  const E = { kind: "quakefx", age: 0, life: 1.9, items: [], mats: { rock: new THREE.MeshBasicMaterial({ color: 0x5a4636, transparent: true, opacity: 1, depthWrite: false }), smoke: new THREE.SpriteMaterial({ map: a18DustTex(), color: 0xc2a684, transparent: true, depthWrite: false, opacity: 0.6 }), crack: new THREE.MeshBasicMaterial({ visible: false }), spike: new THREE.MeshBasicMaterial({ visible: false }), spike2: new THREE.MeshBasicMaterial({ visible: false }) } };
+  const R = (a, b) => a + Math.random() * (b - a), add = (m, o) => { scene.add(m); E.items.push(Object.assign({ m }, o)); return m; };
+  for (let k = 0; k < 16; k++) { const a = R(0, 6.28), d = R(0, 1.3), m = new THREE.Mesh(a18GeyBox, E.mats.rock), s2 = R(0.14, 0.42); m.position.set(x + Math.cos(a) * d, fy + 0.2, z + Math.sin(a) * d); m.scale.set(s2, s2 * R(0.6, 1.2), s2 * R(0.7, 1.4)); add(m, { t: "rock", f: fy + 0.05, v: [Math.cos(a) * R(1, 4), R(6, 12), Math.sin(a) * R(1, 4)], r: [R(-9, 9), R(-9, 9), R(-9, 9)] }); }
+  for (let k = 0; k < 8; k++) { const a = R(0, 6.28), d = R(0, 1.1), m = new THREE.Sprite(E.mats.smoke); m.position.set(x + Math.cos(a) * d, fy + 0.5, z + Math.sin(a) * d); add(m, { t: "smoke", s0: R(1.6, 2.8), v: R(2.2, 4), d: R(0, 0.3) }); }
+  a18Fx(E); return E;
+}
 function a18AfterBoom(x, y, z) { try { a18AfterCracks(x, y + 0.2, z); } catch (e) {} a18ArmagBoom(x, y - 1, z, 0.8); for (const r of [1.5, 3]) { const m = a18Ring({ x, z }, r, 0xffb040, 0.55); m.position.y = y - 0.9; a18Fx({ kind: "burst", m, t: 0.45 }); } }
 
 // Breach Flashpoint (wiki Flashpoint clip): a small orange orb with a thin blue ring that bursts into a white-orange flare with long radiating light rays.
@@ -1103,6 +1140,11 @@ function a18NullCmd(P) {
 }
 // Guided Salvo (wiki Guided_Salvo): missile flight (speed unsourced, 30 m/s placeholder) + 1.25 s windup, then 3 pulses 0.8 s apart; inner 2.5 m 65, outer 4.5 m 65->50;
 // affects allies (1/3) and self. A flat inner + outer marker shows the target through the windup.
+function a18SalvoMissiles(p, delay, gap, n) { try { const gy = groundAt(p.x, p.z, 0.3, player.y), y0 = Number.isFinite(gy) ? gy : (player.y || 0);
+  for (let i = 0; i < n; i++) { const m = new THREE.Group(), body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.8, 8), new THREE.MeshBasicMaterial({ color: 0xff7a2a })), tr = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.4, 10, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    tr.position.y = 5.9; body.raycast = tr.raycast = () => {}; m.add(body, tr); m.visible = false; scene.add(m);
+    const from = new THREE.Vector3(p.x - 7 + Math.random() * 2, y0 + 34, p.z - 4), to = new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.2, y0 + 0.2, p.z + (Math.random() - 0.5) * 1.2);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.clone().sub(to).normalize()); A18SM.push({ m, t: -(delay + i * gap - 0.45), dur: 0.45, from, to }); } } catch (e) {} }
 function a18Salvo(p) {
   const S = A18C.salvo, d = Math.hypot(p.x - player.x, p.z - player.z), delay = d / S.fly + S.wind;
   const o = a18Fx({ kind: "pulses", p, t: delay, gap: S.gap, left: S.pulses, r: S.r, inner: S.inner, dmg: S.dmg, dmgOut: S.dmgOut, name: "Guided Salvo" });

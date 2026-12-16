@@ -78,6 +78,7 @@ function xDarkMake() { if (!xDarkMesh) { xDarkMesh = new THREE.Mesh(new THREE.Sp
 // for the warm draw, removed after), so Omen's first E links no program mid-fight (its wireframe transparent basic program was
 // linked on the first hold: test_ability_first_cast_warm). Built only when the player is Omen (the only one who holds it).
 { const w0 = xWarmLazy; xWarmLazy = function () { const warm = w0.apply(this, arguments); try { if (J && J.pick === "Omen") { const m = xDarkMake(); if (!m.parent) { m.visible = true; scene.add(m); warm.push(m); } } } catch (e) {} return warm; }; }
+function xDarkLab() { if (xDarkLab.e !== undefined) return xDarkLab.e; let d = null; try { d = document.createElement("div"); d.id = "xDarkDist"; d.style.cssText = "position:fixed;display:none;pointer-events:none;z-index:7;transform:translate(-50%,-50%);font:700 12px/1 var(--sans,sans-serif);letter-spacing:.06em;color:#cfe6ff;text-shadow:0 1px 3px #000,0 0 6px #000"; (document.getElementById("game") || document.body).appendChild(d); } catch (e) { d = null; } return (xDarkLab.e = d); }
 function xDarkShow(q) { const on = q && xEqHold(q) === "mark" && q.st !== "rel" && q.st !== "rec" && Number.isFinite(q.md);
   if (!on) { if (xDarkMesh) { xDarkMesh.visible = false; if (xDarkMesh.parent) xDarkMesh.parent.remove(xDarkMesh); } return; } // out of the scene when not shown: nothing of a cast left after the round reset
   xDarkMake(); if (xDarkMesh.parent !== scene) scene.add(xDarkMesh);
