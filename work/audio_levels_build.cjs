@@ -17,6 +17,8 @@ const TRIM = new Set(['fire', 'knife', 'step', 'impact', 'ui', 'voice', 'death',
 function role(key) {
   const k = key.split('/'), last = k[k.length - 1];
   if (k[0] === 'ambient') return 'ambient';
+  if (k[0] === 'ka' && k[1] === 'vl') return 'voice';
+  if (k[0] === 'ka' && k[1] === 'kb') return 'kill';
   if (k.length === 3) { if (last === 'fire') return 'fire'; if (last === 'knife' || last === 'knifeHeavy') return 'knife'; if (last === 'equip') return 'equip'; return 'foley'; }
   if (k[0] === 'impact') return /^footstep_/.test(last) ? 'step' : 'impact';
   if (k[0] === 'scifi') return 'ability';

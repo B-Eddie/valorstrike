@@ -29,8 +29,7 @@ man_p.write_text(json.dumps(man,indent=1)+'\n')
 au=tmp/'audit.json';subprocess.run(['node',str(ROOT/'work/audio_asset_audit.cjs'),str(au)],check=True,capture_output=True)
 subprocess.run(['node',str(ROOT/'work/audio_levels_build.cjs'),str(au)],check=True)
 lv=json.loads((ROOT/'audio/levels.json').read_text())
-# voice-line packs (ka/, kb/) were never levelled by the page (gain 0): keep them out so their volume does not change
-lv['files']={k:v for k,v in lv['files'].items() if not k.startswith(('ka/','kb/'))}
+# every manifest file is levelled, including the Kingdom Archives voiceline / killbanner packs
 (ROOT/'audio/levels.json').write_text(json.dumps(lv,indent=1)+'\n')
 # inline tables in index.html: GA_MANIFEST = full manifest JSON; GA_LEVELS = {key:[gain,trim]} as the page reads it
 page_p=ROOT/'index.html';page=page_p.read_text()
