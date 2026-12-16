@@ -9,9 +9,14 @@ const MAPS=(process.env.TRAVERSE_MAPS||'ascent,bind,breeze,haven,lotus,split').s
 let seq=1;const drive=(s,u,r,f=1)=>s.command(u,{t:'in',seq:seq++,r,p:0,f,s:0});
 const clear=(W,u,m)=>{const d=Math.hypot(m[0]-u.x,m[2]-u.z),n=Math.ceil(d/.15);for(let i=1;i<=n;i++){const x=u.x+(m[0]-u.x)*i/n,z=u.z+(m[2]-u.z)*i/n,y=u.y+(m[1]-u.y)*i/n;if(W.blocked(x,z,.42,y+.05,1.8))return false;}return true;};
 const yawTo=(u,x,z)=>Math.atan2(-(x-u.x),-(z-u.z));
+// Rope links in the nav graph are for bots that press Use / climb / jump off (ropeBot); this walker only sends forward
+// walk input, so plan over the ordinary walkable edges. Breeze defender spawn→A otherwise takes the Bridge Ascender
+// rope link, auto-catches the rope near its top and hangs at (5.44, 12.5, -53.12) until a jump or Use releases it.
+const walkGraphs=new WeakMap();
+function walkWorld(W){if(!W.ropeLinks||!W.ropeLinks.size)return W;let G=walkGraphs.get(W);if(!G){G={...W,nav:{...W.nav,adj:W.nav.adj.map((a,i)=>a.filter(b=>!W.ropeLinks.has(i+'>'+b)))} };walkGraphs.set(W,G);}return G;}
 // Walk u to the goal point; returns {ok,t,repaths,unwedged,rescued,stuckAt}.
 export function walk(s,u,goal,limit=120){const W=s.world,N=W.nav.nodes,dt=.05;let px=u.x,pz=u.z,still=0,side=0,flip=1,sideUntil=0,route=[],k=0,best=Infinity,lastGain=0,repaths=0,t=0;const u0={w:u.unwedged||0,r:u.rescued||0};let doors=0;
- const plan=()=>{route=path(W,W.near(u.x,u.z,u.y),W.near(goal[0],goal[2],goal[1]));k=1;repaths++;};plan();if(!route.length)return {ok:false,t,why:'no route'};
+ const plan=()=>{route=path(walkWorld(W),W.near(u.x,u.z,u.y),W.near(goal[0],goal[2],goal[1]));k=1;repaths++;};plan();if(!route.length)return {ok:false,t,why:'no route'};
  while(t<limit){const d=Math.hypot(u.x-goal[0],u.z-goal[2]);if(d<2&&Math.abs(u.y-goal[1])<2)return {ok:true,t,repaths:repaths-1,unwedged:(u.unwedged||0)-u0.w,rescued:(u.rescued||0)-u0.r,doors};
   if(d<best-.5){best=d;lastGain=t;}if(t-lastGain>4){if(repaths>6)break;plan();lastGain=t;}
   // advance past reached waypoints, and skip ahead while the next-but-one is within 1.2 m (dense graph)
