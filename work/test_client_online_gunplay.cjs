@@ -15,7 +15,7 @@ const audit=fs.readFileSync(path.join(__dirname,'audit.js'),'utf8'),boot=audit.s
 // shipped page runs.
 const FEEL_STRIP='.replace(/\\/\\/ ---- VALORANT FEEL ----[\\s\\S]*?\\/\\/ ---- END VALORANT FEEL ----/, "")';if(!boot.includes(FEEL_STRIP))throw Error('audit boot no longer strips the feel block this way');const bootFeel=boot.replace(FEEL_STRIP,'');
 const log=console.log;console.log=()=>{};// the boot prints its own knife check; keep test output to one line
-const H=new Function('require','__dirname','process','module',bootFeel+'\nreturn {win,doc,context,errors,xErrCalls,advance,mkEvent,dispatch,setPhase:p=>{phase=p;}};')(require,__dirname,process,module);
+const H=new Function('require','__dirname','process','module',bootFeel+'\nreturn {win,doc,context,errors,xErrCalls,advance,advanceExact:ms=>{const end=now+ms;runTimers(end);const q=rafQ;rafQ=[];for(const r of q){try{r.f(now);}catch(e){rec("rAF",e);}}},mkEvent,dispatch,setPhase:p=>{phase=p;}};')(require,__dirname,process,module);
 console.log=log;
 const VERBOSE=!!process.env.VERBOSE,SEED=+(process.env.SEED||7);
 // Determinism: the fight used to be decided by unseeded Math.random (server spawns / spread / bot AI in this realm, the
@@ -50,7 +50,7 @@ Math.random=mulberry(SEED*104729+1);require('vm').runInContext(`Math.random=(${m
  // the page's own fiveTick / vmTick at 50 ms once the match is live (movement, reload timer, held fire -> shoot -> gFire, equip time).
  // 25 ms lockstep (the 40 Hz room's step): at 50 ms page frames the page fired a Vandal every 100 ms while the 40 Hz server keeps its
  // 102.6 ms cadence, so the page emptied the magazine one shot ahead of the server (net 3).
- let drive=false;const step=async ms=>{for(let t=0;t<ms;t+=25){if(xe('MP.code'))codes.add(xe('MP.code'));await settle();await cluster.advance(25);H.advance(25);if(drive)xe('fiveTick(0.025);vmTick(0.025);true');}};
+ let drive=false;const step=async ms=>{for(let t=0;t<ms;t+=25){if(xe('MP.code'))codes.add(xe('MP.code'));await settle();await cluster.advance(25);H.advanceExact(25);if(drive)xe('fiveTick(0.025);vmTick(0.025);true');}};
  const until=async(cond,ms,what)=>{for(let t=0;t<ms;t+=50){if(cond())return true;await step(50);}fail('timed out: '+what);return false;};
  const humans=[];const join=(code,name,agent)=>{const h=new ScriptedHuman({name,agent,world,target:null});codes.add(code);pending++;let settled=false;const done=()=>{if(!settled){settled=true;pending--;}};const s=cluster.connect({code});h.attach(s);s.on('message',m=>h.receive(m));s.on('open',()=>{done();h.hello();});s.on('error',done);humans.push(h);return h;};
  xe(`J.pick='Jett';MP.name='PageQA';window.xQMap='ascent';MP.map='ascent';mpCreate(false,'five')`);
@@ -60,7 +60,7 @@ Math.random=mulberry(SEED*104729+1);require('vm').runInContext(`Math.random=(${m
  const room=cluster.room(code),sim=room.sim,me=()=>sim.units.find(u=>u.human&&u.name==='PageQA'),foe=()=>sim.units.find(u=>u.human&&u.name==='FoeB');
  // keep the fight out of it: bots frozen far away, no round end, no buy phase
  const park=()=>{for(const u of sim.units)if(!u.human){u.x=200;u.z=200;u.y=0;u.input={};}};
- drive=true;if(xe('since')!==1)fail('the page ticks on its own in this harness: driving it too would double the game time');sim.bot=function(u){u.input={};u.inputAt=this.time;};sim.remaining=900;sim.buy=0;await step(400);park();
+ drive=true;if(xe('since')!==1)fail('the page ticks on its own in this harness: driving it too would double the game time');sim.bot=function(u){u.input={};u.inputAt=this.time;};sim.remaining=900;sim.buy=0;for(const u of sim.units)u.invulnerableUntil=0;/* direct sim.buy=0 skips buyEnd(), so buySafe's spawn protection would still make every shot miss */await step(400);park();
  if(foe().team===me().team)foe().team=1-me().team;
  const page=()=>xe('({w:rw==="knife"?"Knife":wName(),ammo,rsv,rl:reloading>0,pri:FV.pri,hp:Math.max(0,Math.ceil(player.hp))})');
  const arm=async(w,ammo,rsv)=>{const u=me();u.primary=w;u.weapon=w;u.ammo=ammo;u.reserve=rsv;u.inventory={[w]:ammo,Classic:12};u.reserves={[w]:rsv,Classic:36};u.secondary='Classic';u.reloadAt=0;u.equipAt=0;u.fireAt=0;
@@ -83,7 +83,7 @@ Math.random=mulberry(SEED*104729+1);require('vm').runInContext(`Math.random=(${m
   await tap('Digit1');await step(1500);if(page().w!=='Vandal'||me().ammo!==5||page().ammo!==5)fail(`back to the Vandal: page ${JSON.stringify(page())}, server ${me().weapon} ${me().ammo}`);}
  // 2b. after a finished reload, emptying the magazine auto-reloads on the server too (a finished reload left the page's
  // timer a hair below 0, which the net loop read as still reloading: the auto-reload was never sent, the server stayed empty)
- {await arm('Vandal',3,50);await tap('KeyR');await step(3200);if(me().ammo!==25||page().ammo!==25)fail(`manual reload: server ${me().ammo}, page ${page().ammo}`);xe('pitch=0.6;fireHeld=true;true');await until(()=>page().ammo===0||page().rl,6000,'magazine emptied');xe('fireHeld=false;pitch=0;true');await step(3500);
+ {await arm('Vandal',3,50);await tap('KeyR');await step(3200);if(me().ammo!==25||page().ammo!==25)fail(`manual reload: server ${me().ammo}, page ${page().ammo}`);xe('pitch=0.6;fireHeld=true;true');await until(()=>page().ammo===0||page().rl,6000,'magazine emptied');await cluster.advance(50);await settle();/* the page predicts a shot a tick ahead of the server; let the queued fire input land before stopping */xe('fireHeld=false;pitch=0;true');await step(3500);
   const u=me(),p=page();if(u.ammo!==25||u.reserve!==3||p.ammo!==25||p.rsv!==3)fail(`auto-reload after a finished reload: server ${u.ammo}/${u.reserve}, page ${p.ammo}/${p.rsv} (want 25/3)`);}
  // 3. knife swap mid-reload, then a click: the server swings the knife, the Vandal does not fire
  {await arm('Vandal',5,50);await tap('KeyR');await step(300);await tap('Digit3');await step(1000);const before=me().inventory.Vandal;xe('shoot();true');await step(400);
