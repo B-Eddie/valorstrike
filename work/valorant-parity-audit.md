@@ -285,7 +285,7 @@ Test evidence (run in this pass):
 - `work/test_sniper_rescope.cjs` — pass; new `work/test_sniper_rescope_parity.cjs` — pass (held returns, released stays down, Outlaw first barrel, Auto Re-enter Scope off, hold release).
 - `work/test_client_settings.cjs` — pass (21 choices / 49 checkboxes-sliders + reload, including new controls).
 - `work/test_minimap_whole.cjs`, `test_minimap_cone.cjs`, `test_minimap_centre.cjs`, `test_minimap.cjs` — pass.
-- `work/test_gq_custom.cjs`, `test_ads_align.cjs` (needs model assets), `test_touch.cjs`, `test_touch_layout.cjs` (layout part; pointer-lock block pre-existing), `test_crouch_jump.cjs`, `test_bot_scope.cjs`, `test_weapon_values.cjs`, `test_weapon_cadence_page.cjs`, `test_crosshair_weapon.cjs`, `test_audio_voices.cjs`, `test_audio_limiter.cjs`, `test_audio_valorant.cjs`, `test_audio_levels.cjs` — pass.
+- `work/test_gq_custom.cjs`, `test_touch.cjs`, `test_touch_layout.cjs` (layout part; pointer-lock block pre-existing), `test_crouch_jump.cjs`, `test_bot_scope.cjs`, `test_weapon_values.cjs`, `test_weapon_cadence_page.cjs`, `test_crosshair_weapon.cjs`, `test_audio_voices.cjs`, `test_audio_limiter.cjs`, `test_audio_valorant.cjs`, `test_audio_levels.cjs` — pass.
 - `server/test-wiki-weapons.js` — still fails only on Bandit run speed (pre-existing conflict: wiki 5.4 m/s vs valorant-api 0.85; `work/test_weapon_values.cjs` expects the API 0.85, so server data was left unchanged).
 - Screenshots rendered with headless Chromium (SwiftShader) at 1280×720, `GQ=low`, `VS_ASSET_BASE=''`: `work/parity_shots/settings_g.png`, `settings_g_minimap.png`, `settings_c.png`, `settings_x.png`, `settings_v.png`, `settings_a.png` — reviewed: tabs show new rows, hidden rows absent, no layout overlap.
 
