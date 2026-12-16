@@ -61,7 +61,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  // Yoru: tether at his feet, no teleport / fake; Fakeout stands still
  as('Yoru');const p0=JSON.parse(xe('JSON.stringify([player.x,player.z])'));key('e');assert.deepEqual(JSON.parse(xe('JSON.stringify([J.a18.gate.x,J.a18.gate.z])')),p0,'tether at his feet');
  xe('J.cd.e=0;true');key('e');assert.ok(!xe('J.a18.gateTp>0'),'no Gatecrash teleport');xe('xdUse();true');assert.ok(xe('!!J.a18.gate'),'no fake: the tether stays');
- key('c');const dc=()=>xe('JSON.stringify((J.a18fx||[]).filter(f=>f.kind==="decoy").map(f=>[+f.p.x.toFixed(3),+f.p.z.toFixed(3)]))');const d0=dc();await frames(30);assert.equal(dc(),d0,'Fakeout stands still');assert.ok(JSON.parse(d0).length>0,'Fakeout placed');
+ await cast('c');const dc=()=>xe('JSON.stringify((J.a18fx||[]).filter(f=>f.kind==="decoy").map(f=>[+f.p.x.toFixed(3),+f.p.z.toFixed(3)]))');const d0=dc();await frames(30);assert.equal(dc(),d0,'Fakeout stands still');assert.ok(JSON.parse(d0).length>0,'Fakeout placed');
  // Neon: High Gear spends no charge, no energy
  as('Neon');const e0=xe('J.e'),f0=xe('J.a18.fuel');key('e');assert.ok(xe('J.a18.gear>0'),'High Gear on');assert.equal(xe('J.e'),e0,'no charge');await frames(60);assert.equal(xe('J.a18.fuel'),f0,'no energy');
  // buy menu open: every key is swallowed
