@@ -26,8 +26,8 @@ const MODES={
 // Gameplay systems: live, partial, missing, or online-only.
 const SYSTEMS={
   agents:'live', abilities:'live', economy:'live', spike:'live', devices:'live',
-  rounds:'live', endScreens:'live', career:'live', settings:'partial', cosmetics:'live',
-  mapFeatures:'partial', sprays:'missing', botDifficulty:'live', ranked:'live', skirmish:'online-only'
+  rounds:'live', endScreens:'live', career:'live', settings:'live', cosmetics:'live',
+  mapFeatures:'partial', sprays:'live', botDifficulty:'live', ranked:'live', skirmish:'online-only'
 };
 const OFFLINE_TABS=[...html.matchAll(/data-q="([a-z]+)"/g)].map(m=>m[1]);
 const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);

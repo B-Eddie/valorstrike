@@ -3310,7 +3310,17 @@ function xLobbyInit() {
   bind("brightness", () => $("sBri").oninput = (e) => { S.bright = +e.target.value; $("vBri").textContent = (S.bright / 100).toFixed(2); applyBright(); });
   bind("settings toggles", () => document.querySelectorAll(".seg").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.onclick = () => {
     seg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-    if (seg.dataset.key === "fps") { S.fps = b.dataset.v === "1"; $("fps").style.display = S.fps ? "block" : "none"; } else if (seg.dataset.key === "diff") S.diff = b.dataset.v; else if (seg.dataset.key === "hm" || seg.dataset.key === "dn") S[seg.dataset.key] = b.dataset.v === "1";
+    if (seg.dataset.key === "fps") { S.fps = b.dataset.v === "1"; $("fps").style.display = S.fps ? "block" : "none"; } else if (seg.dataset.key === "diff") {
+      const v = b.dataset.v;
+      let online = false; try { online = typeof MP !== "undefined" && MP.on && (MP.st === "room" || MP.st === "game" || MP.st === "post"); } catch (e) {}
+      if (online) {
+        let lead = false; try { lead = typeof netLeader === "function" && netLeader(); } catch (e) {}
+        if (lead) { try { netSend({ t: "diff", diff: v }); } catch (e) {} try { if (typeof nmNote === "function") nmNote("Bot difficulty: " + v); } catch (e) {} }
+        else { try { if (typeof nmNote === "function") nmNote("Only the party leader can change difficulty"); } catch (e) {} try { if (typeof mpUI === "function") mpUI(); } catch (e) {} }
+        return;
+      }
+      S.diff = v;
+    } else if (seg.dataset.key === "hm" || seg.dataset.key === "dn") S[seg.dataset.key] = b.dataset.v === "1";
   })));
   bind("settings tabs", () => { const tabs = $("xSTab").querySelectorAll("button[data-st]"); tabs.forEach((b) => b.addEventListener("click", () => { // left category tabs: one pane visible at a time
     tabs.forEach((t) => { t.classList.toggle("on", t === b); t.setAttribute("aria-selected", t === b ? "true" : "false"); });
@@ -13620,7 +13630,7 @@ try {
   xKbRender();
 } catch (e) {}
 // ---- Sprays: five original designs, each drawn once to a 128px canvas texture; T stamps the pick within 5 m (one raycast), pooled decals (max 10) ----
-const XSP = { ids: ["gg", "plane", "heart", "lotus", "spike"], names: { gg: "GG", plane: "Paper plane", heart: "Heart eyes", lotus: "Lotus", spike: "Spike" }, cv: {}, tex: {}, pool: [], n: 0, used: false, last: -1e9, px: null, pz: null, rc: null };
+const XSP = { ids: ["gg", "plane", "heart", "lotus", "spike"], names: { gg: "GG", plane: "Paper plane", heart: "Heart eyes", lotus: "Lotus", spike: "Spike" }, cv: {}, tex: {}, pool: [], n: 0, used: false, last: -1e9, pending: 0, px: null, pz: null, rc: null };
 try { XSP.pick = localStorage.getItem("vs.spray") || "gg"; } catch (e) { XSP.pick = "gg"; }
 if (!XSP.ids.includes(XSP.pick)) XSP.pick = "gg";
 function xSpDraw(id) {
@@ -13653,25 +13663,45 @@ function xSpDraw(id) {
   return (XSP.cv[id] = c);
 }
 function xSpTex(id) { if (!XSP.tex[id]) { const t = new THREE.CanvasTexture(xSpDraw(id)); if ("colorSpace" in t && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; XSP.tex[id] = t; } return XSP.tex[id]; }
-function xSpClear() { XSP.pool.forEach((m) => { m.visible = false; }); XSP.used = false; XSP.last = -1e9; XSP.px = null; }
+function xSpClear() { XSP.pool.forEach((m) => { m.visible = false; }); XSP.used = false; XSP.last = -1e9; XSP.pending = 0; XSP.px = null; }
 function xSpSound() {
   if (!sOk()) return;
   sNz(0, 0.28, "highpass", 2500, 5200, 0.22, master, 0.7); sNz(0.24, 0.12, "bandpass", 4200, 3000, 0.12, master, 1.2);
 }
+function xSpPlace(id, p, n, own) {
+  if (!XSP.ids.includes(id)) return;
+  const P = Array.isArray(p) ? new THREE.Vector3(+p[0], +p[1], +p[2]) : p.clone();
+  const N = Array.isArray(n) ? new THREE.Vector3(+n[0], +n[1], +n[2]) : n.clone();
+  if (!Number.isFinite(P.x) || !Number.isFinite(P.y) || !Number.isFinite(P.z) || N.lengthSq() < 1e-6) return;
+  N.normalize();
+  let m = XSP.pool[XSP.n % 10];
+  if (!m) { m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, opacity: 0.92 })); m.renderOrder = 2; XSP.pool.push(m); scene.add(m); }
+  XSP.n++; m.material.map = xSpTex(id); m.material.needsUpdate = true;
+  m.position.copy(P).addScaledVector(N, 0.015);
+  const cam = typeof camera !== "undefined" ? camera : null;
+  if (Math.abs(N.y) > 0.9) { m.up.set(cam ? Math.sin(cam.rotation.y) * -1 : 0, 0, cam ? -Math.cos(cam.rotation.y) : -1); } else m.up.set(0, 1, 0);
+  m.lookAt((XSP.lt || (XSP.lt = new THREE.Vector3())).copy(m.position).add(N)); m.visible = true;
+  if (own) { XSP.used = true; XSP.last = performance.now(); XSP.pending = 0; xSpSound(); }
+}
 function xSpray() {
   const cam = typeof camera !== "undefined" ? camera : null; if (!cam || !running || paused || mode === "aim") return;
+  const online = typeof MP !== "undefined" && MP.on && MP.st === "game" && typeof mpSend === "function" && (MP.hc || MP.role === "host");
   const dm = mode === "five" && typeof FV !== "undefined" && FV.dm, now = performance.now();
-  if (dm ? now - XSP.last < 40000 : XSP.used) return;
+  if (online) {
+    if (XSP.pending && now - XSP.pending < 600) return;
+    const roundMode = ["five", "swift", "sr", "rep"].includes(MP.gm);
+    if (roundMode ? XSP.used : now - XSP.last < 40000) return;
+  } else if (dm ? now - XSP.last < 40000 : XSP.used) return;
   const rc = XSP.rc || (XSP.rc = new THREE.Raycaster()); rc.setFromCamera(XSP.c0 || (XSP.c0 = new THREE.Vector2(0, 0)), cam); rc.near = 0; rc.far = 5;
   const h = rc.intersectObjects(solids, false)[0]; if (!h || !h.face) return;
   const n = h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize();
-  let m = XSP.pool[XSP.n % 10];
-  if (!m) { m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, opacity: 0.92 })); m.renderOrder = 2; XSP.pool.push(m); scene.add(m); }
-  XSP.n++; m.material.map = xSpTex(XSP.pick); m.material.needsUpdate = true;
-  m.position.copy(h.point).addScaledVector(n, 0.015);
-  if (Math.abs(n.y) > 0.9) { m.up.set(Math.sin(cam.rotation.y) * -1, 0, -Math.cos(cam.rotation.y)); } else m.up.set(0, 1, 0);
-  m.lookAt((XSP.lt || (XSP.lt = new THREE.Vector3())).copy(m.position).add(n)); m.visible = true;
-  XSP.used = true; XSP.last = now; xSpSound();
+  if (online) {
+    const p = [+h.point.x.toFixed(2), +h.point.y.toFixed(2), +h.point.z.toFixed(2)], nv = [+n.x.toFixed(3), +n.y.toFixed(3), +n.z.toFixed(3)];
+    if (MP.role === "host") { MP.ev.push(["spr", 0, XSP.pick, ...p, ...nv]); xSpPlace(XSP.pick, p, nv, true); }
+    else { XSP.pending = now; mpSend(MP.hc, { t: "spray", d: XSP.pick, p, n: nv }); }
+    return;
+  }
+  xSpPlace(XSP.pick, h.point, n, true);
 }
 addEventListener("keydown", (e) => { if (e.code === "KeyT" && !e.repeat) xSpray(); });
 { const um = useMap; useMap = function () { xSpClear(); return um.apply(this, arguments); }; }
@@ -15545,6 +15575,7 @@ function mpCliStart(m) {
     try { sbReset(en, ma); } catch (e) {}
     DM.k = {}; DM.d = {}; mpCliKD(m.k, m.d); timeLeft = m.tl; DM.len = m.len || DM.len; DM.win = m.win || DM.win; DM.over = null; DM.tier = tdm ? tdmTier() : 0; DM.pp = 0;
     try { dmLB(); if (tdm) tdmTS(); updHud(); } catch (e) {}
+    try { XSP.used = false; XSP.last = -1e9; XSP.pending = 0; } catch (e) {}
     mpUI(); say("Online " + ((typeof NM_NAMES !== "undefined" && NM_NAMES[MP.gm]) || (tdm ? "Team Deathmatch" : "Deathmatch")) + (["surf","aim","range"].includes(MP.gm) ? " · solo server room" : "") + " · " + (MP.pub ? "public match" : "room " + MP.code), 2200);
   }, (late) => { if (MP.role === "client") mpLost(late ? "Loading the match took too long, so it was cancelled. Rejoin the room to try again; closing other tabs or apps can speed up loading." : "The match couldn't start."); });
 }
@@ -15613,6 +15644,7 @@ function mpCliSnap(m) {
     if (v[0] === "k") { const k = mpIn(v[1] || v[4] || "Utility"), d = mpIn(v[2]); /* blank killer: ownerless utility from an older server */ kfeed(k, d, !!v[3], v[4], v.length > 5 ? v[5] : null); if (d === "You") { try { xKLDie(k, v[4]); } catch (e) {} stats.d++; } if (k === "You") { stats.k++; if (v[3]) stats.hs = (stats.hs || 0) + 1; try { jKill(); } catch (e) {} } }
     else if (v[0] === "n") feed(v[1]);
     else if (v[0] === "sp") { feed(mpIn(v[2]) + " planted the Spike on " + v[3]); say("Spike planted · " + v[3], 1500); try { SFX.planted(); } catch (e) {} }
+    else if (v[0] === "spr") { const id = String(v[2] || ""); if (XSP.ids.includes(id) && v.length >= 9 && [3, 4, 5, 6, 7, 8].every((i) => Number.isFinite(+v[i]))) xSpPlace(id, [+v[3], +v[4], +v[5]], [+v[6], +v[7], +v[8]], v[1] === MP.me); }
     else if (v[0] === "s" && v[1] !== MP.me) { const u = units.get(v[1]); if (u && u.alive && !u.fog) { if (v.length >= 7 && Number.isFinite(v[6])) { const N = u.nShot || (u.nShot = { d: [0, 0, 1], len: 0, on: 0 }); N.d[0] = +v[3]; N.d[1] = +v[4]; N.d[2] = +v[5]; N.len = +v[6]; N.w = v[2]; N.on = 1; } /* the server's real shot (direction + reach): bfxBot draws the tracer along it */ SFX.at(u.g.position, WEAP[v[2]] || v[2] === "Blade Storm" ? v[2] : "Vandal"); } } // Blade Storm: a knife throw (ability_fp_runtime SFX.at route), not a Vandal
   } catch (e) {}
   try { showStats(); } catch (e) {}
@@ -15628,7 +15660,7 @@ function mpCliMsg(m) {
   MP.last = performance.now();
   if (m.t === "pi") return mpSend(MP.hc, { t: "po", c: m.c });
   if (m.t === "po") { MP.ping = Math.max(0, Math.round(performance.now() - m.c)); return; }
-  if (m.t === "room") { MP.room = m; MP.mode = m.mode; MP.map = m.map; if (MP.st !== "game" && MP.st !== "post") MP.st = "room"; return mpUI(); }
+  if (m.t === "room") { MP.room = m; MP.mode = m.mode; MP.map = m.map; if (m.diff) { MP.diff = m.diff; S.diff = m.diff; } if (MP.st !== "game" && MP.st !== "post") MP.st = "room"; return mpUI(); }
   if (m.t === "starting") { MP.loadT = performance.now(); return; } // host is building the map: heartbeat can black out >10 s
   if (m.t === "startfail") { MP.loadT = 0; return; }
   if (m.t === "start") { MP.loadT = performance.now(); return mpCliStart(m); } // its own build can black out past 10 s too
@@ -15919,6 +15951,7 @@ function mpCliStart5(m) {
     if (fsIcon.parent) fsIcon.parent.remove(fsIcon); fsM.visible = false; FV.sp = { st: "", c: null, site: "", t: 45, pt: 0, dt: 0, x: 0, z: 0 };
     FV.atk = m.team === 0 ? !!m.atk : !m.atk; FV.pri = m.ld && xWOwn(m.ld[0]) ? m.ld[0] : null; FV.sec = m.ld && xWOwn(m.ld[1]) ? m.ld[1] : "Classic"; FV.cr = m.me | 0;
     mpCliRS(Object.assign({ me: m.me }, m.rs)); if (self) mpCliRound5(self);
+    try { XSP.used = false; XSP.last = -1e9; XSP.pending = 0; } catch (e) {}
     try { xHud(); updHud(); } catch (e) {}
     mpUI(); say((MP.gm === "swift" ? "Online Swiftplay" : MP.gm === "sr" ? "Online Spike Rush" : MP.gm === "rep" ? "Online Replication" : "Online Unrated") + " · " + (MP.pub ? "public match" : "room " + MP.code), 2200);
   }, (late) => { if (MP.role === "client") mpLost(late ? "Loading the match took too long, so it was cancelled. Rejoin the room to try again; closing other tabs or apps can speed up loading." : "The match couldn't start."); });
@@ -15929,7 +15962,7 @@ function mpCliRound5(e) { // round start: own unit back at spawn with this round
   const pm = FV.pri && WEAP[FV.pri] ? WEAP[FV.pri].mag : 0, sm = (WEAP[FV.sec] || WEAP.Classic).mag;
   slots.pri = FV.pri ? { ammo: pm, rsv: xRsv(FV.pri) } : {}; slots.pis = { ammo: sm, rsv: xRsv(WEAP[FV.sec] ? FV.sec : "Classic") };
   rw = FV.pri ? "pri" : "pis"; ammo = slots[rw].ammo; rsv = slots[rw].rsv; reloading = 0; fcd = 0; spray = 0; fireHeld = false;
-  try { onSkin(); setScope(false); xKLReset(); } catch (er) {} updHud();
+  try { onSkin(); setScope(false); xKLReset(); } catch (er) {} try { XSP.used = false; XSP.pending = 0; } catch (er) {} updHud();
 }
 function mpCliLoad(ld, a, rg) {
   const p = ld && xWOwn(ld[0]) ? ld[0] : null, s = ld && xWOwn(ld[1]) ? ld[1] : "Classic", M = mpCliLoad.m || (mpCliLoad.m = {}); // M: this round's magazines of guns swapped out by a buy, so a sell brings the gun back as fired (no buy-phase refill; offline bUndo keeps e.pa the same way)
@@ -15996,7 +16029,7 @@ function mpCli5(m) { // client 5v5 messages; true when handled
   if (m.t === "rd") { if (MP.st !== "game") return true;
     mpRdArm(m.ld); if (m.ab) mpApplyAb(m.ab); FV.cr = m.cr | 0; FV.buy = m.b || 0; FV.atk = MP.team === 0 ? !!m.atk : !m.atk;
     running = true; try { clock.getDelta(); } catch (e) {} try { $("feed").innerHTML = ""; $("defuse").style.display = "none"; $("xBan").style.display = "none"; } catch (e) {}
-    try { jRound(false); } catch (e) {} try { SFX.buy(); } catch (e) {} updHud(); return true; }
+    try { jRound(false); } catch (e) {} try { SFX.buy(); } catch (e) {} try { XSP.used = false; XSP.pending = 0; } catch (e) {} updHud(); return true; }
   if (m.t === "re") { if (MP.st !== "game") return true;
     if (m.u) mpCliSnap(Object.assign({ ev: [] }, m)); running = false; fireHeld = false; try { buyMenu(false); } catch (e) {}
     const t0 = MP.team === 0, w = t0 ? !!m.w : !m.w; FV.you = t0 ? m.sc[0] : m.sc[1]; FV.them = t0 ? m.sc[1] : m.sc[0]; if (m.me != null) FV.cr = m.me | 0;
@@ -29242,11 +29275,12 @@ const netModeOk=m=>NET.health?NET.health.modes.includes(m):NM_LEGACY.includes(m)
 const netLeader=()=>!!(MP.on&&NET.host&&MP.st==='room'&&netFeat('party-mode'));
 // Lobby notes from the party flow (queue cancelled, mode changed) stay up for 4 s: the room frame that follows would say 'Connected'.
 function nmNote(t){NET.nmNote={t:String(t),until:performance.now()+4000};mpMsg(t);}
+function nmDiffUI(){try{const seg=document.querySelector('#mSet .seg[data-key="diff"]');if(!seg)return;const inR=!!(MP.on&&(MP.st==='room'||MP.st==='game'||MP.st==='post'||MP.room)),lead=inR&&typeof netLeader==='function'&&netLeader(),dv=inR?((MP.room&&MP.room.diff)||MP.diff||S.diff||'normal'):(S.diff||'normal');seg.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===dv;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=inR&&!lead;b.title=inR&&!lead?'Only the party leader can change difficulty':'';});}catch(e){}}
 const nmUI0=mpUI;mpUI=function(){nmUI0();try{netHealth();if(NET.nmNote&&MP.on&&NET.nmNote.until>performance.now()&&MP.msg!==NET.nmNote.t)mpMsg(NET.nmNote.t);const box=mpEl('xOn');if(!box)return;const R=MP.room,inR=!!MP.on,lead=netLeader(),q=inR&&R&&R.q>0&&MP.st==='room'?R.q:0;
  box.querySelectorAll('[data-om]').forEach(b=>{const m=b.dataset.om,ok=m==='custom'?true:netModeOk(m);b.disabled=!ok||(inR?!lead:mpBusy())||(m==='custom'&&inR);b.setAttribute('aria-pressed',m===MP.mode?'true':'false');b.title=!ok?'Not offered by the game server yet':m==='custom'?'Custom is a hub only: pick a game mode':inR&&!NET.host?'Only the party leader can change the mode':inR&&!netFeat('party-mode')?'This game server cannot change the mode of an open room':'';});
  const qb=mpEl('xOnQuick'),cb=mpEl('xOnCreate');if(qb)qb.disabled=MP.mode==='custom'||mpBusy();if(cb)cb.disabled=MP.mode==='custom'||mpBusy();
  const map=mpEl('xOnMap');if(map&&inR){map.disabled=!lead;if(R&&R.map&&map.value!==R.map)map.value=R.map;}
- const df=mpEl('xOnDiff');if(df){const dv=(inR&&R&&R.diff)||MP.diff||S.diff||'normal';if(df.value!==dv)df.value=dv;df.disabled=inR?!lead:mpBusy();}
+ const df=mpEl('xOnDiff');if(df){const dv=(inR&&R&&R.diff)||MP.diff||S.diff||'normal';if(df.value!==dv)df.value=dv;df.disabled=inR?!lead:mpBusy();}try{nmDiffUI();}catch(e){}
  const rk=mpEl('xOnRanked');if(rk){const can=['retake','rifle'].includes(MP.mode),row=mpEl('xOnRankedRow');if(row)row.hidden=!can;if(!can)MP.ranked=false;rk.checked=!!MP.ranked;rk.disabled=inR||!can||mpBusy();}
  if(inR){const set=(id,t)=>{const e=mpEl(id);if(e&&e.textContent!==t)e.textContent=t;};set('xOnRoomM',(MP.ranked?'Ranked · ':'')+(NM_NAMES[MP.mode]||MP.mode)+' · '+String((R&&R.map)||MP.map||'ascent').replace(/^./,c=>c.toUpperCase())+(q?' · match starts in '+q+' s':'')+((R&&R.st)==='game'?' · match in progress':''));
   const st=mpEl('xOnStart');if(st&&NET.host&&MP.st==='room'){st.textContent=q?'Cancel queue ('+q+')':MP.pub?'Start now':'Start';st.disabled=false;}
@@ -29259,13 +29293,13 @@ try{mpEl('xOn').querySelectorAll('[data-om]').forEach(b=>b.addEventListener('cli
  const rk=mpEl('xOnRanked');if(rk)rk.addEventListener('change',()=>{if(MP.on||!['retake','rifle'].includes(MP.mode)){rk.checked=!!MP.ranked;return;}MP.ranked=!!rk.checked;mpUI();});}catch(e){}
 // Room replies: a refused change ('mo') puts the selector back on the room's mode; a cancelled queue ('qx') says why.
  const nmMsg0=mpCliMsg;mpCliMsg=function(m){
- if(m&&m.t==='df'){if(m.ok&&m.diff){S.diff=m.diff;MP.diff=m.diff;}else if(m.why)nmNote(m.why);return mpUI();}
+ if(m&&m.t==='df'){if(m.ok&&m.diff){S.diff=m.diff;MP.diff=m.diff;}else nmNote(m.why||'Difficulty can only change in the lobby');return mpUI();}
  if(m&&m.t==='mo'){if(!m.ok){if(MP.room){MP.mode=MP.room.mode;MP.map=MP.room.map;}nmNote(typeof m.why==='string'?m.why:'Mode not changed');}else{const n=(NM_NAMES[MP.mode]||MP.mode).split(' · ')[0];nmNote(performance.now()-(NET.qxAt||-1e9)<3000&&NET.nmNote?NET.nmNote.t+' · now '+n:'Party mode: '+n);}return mpUI();}
  if(m&&m.t==='qx'){NET.qxAt=performance.now();nmNote(typeof m.why==='string'?m.why:'Queue cancelled');return mpUI();}
  if(m&&m.t==='s'&&MP.st==='game'){if(m.esc)nmEscHud(m.esc);if(MP.gm==='esc')try{const me=(m.u||[]).find(e=>e[0]===MP.me);if(me&&me[11]==='Knife'&&rw!=='knife'&&running)swapW('knife');}catch(e){}}
  return nmMsg0.apply(this,arguments);};
 // Match start: Escalation plays the TDM path (levels and weapons come from the server); Replication switches the page to the team's agent.
-const nmStart0=mpCliStart;mpCliStart=function(m){if(m&&m.diff){MP.diff=m.diff;S.diff=m.diff;}MP.gm=m&&typeof m.gm==='string'?m.gm:m&&m.mode;
+const nmStart0=mpCliStart;mpCliStart=function(m){if(m&&m.diff){MP.diff=m.diff;S.diff=m.diff;}try{nmDiffUI();}catch(e){}MP.gm=m&&typeof m.gm==='string'?m.gm:m&&m.mode;
  if(m&&m.gm==='rep'&&m.rs&&typeof m.rs.rag==='string'&&KITS[m.rs.rag]&&m.rs.rag!==J.pick){MP.repPrev=MP.repPrev||J.pick;J.pick=m.rs.rag;try{xVmAg(J.pick);}catch(e){}}
  if(m&&m.mode==='esc')m=Object.assign({},m,{mode:'tdm'});const r=nmStart0.call(this,m);nmGmHud();return r;};
 const nmRS0=mpCliRS;mpCliRS=function(rs){try{if(rs&&MP.gm&&rs.gm===MP.gm)nmVarHud(rs);}catch(e){}return nmRS0.apply(this,arguments);};
