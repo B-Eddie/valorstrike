@@ -35,10 +35,20 @@ const ZONES=JSON.parse(fs.readFileSync(path.join(srv,'tools/spawn-zones.json'),'
 const RUNS=[['fj',1.2,30],['fj',4,30],['l45j',1.2,30],['r45j',1.2,30],['fcj',1.2,30],['fj',4,10],['l45j',1.2,10],['r45j',1.2,10]],JUMP=1.165,MARGIN=.6,RISE=1.3,BAND=3.5;
 for(const map of MAPS){
  const dir=path.join(root,'models/valorant/maps',map),meta=JSON.parse(fs.readFileSync(path.join(dir,'map.json'),'utf8')),nav=JSON.parse(fs.readFileSync(path.join(dir,'navigation.json'),'utf8'));
- const N=nav.nodes,C={key:map,meta,nav,bvh:tree(map),cells:new Map(),cellSize:2},Zs=ZONES[map];if(!Zs||Zs.nodes!==N.length)throw Error(map+': spawn zones do not match the navigation');const Z=Zs.zone;
+ const N=nav.nodes,C={key:map,meta,nav,bvh:tree(map),cells:new Map(),cellSize:2},Zs=ZONES[map];
  const ctx={THREE:T,Math,Object,Number,Infinity,NaN,Set,Map,WeakMap,Array,JSON,String,Float32Array,Float64Array,Int32Array,Uint8Array,Uint32Array,Error,isFinite,console,performance:{now:()=>0},
   mode:'five',running:true,paused:false,MP:{cl:false},FV:{map,atk:true,dm:false,buy:30},nmActive:()=>C};
  ctx.globalThis=ctx.window=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'vendor/valorant-feel.js'),'utf8'),ctx);vm.runInContext(sbSrc,ctx);vm.runInContext(page,ctx);
+ // Runtime rope-top nav nodes: the page (index.html nmRopes) and server world.js append synthetic nodes around a rope's
+ // step-off point when the file's nav lacks them (Lotus A Top, Abyss Spawn), before nmConnected; spawn-zones.json labels
+ // every runtime node. Add them here too so the client leak check runs on the page's real navigation.
+ const VM_=ctx.ValorantFeel,ropes=VM_&&VM_.ROPES&&VM_.ROPES[map];
+ if(ropes)for(const r of ropes){let has=false;for(let i=0;i<N.length;i++){const p=N[i];if((!nav.valid||nav.valid[i])&&Math.hypot(p[0]-r.ex,p[2]-r.ez)<1.25&&Math.abs(p[1]-r.y1)<.6){has=true;break;}}
+  if(has)continue;const base=N.length,offs=[[0,0],[.8,0],[-.8,0],[0,.8],[0,-.8],[.8,.8],[-.8,.8],[.8,-.8],[-.8,-.8],[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]],added=[];
+  for(const [ox,oz] of offs){const x=r.ex+ox,z=r.ez+oz,rr=new T.Ray(new T.Vector3(x,r.y1+.35,z),new T.Vector3(0,-1,0)),hit=C.bvh.raycastFirst(rr,T.DoubleSide);if(!hit||hit.distance>=1.4||Math.abs(.35-hit.distance)>.3)continue;if(ctx.nmBlocked(C,x,z,.4,r.y1,1.8))continue;nav.nodes.push([x,r.y1+.35-hit.distance,z]);if(Array.isArray(nav.valid))nav.valid.push(true);nav.adj.push([]);added.push(N.length-1);}
+  if(!added.length){nav.nodes.push([r.ex,r.y1,r.ez]);if(Array.isArray(nav.valid))nav.valid.push(true);nav.adj.push([]);added.push(N.length-1);}
+  for(const i of added){const p=N[i];for(let j=0;j<N.length;j++){if(j===i)continue;const q=N[j];if(j>=base&&!added.includes(j))continue;if(nav.valid&&!nav.valid[j])continue;if(Math.abs(p[1]-q[1])>.6)continue;const d=Math.hypot(p[0]-q[0],p[2]-q[2]);if(d>2.0||(j>=base&&d>1.4))continue;if(!nav.adj[i].includes(j)){nav.adj[i].push(j);nav.adj[j].push(i);}}}}
+ if(!Zs||Zs.nodes!==N.length)throw Error(map+': spawn zones do not match the navigation');const Z=Zs.zone;
  vm.runInContext('nmConnected(nmActive());',ctx);N.forEach((p,i)=>{if(!C.playable[i])return;const k=Math.floor(p[0]/2)+','+Math.floor(p[2]/2);if(!C.cells.has(k))C.cells.set(k,[]);C.cells.get(k).push(i);});
  const SB=ctx.SpawnBarriers,VF=ctx.ValorantFeel,nmHeight=(x,z,y)=>ctx.nmHeight(C,x,z,y),nmBlocked=(x,z,r,y,h)=>ctx.nmBlocked(C,x,z,r,y,h),nmLeash=(x,z,y,x0,z0)=>ctx.nmLeash(C,x,z,y,x0,z0),nmNear=(x,z,y)=>ctx.nmNear(C,x,z,y);
  // the page's feel moveP world (native map)
