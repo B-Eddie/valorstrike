@@ -493,7 +493,7 @@
  // round and never cast it (work/probe_bot_utility.cjs, Ascent seed 3: 484 utility intents, 4 casts).
  const UTIL_REACH={smoke:14,wall:15,flash:25,slow:15,stun:15,fire:13,shock:40,frag:16,recon:30,drone:20,trap:12,turret:30,heal:20,pull:15,decoy:14,self:0};
  const UTILT={
-  Jett:{c:['smoke'],q:['self'],e:['self']},Phoenix:{c:['wall'],q:['fire'],e:['flash']},Sova:{c:['drone'],q:['shock'],e:['recon',40]},
+  Jett:{c:['smoke'],q:['updraft'],e:['dash']},Phoenix:{c:['wall'],q:['fire'],e:['flash']},Sova:{c:['drone'],q:['shock'],e:['recon',40]},
   Sage:{c:['wall'],q:['slow'],e:['heal']},Reyna:{c:['flash',20],q:['heal'],e:['self']},Omen:{c:['self'],q:['flash'],e:['smoke',40]},
   Killjoy:{c:['fire'],q:['trap'],e:['turret']},Raze:{c:['drone'],q:['frag',8],e:['frag']},Skye:{c:['heal'],q:['drone'],e:['flash']},
   Breach:{c:['fire'],q:['flash'],e:['stun',25]},Cypher:{c:['trap'],q:['smoke',10],e:['recon',20]},Chamber:{c:['trap'],q:['self'],e:['self']},
