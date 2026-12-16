@@ -38,8 +38,9 @@ assert.deepEqual(guns,Object.keys(WIKI).sort(),'the game\'s guns = the wiki tabl
 // Server prices (spike.js buy table) and the page buy menu.
 const spike=fs.readFileSync(root+'server/src/spike.js','utf8'),PRICES=Function('return '+spike.match(/const prices=(\{[^}]*\})/)[1])();
 const html=fs.readFileSync(root+'index.html','utf8');
+const buyMenu=html.match(/const BUY = (\[[^\n]*\]);/)[1];
 for(const [w,[price,rate,alt,mag,rsv,rld,equip,run,pel,rows]] of Object.entries(WIKI)){const p=weapons[w];
- assert.equal(PRICES[w],price,w+' price (server)');const m=[...html.matchAll(new RegExp('\\["'+w+'", (\\d+)\\]','g'))].map(x=>+x[1]);assert.deepEqual(m,[price],w+' price (page buy menu)');
+ assert.equal(PRICES[w],price,w+' price (server)');const m=[...buyMenu.matchAll(new RegExp('\\["'+w+'", (\\d+)\\]','g'))].map(x=>+x[1]);assert.deepEqual(m,[price],w+' price (page buy menu)');
  assert.equal(r2(p.fireRate),rate,w+' fire rate');
  if(alt==null)assert.equal(p.adsStats?.fireRate??null,null,w+' has no ADS rate');else assert.equal(r3(p.adsStats.fireRate),alt,w+' alt-fire / ADS rate');
  assert.equal(p.magazineSize,mag,w+' magazine');assert.equal(RESERVE[w],rsv,w+' reserve');

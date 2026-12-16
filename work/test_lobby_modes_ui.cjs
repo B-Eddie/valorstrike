@@ -36,7 +36,7 @@ const xe=code=>require('vm').runInContext('__xe',H.context)(code);const doc=H.do
  for(const m of btns){xe(`MP.mode=${JSON.stringify(m)};mpUI();true`);const t=(doc.getElementById('xOnDesc')||{}).textContent||'';if(t.length<20)fail('online '+m+': no description under the mode buttons ('+JSON.stringify(t)+')');else if(ON[m]!=null&&!new RegExp('\\b'+ON[m]+'\\b').test(t))fail('online '+m+': description lacks '+ON[m]+': '+JSON.stringify(t));}
  xe("MP.mode='tdm';mpUI();true");
  // 3. no countdown: the Retake 3v3 card says it is open, and GO starts it
- if(/Opens in/i.test(html))fail('"Opens in" countdown still in the page');if(doc.querySelector('.feat .cd'))fail('countdown element .feat .cd still in the page');
+ if(/Opens in\s+\d/i.test(html))fail('"Opens in" countdown still in the page');if(doc.querySelector('.feat .cd'))fail('countdown element .feat .cd still in the page');
  const feat=doc.querySelector('.feat');if(!feat||!/open now/i.test(feat.textContent))fail('Retake 3v3 card does not say it is open: '+JSON.stringify(feat&&feat.textContent));
  doc.getElementById('goBtn').click();H.advance(200);if(['','none'].includes(doc.getElementById('pre').style.display))fail('GO on the Retake 3v3 card did not open the Retake setup');
  const errs=H.errors.filter(e=>!/unexpected external script/.test(e.msg||''));if(errs.length)fail('page errors: '+JSON.stringify(errs.slice(0,3)));

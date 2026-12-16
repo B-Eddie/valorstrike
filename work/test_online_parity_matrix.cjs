@@ -1,0 +1,73 @@
+// Online parity inventory: every offline mode and gameplay system must map to an online mode,
+// a gated online mode, or an explicit known gap. Update this table when a phase closes a gap.
+//   node work/test_online_parity_matrix.cjs   (in test_all)
+const fs=require('fs'),path=require('path'),assert=require('assert/strict');
+const root=path.join(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const worker=fs.readFileSync(path.join(root,'server','src','worker.js'),'utf8');
+
+// Offline mode id -> online mode id and state. `gap` names the remaining difference.
+const MODES={
+  unrated:{online:'five',state:'gated'},
+  swift:{online:'swift',state:'gated'},
+  sr:{online:'sr',state:'gated'},
+  dm:{online:'dm',state:'live',gap:'abilities and ultimates'},
+  tdm:{online:'tdm',state:'live'},
+  esc:{online:'esc',state:'live'},
+  rep:{online:'rep',state:'gated'},
+  retake:{online:null,state:'missing'},
+  duel:{online:null,state:'missing'},
+  rifle:{online:null,state:'missing'},
+  surf:{online:null,state:'missing'},
+  aim:{online:null,state:'missing'},
+  range:{online:null,state:'missing'},
+  custom:{online:null,state:'missing',note:'offline single-player hub, not a rules editor'}
+};
+// Gameplay systems: live, partial, missing, or online-only.
+const SYSTEMS={
+  agents:'partial', abilities:'partial', economy:'partial', spike:'partial', devices:'partial',
+  rounds:'partial', endScreens:'partial', career:'partial', settings:'partial', cosmetics:'partial',
+  mapFeatures:'partial', sprays:'missing', botDifficulty:'missing', ranked:'missing', skirmish:'online-only'
+};
+const OFFLINE_TABS=[...html.matchAll(/data-q="([a-z]+)"/g)].map(m=>m[1]);
+const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);
+
+(async()=>{
+  const modes=await import('../server/src/modes.js');
+  const all=new Set(modes.ALL_MODES), spike=new Set(['five',...modes.SPIKE_VARIANTS]);
+  const fails=[];
+  const fail=s=>fails.push(s);
+
+  // Every offline tab must be in the inventory. The Custom hub holds the other offline modes.
+  const tabs=new Set(OFFLINE_TABS), HUB={retake:'goBtn',duel:'duelBtn',rifle:'rifleBtn',surf:'surfBtn',aim:'aimBtn',range:'xRg'};
+  for(const q of tabs)if(!MODES[q])fail('offline tab has no parity entry: '+q);
+  for(const q of Object.keys(MODES))if(!tabs.has(q)&&!HUB[q])fail('parity entry has no offline tab or hub control: '+q);
+  for(const [q,id] of Object.entries(HUB))if(!html.includes('id="'+id+'"'))fail(q+': offline hub control missing: #'+id);
+
+  // Every mapped online mode must exist in modes.js; every modes.js mode must be reachable from the inventory.
+  const mapped=new Set(Object.values(MODES).map(m=>m.online).filter(Boolean));
+  for(const m of mapped)if(!all.has(m))fail('mapped online mode is not in ALL_MODES: '+m);
+  for(const m of all)if(!mapped.has(m)&&m!=='skm')fail('online mode has no offline mapping: '+m);
+  if(!all.has('skm'))fail('online-only Skirmish 1v1 is missing from ALL_MODES');
+
+  // State must agree with the mode lists and the online buttons.
+  for(const [q,m] of Object.entries(MODES)){
+    if(m.state==='live'&&!['dm','tdm','esc','skm'].includes(m.online))fail(q+': live mode is not in the live worker list: '+m.online);
+    if(m.state==='gated'&&!spike.has(m.online))fail(q+': gated mode is not a Spike-gated mode: '+m.online);
+    if(m.state==='missing'&&m.online!==null)fail(q+': missing mode has an online id');
+    if(m.online&&!ONLINE_BUTTONS.includes(m.online))fail(q+': online button missing for '+m.online);
+  }
+  for(const b of ONLINE_BUTTONS)if(!mapped.has(b)&&b!=='skm')fail('online button has no inventory mapping: '+b);
+
+  // The worker must still expose the live list and the Spike gate.
+  if(!/const KEYS=\[[^\]]+\],MODES=\['dm','tdm','esc','skm'\]/.test(worker))fail('worker live mode list changed; update the parity test');
+  if(!/ENABLE_SPIKE==='true'/.test(worker))fail('worker Spike gate missing');
+
+  // Every system must have an explicit state.
+  for(const [k,v] of Object.entries(SYSTEMS))if(!['live','partial','missing','online-only'].includes(v))fail('bad system state: '+k+'='+v);
+
+  if(fails.length){console.error('FAIL online parity matrix:\n - '+fails.join('\n - '));process.exit(1);}
+  const missing=Object.entries(MODES).filter(([,m])=>m.state==='missing').map(([q])=>q);
+  const partial=Object.entries(SYSTEMS).filter(([,v])=>v==='partial'||v==='missing').map(([k,v])=>k+'='+v);
+  console.log('Online parity inventory: '+Object.keys(MODES).length+' offline modes mapped ('+missing.length+' known missing: '+missing.join(', ')+'); '+Object.keys(SYSTEMS).length+' systems tracked ('+partial.length+' partial/missing); online buttons '+ONLINE_BUTTONS.length+'; modes.js '+all.size);
+})().catch(e=>{console.error(e&&e.stack||e);process.exit(1);});
