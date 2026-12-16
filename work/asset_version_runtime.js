@@ -21,7 +21,7 @@ if(typeof window!=='undefined')window.VS_ASSET_BASE=VS_ASSET_BASE;
  var CF_URL=null;try{CF_URL=new URL(CF);}catch(e){}
  function baseDir(){if(base!==null)return base;try{var p=new URL(document.baseURI||location.href).pathname;base=p.slice(0,p.lastIndexOf('/')+1);}catch(e){base='/';}return base;}
  function look(path){var parts=path.split('/'),d=VSV;for(var i=0;i<parts.length;i++){if(!d||typeof d!=='object')return null;d=d[parts[i]];}return typeof d==='string'?d:null;}
- function heavy(key){return /^(?:models\/|assets\/|audio\/|vendor\/|lobby-bg\.png$|favicon\.ico$)/.test(key);}
+ function heavy(key){return !/\/texstats\.json$/.test(key)&&/^(?:models\/|assets\/|audio\/|vendor\/|lobby-bg\.png$|favicon\.ico$)/.test(key);}/* texstats.json is tiny and ships with the page: a new map table is fetched from the page origin as soon as index.html deploys (heavy assets stay on Cloudflare) */
  function vsAssetUrl(u){
   try{
    if(typeof u!=='string'){if(u&&typeof URL!=='undefined'&&u instanceof URL)u=u.href;else return u;}
@@ -33,6 +33,7 @@ if(typeof window!=='undefined')window.VS_ASSET_BASE=VS_ASSET_BASE;
     var b=baseDir(),p=x.pathname;if(p.indexOf(b)!==0)return u;raw=p.slice(b.length);
    }else return u;
    var key;try{key=decodeURIComponent(raw);}catch(e){return u;}
+   if(window.__vsSmallTex){var MM=/^models\/valorant\/maps\/([a-z0-9_-]+)\/textures\/([^\/]+)$/i.exec(key);if(MM){var MK='models/valorant/maps/'+MM[1]+'/textures-m/'+MM[2];if(look(MK)){key=MK;raw=raw.replace('/textures/','/textures-m/');}}}/* phones / capped tiers: smaller pre-shrunk map textures */
    if(!heavy(key))return u;
    var h=look(key);if(!h)return u;
    var q=x.search||'',qs=q.slice(1),hasV=/(^|&)v=/.test(qs);

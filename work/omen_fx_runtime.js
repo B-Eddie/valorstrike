@@ -69,15 +69,6 @@ function omxTendrils(p, n, h, spread, converge, ttl) { const G = omxGeos(), grp 
     flash.material.opacity = 0.55 * Math.max(0, 1 - age / 0.28); flash.scale.setScalar(0.45 + age * 1.1); });
   return fx; }
 // ---- entries ----
-function omxStepMark(p) { try { const G = omxGeos();
-  const ring = new THREE.Mesh(G.ring, omxBasic(0x6a4cff, 0.85, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, (p.y || 0) + 0.06, p.z); ring.scale.setScalar(0.9);
-  const flame = new THREE.Mesh(G.cone, omxMat("flame", omxFLAME, 0.7)); flame.position.set(p.x, (p.y || 0) + 0.55, p.z);
-  const core = new THREE.Mesh(G.sph, omxBasic(0x9fe8ff, 0.5, true)); core.scale.setScalar(0.16); core.position.set(p.x, (p.y || 0) + 0.3, p.z);
-  return omxFx(1.5, [ring, flame, core], (dt, age, k) => { const fl = 1 + Math.sin(omxU.value * 11) * 0.1; flame.scale.set(fl, 1 + Math.sin(omxU.value * 7.3) * 0.14, fl); flame.rotation.y += dt * 3;
-    ring.material.opacity = 0.85 * (0.6 + 0.4 * Math.sin(omxU.value * 6)) * (1 - k * k); ring.scale.setScalar(0.9 + 0.12 * Math.sin(omxU.value * 6));
-    flame.material.uniforms.uP.value = k * k; core.material.opacity = 0.5 * (1 - k); }); } catch (e) { try { window.omxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
-function omxStepVanish(p) { try { if (omxNearPlayer(p, 2.5)) omxVeil("Step"); return omxTendrils(p, 6, 2.1, 0.55, false, 0.9); } catch (e) { try { window.omxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
-function omxStepArrive(p) { try { if (omxNearPlayer(p, 2.5)) omxVeil("Step"); return omxTendrils(p, 5, 1.7, 0.8, true, 0.7); } catch (e) { try { window.omxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Curved ribbon strips, not a filled ellipsoid. Shared parametric geometry has open gaps.
 function omxRibbonGeo() { if (omxGeo.ribbon) return omxGeo.ribbon;
   const pos=[], uv=[], ind=[], N=48;
@@ -87,39 +78,8 @@ function omxRibbonGeo() { if (omxGeo.ribbon) return omxGeo.ribbon;
     if(i<N){const k=i*2;ind.push(k,k+1,k+2,k+1,k+3,k+2);} }
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();omxGeo.ribbon=g;return g; }
 const omxRIBBON="uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;void main(){float x=vUv.x,y=vUv.y;float edge=.075*sin(x*41.0+uSeed)+.04*sin(x*83.0-uT*2.0);float across=smoothstep(edge,edge+.12,y)*(1.0-smoothstep(.72+edge,1.0,y));float ends=smoothstep(0.0,.12,x)*(1.0-smoothstep(.73,1.0,x));vec2 hole=vec2((x-.38-.08*sin(uSeed*3.0))/.07,(y-.50)/.22);float tear=smoothstep(.75,1.12,length(hole));vec2 slit=vec2((x-.68)/.025,(y-.64)/.27);tear*=smoothstep(.7,1.05,length(slit));float ridge=pow(1.0-y,2.0);vec3 col=mix(vec3(.25,.14,.50),vec3(.10,.74,1.0),ridge);float a=across*ends*tear*(.80+.18*sin(x*13.0-uT*6.0+uSeed))*(1.0-uP);if(a<.003)discard;gl_FragColor=vec4(col,a);}";
-function omxParanoiaBolt(o,d,t) { try { const G=omxGeos(), dir=new THREE.Vector3(d.x,d.y||0,d.z).normalize(),origin=new THREE.Vector3(o.x,o.y,o.z);
-  const grp=new THREE.Group();grp.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);
-  const ribbons=[]; for(let i=0;i<3;i++){ const m=new THREE.Mesh(omxRibbonGeo(),omxMat('ribbon',omxRIBBON,i));m.scale.set(2.2-i*.22,1.35+i*.12,1);m.rotation.z=i*Math.PI*.67;m.position.z=-i*.40;grp.add(m);ribbons.push(m); }
-  const core=new THREE.Mesh(G.sph,omxBasic(0x43d8ff,.9,true));core.scale.setScalar(.07);grp.add(core);
-  const glow=new THREE.Mesh(G.sph,omxBasic(0x257de8,.10,true));glow.scale.setScalar(.20);grp.add(glow);
-  const age0=Number.isFinite(t)&&t>0?t:0, SPEED=20,RANGE=25;
-  const update=(dt,age)=>{const a=age+age0,dist=Math.min(RANGE,a*SPEED),fade=dist>=RANGE?Math.max(0,1-(a-RANGE/SPEED)/.20):1;
-    grp.position.copy(origin).addScaledVector(dir,dist);
-    // Fade in at the true projectile position, rather than advancing its clock or origin.
-    const reveal=Math.min(1,dist/2.7);grp.visible=dist>.15;
-    ribbons.forEach((m,i)=>{m.rotation.z=i*Math.PI*.67+Math.sin(a*4+i)*.14;m.material.uniforms.uP.value=1-fade*reveal;});
-    core.material.opacity=.9*fade*reveal;glow.material.opacity=.10*fade*reveal;};
-  const h=omxFx(Math.max(.01,1.45-age0),[grp],update);update(0,0);return h;
- } catch(e){try{window.omxErr=String(e&&e.stack||e).slice(0,300);xE(e);}catch(e2){}return null;} }
 // Integration hook for a round reset/cancel. Game logic must call this at its reset boundary.
 function omxReset(){omxCoverAim(false);while(omxLive.length)omxEnd({fx:omxLive[0]});document.querySelectorAll('.omxV').forEach(e=>e.remove());}
-function omxCoverDome(p, r, seconds) { try { const G = omxGeos(), R = r || 4.1, ttl = Math.max(0.8, seconds || 15);
-  const dome = new THREE.Mesh(G.sph, omxMat("dome", omxDOME, 0)); dome.material.side = THREE.FrontSide; dome.position.set(p.x, p.y, p.z); dome.scale.setScalar(0.2 * R); // FrontSide on purpose: Dark Cover is hollow — outside is blocked, inside you see straight out
-  const ring = new THREE.Mesh(G.torus, omxBasic(0x3a2a6a, 0.18, false)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(R); ring.position.set(p.x, p.y - R * 0.42 + 0.08, p.z); // near the ground contact
-  const wisps = []; for (let i = 0; i < 3; i++) { const wm = omxMat("ten" + i, omxTENDRIL, 7 + i * 1.7); wm.uniforms.uA.value = 0.3; const w = new THREE.Mesh(G.plane, wm); w.scale.set(R * 0.35, R * 0.5, 1); wisps.push(w); }
-  wisps.forEach((w) => { w.position.set(p.x, p.y - R * 0.3, p.z); });
-  const objs = [dome, ring].concat(wisps);
-  return omxFx(ttl, objs, (dt, age, k) => { const grow = Math.min(1, age / 0.35), die = Math.max(0, (age - (ttl - 0.6)) / 0.6), s = R * (0.2 + 0.8 * grow) * (1 - die * die);
-    dome.scale.setScalar(Math.max(0.001, s)); dome.material.uniforms.uP.value = die; dome.rotation.y += dt * 0.05;
-    ring.material.opacity = 0.12 * (1 - die) * grow; ring.scale.setScalar(Math.max(0.001, s));
-    wisps.forEach((w, i) => { const a = omxU.value * 0.35 + (i / 3) * Math.PI * 2; w.position.set(p.x + Math.cos(a) * s * 0.85, p.y - R * 0.3 + Math.sin(omxU.value * 0.9 + i) * 0.15, p.z + Math.sin(a) * s * 0.85); w.rotation.y = -a + Math.PI / 2; w.material.uniforms.uP.value = die; }); }); } catch (e) { try { window.omxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
-function omxShadowsTP(p, options) { try { const own = options && typeof options.caster === "boolean" ? options.caster : omxNearPlayer(p, 3.5); const veil = own ? omxVeil("Shade", options && options.seconds) : null;
-  const fx = omxTendrils(p, 8, 2.6, 0.7, true, 1.1), G = omxGeos();
-  if (own) { fx.veil = veil; return fx; } // caller can omxEnd(fx.veil) when Shade ends/cancels
-  const rift = new THREE.Mesh(G.sph, omxBasic(0x6a4cff, 0.7, true)); rift.scale.set(0.3, 0.9, 0.3); rift.position.set(p.x, (p.y || 0) + 0.9, p.z); scene.add(rift); fx.fx.objs.push(rift);
-  const core = new THREE.Mesh(G.sph, omxBasic(0x45d0ff, 0.9, true)); core.scale.set(0.09, 0.45, 0.09); core.position.copy(rift.position); scene.add(core); fx.fx.objs.push(core);
-  const tick0 = fx.fx.tick; fx.fx.tick = (dt, age, k) => { tick0(dt, age, k); rift.material.opacity = 0.7 * Math.max(0, 1 - age / 0.35); rift.scale.y = 0.9 + age * 1.2; core.material.opacity = 0.9 * Math.max(0, 1 - age / 0.25); };
-  return fx; } catch (e) { try { window.omxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // optional Dark Cover targeting view: phased navy tint + ringed dome edge at p
 var omxAimFx = null;
 function omxCoverAim(on, p, r) { try { if (!on) { if (omxAimFx) { omxEnd(omxAimFx.h); if (omxAimFx.veil) omxAimFx.veil.remove(); omxAimFx = null; } return null; }
