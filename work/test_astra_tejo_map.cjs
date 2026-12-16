@@ -18,7 +18,7 @@ const through=async agent=>{for(let t=0;t<30000;t+=100){if(xe('running')&&!xe('!
  if(H.shown('pre'))H.$('preGo').click();else if(H.shown('xAg')){const tile=H.doc.querySelectorAll('#xAg .x-ag').find(b=>b.dataset.a===agent);if(tile&&!tile.disabled)tile.click();await adv(20);H.$('xAgL').click();}
  await adv(100);}return false;};
 const tap=async(code,ms=60)=>{H.key(code,true);await adv(ms);H.key(code,false);await adv(60);};
-const click=async(b=0)=>{H.mouse(b,true);await adv(40);H.mouse(b,false);await adv(60);};
+const click=async(b=0)=>{H.mouse(b,true);await adv(40);H.mouse(b,false);await adv(60);if(xe('xTac.st.done'))await adv(240);}; // accepted map clicks hold the map for the 220 ms confirm beat
 const fails=[];const check=(c,m)=>{if(!c){fails.push(m);console.log('FAIL',m);}};
 const st=()=>xe('({on:xTac.on(),mode:A18TAC.mode,ult:J.ult,stars:J.a18?J.a18.stars:null,e:J.e,v:!!xTac.st.v,cx:xTac.st.cx,cy:xTac.st.cy})');
 const look=(mx,my)=>H.dispatch(xe('renderer.domElement'),H.mkEvent('mousemove',{movementX:mx,movementY:my}));
