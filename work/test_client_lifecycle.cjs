@@ -84,8 +84,9 @@ const fails=[],marks=[];const fail=s=>fails.push(s);
   xe('__qaGpu()');console.log('ORPHAN GEOMETRIES\n'+grp('__qaOrphans.og.map(g=>g.__st||"?")'));console.log('ORPHAN TEXTURES\n'+grp('__qaOrphans.ot.map(g=>g.__st||"?")'));
   console.log('LIVE GEOMETRIES made after cycle 1\n'+grp('__qaLiveG.filter(g=>!g.__c1).map(g=>g.__st||"?")'));}
  // leak verdict: last cycle's end vs first cycle's end (same 12 matches in between)
+ const ONE_TIME=new Set(['XKS.rows']); // fixed 5-row kill banner DOM pool, built once on the first own kill
  const a=marks[CYCLE.length-1].m,b=marks.at(-1).m,grow=[];
- for(const k in b){if(k==='XLOS')continue;/* clears itself past 800 entries */const x=a[k]||0,y=b[k],tol=k==='heap MB'?40:Math.max(4,Math.ceil(x*.03));if(y>x+tol)grow.push(`${k}: ${x} -> ${y}`);}
+ for(const k in b){if(k==='XLOS'||ONE_TIME.has(k))continue;/* XLOS clears itself past 800 entries */const x=a[k]||0,y=b[k],tol=k==='heap MB'?40:Math.max(4,Math.ceil(x*.03));if(y>x+tol)grow.push(`${k}: ${x} -> ${y}`);}
  if(grow.length)fail('grew between cycles (per-match leak): '+grow.join('; ')+' (XPGEO keys new after cycle 1: '+JSON.stringify(xe('[...XPGEO.keys()].filter(k=>!window.__qaXpg0.includes(k))'))+')');
  const errors=H.errors.slice(errs0),xerr=H.xErrCalls.slice(x0);if(errors.length||xerr.length)fail('page exceptions: '+JSON.stringify({errors:errors.slice(0,6),xerr:xerr.slice(0,6)}));
  const keys=['scene.objects','geometries','orphan geometries','textures','orphan textures','harness.timers','window+document listeners','heap MB'];

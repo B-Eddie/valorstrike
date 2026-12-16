@@ -40,6 +40,7 @@ function dmPackRes() {
     m.push(cx - s, cy, cz, cx + s, cy, cz, cx, cy + 2 * s, cz, cx, cy, cz - s, cx, cy, cz + s, cx, cy + 2 * s, cz); } // small green motes below the plus (two crossed triangles each)
   DMPK.mg = new THREE.BufferGeometry(); DMPK.mg.setAttribute('position', new THREE.Float32BufferAttribute(m, 3));
   DMPK.mm = new THREE.MeshBasicMaterial({ color: 0x7dffae, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, side: THREE.DoubleSide });
+  DMPK.geo.userData.shared = true; DMPK.hg.userData.shared = true; DMPK.mg.userData.shared = true; DMPK.tex.userData.shared = true;
   return DMPK;
 }
 function dmPackMesh() { // floating green plus + glow + motes, turning (DMPV)

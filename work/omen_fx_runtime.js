@@ -15,7 +15,7 @@ function omxGeos() { if (omxGeo) return omxGeo; omxGeo = {
   ring: new THREE.RingGeometry(0.74, 1, 48),
   torus: new THREE.TorusGeometry(1, 0.07, 10, 48),
   cone: new THREE.ConeGeometry(0.24, 1, 12, 6),
-  plane: new THREE.PlaneGeometry(1, 1.6, 1, 6) }; return omxGeo; }
+  plane: new THREE.PlaneGeometry(1, 1.6, 1, 6) }; for (const k in omxGeo) omxGeo[k].userData.shared = true; return omxGeo; }
 // shared shaders. uT = global clock, uP = effect progress 0..1, uSeed = per-mesh variation.
 function omxShader(k, frag) { if (omxProg[k]) return omxProg[k]; const m = new THREE.ShaderMaterial({
   uniforms: { uT: omxU, uP: { value: 0 }, uSeed: { value: 0 }, uA: { value: 1 } },
@@ -41,7 +41,7 @@ function omxPump() { if (omxGT) { omxPumpOn = false; return; } const now = omxNo
   if (omxLive.length) requestAnimationFrame(omxPump); else omxPumpOn = false; }
 function omxUseGameTick() { omxGT = true; omxPumpOn = false; } // integrator then calls omxTick(dt) per frame
 function omxTick(dt) { omxU.value += dt; for (let i = omxLive.length - 1; i >= 0; i--) { const fx = omxLive[i]; fx.age += dt; try { fx.tick(dt, fx.age, Math.min(1, fx.age / fx.ttl)); } catch (e) { try { xE(e); } catch (e2) {} } if (fx.age >= fx.ttl) { try { fx.done(); } catch (e) {} omxLive.splice(i, 1); } } }
-function omxEnd(h) { if (!h || !h.fx) return; const i = omxLive.indexOf(h.fx); if (i >= 0) omxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} }
+function omxEnd(h) { if (!h || !h.fx) return; if (h.fx.__dfx) { const b = (typeof b5OmH !== "undefined" ? b5OmH.indexOf(h) : -1); if (b >= 0) b5OmH.splice(b, 1); try { if (typeof dfxEnd === "function") dfxEnd(h); else if (h.end) h.end(); } catch (e) {} return; } const i = omxLive.indexOf(h.fx); if (i >= 0) omxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} }
 function omxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick, done: done || function () { objs.forEach((o) => { try { scene.remove(o); o.traverse((m) => { if (m.material && m.material.dispose) m.material.dispose(); }); } catch (e) {} }); } }; objs.forEach((o) => scene.add(o)); omxPush(fx); return { fx, end: function () { omxEnd(this); } }; }
 function omxNearPlayer(p, d) { try { return player && Math.hypot(player.x - p.x, player.z - p.z) < d; } catch (e) { return false; } }
 // ---- full-screen veils (DOM, CSS injected once) ----
@@ -76,10 +76,10 @@ function omxRibbonGeo() { if (omxGeo.ribbon) return omxGeo.ribbon;
     for(let j=0;j<2;j++) { const r=1+.045*Math.sin(u*11.0)+.025*Math.sin(u*29.0)+(j-.5)*.40*(.40+.60*Math.sin(u*Math.PI));
       pos.push(Math.cos(a)*r,Math.sin(a)*r,Math.sin(u*Math.PI)*.75+.13*Math.sin(u*23.0));uv.push(u,j); }
     if(i<N){const k=i*2;ind.push(k,k+1,k+2,k+1,k+3,k+2);} }
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();omxGeo.ribbon=g;return g; }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();g.userData.shared=true;omxGeo.ribbon=g;return g; }
 const omxRIBBON="uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;void main(){float x=vUv.x,y=vUv.y;float edge=.075*sin(x*41.0+uSeed)+.04*sin(x*83.0-uT*2.0);float across=smoothstep(edge,edge+.12,y)*(1.0-smoothstep(.72+edge,1.0,y));float ends=smoothstep(0.0,.12,x)*(1.0-smoothstep(.73,1.0,x));vec2 hole=vec2((x-.38-.08*sin(uSeed*3.0))/.07,(y-.50)/.22);float tear=smoothstep(.75,1.12,length(hole));vec2 slit=vec2((x-.68)/.025,(y-.64)/.27);tear*=smoothstep(.7,1.05,length(slit));float ridge=pow(1.0-y,2.0);vec3 col=mix(vec3(.25,.14,.50),vec3(.10,.74,1.0),ridge);float a=across*ends*tear*(.80+.18*sin(x*13.0-uT*6.0+uSeed))*(1.0-uP);if(a<.003)discard;gl_FragColor=vec4(col,a);}";
 // Integration hook for a round reset/cancel. Game logic must call this at its reset boundary.
-function omxReset(){omxCoverAim(false);while(omxLive.length)omxEnd({fx:omxLive[0]});document.querySelectorAll('.omxV').forEach(e=>e.remove());}
+function omxReset(){omxCoverAim(false);while(omxLive.length)omxEnd({fx:omxLive[0]});if(typeof b5OmH!=='undefined'){while(b5OmH.length){try{omxEnd(b5OmH.pop());}catch(e){}}}document.querySelectorAll('.omxV').forEach(e=>e.remove());}
 // optional Dark Cover targeting view: phased navy tint + ringed dome edge at p
 var omxAimFx = null;
 function omxCoverAim(on, p, r) { try { if (!on) { if (omxAimFx) { omxEnd(omxAimFx.h); if (omxAimFx.veil) omxAimFx.veil.remove(); omxAimFx = null; } return null; }

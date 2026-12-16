@@ -35,6 +35,7 @@ function svxGeo() {
   svxC.beam = new THREE.BoxGeometry(0.35, 0.35, 1);
   svxC.cone = new THREE.CylinderGeometry(3.2, 1.4, 1, 48, 1, true); svxC.cone.rotateX(Math.PI / 2); // +Z axis, widening downrange
   svxC.shard = new THREE.BoxGeometry(0.07, 0.16, 0.04);
+  for (const g of [svxC.sph, svxC.sphHi, svxC.ring, svxC.plane, svxC.beam, svxC.cone, svxC.shard]) g.userData.shared = true;
   svxC.up = new THREE.Vector3(0, 1, 0);
   svxC.v0 = new THREE.Vector3();
   svxC.v1 = new THREE.Vector3();

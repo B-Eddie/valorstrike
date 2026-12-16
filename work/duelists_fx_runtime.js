@@ -64,7 +64,7 @@ function dfxSprite(tex, color, op, s) {
   const sp = new THREE.Sprite(m); sp.scale.set(s || 1, s || 1, 1); sp.raycast = function () {}; return sp;
 }
 var dfxG = {};
-function dfxGeom(k, make) { return dfxG[k] || (dfxG[k] = make()); }
+function dfxGeom(k, make) { if (dfxG[k]) return dfxG[k]; const g = dfxG[k] = make(); try { if (g && g.userData) g.userData.shared = true; } catch (e) {} return g; }
 function dfxPP(p) { return Array.isArray(p) ? { x: p[0], y: p[1] || 0, z: p[2] || 0 } : { x: p.x || 0, y: p.y || 0, z: p.z || 0 }; }
 function dfxGY(x, z, y) { try { if (typeof groundAt === "function") { const g = groundAt(x, z, 0.05, y == null ? 3 : y); if (Number.isFinite(g)) return g; } } catch (e) {} return y == null ? 0 : y; }
 function dfxQuadGeo(max, dyn) {

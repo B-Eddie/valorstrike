@@ -11994,7 +11994,7 @@ function botAb(b, dt, see, tg, from) {
 }
 function jClear() {
   drEnd();
-  J.smokes.concat(J.walls, J.zones, J.orbs, J.arrows, J.fx, J.cbs).forEach((s) => jRel(s.m)); J.smokes = []; J.walls = []; J.zones = []; J.orbs = []; J.arrows = []; J.fx = []; J.cbs = []; (J.phq || []).forEach((g) => jRel(g.m)); J.phq = []; try { xAbFxClear(); } catch (e) {} if (J.ribFx) { try { J.ribFx.end(); } catch (e) {} J.ribFx = null; } try { omxReset(); } catch (e) {} try { phxReset(); } catch (e) {} try { reyReset(); } catch (e) {} try { rzxReset(); } catch (e) {} try { jfxReset(); } catch (e) {} try { yoxReset(); } catch (e) {} try { cyxReset(); } catch (e) {} try { kjxReset(); } catch (e) {} try { chxReset(); for (const b of JXB) { try { jRel(b.m); } catch (er) {} } JXB.length = 0; } catch (e) {} /* bound fx anchors (Arc Rose / Crosscut rings, hidden) leave with the list */ try { isoxReset(); } catch (e) {} try { neoxReset(); } catch (e) {} try { wayxReset(); } catch (e) {} try { asxReset(); } catch (e) {} try { brxReset(); } catch (e) {} try { cvxReset(); } catch (e) {} try { hbxReset(); } catch (e) {} try { hushxReset(); } catch (e) {} try { fdxReset(); } catch (e) {} try { vtxReset(); vyxReset(); mkxReset(); J._mkH = null; dlxReset(); skxReset(); J._skT = null; gkxReset(); J._sgxw = null; J._sgxh = null; sgxReset(); } catch (e) {}
+  J.smokes.concat(J.walls, J.zones, J.orbs, J.arrows, J.fx, J.cbs).forEach((s) => jRel(s.m)); J.smokes = []; J.walls = []; J.zones = []; J.orbs = []; J.arrows = []; J.fx = []; J.cbs = []; (J.phq || []).forEach((g) => jRel(g.m)); J.phq = []; try { xAbFxClear(); } catch (e) {} if (J.ribFx) { try { J.ribFx.end(); } catch (e) {} J.ribFx = null; } try { omxReset(); } catch (e) {} try { if (typeof A18IMP !== "undefined") A18IMP.last.clear(); } catch (e) {} try { phxReset(); } catch (e) {} try { reyReset(); } catch (e) {} try { rzxReset(); } catch (e) {} try { jfxReset(); } catch (e) {} try { yoxReset(); } catch (e) {} try { cyxReset(); } catch (e) {} try { kjxReset(); } catch (e) {} try { chxReset(); for (const b of JXB) { try { jRel(b.m); } catch (er) {} } JXB.length = 0; } catch (e) {} /* bound fx anchors (Arc Rose / Crosscut rings, hidden) leave with the list */ try { isoxReset(); } catch (e) {} try { neoxReset(); } catch (e) {} try { wayxReset(); } catch (e) {} try { asxReset(); } catch (e) {} try { brxReset(); } catch (e) {} try { cvxReset(); } catch (e) {} try { hbxReset(); } catch (e) {} try { hushxReset(); } catch (e) {} try { fdxReset(); } catch (e) {} try { vtxReset(); vyxReset(); mkxReset(); J._mkH = null; dlxReset(); skxReset(); J._skT = null; gkxReset(); J._sgxw = null; J._sgxh = null; sgxReset(); } catch (e) {}
   if (J.ribM) scene.remove(J.ribM); J.rib = 0; J.hf = 0; XRCN.g++; XHFU.g++; jUnreveal(); $("xWh").style.opacity = 0; sgClear(); rsClear(); bcClear(); try { xKnClr(); xBTurClr(); xBSwClr(); } catch (e) {}
 }
 function resetBotRoundAbilities() { // per-round bot ability state; each kit re-inits lazily when its key is null
@@ -20102,7 +20102,7 @@ function dfxSprite(tex, color, op, s) {
   const sp = new THREE.Sprite(m); sp.scale.set(s || 1, s || 1, 1); sp.raycast = function () {}; return sp;
 }
 var dfxG = {};
-function dfxGeom(k, make) { return dfxG[k] || (dfxG[k] = make()); }
+function dfxGeom(k, make) { if (dfxG[k]) return dfxG[k]; const g = dfxG[k] = make(); try { if (g && g.userData) g.userData.shared = true; } catch (e) {} return g; }
 function dfxPP(p) { return Array.isArray(p) ? { x: p[0], y: p[1] || 0, z: p[2] || 0 } : { x: p.x || 0, y: p.y || 0, z: p.z || 0 }; }
 function dfxGY(x, z, y) { try { if (typeof groundAt === "function") { const g = groundAt(x, z, 0.05, y == null ? 3 : y); if (Number.isFinite(g)) return g; } } catch (e) {} return y == null ? 0 : y; }
 function dfxQuadGeo(max, dyn) {
@@ -20125,7 +20125,7 @@ function dfxQuadGeo(max, dyn) {
   g.setAttribute("aB", new THREE.BufferAttribute(aB, 4).setUsage(use));
   g.setAttribute("aC", new THREE.BufferAttribute(aC, 4).setUsage(use));
   g.setAttribute("aD", new THREE.BufferAttribute(aD, 4).setUsage(use));
-  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.userData.dfxOwn = 1;
+  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.userData.dfxOwn = 1; g.userData.shared = true;
   return { g: g, pos: pos, asp: asp, vel: vel, aA: aA, aB: aB, aC: aC, aD: aD, max: max, used: 0, dyn: !!dyn, cur: 0, dirty: false };
 }
 var dfxBlank = 0;
@@ -20186,7 +20186,7 @@ function dfxBeamGeo(max, dyn) {
   g.setAttribute("aB", new THREE.BufferAttribute(aB, 4).setUsage(use));
   g.setAttribute("aC", new THREE.BufferAttribute(aC, 4).setUsage(use));
   g.setAttribute("aD", new THREE.BufferAttribute(aD, 4).setUsage(use));
-  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.userData.dfxOwn = 1;
+  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.userData.dfxOwn = 1; g.userData.shared = true;
   return { g: g, p0: p0, p1: p1, aA: aA, aB: aB, aC: aC, aD: aD, max: max, used: 0, dyn: !!dyn, cur: 0, dirty: false };
 }
 function dfxBeamFlush(layer) {
@@ -28064,7 +28064,7 @@ function omxGeos() { if (omxGeo) return omxGeo; omxGeo = {
   ring: new THREE.RingGeometry(0.74, 1, 48),
   torus: new THREE.TorusGeometry(1, 0.07, 10, 48),
   cone: new THREE.ConeGeometry(0.24, 1, 12, 6),
-  plane: new THREE.PlaneGeometry(1, 1.6, 1, 6) }; return omxGeo; }
+  plane: new THREE.PlaneGeometry(1, 1.6, 1, 6) }; for (const k in omxGeo) omxGeo[k].userData.shared = true; return omxGeo; }
 // shared shaders. uT = global clock, uP = effect progress 0..1, uSeed = per-mesh variation.
 function omxShader(k, frag) { if (omxProg[k]) return omxProg[k]; const m = new THREE.ShaderMaterial({
   uniforms: { uT: omxU, uP: { value: 0 }, uSeed: { value: 0 }, uA: { value: 1 } },
@@ -28090,7 +28090,7 @@ function omxPump() { if (omxGT) { omxPumpOn = false; return; } const now = omxNo
   if (omxLive.length) requestAnimationFrame(omxPump); else omxPumpOn = false; }
 function omxUseGameTick() { omxGT = true; omxPumpOn = false; } // integrator then calls omxTick(dt) per frame
 function omxTick(dt) { omxU.value += dt; for (let i = omxLive.length - 1; i >= 0; i--) { const fx = omxLive[i]; fx.age += dt; try { fx.tick(dt, fx.age, Math.min(1, fx.age / fx.ttl)); } catch (e) { try { xE(e); } catch (e2) {} } if (fx.age >= fx.ttl) { try { fx.done(); } catch (e) {} omxLive.splice(i, 1); } } }
-function omxEnd(h) { if (!h || !h.fx) return; const i = omxLive.indexOf(h.fx); if (i >= 0) omxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} }
+function omxEnd(h) { if (!h || !h.fx) return; if (h.fx.__dfx) { const b = (typeof b5OmH !== "undefined" ? b5OmH.indexOf(h) : -1); if (b >= 0) b5OmH.splice(b, 1); try { if (typeof dfxEnd === "function") dfxEnd(h); else if (h.end) h.end(); } catch (e) {} return; } const i = omxLive.indexOf(h.fx); if (i >= 0) omxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} }
 function omxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick, done: done || function () { objs.forEach((o) => { try { scene.remove(o); o.traverse((m) => { if (m.material && m.material.dispose) m.material.dispose(); }); } catch (e) {} }); } }; objs.forEach((o) => scene.add(o)); omxPush(fx); return { fx, end: function () { omxEnd(this); } }; }
 function omxNearPlayer(p, d) { try { return player && Math.hypot(player.x - p.x, player.z - p.z) < d; } catch (e) { return false; } }
 // ---- full-screen veils (DOM, CSS injected once) ----
@@ -28125,10 +28125,10 @@ function omxRibbonGeo() { if (omxGeo.ribbon) return omxGeo.ribbon;
     for(let j=0;j<2;j++) { const r=1+.045*Math.sin(u*11.0)+.025*Math.sin(u*29.0)+(j-.5)*.40*(.40+.60*Math.sin(u*Math.PI));
       pos.push(Math.cos(a)*r,Math.sin(a)*r,Math.sin(u*Math.PI)*.75+.13*Math.sin(u*23.0));uv.push(u,j); }
     if(i<N){const k=i*2;ind.push(k,k+1,k+2,k+1,k+3,k+2);} }
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();omxGeo.ribbon=g;return g; }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();g.userData.shared=true;omxGeo.ribbon=g;return g; }
 const omxRIBBON="uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;void main(){float x=vUv.x,y=vUv.y;float edge=.075*sin(x*41.0+uSeed)+.04*sin(x*83.0-uT*2.0);float across=smoothstep(edge,edge+.12,y)*(1.0-smoothstep(.72+edge,1.0,y));float ends=smoothstep(0.0,.12,x)*(1.0-smoothstep(.73,1.0,x));vec2 hole=vec2((x-.38-.08*sin(uSeed*3.0))/.07,(y-.50)/.22);float tear=smoothstep(.75,1.12,length(hole));vec2 slit=vec2((x-.68)/.025,(y-.64)/.27);tear*=smoothstep(.7,1.05,length(slit));float ridge=pow(1.0-y,2.0);vec3 col=mix(vec3(.25,.14,.50),vec3(.10,.74,1.0),ridge);float a=across*ends*tear*(.80+.18*sin(x*13.0-uT*6.0+uSeed))*(1.0-uP);if(a<.003)discard;gl_FragColor=vec4(col,a);}";
 // Integration hook for a round reset/cancel. Game logic must call this at its reset boundary.
-function omxReset(){omxCoverAim(false);while(omxLive.length)omxEnd({fx:omxLive[0]});document.querySelectorAll('.omxV').forEach(e=>e.remove());}
+function omxReset(){omxCoverAim(false);while(omxLive.length)omxEnd({fx:omxLive[0]});if(typeof b5OmH!=='undefined'){while(b5OmH.length){try{omxEnd(b5OmH.pop());}catch(e){}}}document.querySelectorAll('.omxV').forEach(e=>e.remove());}
 // optional Dark Cover targeting view: phased navy tint + ringed dome edge at p
 var omxAimFx = null;
 function omxCoverAim(on, p, r) { try { if (!on) { if (omxAimFx) { omxEnd(omxAimFx.h); if (omxAimFx.veil) omxAimFx.veil.remove(); omxAimFx = null; } return null; }
@@ -28178,6 +28178,7 @@ function svxGeo() {
   svxC.beam = new THREE.BoxGeometry(0.35, 0.35, 1);
   svxC.cone = new THREE.CylinderGeometry(3.2, 1.4, 1, 48, 1, true); svxC.cone.rotateX(Math.PI / 2); // +Z axis, widening downrange
   svxC.shard = new THREE.BoxGeometry(0.07, 0.16, 0.04);
+  for (const g of [svxC.sph, svxC.sphHi, svxC.ring, svxC.plane, svxC.beam, svxC.cone, svxC.shard]) g.userData.shared = true;
   svxC.up = new THREE.Vector3(0, 1, 0);
   svxC.v0 = new THREE.Vector3();
   svxC.v1 = new THREE.Vector3();
@@ -34501,6 +34502,7 @@ function dmPackRes() {
     m.push(cx - s, cy, cz, cx + s, cy, cz, cx, cy + 2 * s, cz, cx, cy, cz - s, cx, cy, cz + s, cx, cy + 2 * s, cz); } // small green motes below the plus (two crossed triangles each)
   DMPK.mg = new THREE.BufferGeometry(); DMPK.mg.setAttribute('position', new THREE.Float32BufferAttribute(m, 3));
   DMPK.mm = new THREE.MeshBasicMaterial({ color: 0x7dffae, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, side: THREE.DoubleSide });
+  DMPK.geo.userData.shared = true; DMPK.hg.userData.shared = true; DMPK.mg.userData.shared = true; DMPK.tex.userData.shared = true;
   return DMPK;
 }
 function dmPackMesh() { // floating green plus + glow + motes, turning (DMPV)
@@ -40700,7 +40702,7 @@ function b11BuildPack(ordered, sig) {
     }
     qb += nQ; vb += nQ * 4;
   }
-  const g = new THREE.BufferGeometry();
+  const g = new THREE.BufferGeometry(); g.userData.shared = true;
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.setAttribute("aCorner", new THREE.BufferAttribute(cor, 2));
   g.setAttribute("aAsp", new THREE.BufferAttribute(asp, 2));
