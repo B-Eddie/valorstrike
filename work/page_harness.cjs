@@ -55,7 +55,7 @@ function boot({real3=false,seed=1,coarse=false,ls=null,native=false,fastGlobal=f
  // models/valorant/maps/<map>/ and the prebuilt collision world (server/public/worlds/<map>/, npm run build:worlds) for the
  // BVH collision - with an empty render scene (no glTF loader offline). Bots then walk the real nav graph and collide with
  // the real map, as on the live page.
- if(native){const root=path.join(__dirname,'..');Object.assign(H.win,{AbortController,AbortSignal});H.win.fetch=async(u)=>{u=String(u);let f=null;const w=/\/worlds\/([a-z]+)\/(.+)$/.exec(u);
+ if(native){const root=path.join(__dirname,'..');Object.assign(H.win,{AbortController,AbortSignal});H.win.fetch=async(u)=>{u=String(u);let f=null;const w=/\/worlds\/([a-z]+)\/([^?]+)(?:\?.*)?$/.exec(u);
    if(w)f=path.join(root,'server/public/worlds',w[1],w[2]);else if(!/^[a-z]+:/i.test(u))f=path.join(root,u.split('?')[0]);
    if(!f||!fs.existsSync(f))return new Response('',{status:404});return new Response(fs.readFileSync(f),{status:200});};
   // glb (opt-in: off by default, every other test keeps the 404 models): serve the repo's .glb assets to the page's GLTFLoader

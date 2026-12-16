@@ -141,7 +141,9 @@ if (typeof mpHostMsg === 'function') { const hm0 = mpHostMsg; mpHostMsg = functi
 addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat) XRO.useP = 1; });
 if (typeof netInputMsg === 'function') { const ni0 = netInputMsg; netInputMsg = function () { const m = ni0.apply(this, arguments); if (m && XRO.useP) { m.u = 1; XRO.useP = 0; } return m; }; }
 // an eased reconcile residual moves the player from outside the motor, which reads as "moved off the rope": re-anchor it
-if (typeof netCorrect === 'function') { const nc0 = netCorrect; netCorrect = function () { const P = typeof player !== 'undefined' && player, on = P && P.rope > 0 && P.ropeAt; const r = nc0.apply(this, arguments); if (on && P.rope > 0 && P.ropeAt) P.ropeAt = [P.x, P.y, P.z]; return r; }; }
+if (typeof netCorrect === 'function') { const nc0 = netCorrect; netCorrect = function () { const P = typeof player !== 'undefined' && player, on = P && P.rope > 0 && P.ropeAt, onZ = P && P.zip > 0 && P.zipAt; const r = nc0.apply(this, arguments); if (on && P.rope > 0 && P.ropeAt) P.ropeAt = [P.x, P.y, P.z]; if (onZ && P.zip > 0 && P.zipAt) P.zipAt = [P.x, P.y, P.z]; return r; }; }
+// A server correction or snap moves the player off the motor's recorded rope / zipline anchor; re-anchor before the next step so the shared motor keeps the unit on it (online zipline prediction).
+if (typeof moveP === 'function') { const mp0 = moveP; moveP = function () { const P = typeof player !== 'undefined' && player; if (P) { if (P.rope > 0 && P.ropeAt) P.ropeAt = [P.x, P.y, P.z]; if (P.zip > 0 && P.zipAt) P.zipAt = [P.x, P.y, P.z]; } return mp0.apply(this, arguments); }; }
 // ---- climb pose (third person) ----
 // After every other layer (gait clips, aim, grip, feet): the support (left) hand IK'd onto the cable a hand above the shoulder,
 // the knees bent with the feet tucked under the hips toward the wall. Restored before the next mixer evaluation (LIFO with the
