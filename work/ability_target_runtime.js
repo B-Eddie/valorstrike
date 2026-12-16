@@ -176,9 +176,8 @@ function xPlaceTick() {
   if (s.wall) { xPlaceDevHide(); if (XPI.ring.parent) scene.remove(XPI.ring); if (!XPI.line.parent) scene.add(XPI.line); XPI.line.scale.set(s.wall, 1, 1); XPI.line.position.set(s.x, s.y + 0.05, s.z); XPI.line.rotation.set(0, Number.isFinite(s.face) ? s.face : yaw, 0); }
   else { if (XPI.line.parent) scene.remove(XPI.line);
     const dn = XPDEV[J.pick + "." + q.k], ghost = dn ? xPlaceDev(J.pick + "." + q.k, s) : (xPlaceDevHide(), false);
-    // the device ghost only takes over once its model is in the scene (it loads async): until then the ring is the indicator, so a
-    // slow or failed model load can never leave the ability in hand with no placement preview at all (test_place_indicator)
-    if (ghost) { if (XPI.ring.parent) scene.remove(XPI.ring); }
+    // device placement shows the real model ghost, never a generic floor ring; zone abilities keep the ring
+    if (dn) { if (XPI.ring.parent) scene.remove(XPI.ring); }
     else { if (!XPI.ring.parent) scene.add(XPI.ring); XPI.ring.scale.setScalar(Math.max(0.3, s.r)); XPI.ring.position.set(s.x, s.y + 0.05, s.z); } }
 }
 (window.XHK || (window.XHK = [])).push(function xPlaceHook() { try { xPlaceTick(); } catch (e) { xE(e); } });
