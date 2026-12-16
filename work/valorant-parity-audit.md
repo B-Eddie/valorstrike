@@ -3,312 +3,222 @@
 Date: 2026-12-16 · Reference: **VALORANT PC, patch 13.11** (1 Dec 2026, last patch of the year), mobile controls noted separately.
 Code reference: `index.html` (single-file client), `server/` (Node game server), `work/native_maps_runtime.js` (native minimap / maps, mirrored into `index.html`), `vendor/valorant-feel.js` / `server/src/motor.cjs` (shared weapon motor), `models/valorant/weapon-calibration.*` (weapon table).
 
-Verdicts: **SAME** = already matches; **EXTRA (remove)** = app has it, PC VALORANT has no such setting/feature (hidden in `index.html` with class `x-nv` or removed from gameplay); **MISSING (add)** = VALORANT has it, app does not; **DIFFERENT (fix)** = both have it, rules differ.
-Rows marked **FIXED** in the ValorStrike column were changed in this pass; rows without FIXED are still open (see the end of this file).
+Verdicts: **SAME** = matches; **FIXED** = changed in pass 1 or pass 2; **EXTRA (kept)** = not in PC VALORANT, kept on purpose (recorded decision); **EXTRA (hidden)** = kept in DOM/save only; **DIFFERENT** = still differs; **MISSING** = not built. Pass 2 = settings pass after Eddie's six decisions, weapons/economy checks, agent online verification, audit update. Pass 1 = code + audit commit `1e2b037` / evidence note `689069e`.
+
+## Eddie's decisions applied in pass 2
+
+1. **Phone-performance Video controls stay visible** (Graphics quality, Render scale, Dynamic resolution, Skyline, Limit FPS). They protect phones.
+2. **Replication hidden from queue UI and menus.** Queue tab `[data-q="rep"]`, its pane and online selector `[data-om="rep"]` have `hidden` + `style="display:none!important"`; `#repBtn` and DOM stay so `work/test_offline_replication.cjs` and server/test support still run. No code deleted.
+3. **Extra practice modes kept in a named Practice section.** `<section id="xPractice">` heading `PRACTICE` holds Retake vs bots, Operator Duel, Rifle 2v2, Surf Boreas, Surf Utopia, Aim Training with the same ids; `VS BOTS` keeps 5v5, `VERSUS` keeps Play Versus.
+4. **Hold aim stays desktop default.** `S.adsHold` / `S.sniperHold` default Hold; touch ADS stays tap-toggle.
+5. **Bandit run speed 0.8 (5.4 m/s) everywhere.** `server/src/weapons.json`, `models/valorant/weapon-calibration.js`, `models/valorant/weapon-calibration.json` Bandit `runSpeedMultiplier` changed 0.85 → 0.8; `work/test_weapon_values.cjs` API Bandit `.85` → `.8`; `server/test-wiki-weapons.js` already expected 5.4 and now passes without edit.
+6. **No scope overlay visual change** in pass 2.
 
 ## 1. Settings shell
 
 | Category | Item | What ValorStrike does (file · symbol) | What VALORANT (13.11 PC) does | Verdict |
 |---|---|---|---|---|
-| Settings shell | Tabs and order | `index.html` `#mSet` / `#xSTab`: General, Controls, Crosshair, Video, Audio (5 vertical tabs) | 5 vertical tabs: General, Controls, Crosshair, Video, Audio | SAME |
-| Settings shell | Separate Mouse/Keyboard and Communication tabs | None; mouse options are in General, keybinds in the pause-menu Controls tab, comms in HUD | PC VALORANT has no separate top-level Mouse/Keyboard or Communication tab (mouse is in General; voice/voice chat under Audio) | SAME |
-| Settings shell | Saved settings storage | `localStorage` `vs.set` (JSON), `vs.autoreload`, `vs.aim`, `vs.cap`, `vs.gq`, `vs.minirot`, `vs.minictr`, `vs.vsync`, crosshair `S.xc`; restore in `bind("settings persistence")`, `xcRestore` | Riot account / `GameUserSettings.ini` per-install settings, crosshair profiles | DIFFERENT (fix): storage is browser-local, not per-account; old `vs.set` saves still load, missing keys keep VALORANT defaults |
-| Settings shell | Reset to default button | Not present | Individual rows have a reset arrow and "Restore Defaults" | MISSING (add) |
-| Settings shell | Settings search | Not present | Search box in Settings (added 12.07) | MISSING (add) |
-| Settings shell | Settings cloud sync | Not present | Account-synced settings | MISSING (add) |
+| Settings shell | Tabs and order | `#mSet` / `#xSTab`: General, Controls, Crosshair, Video, Audio | 5 vertical tabs: General, Controls, Crosshair, Video, Audio | SAME |
+| Settings shell | Saved settings storage | `localStorage` `vs.set`, `vs.autoreload`, `vs.aim`, `vs.cap`, `vs.gq`, `vs.minirot`, `vs.minictr`, `vs.vsync`, crosshair `S.xc` + `S.xcAds`; restore in `bind("settings persistence")`. Old saves load: missing keys keep defaults. Pass 2 adds `agentMus, videoMus, muteBg, mapNames, leftHand, invHoriz, netBuf, corpses, blood, tracers, sharpen, outlines, opZoom, adsSep, xcAds, xct` | Riot account / `GameUserSettings.ini`, crosshair profiles | DIFFERENT (browser-local only); old saves tested |
+| Settings shell | Settings search | `.x-setq` input (no id), handler in `bind("parity settings")`: filters `.srow`/`.st-l` text across panes, shows matching panes, clears on tab click or empty query — **FIXED (pass 2)** | Search box | SAME (basic text search; no fuzzy) |
+| Settings shell | Reset to default | `.x-setrst` "Restore defaults" button (`xSetResetAll`): clears `vs.*` settings keys except map/lastAg/skins/career/prof2/serverToken/portrait/spray/thud then reloads; `#xcRst` restores default crosshair (shape + colour + ADS link) — **FIXED (pass 2)** | "Restore Defaults" + per-row reset arrows | DIFFERENT: one global button + crosshair reset; no per-row reset arrows |
+| Settings shell | Settings cloud sync | Not present | Account-synced settings | MISSING: needs account backend |
 
 ## 2. General tab
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT (13.11 PC) does | Verdict |
+| Category | Item | What ValorStrike does | What VALORANT does | Verdict |
 |---|---|---|---|---|
-| General · Accessibility | Enemy highlight color | `#xEnC` + `xEnemyCol` + `XEC.cols`: Red (default), Yellow (Deuteranopia), Yellow (Protanopia), Purple (Tritanopia) — FIXED (Protanopia added, labels match) | Red, Yellow (Deuteranopia), Yellow (Protanopia), Purple (Tritanopia) | SAME |
-| General · Accessibility | Colourblind HUD toggle | `#xCbH` + `xCbHud`: swaps red/teal teams to orange/blue — FIXED (hidden with `x-nv`, state kept only for old saves) | No such setting; colourblind support is the enemy highlight colour list | EXTRA (remove) |
-| General · Mouse | Mouse sensitivity | `#sSens` → `S.sens` (0.01–5, VALORANT scale 0.07°/count); `mousemove` handler | Sensitivity Aim (0.01–5 scale, default 0.4) | SAME |
-| General · Mouse | Scoped sensitivity multiplier | `#sScoped` → `S.scopedSens` (0.1–5, default 1.00), applied in mouse look and touch look when `ads===2` — FIXED (was missing; scoped sensitivity was hard-coded 1/zoom) | Scoped Sensitivity Multiplier (default 1.0) | MISSING (add) |
-| General · Mouse | ADS sensitivity multiplier | `#sAds` → `S.adsSens` (0.1–5, default 1.00), applied when `ads===1` — FIXED (added) | ADS Sensitivity Multiplier (default 1.0) | MISSING (add) |
-| General · Mouse | Invert Mouse | `#xInvM` → `S.invMouse`; multiplies pitch by −1 in mouse look — FIXED (added) | Invert Mouse (Y axis) | MISSING (add) |
-| General · Mouse | Raw Input Buffer | Not present (`mousemove` uses raw movement deltas; no setting) | Removed in patch 11.06; no setting in 13.11 | SAME |
-| General · Minimap | Rotate minimap | `#xMiniRot` → `XOB.mr` (`xMiniRot` binding, `nmMinimap` / `minimap`) | Rotate Minimap (when centred) | SAME |
-| General · Minimap | Keep player centered | `#xMiniCtr` → `XOB.mc` (`xMiniCtrLoad`); default off = whole-map | Keep Player Centered (default off = whole map) | SAME |
-| General · Minimap | Minimap size | `#sMmSize` → `S.mmSize` (0.7–1.4, default 1.00), CSS var `--mm-s` on `#xMap` — FIXED (was missing) | Minimap Size slider | MISSING (add) |
-| General · Minimap | Minimap zoom | `#sMmZoom` → `S.mmZoom` (0.5–1.5, default 1.00), applied in `minimap`, `nmMinimap`, `nmMmWhole`, `okMMClick` — FIXED (was missing) | Minimap Zoom slider | MISSING (add) |
-| General · Minimap | Minimap vision cones | `#xMmCone` → `S.mmCone`; gates `cone()` in legacy minimap and `nmMmCone` calls in native minimap — FIXED (was missing) | Minimap Vision Cones toggle | MISSING (add) |
-| General · Map | Show Map Region Names | Callouts always drawn (`XCALL`, `nmMinimap`, `xLoc`) | "Show Map Region Names" setting (Always / Buy Phase / Never) | MISSING (add) |
-| General · Other | Handedness (right / left) | Viewmodel is right-handed only (`vmTick`, `VM`) | Right-handed / Left-handed viewmodel | MISSING (add) |
-| General · Other | Show Inventory | Inventory is always visible (`HUD` ammo/credits) | Toggle | MISSING (add) |
-| General · Other | Show Corpses / Blood / Bullet tracers / Team colour crosshair / Hide HUD / Network buffering / Spectator options | Not exposed as settings | Present in General → Other / Video | MISSING (add) |
-| General · Gameplay | Auto-reload | `#xAuR` → `S.autoReload`; default changed to off (VALORANT rule); row hidden with `x-nv` — FIXED (was on by default and visible) | VALORANT never auto-reloads; an empty gun clicks until R | EXTRA (remove) |
-| General · Gameplay | Bot difficulty | `.seg[data-key="diff"]` → `S.diff`; player's solo/offline choice; online leader uses `netSend({t:"diff"})` — FIXED (row hidden in Settings; online room difficulty control remains server-side) | No bot difficulty setting in PC VALORANT (bots only in Range/Practice with their own controls) | EXTRA (remove) |
-| General · Outline | Enemy highlight / outline | `XEC.hex` drives enemy rim shader, minimap, killfeed (`xEnemyCol`) | Enemy highlight colour drives enemy accents | SAME |
-| General · Outline | Teammate silhouette / outline | `XSIL` silhouette through walls, always on | Teammates show through walls; not a user setting | SAME |
+| General · Accessibility | Enemy highlight color | `#xEnC` + `xEnemyCol` + `XEC.cols`: Red, Yellow (Deuteranopia), Yellow (Protanopia), Purple (Tritanopia) | Same 4 | SAME |
+| General · Accessibility | Colourblind HUD toggle | `#xCbH` hidden (`x-nv`), old state loads | No such setting | EXTRA (hidden) |
+| General · Mouse | Mouse sensitivity | `#sSens` → `S.sens` 0.01–5 | Same | SAME |
+| General · Mouse | Scoped / ADS sensitivity multipliers | `#sScoped` → `S.scopedSens`, `#sAds` → `S.adsSens`; mouse + touch look | Scoped Sensitivity Multiplier / ADS Sensitivity Multiplier | FIXED (pass 1) |
+| General · Mouse | Invert Mouse | `#xInvM` → `S.invMouse` | Invert Mouse | FIXED (pass 1) |
+| General · Mouse | Raw Input Buffer | Not present; raw movement deltas | Removed in 11.06 | SAME |
+| General · Minimap | Rotate minimap / Keep centered / Size / Zoom / Vision cones | `#xMiniRot`, `#xMiniCtr`, `#sMmSize`, `#sMmZoom`, `#xMmCone`; `minimap`, `nmMinimap`, `nmMmWhole`, `nmMmCone`, `okMMClick` | Same options | FIXED (pass 1) |
+| General · Map | Show Map Region Names | `#xMapNm` (Always / Buy phase / Never) → `S.mapNames`; `xMapNamesOn()` gates `XCALL.visible`, callout cache/`mmStatic`, `xLoc`, and native `xLoc` in `work/native_maps_runtime.js` — **FIXED (pass 2)** | Always / Buy Phase / Never | SAME |
+| General · Other | Handedness (right / left) | `#xHand` → `S.leftHand`; `vmTick` mirrors viewmodel gun/knife x position and rotations; defaults to right — **FIXED (pass 2)** | Right-handed / Left-handed viewmodel | DIFFERENT: local first-person viewmodel mirror only (no third-person/remote handedness) |
+| General · Other | Inventory orientation | `#xInvO` (vertical / horizontal) → `S.invHoriz`; `#game.x-invh` toggles `.x-brs` inventory layout — **FIXED (pass 2)** | HUD option (layout) | DIFFERENT: orientation only; no Show Inventory hide toggle |
+| General · Other | Network buffering display | `#xNetBuf` → `S.netBuf`; `xFpsText` appends ` · net buffer <ping> ms` when on — **FIXED (pass 2)** | Network buffering stats line | DIFFERENT: shown in FPS readout only when FPS display is on; not full network stats panel |
+| General · Other | Corpses / Blood / Bullet tracers | `#xCorp` → `S.corpses` (xDie skips `XDEAD`, `xParityApply` hides existing bodies); `#xBld` → `S.blood` (red drop particles in `bfx2Flesh`, default on); `#xTrc` → `S.tracers` (tracer create in `bFx` gated, default on) — **FIXED (pass 2)** | Show Corpses / Blood / Bullet Tracers toggles | SAME (lightweight visuals) |
+| General · Other | Show Inventory / Hide HUD / Team colour crosshair / Spectator options | Not exposed (inventory orientation only) | Present in VALORANT | MISSING: not added this pass |
+| General · Gameplay | Auto-reload / Bot difficulty | Rows hidden (`x-nv`); auto-reload default off; bot difficulty server-side only | No such settings | EXTRA (hidden) |
+| General · Outline | Enemy highlight / teammate silhouette | `XEC.hex` enemies; `XSIL` teammate/spike silhouette gated by `S.outlines` (`#xOutl`) — **FIXED (pass 2 adds toggle; default on)** | Enemy highlight colour; teammates show through walls | SAME (toggle added) |
 
 ## 3. Controls tab
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT does | Verdict |
+| Category | Item | What ValorStrike does | What VALORANT does | Verdict |
 |---|---|---|---|---|
-| Controls · Aim | Aim Down Sights (other weapons) Hold / Toggle | `#xAimMode` → `S.adsHold`; `xMD` right mouse press scopes, `xRSHoldUp` on mouseup unscopes in Hold (default Hold, VALORANT default); touch ADS button stays tap-toggle — FIXED (was click-to-toggle only) | Hold / Toggle (default Hold) | MISSING (add) |
-| Controls · Aim | Sniper Rifle Aim Hold / Toggle | `#xSniperAim` → `S.sniperHold`; `xMD` chooses sniper rule for Operator / Marshal / Outlaw / Tour De Force — FIXED (added) | Hold / Toggle (default Hold) | MISSING (add) |
-| Controls · Aim | Auto Re-enter Scope | `#xAutoRS` → `S.autoRescope` (default On); `xRSstep` re-scopes at bolt end only while scope input is held and `S.autoRescope !== false` — FIXED (added; behaviour fixed for Outlaw and release) | On / Off, default On (re-scope while scoped input stays held after a sniper shot) | MISSING (add) |
-| Controls · Aim | Operator Zoom Cycle / Hold | `xScopeT`: RMB cycles Operator 2.5x → 5x → off; no separate zoom-mode setting | Operator 2.5x/5x zoom with its own zoom cycle/hold option | DIFFERENT (fix) |
-| Controls · Movement | Toggle Walk | `#xTogWalk` → `S.togWalk`; `moveP` edge-detects Shift via `xTw` and flips walking — FIXED (added) | Toggle Walk (on/off) | MISSING (add) |
-| Controls · Movement | Toggle Crouch | `#xTogCrouch` → `S.togCrouch`; `moveP` edge-detects Ctrl via `xTw` and flips crouch — FIXED (added) | Toggle Crouch (on/off) | MISSING (add) |
-| Controls · Movement | Default Movement Mode | Hold Ctrl = crouch, hold Shift = walk (`keys`, `moveP`) | Hold to crouch/walk plus the two toggle options above | SAME |
-| Controls · Keybinds | Rebindable keys | `XKB` (~23 actions: move, jump + `jumpW`, crouch, walk, fire, ADS, reload, use, abilities C/Q/E/X, inspect, drop Spike, ping, comms, buy, primary/secondary/melee, spray); rebound in pause-menu `#xKb` | Full keybind list incl. separate equip Spike key, cycle weapons, voice/PTT, dedicated Zoom, team/party voice | DIFFERENT (fix): no Equip Spike key or cycle-weapons bind; subset of VALORANT binds |
-| Controls · Touch | Touch aim sensitivity | `#sTs` → `S.tsens`; touch look handler — kept (mobile input standing in for mouse) | PC has no slider; mobile has touch sensitivity | SAME (kept for touch) |
-| Controls · Touch | Aim assist | `#xAim` → `XS.aim`; `xAssist(dt)` pulled touch aim to bot heads and could auto-fire — FIXED (row hidden with `x-nv`, `xAssist` function and loop call removed; old `vs.aim` value is ignored) | PC VALORANT has no aim assist and no auto-shoot/fire-on-tap setting | EXTRA (remove) |
-| Controls · Touch | Touch buttons / layout / size / opacity / left FIRE | `#xArr` (`xTouchLayout` editor), `#sTz`, `#sTo`, `#xTf2`; `x-tch` rows only on coarse pointers — kept | PC has no touch HUD; mobile has custom HUD layout/size | SAME (kept for touch) |
-| Controls · Touch | Gyro aim | Not present | PC has no gyro | SAME |
-| Controls · Touch | Touch ADS mode | Touch ADS button toggles scope; Hold/Toggle rows only affect mouse (`!xTouch` guard) | PC Hold/Toggle; mobile has its own tap/hold aim option | DIFFERENT (fix) |
+| Controls · Aim | ADS / Sniper Aim Hold / Toggle | `#xAimMode` → `S.adsHold`, `#xSniperAim` → `S.sniperHold`; default Hold; touch stays tap-toggle | Hold / Toggle, default Hold | FIXED (pass 1); touch DIFFERENT (tap-toggle) |
+| Controls · Aim | Auto Re-enter Scope | `#xAutoRS` → `S.autoRescope` default On | On / Off default On | FIXED (pass 1) |
+| Controls · Aim | Operator Zoom Cycle / Toggle | `#xOpZoom` (Cycle default / Toggle) → `S.opZoom`; Cycle keeps RMB 2.5x→5x→off; Toggle RMB enters/exits scope; new keybind `zoomLvl` ("Toggle Zoom Level", default unbound) calls `xZoomLvl()` — **FIXED (pass 2)** | Operator zoom cycle/hold option | SAME (Cycle/Toggle naming; no separate Hold mode) |
+| Controls · Movement | Toggle Walk / Toggle Crouch | `#xTogWalk`, `#xTogCrouch` in `moveP` | Same | FIXED (pass 1) |
+| Controls · Keybinds | Rebindable keys | `XKB` incl. pass 2: `spike` ("Equip Spike", default Digit4), `zoomLvl`→`ZoomLvl`, `nextW` ("Cycle to Next Weapon", default unbound), `prevW` ("Cycle to Previous Weapon", default unbound); handled in main keydown via `xCycleWeapon(dir)` and `xZoomLvl()` — **FIXED (pass 2)** | Equip Spike key, cycle weapons, Zoom bind | DIFFERENT: still a subset (no separate PTT/team/party voice binds) |
+| Controls · Touch | Touch sensitivity / layout / size / opacity / left FIRE | `#sTs`, `#xArr`, `#sTz`, `#sTo`, `#xTf2` kept | Mobile only | SAME (kept for touch) |
+| Controls · Touch | Aim assist / auto-shoot | Hidden/removed pass 1 | None | EXTRA (hidden) |
+| Controls · Touch | Touch ADS mode | Tap-toggle; desktop Hold/Toggle rows guarded by `!xTouch` | Mobile option | DIFFERENT (unchanged) |
 
 ## 4. Crosshair tab
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT does | Verdict |
+| Category | Item | What ValorStrike does | What VALORANT does | Verdict |
 |---|---|---|---|---|
-| Crosshair | Preview | `#xhPrev` canvas (`xhDraw`, `xsdDraw`) | Live preview | SAME |
-| Crosshair | Colour presets | `#xhSw` + `XC_COL` (8 presets: White, Green, Yellow-Green, Green-Yellow, Yellow, Cyan, Pink, Red) | 8 presets (White, Green, Yellow-Green, Green-Yellow, Yellow, Cyan, Pink, Red) + custom hex | SAME |
-| Crosshair | Custom hex colour | Only the 8 presets | Hex/custom colour option | MISSING (add) |
-| Crosshair | Outlines, centre dot, inner/outer lines, movement error, firing error, sniper scope dot | `XCF` / `xcRestore` / `xcUI`: outlines, dot, inner/outer lines with thickness/length/offset/opacity, movement & firing error, sniper dot (`xsdAcc`, `xsdGate`) | Same options in Primary / ADS / Sniper Scope crosshair sections | SAME |
-| Crosshair | Crosshair mode Static / Dynamic | `#xXhM` → `S.xhd` | Crosshair mode options | SAME |
-| Crosshair | Separate Primary / ADS / Sniper Scope crosshairs | One shared crosshair config (`S.xc`); ADS/scoped reticles come from the scope overlay (`#scope`, `xScopeLook`) | Separate crosshair profiles for Primary, ADS, and Sniper Scope | DIFFERENT (fix) |
-| Crosshair | Crosshair profiles | Not present | Multiple saved crosshair profiles | MISSING (add) |
-| Crosshair | Import / export crosshair code | Not present | Crosshair code import/export | MISSING (add) |
-| Crosshair | Hit marker toggle | `#mSet .seg[data-key="hm"]` → `S.hm` — FIXED (hidden with `x-nv`, default off) | No user hit-marker setting in PC VALORANT settings | EXTRA (remove) |
-| Crosshair | Damage numbers toggle | `.seg[data-key="dn"]` → `S.dn` — FIXED (hidden with `x-nv`, default off) | No damage-number setting in PC VALORANT | EXTRA (remove) |
+| Crosshair | Preview | `#xhPrev` (`xhDraw`, `xsdDraw`) follows active target | Live preview | SAME |
+| Crosshair | Colour presets | `#xhSw` + `XC_COL` 8 presets | 8 presets + custom hex | SAME |
+| Crosshair | Custom hex colour | `#mSet .x-hex` / `.x-hext` inputs (no id) + `xHexApply()`; lowercased `#rrggbb`, updates `--xh`, swatch state, preview, saved in `vs.set` — **FIXED (pass 2)** | Hex/custom colour | SAME |
+| Crosshair | Outlines, dot, inner/outer lines, movement/firing error, sniper scope dot | `XCF` / `xcUI` / `xcRestore` / `xhDraw` | Same options | SAME |
+| Crosshair | Crosshair mode Static / Dynamic | `#xXhM` → `S.xhd` | Crosshair mode | SAME |
+| Crosshair | Separate Primary / ADS / Sniper Scope crosshairs | Target selector `#xcTgt` (pri/ads/sniper): ADS edits `S.xcAds` with `#xcAdsRow` / `#xcAdsSame` (default On = primary for ADS, off = separate); sniper target edits `S.xc.sd.*`; `xhDraw` uses `S.xcAds` in-game when `ads===1 && S.adsSep` — **FIXED (pass 2)**. Colour stays shared `S.xh` | Separate Primary / ADS / Sniper Scope profiles | DIFFERENT: shape separation done; ADS colour is shared |
+| Crosshair | Crosshair profiles | `#xcProf` select, `#xcProfSave` / `#xcProfDel`; snapshots (`xcSnapshot`, `xcProfApply`, `xcProfStore`, `xcProfRender`, `xcProfSel`) in `localStorage` `vs.xcp` — **FIXED (pass 2)** | Multiple saved crosshair profiles | SAME (local only, not account-synced) |
+| Crosshair | Import / export crosshair code | `.x-xcode` text input (no id), `#xcExp` / `#xcImp`, `VSXC1.` base64url pack/unpack (`xcCodePack` / `xcCodeUnpack`) round-trips colour + primary/ADS/sniper config — **FIXED (pass 2)** | Crosshair code import/export | DIFFERENT: app's own `VSXC1.` format, not Riot crosshair code format |
+| Crosshair | Reset crosshair | `#xcRst` restores `S.xc`/`S.xcAds` defaults, shared colour `#ffffff`, ADS separation off — **FIXED (pass 2)** | Restore default | SAME |
+| Crosshair | Hit marker / damage number toggles | Hidden `x-nv` | None | EXTRA (hidden) |
 
 ## 5. Video tab
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT does | Verdict |
+| Category | Item | What ValorStrike does | What VALORANT does | Verdict |
 |---|---|---|---|---|
-| Video | Graphics quality presets Low / Medium / High / Custom | `#xGQ`, `xGQP`, `xGQApply`, `xGQSync` (web performance presets over shadows, AA, render scale, LOD, texture cap) | Individual video options, no single Low/Medium/High preset | DIFFERENT (fix): kept as phone/browser performance control (not removed) |
-| Video | Limit FPS | `#xFpsL` → `XS.cap` (`auto`, `0`, `60`, `120`, `144`); `xCapGates`, `xGate` | Separate limits: FPS limit Always / In Menus / In Background / Battery, plus VSync | DIFFERENT (fix) |
-| Video | VSync | `#xVsync` → `S.vsync` + `vs.vsync` — FIXED (added to UI and storage) | VSync on/off | DIFFERENT (fix): stored only; canvas presentation/tearing is owned by the browser, so the switch cannot force driver VSync |
-| Video | Dynamic resolution | `#xGov` → `XGV` (`xAdapt`, `xGovReset`), frame-rate governor | No direct counterpart (mobile only) | EXTRA (remove): kept for phone performance, hidden? (still visible as web adaptation — decision for Eddie) |
-| Video | Render scale | `#xRsc` → `XS.scale` (Auto, 100, 85, 80, 70, 50 %) + `xRscSync` | Resolution scale is not a PC setting (Resolution list instead) | EXTRA (remove): kept for phone performance |
-| Video | Resolution | `#xRes` → `XS.res` (Standard / Native) + pixel ratio `xPR` | Display mode (Fullscreen/Windowed) + resolution + aspect ratio | DIFFERENT (fix) |
-| Video | Display mode / Aspect ratio | Not present | Fullscreen / Windowed / Borderless and aspect ratio | MISSING (add) |
-| Video | Anti-aliasing | `#xAA` → `XS.aa` (On/Off MSAA via `xAA*`) | None / MSAA 2x / 4x / FXAA | DIFFERENT (fix) |
-| Video | Shadows | `#xShd` → `XS.shd` (Off / Map only / Everything) + `xApplyShadows`, `xCastAll` | Cast Shadows quality option | DIFFERENT (fix) |
-| Video | Skyline and far decor | `#xSky` → `XS.sky` (`xSkyApply`) | No such option | EXTRA (remove): web perf knob kept |
-| Video | Show FPS and ping | `.seg[data-key="fps"]` → `S.fps`; `#fps` readout (`XNF`, FPS/ping) | Stats / FPS display options | SAME |
-| Video | Brightness | `#sBri` → `S.bright` — FIXED (hidden with `x-nv`; old saved value still loads) | No brightness slider in PC VALORANT video settings | EXTRA (remove) |
-| Video | Vignette / Bloom / Distortion / Improve clarity / Experimental sharpening / Anisotropic filtering / Material, Texture, Detail, UI quality / Multithreaded rendering / Cast shadows granular | Not present | Present as individual video options (quality tab rebuilt 12.07) | MISSING (add) |
-| Video | NVIDIA Reflex / Anti-Lag | Not present | Present on supported GPUs | MISSING (add) |
-| Video | Colorblind mode (video) | Handled by enemy highlight colour only | Video options include colourblind modes too | MISSING (add) |
+| Video | Quality presets / render scale / dynamic resolution / skyline | `#xGQ`, `#xRsc`, `#xGov`, `#xSky` kept visible | Not PC settings | EXTRA (kept by decision 1 for phone performance) |
+| Video | Limit FPS | `#xFpsL` → `XS.cap` | Separate FPS limits + VSync | DIFFERENT (kept; single limit list) |
+| Video | VSync | `#xVsync` stored only; browser owns presentation | VSync | DIFFERENT (stored only) |
+| Video | Resolution / display mode / aspect ratio | `#xRes` pixel ratio only; no fullscreen/windowed/aspect | Fullscreen / Windowed / Borderless, aspect ratio | MISSING |
+| Video | Anti-aliasing / shadows | `#xAA`, `#xShd` | AA (None/MSAA 2x/4x/FXAA), Cast Shadows | DIFFERENT (simplified choices) |
+| Video | Show FPS and ping | `.seg[data-key="fps"]` readout | Stats / FPS display | SAME |
+| Video | Brightness | Hidden (`x-nv`), old save loads | No brightness slider | EXTRA (hidden) |
+| Video | Experimental sharpening | `#xSharp` → `S.sharpen`; `xVidFilter()` applies CSS `contrast(1.06) saturate(1.08)` combined with brightness, restored in `xConEnd` — **FIXED (pass 2, CSS filter not a shader)** | Experimental sharpening | DIFFERENT: CSS post-filter |
+| Video | Teammate and Spike outlines | `#xOutl` → `S.outlines`; gates `XSIL.on` (default on, reload safe via init + `xParityApply`) — **FIXED (pass 2)** | Teammate outlines / Spike highlight option | SAME (toggle) |
+| Video | Vignette / Bloom / Distortion / Improve clarity / Anisotropic filtering / material & texture quality / multithreaded / Reflex / CPU anti-lag / colourblind video mode | Not present | Present | MISSING (not feasible as web settings or low value) |
 
 ## 6. Audio tab
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT does | Verdict |
+| Category | Item | What ValorStrike does | What VALORANT does | Verdict |
 |---|---|---|---|---|
-| Audio | Master volume | `#sVol` → `S.vol`, `master` gain, now set via `audVol()` (labelled "Master volume") | Master / Overall volume | SAME |
-| Audio | Sound effects volume | `#sSfx` → `S.sfx`, `AUD.sfxG` bus feeding `blip`, `sNz`, `sTn`, GA `pan`/non-positional SFX — FIXED (added; default 100 %) | Sound Effects volume | MISSING (add) |
-| Audio | Voice-over volume | `#sVoice` → `S.voice`, `AUD.voiceG` bus for GA `group==='voice'` (announcer/agent lines) — FIXED (added; default 100 %) | Voice-Over volume | MISSING (add) |
-| Audio | Music volume | `#sMus` → `S.mvol`, `MU.g` gain (single slider) | Separate All Music, Menu & Lobby Music, Agent Select Music sliders + "mute music when out of focus" | DIFFERENT (fix) |
-| Audio | Video volume / Announcer / Voice chat volume | Not present | Video, Announcer, Voice Chat sliders | MISSING (add) |
-| Audio | Mute music when window is out of focus | Not present | Present | MISSING (add) |
-| Audio | Speaker configuration / HRTF | Web Audio HRTF panner for positional SFX (`pan.panningModel='HRTF'`, `sPos`); no user option | Speaker Config and HRTF settings | MISSING (add) |
-| Audio | Voice chat (party/team, push-to-talk, input/output device) | No voice chat | Full voice chat controls | MISSING (add) |
-| Audio | Sound occlusion / footsteps / gun audio | `vendor`/`audio` sampled SFX via `GA`/`SFX.*`, 3D panning, footstep distance caps (tested by `test_audio_*`) | Occlusion, footstep priority, HRTF mix | DIFFERENT (fix): approximate occlusion, not VALORANT's exact mix |
-| Audio | Audio limiter / clipping | Peak limiter at master (`audio()`, test_audio_limiter) | In-game master limiter | SAME |
+| Audio | Master volume | `#sVol` → `S.vol`, `audVol()` | Master volume | SAME |
+| Audio | Sound effects | `#sSfx` → `S.sfx`, `AUD.sfxG` | Sound Effects volume | FIXED (pass 1) |
+| Audio | Voice-over | `#sVoice` → `S.voice`, `AUD.voiceG` | Voice-Over volume | FIXED (pass 1) |
+| Audio | Music split | `#sMus` (Menu & Lobby, `S.mvol`), `#sAgMus` (Agent Select, `S.agentMus`), `#sVdMus` (Video, `S.videoMus`); `muTick` gain picks via `muMode()` (`agent` / `video` / default) — **FIXED (pass 2)**; no video music track exists yet in `muMode()` | All Music / Menu & Lobby / Agent Select / Video | DIFFERENT: 3 sliders added (incl. Video); no separate All Music slider |
+| Audio | Mute music when out of focus | `#xMuteBg` → `S.muteBg` (default on); `muTick` mutes when `document.hidden` — **FIXED (pass 2)** | Mute-out-of-focus | SAME |
+| Audio | Video volume / Announcer / Voice chat volume | Not present | Separate sliders | MISSING: no video/announcer audio buses; voice chat absent |
+| Audio | Speaker config / HRTF option | Web Audio `pan.panningModel='HRTF'`, no option | Speaker Config / HRTF | MISSING: option not exposed |
+| Audio | Voice chat | None | Team/party voice, PTT, devices | MISSING: needs WebRTC voice backend |
+| Audio | Occlusion / footsteps / gun audio, limiter | Approximate 3D SFX, master limiter (`test_audio_*`) | Exact mix | DIFFERENT (approximate); limiter SAME |
 
 ## 7. Weapons
 
-All 20 guns + Knife exist. Shared data: `WEAP` (index.html), `BUY`, `XRSV` (reserve), `VRUN` / `vRunK` (run speed), `XSZ` (scopes), `xSC*` (scope), shared motor `vendor/valorant-feel.js` / `server/src/motor.cjs` (spread, recoil, spray, bloom) and `server/src/weapons.json` / `models/valorant/weapon-calibration.*`.
+Shared data: `WEAP` (index.html), `BUY`, `XRSV`, `VRUN`/`vRunK`, `XSZ`, `xSC*`, shared motor `vendor/valorant-feel.js` / `server/src/motor.cjs`, `server/src/weapons.json`, `models/valorant/weapon-calibration.*`. Pass 2 check: `server/test-values-game.js`, `server/test-spread.js`, `server/test-economy.js`, `server/test-gunplay.js`, `server/test-wiki-weapons.js`, `work/test_weapon_values.cjs`, `work/test_weapon_cadence_page.cjs` all pass.
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT does | Verdict |
+| Category | Item | What ValorStrike does | What VALORANT does | Verdict |
 |---|---|---|---|---|
-| Weapons · Data | Prices and buy-list placement | `BUY` (index.html): 20 guns with 13.11 prices (Classic 0 … Operator 4,700, Outlaw 2,400, Bandit 600, Warden 2,900) | Same prices (bandit 600, Warden 2,900, Outlaw 2,400, Operator 4,700) | SAME |
-| Weapons · Data | Fire rate, magazine, reserve, damage bands (head/body/legs), pellets | `WEAP`, `XRSV`, `weapons.json`; verified by `server/test-wiki-weapons.js` and `work/test_weapon_values.cjs` | Wiki 13.11 / valorant-api tables | SAME |
-| Weapons · Data | Reload times (incl. per-round Bucky / Marshal, Outlaw 3.8 s both / 2.3 s one barrel) | `xRT()`, `XRLP`, `reloading`; tested | Same per-gun reload rules | SAME |
-| Weapons · Data | Equip / holster time | Client uses draw/holster timers (`VM.sw`, `VM.draw`, weapon switch); server uses `equipTimeSeconds` from weapons.json | Per-gun equip time (Shorty 0.75 … Operator 1.5) | DIFFERENT (fix): client animation timers approximate the per-gun equip value |
-| Weapons · Movement | Normal run speed per class | `VRUN` + `vRunK`: knife 6.75; pistols/SMGs 0.85 (5.73); shotguns Bucky/Judge 0.75 (5.06) — FIXED (Bucky/Judge added); rifles, Sheriff, Marshal, Outlaw, Bandit default 0.8 (5.4); Operator/Odin/Ares 0.76 (5.13) | Knife 6.75 m/s; Classic/Frenzy/Ghost/Stinger/Spectre 5.73; Bucky/Judge 5.06; rifles/Sheriff/Marshal/Outlaw/Shorty 5.4; Operator/Odin/Ares 5.13 | SAME |
-| Weapons · Movement | Bandit run speed (server) | `server/src/weapons.json` Bandit `runSpeedMultiplier` = 0.85 (5.73); page default = 0.8 (5.4) | Wiki lists Bandit 5.4 m/s (0.8); valorant-api lists 0.85 | DIFFERENT (fix) — open, pre-existing failure of `server/test-wiki-weapons.js` (conflicts with `test_weapon_values.cjs` which checks the API value) |
-| Weapons · Movement | ADS / scoped movement speed | `moveP` wrapper: ADS `ads===1` ×0.76; scoped Operator / Tour De Force ×0.72, Outlaw ×0.80, Marshal ×0.90; duel Operator ×0.72 — FIXED (was ×0.4 for every scoped sniper) | ADS 76 %; scoped Operator 72 % (3.69 m/s), Outlaw 80 % (4.32), Marshal 90 % (4.86) | DIFFERENT (fix) |
-| Weapons · ADS | ADS / scoped sensitivity scaling | Mouse and touch look multiply by `S.adsSens` / `S.scopedSens` on top of the FOV-based 1/zoom scale — FIXED | ADS/scoped sensitivity multipliers applied to zoomed sensitivity | DIFFERENT (fix) |
-| Weapons · Scope | Sniper zoom levels | `XSZ`: Operator / Tour De Force 2.5x and 5x; Marshal 3.5x; Outlaw 3.5x; `xScopeT`, `xSCgo`, `xADu` | Operator 2.5x/5x, Marshal 3.5x, Outlaw 3.5x | SAME |
-| Weapons · Scope | Scope overlay | `#scope` CSS + `xScopeLook` (lens classes `o`, `m`, `l`, `tdf`), `xScD` sniper dot gated by `xsdAcc`/`xsdGate` | Scope vignette / lens, centre dot and reticle per sniper | SAME |
-| Weapons · Scope | Sniper shot drops scope for the bolt cycle, then auto re-scopes while aim is held | `xRH`, `xRS`, `xRSwrap`, `xRSstep`: shot drops lens (`setScope(false)`), pending `xRS = {w, lv}`; when bolt ends and `xRH.down` is still true, re-scopes at the same zoom — FIXED (verified by `test_sniper_rescope.cjs` and new `test_sniper_rescope_parity.cjs`) | Scope drops to the bolt animation and returns at the same zoom while scope input is held | SAME |
-| Weapons · Scope | Release of scope input cancels re-scope / unscopes immediately | `xRH.down` false on mouseup; `xRSstep` cancels pending `xRS`; `xRSHoldUp` unscopes on right-mouse release in Hold mode — FIXED | Releasing scope leaves the scope down; Hold aim means the scope only stays up while right mouse is held | SAME |
-| Weapons · Scope | Reload / weapon swap / death / round end cancels re-scope | `xRSstep`, `xRSwrap`, `jKey` wrapper, `XHK` safety hook (tested) | Cancelled by reload, weapon swap, death, round end | SAME |
-| Weapons · Scope | Auto Re-enter Scope Off | `S.autoRescope === false` clears pending `xRS` in `xRSstep`; row `#xAutoRS` — FIXED | Setting On/Off; Off leaves the scope down after every shot | SAME |
-| Weapons · Scope | Outlaw first barrel vs last barrel | `xRSwrap`: for Outlaw, if rounds remain after the shot the scope is kept; only the last barrel drops the scope and arms auto re-scope — FIXED | Outlaw stays scoped after the first barrel; only the second shot drops the scope and can auto re-scope | DIFFERENT (fix) |
-| Weapons · Scope | Hold / Toggle aim | `S.adsHold`, `S.sniperHold` (default Hold) in `xMD`/`xRSHoldUp`; touch keeps tap-toggle — FIXED | Hold / Toggle, default Hold | SAME |
-| Weapons | Hipfire / ADS spread and first-shot accuracy | Shared motor `spread`, `sprayBloom`, `gSpread`, `FSA`; verified by `test_weapon_values`, `test_weapon_cadence_page` | Wiki spread rows, first-shot accuracy | SAME |
-| Weapons | Recoil / spray patterns | Shared motor `sprayStep`, `recoilMove`, `REC`; camera kick `gFire` (`rcl`, `rclH`) | Per-gun spray patterns and recovery | SAME |
-| Weapons | Movement / air / crouch accuracy penalties | Shared motor `spread` state (`sf`, `mv`, `cr`, `air`, `lp`) + `air spread` tests | Movement, jumping, crouch penalties | SAME |
-| Weapons | Alt-fire (Classic burst, Bucky alt, Bulldog/Stinger ADS bursts, Odin spin-up, Judge) | `gFire`, `xBurst`, cadence code; tested by `test_weapon_cadence_page` | Same alt-fire rules and rates | SAME |
-| Weapons | Outlaw scoped bloom | Shared motor (`SPREAD.Outlaw`, recovery 0.15 s, 2.25° max) | First shot accurate, second scoped shot blooms ~2.14° | SAME |
-| Weapons | Chamber Tour De Force | `xTdfOp`, `xChSightGun`: shares Operator zoom 2.5x/5x, scoped speed 72 %, reticle `tdf` | Chamber ultimate sniper with Operator-style zoom | SAME |
-| Weapons | Operator | `WEAP.Operator` (mag 5, 0.6/s, 150/255/120, 4,700) + scope rules above | Operator 13.11 | SAME |
-| Weapons | Marshal | `WEAP.Marshal` (mag 5, 1.5/s, 101/202/85, 950), scope 3.5x, scoped 90 % | Marshal 13.11 | SAME |
-| Weapons | Outlaw | `WEAP.Outlaw` (mag 2, 2.75/s, 140/238/119, 2,400), scope 3.5x, scoped 80 %, first barrel keeps scope | Outlaw 13.11 | SAME |
-| Weapons | Vandal / Phantom | `WEAP`: 40/160/34 (Vandal), 39/156/33 (Phantom), rates 9.75 / 11, spray patterns | Vandal / Phantom 13.11 | SAME |
-| Weapons | Sheriff / Ghost / Classic / Shorty / Frenzy / Bandit | `WEAP`, `BUY`, `XRSV`: damage, mag, price; Bandit 8 rds 5.1/s 600 | Same 13.11 tables | SAME |
-| Weapons | Stinger / Spectre / Bucky / Judge | `WEAP`: rates, mags, pellet counts, alt-fire | Same 13.11 tables | SAME |
-| Weapons | Bulldog / Guardian / Warden | `WEAP`: Bulldog 24 rds 10/s ADS burst; Guardian 12 rds 5.25/s; Warden 18 rds 7/s 200/50/42 | Same 13.11 tables | SAME |
-| Weapons | Ares / Odin | `WEAP`: Ares 50 rds 13/s; Odin 100 rds 12/s spin-up 15.6/s | Same 13.11 tables | SAME |
-| Weapons | Knife | Knife damage 50 / 100, no head bonus, alt swing | VALORANT Melee | SAME |
+| Weapons · Data | Prices and buy-list placement | `BUY` 20 guns with 13.11 prices | Same | SAME |
+| Weapons · Data | Fire rate, magazine, reserve, damage bands, pellets | `WEAP`, `XRSV`, `weapons.json`; tests above | Wiki 13.11 / valorant-api | SAME |
+| Weapons · Data | Reload times incl. Bucky / Marshal per-round, Outlaw barrels | `xRT()`, `XRLP`, `reloading`; `test-gunplay` | Same | SAME |
+| Weapons · Data | Equip / holster time | Client per-gun equip times come from calibration overrides (`index.html` ~24694 incl. knife 0.6); server uses `equipTimeSeconds` from `weapons.json`; `test-gunplay` covers reload cancel / swap / knife | Per-gun equip time | SAME (calibration-driven both sides) |
+| Weapons · Movement | Normal run speed + Bandit | `VRUN`/`vRunK`; Bandit 0.8 (5.4 m/s) in client, `server/src/weapons.json`, both calibration files; `work/test_weapon_values.cjs` expects `.8` — **FIXED (pass 2, decision 5)**; `server/test-wiki-weapons.js` passes | Wiki values | SAME |
+| Weapons · Movement | ADS / scoped movement speed | `moveP`: ADS ×0.76; scoped Operator/Tour De Force ×0.72, Outlaw ×0.80, Marshal ×0.90 | Same | FIXED (pass 1) |
+| Weapons · ADS | ADS / scoped sensitivity | `S.adsSens` / `S.scopedSens` on top of 1/zoom | Same | FIXED (pass 1) |
+| Weapons · Scope | Zoom levels / overlay / re-scope / release / cancels / Auto Re-enter Off / Outlaw barrels / Hold-Toggle | `XSZ`, `xScopeT`, `xSCgo`, `xRS*`, `xRH`, `xMD`, `#xAutoRS`; tests `test_sniper_rescope*` pass; pass 2 adds Operator Cycle/Toggle + Toggle Zoom Level bind | Same behaviour (overlay visual unchanged by decision 6) | SAME |
+| Weapons | Spread, recoil, movement/air/crouch accuracy, alt-fire, Outlaw bloom, Chamber Tour De Force | Shared motor + `gFire`/`xBurst`/`xTdfOp`; `test-spread`, `test_weapon_cadence_page`, `test_weapon_values` | Same | SAME |
+| Weapons | Gun damage / mag / rate rows (Operator, Marshal, Outlaw, Vandal, Phantom, Sheriff, Ghost, Classic, Shorty, Frenzy, Bandit, Stinger, Spectre, Bucky, Judge, Bulldog, Guardian, Warden, Ares, Odin, Knife) | `WEAP`, `BUY`, `XRSV`; verified by `test_weapon_values` / `test-wiki-weapons` | Same 13.11 tables (Melee 50/100, 75/150) | SAME |
 
 ## 8. Buy menu, economy, round flow, Spike
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT does | Verdict |
+| Category | Item | What ValorStrike does | What VALORANT does | Verdict |
 |---|---|---|---|---|
-| Economy | Starting credits | `FV.cr = 800` (`FV` object) | 800 | SAME |
-| Economy | Credit cap | `capC = 9000` | 9,000 | SAME |
-| Economy | Kill / plant rewards | +200 per kill; +300 plant (`fEnd`, `pay`, plant code) | +200 kill, +300 plant | SAME |
-| Economy | Round win reward | 3,000 | 3,000 | SAME |
-| Economy | Loss bonus ladder | `LOSS_B = [1900, 2400, 2900]` (`pay`, `fEco`) | 1,900 / 2,400 / 2,900 | SAME |
-| Economy | Endgame / survivor bonuses | `fSurvLoss`, `fEnd` (endgame 5,000 branch) | Endgame bonus 5,000; survivor rules | SAME |
-| Economy | Buy phase timing | `FV.buy`: 45 s first round of a half, 30 s otherwise | Buy phase 30 s (45 s pistol round) | SAME |
-| Economy | Buy menu | `BUY` categories, click-to-buy, `FV.menu`, `fBotBuy` for bots | Buy menu with categories, sell, refund, request, team economy | DIFFERENT (fix): weapon prices/categories match; sell/refund/request flows not audited as present |
-| Economy | Spike Rush / Swiftplay economy | Mode-specific code (`FV.sr`, `xGo`, `fEco`) | Spike Rush orbs, Swiftplay accelerated economy | DIFFERENT (fix): mode economy simplified vs VALORANT |
-| Round flow | 5v5 Unrated rules | `FIVE_WIN = 13`, side swap at round 12, Endgame/sudden death at 12–12 (`fEnd`, `FV`) | Unrated: first to 13, swap at 12; 12–12 goes to Endgame/Sudden Death | SAME |
-| Round flow | Competitive / Premier rules (overtime, ranks, divisions) | No Competitive or Premier mode; only unranked 5v5 vs bots / online rooms | Competitive 13 rounds + overtime; Premier divisions and standings | MISSING (add) |
-| Round flow | Round timer | `timeLeft` round clock (~100 s in 5v5) | 1:40 round timer | SAME |
-| Round flow | Round end / post-round | `fPost` (7 s), `fEnd` round end/buy reset | 7 s post-round before buy phase | SAME |
-| Round flow | Team elimination win | `end(false, "Your team was eliminated")`, `fEnd` | Round ends when a team is eliminated | SAME |
-| Spike | Plant time / fuse | Plant 4 s, fuse 45 s (`s.t = 45`, `timeLeft = 45`, plant code) | 4 s plant, 45 s fuse | SAME |
-| Spike | Defuse time and half checkpoint | 7 s defuse, 3.5 s half point (defuse code, client 6358–6364) | 7 s, half at 3.5 s | SAME |
-| Spike | Drop / carry / plant / detonate radius and damage | Spike entity, `SPIKE_R = 32.5` detonation radius, `fDetonate`, `fSurvLoss` | Spike explosion radius/damage, dropped Spike rules | SAME |
-| Spike | Spike HUD / icon | Spike icon on minimap/HUD, `xSpkC`, plant/defuse progress | Spike HUD, carrier icon, planted timer | SAME |
+| Economy | Starting credits / cap / kill & plant / round win / loss ladder / survivor / endgame | `FV`, `pay`, `fEnd`, `fSurvLoss`, `LOSS_B`, `capC`; `server/test-economy.js` passes | Same | SAME |
+| Economy | Buy phase timing / buy menu | 45 s first round else 30 s; click-to-buy categories | Same timing; full sell/refund/request UI | DIFFERENT: sell/refund/request flows not fully built |
+| Economy | Spike Rush / Swiftplay economy | Mode rules in `server/src/modes.js` lines 69–80 with wiki comments and client mirror `index.html` ~6961–6965; code values match wiki | Spike Rush orbs / Swiftplay accelerated economy | SAME per source check; live gameplay not re-run here |
+| Round flow | 5v5 Unrated rules / round timer / post-round / elimination win | `FIVE_WIN = 13`, swap at 12, Endgame 12–12, ~100 s round clock, 7 s post-round, `fEnd` | First to 13, swap at 12, Endgame 12–12, 1:40, 7 s | SAME |
+| Spike | Plant / fuse / defuse / half checkpoint / radius / HUD | 4 s plant, 45 s fuse, 7 s defuse (3.5 s half), radius/damage, HUD markers | Same | SAME |
+| Round flow | Competitive / Premier ranks, overtime rules | None | Competitive 13 + OT; Premier divisions/standings | MISSING: see backend list |
 
-## 9. Agents (roster and abilities)
+## 9. Agents
 
-Roster: `KITS` (index.html) + `#mAg` roster modal (`data-a` buttons, line ~2462). All 30 agents and their C/Q/E/X names + roles match VALORANT 13.11 (Veto and Miks included; the stale `#xAgT` count `25` was fixed to `30`). Agent kits are implemented offline (ability state on `J`, ability loop/tick handlers, `K()` returns the kit). Online parity gaps are documented in `work/HANDOFF.md` "Remaining scope"; rows marked DIFFERENT below are agents with a documented missing online row/handler or visual, not a missing offline kit.
+Roster: `KITS` (index.html) + `#mAg` roster modal; all 30 agents with names/roles match 13.11 (Veto, Miks included); `#xAgT` label 30. Offline kits work for all 30. Pass 2 checked the previously listed online gaps against the current tree (other chats closed them in `work/HANDOFF.md` updates dated Nov 5–6): server rows for the 18-agent kits (`agents18.js` `A18_NET_KINDS`, `TYPES18`), client `a18NetSync` / `a18NetMesh` / `a18NetFree` rows for all listed kinds (`susp`, `pull`, `flow`, `flash`, `seize`, `haunt`, `nightfall`, `regrowth`, `trail`, `seeker`, `hawk`, `harmon`, `mpulse`, `bassq`, `waveform`, `mesh`, `sensor`, `gnet`, `anni`, `divide`, `gwell`, `nova`, `star`, `cove`, `tide`, `reckon`, `undercut`, `conting`, `fastlane`, etc.), devices (`netSyncDevices` for Turret/Alarmbot/Trapwire/Trademark/Blast Pack/Spycam/Owl Drone), smokes, reveal shells, Reyna (`netReynaSync`), Chamber/Tour De Force, Phoenix RIB/Hot Hands, Omen Dark Cover/Paranoia, Skye regrowth/trail/seeker/hawk, Fade Haunt/seeker, Miks Waveform/Harmonize/Bassquake, Deadlock GravNet/Mesh/Sensor/Annihilation. Dedicated tests pass (listed in section 13). No agent code change was needed in pass 2. Limit: a full two-client live session could not be run here because the sparse checkout lacks `server/public/worlds` assets (`World asset missing: meta.json`); look/yaw/height remain visually unverified in this environment.
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT does | Verdict |
-|---|---|---|---|---|
-| Agents · Roster | Agent count label | `#xAgT` "30" — FIXED (was stale "25") | 30 agents at 13.11 | SAME |
-| Agents | Jett — Duelist · Cloudburst / Updraft / Tailwind / Blade Storm | `KITS.Jett`, `jTick`, `jKey`, `jDash`, Blade Storm handlers | Jett | SAME |
-| Agents | Phoenix — Duelist · Blaze / Hot Hands / Curveball / Run It Back | `KITS.Phoenix`, Phoenix handlers; remote Hot Hands + Run It Back present | Phoenix | SAME |
-| Agents | Sova — Initiator · Owl Drone / Shock Bolt / Recon Bolt / Hunter's Fury | `KITS.Sova`, `J.dr` drone, recon/hunter handlers | Sova | SAME |
-| Agents | Sage — Sentinel · Barrier Orb / Slow Orb / Healing Orb / Resurrection | `KITS.Sage`, sage handlers | Sage | SAME |
-| Agents | Reyna — Duelist · Leer / Devour / Dismiss / Empress | `KITS.Reyna`, `rySoul` etc.; older online-list gaps remain | Reyna | DIFFERENT (fix): online rows/handlers listed as older open items in HANDOFF |
-| Agents | Omen — Controller · Shrouded Step / Paranoia / Dark Cover / From the Shadows | `KITS.Omen`, `okMMClick`/`okFtsAt` (From the Shadows pick), Omen online rows present | Omen | SAME |
-| Agents | Killjoy — Sentinel · Nanoswarm / Alarmbot / Turret / Lockdown | `KITS.Killjoy`, killjoy deployables; online deploy signals present, older online gaps listed | Killjoy | DIFFERENT (fix): older online gaps remain per HANDOFF |
-| Agents | Raze — Duelist · Boom Bot / Blast Pack / Paint Shells / Showstopper | `KITS.Raze`, `J.dash` satchel, Boom Bot online rows present | Raze | SAME |
-| Agents | Skye — Initiator · Regrowth / Trailblazer / Guiding Light / Seekers | `KITS.Skye`, offline kit; Guiding Light hawk online, Trailblazer/Seekers + heal beam online missing | Skye | DIFFERENT (fix): server rows/client handlers missing (HANDOFF) |
-| Agents | Breach — Initiator · Aftershock / Flashpoint / Fault Line / Rolling Thunder | `KITS.Breach`, breach handlers | Breach | SAME |
-| Agents | Cypher — Sentinel · Trapwire / Cyber Cage / Spycam / Neural Theft | `KITS.Cypher`, offline kit; online Trapwire/Cyber Cage/Spycam rows tracked in HANDOFF | Cypher | DIFFERENT (fix): online gaps listed in HANDOFF |
-| Agents | Chamber — Sentinel · Trademark / Headhunter / Rendezvous / Tour De Force | `KITS.Chamber`, `xChSightGun`, `BC.eq`, Tour De Force (`xTdfOp`) | Chamber | DIFFERENT (fix): older online gaps listed |
-| Agents | Iso — Duelist · Contingency / Undercut / Double Tap / Kill Contract | `KITS.Iso`, iso handlers | Iso | DIFFERENT (fix): older online gaps listed |
-| Agents | Neon — Duelist · Fast Lane / Relay Bolt / High Gear / Overdrive | `KITS.Neon`, `xNeonSlide`, neon handlers | Neon | DIFFERENT (fix): older online gaps listed |
-| Agents | Yoru — Duelist · Fakeout / Blindside / Gatecrash / Dimensional Drift | `KITS.Yoru`, yoru handlers | Yoru | SAME |
-| Agents | Waylay — Duelist · Saturate / Lightspeed / Refract / Convergent Paths | `KITS.Waylay`, waylay handlers | Waylay | DIFFERENT (fix): older online gaps listed |
-| Agents | Hush — Duelist · Flow / Flashbulb / Displacement / Suspension | `KITS.Hush`, offline kit | Hush | DIFFERENT (fix): online rows/handlers missing (HANDOFF) |
-| Agents | Fade — Initiator · Prowler / Seize / Haunt / Nightfall | `KITS.Fade`, offline kit; Haunt/Seekers online missing | Fade | DIFFERENT (fix): server rows/client handlers missing (HANDOFF) |
-| Agents | Gekko — Initiator · Mosh Pit / Wingman / Dizzy / Thrash | `KITS.Gekko`, gekko handlers | Gekko | SAME |
-| Agents | KAY/O — Initiator · FRAG/ment / FLASH/drive / ZERO/point / NULL/cmd | `KITS['KAY/O']`, KAY/O handlers | KAY/O | SAME |
-| Agents | Tejo — Initiator · Stealth Drone / Special Delivery / Guided Salvo / Armageddon | `KITS.Tejo`, tejo handlers | Tejo | SAME |
-| Agents | Brimstone — Controller · Stim Beacon / Incendiary / Sky Smoke / Orbital Strike | `KITS.Brimstone`, brimstone handlers | Brimstone | SAME |
-| Agents | Viper — Controller · Snake Bite / Poison Cloud / Toxic Screen / Viper's Pit | `KITS.Viper`, viper handlers | Viper | SAME |
-| Agents | Astra — Controller · Gravity Well / Nova Pulse / Nebula / Cosmic Divide | `KITS.Astra`, astra handlers / `a18TacLocal` offline stars | Astra | DIFFERENT (fix): older online gaps listed |
-| Agents | Harbor — Controller · Storm Surge / High Tide / Cove / Reckoning | `KITS.Harbor`, harbor handlers | Harbor | DIFFERENT (fix): older online gaps listed |
-| Agents | Clove — Controller · Pick-me-up / Meddle / Ruse / Not Dead Yet | `KITS.Clove`, clove handlers | Clove | DIFFERENT (fix): older online gaps listed |
-| Agents | Miks — Controller · M-pulse / Harmonize / Waveform / Bassquake | `KITS.Miks`, offline kit; Harmonize rows present, Waveform online missing | Miks | DIFFERENT (fix): online rows/handlers missing (HANDOFF) |
-| Agents | Deadlock — Sentinel · Barrier Mesh / Sonic Sensor / GravNet / Annihilation | `KITS.Deadlock`, deadlock handlers; Annihilation online missing | Deadlock | DIFFERENT (fix): online rows/handlers missing (HANDOFF) |
-| Agents | Vyse — Sentinel · Razorvine / Shear / Arc Rose / Steel Garden | `KITS.Vyse`, vyse handlers | Vyse | SAME |
-| Agents | Veto — Sentinel · Crosscut / Chokehold / Interceptor / Evolution | `KITS.Veto`, veto handlers | Veto | SAME |
+| Agents | Status |
+|---|---|
+| All 30 agent rows (Jett, Phoenix, Sova, Sage, Reyna, Omen, Killjoy, Raze, Skye, Breach, Cypher, Chamber, Iso, Neon, Yoru, Waylay, Hush, Fade, Gekko, KAY/O, Tejo, Brimstone, Viper, Astra, Harbor, Clove, Miks, Deadlock, Vyse, Veto) | Offline kits SAME; online rows/handlers present and covered by agent tests passed this pass; any remaining differences are visual fidelity (module look/scale/yaw) — not re-verified in a live two-client match here |
+
+Online-related tests passed this pass: `work/test_agents18_net.cjs` (every server fx kind renders/drops), `work/test_server_effects.cjs` (Sage barrier segments), `work/test_online_devices.cjs` (real server snapshot to device models), `work/test_skye_regrowth_client.cjs`, `test_skye_seeker_client.cjs`, `test_skye_trail_client.cjs`, `test_a18_gravnet.cjs`, `test_a18_kayo_fx.cjs`, `test_mpfx_rowfx.cjs`, `test_net_trademark.cjs`, `test_net_trapwire_module.cjs`, `test_net_omen_cover.cjs`, `test_online_sprays.cjs`; server `test-agents18.js`, `test-abilities.js` (30 kits), `test-ults.js`, `test-reyna.js`, `test-device-bodies.js`, `test-skye-trail-row.js`, `test-skye-hawk-row.js`, `test-skye-regrowth-row.js`, `test-agent-seeker-rows.js`.
 
 ## 10. Maps
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT does | Verdict |
+| Category | Item | What ValorStrike does | What VALORANT does | Verdict |
 |---|---|---|---|---|
-| Maps | Playable map list | `#xMp`, queue map grid: Ascent, Bind, Breeze, Fracture, Haven, Icebox, Lotus, Pearl, Split, Sunset, Abyss (11); native map data exists for all 11 (`models/valorant/maps/*`) | Standard maps at 13.11 (13): the same 11 + Corrode + Summit | MISSING (add): Corrode and Summit are absent |
-| Maps | Competitive map pool | App offers all 11 in every mode | Competitive/Premier pool (7 at 13.11: Abyss, Bind, Corrode, Haven, Lotus, Summit, Sunset) | DIFFERENT (fix): no mode-specific pools; Corrode/Summit missing |
-| Maps | TDM maps | TDM uses the standard map list | TDM maps: District, Drift, Glitch, Kasbah, Piazza | MISSING (add) |
-| Maps | Map names in mode subtitles | `F_MAPN` lists only 6 names (ascent, bind, haven, split, lotus, breeze) | All maps named | DIFFERENT (fix): subtitle falls back for the other 5 maps |
-| Maps | Native map geometry / collision / nav | Native map loader (`nm*`, `models/valorant/maps/*`, `server/public/worlds`) for 11 maps | Official maps | SAME |
-| Maps | Minimap whole-map default, radar behind Keep player centered, vision cones, callouts | `nmMinimap`, `nmMmWhole`, `nmMmCone`, `xLoc`; with new size/zoom/cone settings (fixed) | Whole-map default, radar optional, FOV vision cones, callout names | SAME |
-| Maps | Map-specific gimmicks (Bind teleports, doors, ropes, ziplines, Breakable doors, Lotus doors, Abyss pits) | `nmTeleports`, `xUb*`, native collision features; partially tested (`test_rocklan_*`, `test_minimap_*`) | Full map mechanics | DIFFERENT (fix): approximated/tested subset; not re-verified map-by-map in this pass |
+| Maps | Playable maps | 11: Ascent, Bind, Breeze, Fracture, Haven, Icebox, Lotus, Pearl, Split, Sunset, Abyss | 13 at 13.11: same + Corrode + Summit | MISSING: Corrode, Summit not built |
+| Maps | Competitive pool / TDM maps | All 11 in every mode; no TDM-specific maps | 7-map Competitive pool; TDM maps District, Drift, Glitch, Kasbah, Piazza | MISSING: needs map assets + mode pools |
+| Maps | Map names in mode subtitles | `F_MAPN` only 6 names | All maps named | DIFFERENT (fallback for other 5) |
+| Maps | Native geometry / collision / minimap / vision cones / callouts | 11 maps, pass 1 size/zoom/cone fixes, pass 2 region-names gating in legacy + native runtime | Official maps | SAME (approx subset of gimmicks) |
+| Maps | Map gimmicks (teleports, doors, ropes, pits) | `nmTeleports`, `xUb*`, native features; partially tested | Full map mechanics | DIFFERENT: tested subset, not re-verified map-by-map |
 
 ## 11. Modes, practice, menus, store, collection, sprays, party
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT does | Verdict |
+| Category | Item | What ValorStrike does | What VALORANT does | Verdict |
 |---|---|---|---|---|
-| Modes | Play queue tabs | `#xQueue` tabs: Unrated, Swiftplay, Spike Rush, Deathmatch, Team Deathmatch, Escalation, Replication, Custom | Unrated, Competitive, Premier, Swiftplay, Spike Rush, Deathmatch, Team Deathmatch, Escalation, Custom (Replication retired) | DIFFERENT (fix): no Competitive/Premier; Replication still offered |
-| Modes | Replication mode | `#repBtn`, `data-q="rep"`, `FV.rep`, server mode | Replication was removed from VALORANT (retired) | EXTRA (remove): still in queue UI; kept pending Eddie's call (server/tests use it) |
-| Modes | Custom / practice cards | Retake 3v3, 5v5 vs bots, Retake vs bots, Play Versus, Operator Duel, Rifle 2v2, Surf Boreas, Surf Utopia, Aim Training (`#xQueue` custom pane) | Range (with bot/practice controls), custom games with full rule editor | DIFFERENT (fix): custom cards are app-specific shortcuts, not VALORANT's rule editor |
-| Modes | Aim Training / Surf maps / Operator Duel / Rifle 2v2 / Retake vs bots | Extra practice modes in custom pane | Not VALORANT modes | EXTRA (remove): kept as practice/training modes by design (do not slow the game) |
-| Modes | Shooting Range | Aim Training mode; no VALORANT-style Range with bot difficulty controls, practice toggles (infinite ammo, ability resets), range challenges | Range: bots, practice toggles, shooting tests, aim courses | DIFFERENT (fix) |
-| Modes | Online room modes | `data-om` online hub: dm, tdm, five, esc, swift, sr, retake etc. (`MP`, `mpUI`) | Matchmaking queues per mode with map pools, ranks | DIFFERENT (fix): invite-code rooms, no matchmaking/ranks |
-| Menus | Top navigation | `Home, Agents, Play, Career, Collection, Store (skin modal tab), Settings` (`index.html` nav, `xsk` tabs) | Home, Play, Premier, Collection, Agents, Career, Store, Battlepass | DIFFERENT (fix): Premier missing; Battlepass only XP strip |
-| Menus | Home / XP bar / Battlepass strip | `.x-bp` XP progress bar + level/XP (`S.xp`, `xHud`) | Full Battlepass (tiers, rewards, purchase, act missions) | DIFFERENT (fix): static strip only, no tiers/rewards |
-| Menus | Play menu | Queue tabs + custom cards + Start (`#xQueue`, `xGo`, `startFive`, `startDM` etc.) | Mode queues with party readiness, map/mode info, estimated times, Free Rewards | DIFFERENT (fix): subset |
-| Menus | Premier | Not present | Premier: divisions, weekly matches, standings, playoffs | MISSING (add) |
-| Menus | Career / Profile modal | `#mProf` tabs: Profile, Weekly board, Badges, Career (`mProf` markup/bindings) | Career: Overview, Act Rank, Agents, Matches, Progression | DIFFERENT (fix): local profile/stat tabs, no match history/act rank/agent contracts |
-| Menus | Collection modal | `#mInv` "Inventory" skins with 6 original looks (Default, Arctic, Ember, Jade, Neon Pulse, Sandstorm); `xsk` tabs Collection/Store/Sprays | Collection: weapons, skins, player cards, sprays, gun buddies, titles, expressions, loadouts, upgrades via Kingdom Credits/VP/Radianite | DIFFERENT (fix): only weapon skins; no cosmetics inventory/upgrades/loadouts |
-| Menus | Agents modal | `#mAg`: roster of 30 with roles/abilities + agent picker (`agRoster`) | Agents: roster, contracts/unlock, agent gear, abilities detail | DIFFERENT (fix): all agents available without contracts/agent store/gear |
-| Menus | Store | Only a Store tab inside the skin modal (`xsk` nav); no storefront modal | Store: Featured, Daily Offers, Night Market, Accessories, Bundles, VP/Radianite purchase | MISSING (add): no real storefront, bundles, daily rotation or currency purchase |
-| Menus | Battlepass screen | XP strip only (`.x-bp`) | Battlepass tiers/rewards/XP boost screen | MISSING (add) |
-| Menus | Friends / party | Party strip `#xParty` (`#xPtMe`, invite button `xPtInv`), online rooms via invite code (`MP`) | Social panel: friends list, requests, party invite/join, party chat, party size/queue rules, status, block/report | DIFFERENT (fix): local party strip + room code only; no friends list/social panel |
-| Menus | Ping / comms wheel | `XKB` comms key, ping markers `xCMk`, `xPG`, in-world ping actors (`xPLock`, `okMark`) | Ping wheel (spike/enemy/danger/on my way), voice comms, quick chat | DIFFERENT (fix): markers exist; no full radial ping wheel/quick chat preset categories |
-| Sprays | Spray key / expression wheel | Single spray bound to `T` (`XKB` `spray`), `.x-spray` stamps | Expression wheel: 4 assignable sprays/emotes, hold wheel, spray inventory | DIFFERENT (fix): single stamp, no wheel or spray collection |
-| Sprays | Kill banner / player card | Kill feed/banner (`xKsInit`, `xKsPush`, `kfeed`) | Kill banner tied to player card, killjoy/etc. cosmetics | DIFFERENT (fix): simplified banner, no cosmetics |
-| Party | Ready check / queue | `xGo` starting logic, online room leader (`netLeader`) | Party ready check and queue flow | DIFFERENT (fix) |
+| Modes | Play queue tabs | `#xQueue` tabs: Unrated, Swiftplay, Spike Rush, Deathmatch, Team Deathmatch, Escalation, Custom; Replication tab hidden (`hidden` + inline `display:none!important`) with DOM and server/test support kept — **FIXED (pass 2, decision 2)** | Unrated, Competitive, Premier, Swiftplay, Spike Rush, DM, TDM, Escalation, Custom; Replication retired | DIFFERENT: no Competitive/Premier |
+| Modes | Replication | Hidden from UI; `#repBtn`, server mode, `FV.rep`, tests still functional | Retired | EXTRA (hidden) |
+| Modes | Custom / practice cards | `VS BOTS` 5v5; `VERSUS` Play Versus; `<section id="xPractice">` `PRACTICE` holds Retake vs bots, Operator Duel, Rifle 2v2, Surf Boreas, Surf Utopia, Aim Training (same ids) — **FIXED (pass 2, decision 3)** | Range + custom rule editor | EXTRA (kept as Practice by decision) |
+| Modes | Online room modes | `data-om` hub (dm, tdm, five, esc, swift, sr, retake, etc.) minus hidden `rep` | Matchmaking queues, map pools, ranks | DIFFERENT: invite-code rooms only |
+| Menus | Navigation / Premier / Battlepass | Home, Agents, Play, Career, Collection, Store tab, Settings; XP strip only | Adds Premier, full Battlepass | MISSING (see backend list) |
+| Menus | Career / Collection / Agents / Store | Local profile modal; 6 skin looks; all agents unlocked; skin-modal Store tab | Full progression, cosmetics, storefront, contracts | MISSING depth: needs cosmetic/economy backend |
+| Menus | Friends / party | Party strip `#xParty`, room invite code | Friends list, social panel, party chat, block/report | MISSING (see backend list) |
+| Menus | Ping / comms | Markers via comms key; no full radial ping wheel/quick chat categories | Ping wheel, voice, quick chat | DIFFERENT |
+| Sprays | Expression wheel | Single spray stamp bound to `T` (`XKB` `spray`, `xSpray`, 8 designs, online sync tested); no wheel/collection — **documented, not built this pass** (not small: needs hold/tap split, radial UI, touch controls, tests) | 4-slot expression wheel + spray inventory | DIFFERENT: kept documented |
+| Sprays | Kill banner / player card | Simplified banner | Cosmetics-tied | DIFFERENT |
+| Party | Ready check / queue | Online room leader flow | Party ready check/queue | DIFFERENT |
 
-## 12. Mobile touch controls (kept where they stand in for keyboard/mouse)
+## 12. Mobile touch controls (kept)
 
-| Category | Item | What ValorStrike does (file · symbol) | What VALORANT does | Verdict |
-|---|---|---|---|---|
-| Mobile | Touch look and move stick | Touch look handler (`aim(dx,dy)`), virtual stick, button grid (`TO`, `XTAC`), coarse-pointer rows `x-tch` | PC has no touch on-screen controls; mobile has its own | SAME (kept as mobile input) |
-| Mobile | Touch button arranger / size / opacity / left FIRE | `#xArr` editor, `#sTz`, `#sTo`, `#xTf2`, `test_touch*` | Mobile custom HUD options | SAME (kept) |
-| Mobile | Touch aim assist / auto-shoot | Hidden and removed (`xAim` row `x-nv`, `xAssist` deleted) — FIXED | PC VALORANT has none | EXTRA (remove) |
-| Mobile | Touch sensitivity | `#sTs` → `S.tsens`, now also scaled by ADS/scoped multipliers — FIXED | Mobile touch sensitivity (PC uses mouse) | SAME |
-| Mobile | Hold to use / plant | Use/plant are holds (`test_touch`) | Mobile hold-to-use/plant conventions | SAME |
-| Mobile | Touch ADS tap-toggle | Touch ADS button toggles; mouse Hold/Toggle is desktop-only | Mobile tap/hold ADS (mode option) | DIFFERENT (fix) |
+Touch look/stick, button arranger (`#xArr`), size/opacity/left FIRE (`#sTz`, `#sTo`, `#xTf2`), touch sensitivity (incl. ADS/scoped multipliers), hold-to-use/plant, tap-toggle touch ADS; new pass 2 settings UI uses the same settings modal/buttons and standard inputs, so touch access is kept; no new touch-only blockers added. Pointer-lock editor assertion in `work/test_touch_layout.cjs` remains pre-existing failure.
 
-## 13. Fix summary (this pass)
+## 13. Fix summary (pass 2)
 
-Removed / hidden because VALORANT (PC) has no such thing:
-- Aim assist + auto-shoot (`#xAim`, `xAssist(dt)` loop call, `xRay/xV/xC/xD/xO/xAF` helpers) — deleted; hidden row `x-nv` retains old saved state only.
-- Auto-reload row `#xAuR`, bot difficulty row `.seg[data-key=diff]`, colourblind HUD `#xCbH`, hit marker `hm`, damage numbers `dn`, brightness `#sBri` — hidden with `x-nv`; default auto-reload is now off.
-- Touch/dev rows kept on purpose for phone use: graphics quality/render scale/dynamic resolution/skyline/limit FPS (browser & phone performance), touch layout rows. `Replication` and extra practice modes are kept pending decision.
+Client (`index.html`):
+- Settings shell: search box `.x-setq` with pane/row filter; "Restore defaults" `.x-setrst` (`xSetResetAll`).
+- Crosshair: profiles (`vs.xcp`, `xcProf*`), export/import code `.x-xcode` (`VSXC1.` via `xcCodePack`/`xcCodeUnpack`), custom hex colour inputs (no ids) + `xHexApply`, ADS target + `S.xcAds` + `S.adsSep` + `#xcAdsRow`/`#xcAdsSame` + `xhDraw` ADS path, sniper scope target edits `S.xc.sd`, `#xcRst` resets shape + colour + ADS link.
+- General: `#xMapNm` region names toggle (client + `work/native_maps_runtime.js`), `#xHand` handedness viewmodel mirror in `vmTick`, `#xInvO` inventory orientation (`#game.x-invh`), `#xNetBuf` FPS readout line, checkboxes `#xCorp`, `#xBld`, `#xTrc` (corpse skip/hide, blood drops in `bfx2Flesh`, tracer create gated in `bFx`).
+- Audio: `#sAgMus` (`S.agentMus`), `#sVdMus` (`S.videoMus`), `#xMuteBg` (`S.muteBg`); `muTick` gain by `muMode()` + `document.hidden`.
+- Video: `#xSharp` (`S.sharpen`, CSS filter in `xVidFilter`), `#xOutl` (`S.outlines`, gates `XSIL`; reload-safe init + `xParityApply`).
+- Controls: `#xOpZoom` (`S.opZoom`, Cycle default / Toggle; `xScopeT`), `xZoomLvl()`, `xCycleWeapon(dir)`, keybind rows Equip Spike (`Digit4` default), Toggle Zoom Level, Cycle Next/Previous Weapon; handled in main keydown.
+- Queue/menu: Replication hidden in place (DOM kept); Practice section `#xPractice` with all extra modes kept.
+- Persistence: `save0`/restore extended for all new fields and `xcAds`/`xct`/`adsSep`; old saves keep defaults; `xParityApply()` applies stored effects at boot.
 
-Added:
-- General → Mouse: Scoped sensitivity multiplier (`#sScoped`, `S.scopedSens`), ADS sensitivity multiplier (`#sAds`, `S.adsSens`), Invert Mouse (`#xInvM`, `S.invMouse`).
-- General → Accessibility: Yellow (Protanopia) enemy highlight option.
-- General → Minimap: Minimap size (`#sMmSize`, `S.mmSize`, `--mm-s`), Minimap zoom (`#sMmZoom`, `S.mmZoom` in `minimap`/`nmMinimap`/`nmMmWhole`/`okMMClick`), Minimap vision cones (`#xMmCone`, `S.mmCone` gates in legacy + native minimap).
-- Controls → Aim/Movement: Aim Hold/Toggle (`#xAimMode`, `S.adsHold`), Sniper Rifle Aim Hold/Toggle (`#xSniperAim`, `S.sniperHold`), Auto Re-enter Scope On/Off (`#xAutoRS`, `S.autoRescope`), Toggle Walk (`#xTogWalk`, `S.togWalk`), Toggle Crouch (`#xTogCrouch`, `S.togCrouch`).
-- Audio: Master volume label, Sound effects slider (`#sSfx`, `S.sfx`, `AUD.sfxG`), Voice-over slider (`#sVoice`, `S.voice`, `AUD.voiceG`), `audVol()`.
-- Video: VSync row (`#xVsync`, `S.vsync`) — stored/UI only because the browser owns presentation.
-- Agent count `#xAgT` 25 → 30.
+Data (`Bandit 0.8`, decision 5): `server/src/weapons.json`, `models/valorant/weapon-calibration.js`, `models/valorant/weapon-calibration.json`, `work/test_weapon_values.cjs` (API Bandit `.85` → `.8`).
 
-Fixed:
-- Sniper re-scope: held scope input returns the scope at the same zoom after the bolt (Operator/Tour De Force 2.5x/5x, Marshal 3.5x, Outlaw 3.5x); release cancels and stays down; reload / swap / death / round end / ability cast cancel; Auto Re-enter Scope Off disables it; Outlaw first barrel keeps the scope and only the last barrel drops it; new Hold aim unscopes on right-mouse release (`xRH`, `xRS`, `xRSwrap`, `xRSstep`, `xRSHoldUp`, `xMD`).
-- Scoped movement: Operator / Tour De Force 72 %, Outlaw 80 %, Marshal 90 % (was 40 % for all scoped snipers); other ADS 76 %; duel Operator 72 %; bot sniper bolt-cycle strafe 72 % (`moveP`, `xSCw`, duel line, `xbSnipe`).
-- Scoped / ADS mouse & touch sensitivity multipliers and Invert Mouse applied in look handlers.
-- Shotgun run speed: Bucky/Judge 0.75 (5.06 m/s) added to `VRUN`.
-- Minimap click inverse projection updated for zoom (`okMMClick`).
-- Agent count label and old-save compatibility (`vs.set` merges new keys; old `vs.aim`, `vs.autoreload`, `vs.set` load without errors).
+New test: `work/test_parity_settings_extra.cjs` — boots the real page harness and checks search filter, hex colour, profile save/load/delete, export/import code, reset, ADS + sniper crosshair targets, region names, handedness, inventory orientation, sharpening CSS, outlines toggle, Operator zoom toggle, net buffer line, corpses/blood/tracers, music split, mute-out-of-focus, keybind rows, `vs.set` new keys, hidden Replication + Practice section membership.
 
-Test evidence (run in this pass):
-- `work/test_sniper_rescope.cjs` — pass; new `work/test_sniper_rescope_parity.cjs` — pass (held returns, released stays down, Outlaw first barrel, Auto Re-enter Scope off, hold release).
-- `work/test_client_settings.cjs` — pass (21 choices / 49 checkboxes-sliders + reload, including new controls).
-- `work/test_minimap_whole.cjs`, `test_minimap_cone.cjs`, `test_minimap_centre.cjs`, `test_minimap.cjs` — pass.
-- `work/test_gq_custom.cjs`, `test_touch.cjs`, `test_touch_layout.cjs` (layout part; pointer-lock block pre-existing), `test_crouch_jump.cjs`, `test_bot_scope.cjs`, `test_weapon_values.cjs`, `test_weapon_cadence_page.cjs`, `test_crosshair_weapon.cjs`, `test_audio_voices.cjs`, `test_audio_limiter.cjs`, `test_audio_valorant.cjs`, `test_audio_levels.cjs` — pass.
-- `server/test-wiki-weapons.js` — still fails only on Bandit run speed (pre-existing conflict: wiki 5.4 m/s vs valorant-api 0.85; `work/test_weapon_values.cjs` expects the API 0.85, so server data was left unchanged).
-- Screenshots rendered with headless Chromium (SwiftShader) at 1280×720, `GQ=low`, `VS_ASSET_BASE=''`: `work/parity_shots/settings_g.png`, `settings_g_minimap.png`, `settings_c.png`, `settings_x.png`, `settings_v.png`, `settings_a.png` — reviewed: tabs show new rows, hidden rows absent, no layout overlap.
+Tests passed in pass 2:
+- Client: `work/test_global_names.cjs` (3324 top-level functions unique), `test_client_settings.cjs` (29 choices, 30 checkboxes/sliders, reload), `test_parity_settings_extra.cjs`, `test_sniper_rescope_parity.cjs`, `test_sniper_rescope.cjs`, `test_minimap.cjs`, `test_minimap_whole.cjs`, `test_minimap_cone.cjs`, `test_minimap_centre.cjs`, `test_gq_custom.cjs`, `test_touch.cjs`, `test_offline_replication.cjs`, `test_online_parity_matrix.cjs`, `test_online_custom_hub.cjs`, `test_online_end_modes.cjs`, `test_crosshair_error.cjs`, `test_crosshair_weapon.cjs`, `test_crosshair_shotgun.cjs`, `test_fps_readout.cjs`, `test_audio_voices.cjs`, `test_audio_limiter.cjs`, `test_audio_valorant.cjs`, `test_audio_levels.cjs`, `test_weapon_values.cjs`, `test_weapon_cadence_page.cjs`, agent/device tests listed in section 9.
+- Server: `test-wiki-weapons.js` (now passes with Bandit 0.8), `test-values-game.js`, `test-spread.js`, `test-economy.js`, `test-gunplay.js`, agent tests listed in section 9.
+- Environment failures (not caused by these edits): `work/test_client_party_modes.cjs`, `server/test-modes.js`, `work/test_client_online_abilities.cjs` — `World asset missing: meta.json` (sparse checkout has no world assets); `work/test_touch_layout.cjs` pointer-lock assertion pre-existing; tests needing missing GLB/model assets (`test_ads_align`, `test_native_crouch`, `test_online_settings`, `test_reinject_parity`) not run.
+- Visual: no browser screenshots this pass (Chromium sysroot removed, native map/model assets missing here). All new UI rows were exercised in the fake-DOM real-page harness; layout/look on desktop and phone was **not viewed**, so Eddie should glance at Settings (all tabs) on desktop + phone.
 
 ## 14. Still mismatches and reasons
 
-1. Competitive/Premier/ranks/overtime — no ranked mode/server rules; app 5v5 is Unrated rules (Endgame at 12–12), vs bots or invite-code rooms. Needs game-design work, not a settings fix.
-2. Store/Battlepass/Collection depth — only weapon skins (6 looks) and a skin-modal Store tab; no VP/Radianite, daily offers, bundles, player cards, buddies, sprays inventory, titles, contracts, agent gear. Requires cosmetic/economy backend.
-3. Maps — Corrode and Summit missing (no native map data); TDM maps missing; mode-specific map pools missing; `F_MAPN` only six names.
-4. Audio — single music slider (no All/Menu/Agent Select/Video split, no mute-out-of-focus), no voice chat/PTT, no speaker config/HRTF option; occlusion approximate.
-5. Video — web-only knobs (quality presets, render scale, dynamic resolution, skyline, limit-FPS list) kept for phone performance; VSync row is stored only; no display mode/aspect, Reflex, per-material quality, sharpening, MSAA 2x/4x/FXAA choice, granular shadows, colourblind video mode.
-6. General/Crosshair — no settings search, reset-to-default, crosshair profiles, crosshair import/export, custom hex colour, separate ADS/sniper-scope crosshairs, map region names toggle, handedness, inventory toggle, network buffering, corpses/blood/tracer toggles.
-7. Controls — keybind subset (no Equip Spike key / cycle weapons / PTT), Operator zoom cycle/hold setting missing, touch ADS stays tap-toggle, touch buttons kept.
-8. Weapons — Bandit server run speed conflict (see section 7), client equip timers approximate, mode economy (Spike Rush/Swiftplay) simplified vs VALORANT.
-9. Agent online gaps — 16 agents marked DIFFERENT above have documented online rows/client handlers or visuals missing (Skye, Hush, Fade, Miks, Deadlock, and older items for Reyna, Killjoy, Cypher, Chamber, Iso, Neon, Waylay, Astra, Harbor, Clove, plus online smoke kinds). Offline kits exist.
-10. Modes — Replication still offered (retired in VALORANT); extra practice modes (Surf, Aim Training, Operator Duel, Rifle 2v2, Retake vs bots) kept deliberately; no real matchmaking, friends list, social panel, party chat; no VALORANT-style Range challenges.
-11. Sprays/party — single spray on T instead of expression wheel; simplified kill banner; party strip only.
-12. Tests not run / environment limitations — full `test_all` was not run; push-server/browser-visual `test_online_settings.cjs` not run; sparse checkout lacks most `models/`, `assets/`, `audio/` files, so some tests needing full native assets (`test_ads_align` needs jett-fp.glb, `test_native_crouch`, `test_online_settings`, `test_reinject_parity`) could not be run here. `work/test_touch_layout.cjs` pointer-lock assertion fails at HEAD too (`relock` now calls `xLockEl` which the test slice does not load).
+Backend / big items (documented only, not done):
+1. **Competitive ranks** — needs accounts, ranked MMR/rating service, rank badges and season logic; app has Unrated 5v5 rules only.
+2. **Premier** — needs persistent teams/divisions, weekly scheduled matches, standings and playoff service on top of accounts.
+3. **Battlepass** — needs a mission/XP tier service with reward catalog and purchase/claim flow; app has only the XP strip.
+4. **Friends list** — needs account identity plus social graph, presence, requests, block/report and party invites.
+5. **Voice chat** — needs WebRTC/voice relay service, PTT/device handling, party/team channels and moderation.
+6. **Missing maps Corrode and Summit** — need official/ported map geometry, collision, minimap and nav assets for both; TDM maps (District, Drift, Glitch, Kasbah, Piazza) also missing.
+7. **Real matchmaking** — needs queue service with region/latency buckets, party MMR, map/mode pools and dedicated room allocation; app uses invite-code rooms.
+
+Client / smaller items still open:
+8. Settings shell: no per-row reset arrows; global restore clears settings and reloads; no cloud sync. Crosshair profiles/import code are browser-local and use app's `VSXC1.` format; ADS has its own shape but shares colour with primary; Show Inventory / Hide HUD / team-colour crosshair / spectator options not added.
+9. General: handedness mirrors local viewmodel only; inventory option is vertical/horizontal only; network buffering appears only inside the FPS readout and only when FPS display is on; corpse/blood/tracer visuals are lightweight approximations.
+10. Audio: no separate All Music slider (only Menu & Lobby, Agent Select, Video), no Video/Announcer/Voice Chat volume sliders, no speaker config/HRTF option; Video music slider has no video music track yet; occlusion approximate; voice chat absent (backend item 5).
+11. Video: phone-performance controls kept visible (decision 1); VSync stored only; no display mode/aspect/resolution list, no MSAA 2x/4x/FXAA choices, no granular material/texture/UI quality, multithreading, Reflex/anti-lag, colourblind video mode; sharpening is a CSS filter.
+12. Controls: keybind list remains a subset (no PTT/team/party voice binds); touch ADS tap-toggle; Operator zoom exposes Cycle/Toggle only (no separate Hold).
+13. Weapons/economy: Bandit fixed and tested (decision 5); equip/holster times are calibration-driven and covered by server tests; client/server gunplay tests pass; reload cancel/swap/knife, pellet spread, movement accuracy checked via existing tests; Spike Rush/Swiftplay rules match wiki in source comments + client mirror but live mode run not possible here (missing world asset); buy menu sell/refund/request flows simplified.
+14. Agents: online rows/handlers exist for the 16 previously listed agents and tests pass (section 9); no live two-client visual verification possible in this environment; remaining differences are module look/scale/yaw and approximation of some effects, not missing rows.
+15. Modes/menus: Replication hidden but DOM/server kept (decision 2); Practice section holds extra modes (decision 3); no Competitive/Premier mode; no VALORANT-style Range challenges; ping/comms wheel and quick chat not full; career/collection/store/agent progression depth missing; ready check simplified.
+16. Sprays/party: expression wheel not built (kept documented; single spray on T with 8 designs and online sync); simplified kill banner; party strip + invite codes only.
+17. Tests: `test_ads_align`, `test_native_crouch`, `test_online_settings`, `test_reinject_parity`, `test_client_party_modes` (world/meta), `server/test-modes` (world/meta), `test_client_online_abilities` (world/meta), `test_touch_layout` (pointer-lock, pre-existing) not runnable/passing in this sparse checkout; browser visual check not done. `work/test_sniper_rescope_parity` etc. passed.
 
 ## 15. Decisions for Eddie
 
-1. **Web performance controls in Video** — hidden or kept? They are not in PC VALORANT but protect phones (quality presets, render scale, dynamic resolution, skyline, limit FPS). Currently kept visible; say if you want them hidden/dimmed as "device" options.
-2. **Replication tab** — VALORANT retired it. Hide from the queue UI (server/tests still support it) or leave it?
-3. **Extra practice modes** — Surf, Aim Training, Operator Duel, Rifle 2v2, Retake vs bots, custom cards: keep (currently kept) or hide behind "Practice"?
-4. **Hold aim default** — I changed mouse ADS/sniper aim to Hold (VALORANT default) and right-mouse-release now unscopes; touch ADS remains tap-toggle. Say if you want Toggle default on desktop instead.
-5. **Bandit run speed** — wiki says 5.4 m/s (0.8), valorant-api says 5.73 (0.85). Client uses 5.4; server data/calibration still 0.85 so `server/test-wiki-weapons.js` fails. Pick one and update server + calibration + `test_weapon_values`.
-6. **Scope overlay** — overlay CSS/lens/dot were reviewed (classes + `xsdAcc`/`xScopeLook`), only movement speed, sensitivity and re-scope logic changed. If you want a specific overlay visual change, name the sniper/zoom to compare.
+Pass 1 decisions all applied (1 phone Video controls kept, 2 Replication hidden, 3 Practice section, 4 Hold aim default, 5 Bandit 0.8 everywhere, 6 no scope overlay visual change). New questions for the next pass:
+1. **Crosshair import code** — app uses its own `VSXC1.` format. Do you want a Riot crosshair-code compatible parser/exporter (format reverse-engineering) or keep `VSXC1.`?
+2. **ADS crosshair colour** — ADS has separate shape settings but shares `S.xh` colour with primary. Separate colour per target, or is shared colour fine?
+3. **Video music slider** — stored and wired to `muMode() === "video"` but there is no video music track/player yet. Keep the row as future-ready, or hide until a video track exists?
+4. **Expression wheel** — kept documented only this pass (not small). Implement a 4-slot wheel on hold T next pass, or leave the single-spray `T` stamp?
+5. **Show Inventory / Hide HUD / team-colour crosshair** — add these General toggles next, or are handedness + inventory orientation enough?

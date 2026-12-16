@@ -2031,7 +2031,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
     <button role="tab" aria-selected="false" data-q="dm">Deathmatch</button>
     <button role="tab" aria-selected="false" data-q="tdm">Team Deathmatch</button>
     <button role="tab" aria-selected="false" data-q="esc">Escalation</button>
-    <button role="tab" aria-selected="false" data-q="rep">Replication</button>
+    <button role="tab" aria-selected="false" data-q="rep" hidden style="display:none!important">Replication</button>
     <button role="tab" aria-selected="false" data-q="custom">Custom</button>
   </div>
   <div class="x-qbody">
@@ -2042,7 +2042,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="x-qp" data-q="dm" hidden><button class="card x-qcard" id="dmBtn"><h3>Deathmatch</h3><p>Free-for-all. First to 40 kills wins.</p><span class="x-qchips"><span>8 players</span><span>First to 40</span></span><small>Free weapons · health packs drop on kills · 9:00 match</small></button></div>
   <div class="x-qp" data-q="tdm" hidden><button class="card x-qcard" id="tdmBtn"><h3>Team Deathmatch</h3><p>5v5. First team to 100 kills wins.</p><span class="x-qchips"><span>5 vs 5</span><span>9:30</span></span><small>Weapons upgrade every stage · abilities recharge every 40 s</small></button></div>
   <div class="x-qp" data-q="esc" hidden><button class="card x-qcard" id="escBtn"><h3>Escalation</h3><p>Weapons change each level. First team through all 12 levels, Odin to Knife, wins.</p><span class="x-qchips"><span>5 vs 5</span><span>10:00</span></span><small>7 kills per level · no buy, no abilities</small></button></div>
-  <div class="x-qp" data-q="rep" hidden><button class="card x-qcard" id="repBtn"><h3>Replication</h3><p>Plant or defuse the Spike with your whole team on your agent. First to 5 rounds wins.</p><span class="x-qchips"><span>5 vs 5</span><span>First to 5</span></span><small>Spike · first to 5 rounds · credits 900 / 2400 / 3900 / 6000 each round · gear resets every round</small></button></div>
+  <div class="x-qp" data-q="rep" hidden style="display:none!important"><button class="card x-qcard" id="repBtn"><h3>Replication</h3><p>Plant or defuse the Spike with your whole team on your agent. First to 5 rounds wins.</p><span class="x-qchips"><span>5 vs 5</span><span>First to 5</span></span><small>Spike · first to 5 rounds · credits 900 / 2400 / 3900 / 6000 each round · gear resets every round</small></button></div>
   <div class="x-qp" data-q="custom" hidden>
   <div class="feat">
     <div><small>MINI-GAME · 3 vs 3 · Ascent, B site</small><h2>Retake 3v3</h2></div>
@@ -2053,27 +2053,32 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
     <h2 class="x-h" id="hBots">VS BOTS <small>5v5 · Ascent, Bind, Haven, Split, Lotus, Breeze, Sunset, Icebox</small></h2>
     <div class="modes x-two">
       <button class="card" id="pm5v5"><span class="new">GO</span><h3>5v5 vs bots</h3><p>Beta · pick your map before the match</p></button>
+    </div>
+  </section>
+  <section class="x-sec" id="xPractice" aria-labelledby="hPractice">
+    <h2 class="x-h" id="hPractice">PRACTICE <small>Extra practice modes: Retake, duels, Surf and Aim Training</small></h2>
+    <div class="modes x-two">
       <button class="card" id="pmRetake"><span class="new">PLAY</span><h3>Retake vs bots</h3><p>3 vs 3 · Ascent, B site</p></button>
       <button class="card" id="pmMini"><span class="new">PLAY</span><h3>Play Versus</h3><p>1v1 and 2v2, all online</p></button>
+      <button class="card" id="duelBtn"><span class="new">PLAY</span><h3>Operator Duel</h3><p>1 vs 1 · Operator and a knife</p></button>
+      <button class="card" id="rifleBtn"><span class="new">PLAY</span><h3>Rifle 2v2</h3><p>2 vs 2 · Vandal and Phantom</p></button>
+    </div>
+    <div class="x-row" style="margin-top:12px">
+      <section class="x-sec" aria-labelledby="hSurf">
+        <h2 class="x-h" id="hSurf">SURF <small>Two maps · against the clock</small></h2>
+        <div class="x-chips"><button class="x-chip" id="surfBtn">Boreas <small>Play</small></button><button class="x-chip" id="utoBtn">Utopia <small>Play</small></button></div>
+      </section>
+      <section class="x-sec" aria-labelledby="hAim">
+        <h2 class="x-h" id="hAim">AIM TRAINING</h2>
+        <button class="card" id="aimBtn"><span class="new">NEW</span><h3>Aim Training</h3><p>Solo · bots and every gun</p><span class="x-soon">Play</span></button>
+      </section>
     </div>
   </section>
   <section class="x-sec" id="xVersus" aria-labelledby="hVs">
     <h2 class="x-h" id="hVs">VERSUS</h2>
     <div class="x-chips"><button class="x-chip" id="vsQuick">Play Versus <small>1v1 and 2v2, all online</small></button></div>
-    <div class="modes x-two">
-      <button class="card" id="duelBtn"><span class="new">PLAY</span><h3>Operator Duel</h3><p>1 vs 1 · Operator and a knife</p></button>
-      <button class="card" id="rifleBtn"><span class="new">PLAY</span><h3>Rifle 2v2</h3><p>2 vs 2 · Vandal and Phantom</p></button>
-    </div>
   </section>
-  <div class="x-row">
-    <section class="x-sec" aria-labelledby="hSurf">
-      <h2 class="x-h" id="hSurf">SURF <small>Two maps · against the clock</small></h2>
-      <div class="x-chips"><button class="x-chip" id="surfBtn">Boreas <small>Play</small></button><button class="x-chip" id="utoBtn">Utopia <small>Play</small></button></div>
-    </section>
-    <section class="x-sec" aria-labelledby="hAim">
-      <h2 class="x-h" id="hAim">AIM TRAINING</h2>
-      <button class="card" id="aimBtn"><span class="new">NEW</span><h3>Aim Training</h3><p>Solo · bots and every gun</p><span class="x-soon">Play</span></button>
-    </section>
+
   </div>
   </div>
   </div>
@@ -2101,7 +2106,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <section class="x-qon" id="xOn" aria-labelledby="xOnH">
     <div class="x-qon__h"><h3 id="xOnH">Online</h3><small>Party with friends · the leader picks the mode · bots fill empty slots</small><label class="x-qon__nm">Name <input id="xOnName" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false"></label></div>
     <div class="x-qon__row">
-      <div class="x-qon__seg" role="group" aria-label="Online mode"><button type="button" data-om="dm" aria-pressed="false">Deathmatch</button><button type="button" data-om="tdm" aria-pressed="true">Team Deathmatch</button><button type="button" data-om="five" aria-pressed="false">Unrated (Spike)</button><button type="button" data-om="esc" aria-pressed="false">Escalation</button><button type="button" data-om="swift" aria-pressed="false">Swiftplay</button><button type="button" data-om="sr" aria-pressed="false">Spike Rush</button><button type="button" data-om="rep" aria-pressed="false">Replication</button><button type="button" data-om="skm" aria-pressed="false">Skirmish 1v1</button><button type="button" data-om="surf" aria-pressed="false">Surf (solo)</button><button type="button" data-om="aim" aria-pressed="false">Aim Training (solo)</button><button type="button" data-om="range" aria-pressed="false">Range (solo)</button><button type="button" data-om="retake" aria-pressed="false">Retake 3v3</button><button type="button" data-om="rifle" aria-pressed="false">Rifle 2v2</button><button type="button" data-om="duel" aria-pressed="false">Operator Duel</button><button type="button" data-om="custom" aria-pressed="false">Custom (hub)</button></div>
+      <div class="x-qon__seg" role="group" aria-label="Online mode"><button type="button" data-om="dm" aria-pressed="false">Deathmatch</button><button type="button" data-om="tdm" aria-pressed="true">Team Deathmatch</button><button type="button" data-om="five" aria-pressed="false">Unrated (Spike)</button><button type="button" data-om="esc" aria-pressed="false">Escalation</button><button type="button" data-om="swift" aria-pressed="false">Swiftplay</button><button type="button" data-om="sr" aria-pressed="false">Spike Rush</button><button type="button" data-om="rep" aria-pressed="false" hidden style="display:none!important">Replication</button><button type="button" data-om="skm" aria-pressed="false">Skirmish 1v1</button><button type="button" data-om="surf" aria-pressed="false">Surf (solo)</button><button type="button" data-om="aim" aria-pressed="false">Aim Training (solo)</button><button type="button" data-om="range" aria-pressed="false">Range (solo)</button><button type="button" data-om="retake" aria-pressed="false">Retake 3v3</button><button type="button" data-om="rifle" aria-pressed="false">Rifle 2v2</button><button type="button" data-om="duel" aria-pressed="false">Operator Duel</button><button type="button" data-om="custom" aria-pressed="false">Custom (hub)</button></div>
       <label class="x-qon__nm">Map <select id="xOnMap"><option value="ascent">Ascent</option><option value="bind">Bind</option><option value="haven">Haven</option><option value="split">Split</option><option value="lotus">Lotus</option><option value="breeze">Breeze</option><option value="sunset">Sunset</option><option value="abyss">Abyss</option><option value="fracture">Fracture</option><option value="pearl">Pearl</option><option value="icebox">Icebox</option><option value="random">Random</option></select></label>
       <label class="x-qon__nm">Bots <select id="xOnDiff"><option value="easy">Easy (practice)</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
       <label class="x-qon__nm" id="xOnRankedRow"><input type="checkbox" id="xOnRanked"> Ranked (Retake/Rifle)</label>
@@ -2372,9 +2377,22 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   /* lobby community card */
   #lobby #discBtn{white-space:nowrap;flex:0 0 auto}
   #lobby .x-row2 .online{min-height:44px;box-sizing:border-box;padding:0 14px}
+#mSet .x-setbar{display:flex;gap:8px;align-items:center;margin:0 0 10px;flex-wrap:wrap}
+#mSet .x-setq{flex:1 1 160px;min-width:0;background:rgba(236,232,225,.06);border:1px solid rgba(236,232,225,.22);color:var(--bone,#ece8e1);font:inherit;font-size:13px;padding:8px 10px;border-radius:2px}
+#mSet .x-setq:focus{outline:2px solid #ff4655;outline-offset:1px}
+#mSet .x-setrst{white-space:nowrap;font-size:12px;padding:8px 10px}
+#mSet .x-xcp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#mSet .x-sel,#mSet .x-xcode{background:rgba(236,232,225,.06);border:1px solid rgba(236,232,225,.22);color:var(--bone,#ece8e1);font:inherit;font-size:12px;padding:6px 8px;border-radius:2px;min-width:0}
+#mSet .x-xcode{flex:1 1 150px;max-width:220px}
+#mSet .x-mini{font-size:11px;padding:6px 8px}
+#mSet .x-hexw{display:flex;gap:6px;align-items:center}
+#mSet .x-hex{width:34px;height:28px;padding:0;border:1px solid rgba(236,232,225,.25);background:none;cursor:pointer}
+#mSet .x-hext{width:86px;background:rgba(236,232,225,.06);border:1px solid rgba(236,232,225,.22);color:var(--bone,#ece8e1);font:inherit;font-size:12px;padding:6px 8px;border-radius:2px;text-transform:lowercase}
+#game.x-invh .x-brs{flex-direction:row;align-items:flex-end}
 </style>
 <div class="modal" id="mSet"><div class="mbox" role="dialog" aria-labelledby="hSet"><button class="x" data-close aria-label="Close">×</button>
   <h2 id="hSet">Settings</h2>
+  <div class="x-setbar"><input type="search" class="x-setq" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false" /><button type="button" class="ghost x-setrst">Restore defaults</button></div>
   <div class="x-tabs" role="tablist" id="xSTab" aria-orientation="vertical"><button class="on" data-st="g" role="tab" aria-selected="true">General</button><button data-st="c" role="tab" aria-selected="false">Controls</button><button data-st="x" role="tab" aria-selected="false">Crosshair</button><button data-st="v" role="tab" aria-selected="false">Video</button><button data-st="a" role="tab" aria-selected="false">Audio</button></div>
   <div class="st-c">
   <div data-sp="g" role="tabpanel" aria-label="General">
@@ -2392,6 +2410,14 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="st-sl"><div class="srow"><label for="sMmSize">Minimap size</label><b id="vMmSize">1.00</b></div><input type="range" id="sMmSize" min="0.7" max="1.4" step="0.05" value="1" /></div>
   <div class="st-sl"><div class="srow"><label for="sMmZoom">Minimap zoom</label><b id="vMmZoom">1.00</b></div><input type="range" id="sMmZoom" min="0.5" max="1.5" step="0.05" value="1" /></div>
   <div class="srow"><label for="xMmCone">Minimap vision cones<br /><small class="st-n">Show the direction each player is looking on the minimap</small></label><input type="checkbox" id="xMmCone" role="switch" checked /></div>
+  <p class="st-h">Interface</p>
+  <div class="srow x-sr"><span class="st-l">Show Map Region Names</span><div class="seg" id="xMapNm"><button data-v="always" class="on">Always</button><button data-v="buy">Buy Phase</button><button data-v="never">Never</button></div></div>
+  <div class="srow x-sr"><span class="st-l">First Person Handedness</span><div class="seg" id="xHand"><button data-v="right" class="on">Right</button><button data-v="left">Left</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Inventory Orientation</span><div class="seg" id="xInvO"><button data-v="v" class="on">Vertical</button><button data-v="h">Horizontal</button></div></div>
+  <div class="srow"><label for="xNetBuf">Network buffering display<br /><small class="st-n">Show the network buffering line in the FPS readout</small></label><input type="checkbox" id="xNetBuf" role="switch" /></div>
+  <div class="srow"><label for="xCorp">Show corpses<br /><small class="st-n">Keep dead player bodies on the ground</small></label><input type="checkbox" id="xCorp" role="switch" checked /></div>
+  <div class="srow"><label for="xBld">Show blood<br /><small class="st-n">Red hit drops when a bullet hits a player</small></label><input type="checkbox" id="xBld" role="switch" checked /></div>
+  <div class="srow"><label for="xTrc">Show bullet tracers<br /><small class="st-n">Draw the bullet streak from the gun</small></label><input type="checkbox" id="xTrc" role="switch" checked /></div>
   <p class="st-h x-nv">Gameplay</p>
   <div class="srow x-nv"><label for="xAuR">Auto-reload<br /><small class="st-n">Reload automatically when the magazine runs empty</small></label><input type="checkbox" id="xAuR" role="switch" /></div>
   <div class="srow x-nv">Bot difficulty<div class="seg" data-key="diff"><button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button></div></div>
@@ -2401,6 +2427,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="srow x-sr"><span class="st-l">Aim Down Sights (other weapons)</span><div class="seg" id="xAimMode"><button data-v="hold" class="on">Hold</button><button data-v="toggle">Toggle</button></div></div>
   <div class="srow x-sr"><span class="st-l">Sniper Rifle Aim</span><div class="seg" id="xSniperAim"><button data-v="hold" class="on">Hold</button><button data-v="toggle">Toggle</button></div></div>
   <div class="srow x-sr"><span class="st-l">Auto Re-enter Scope<br /><small class="st-n">After a scoped shot, re-scope when the gun is ready while aim is held</small></span><div class="seg" id="xAutoRS"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Operator Zoom<br /><small class="st-n">Cycle: aim again to change zoom level. Toggle: aim on or off; Toggle Zoom Level changes zoom</small></span><div class="seg" id="xOpZoom"><button data-v="cycle" class="on">Cycle</button><button data-v="toggle">Toggle</button></div></div>
   <p class="st-h">Movement</p>
   <div class="srow"><label for="xTogWalk">Toggle Walk<br /><small class="st-n">Press Walk once to walk, again to run</small></label><input type="checkbox" id="xTogWalk" role="switch" /></div>
   <div class="srow"><label for="xTogCrouch">Toggle Crouch<br /><small class="st-n">Press Crouch once to crouch, again to stand</small></label><input type="checkbox" id="xTogCrouch" role="switch" /></div>
@@ -2415,7 +2442,13 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   </div>
   <div data-sp="x" role="tabpanel" aria-label="Crosshair" hidden>
   <div class="x-xhp"><canvas id="xhPrev" width="480" height="320" role="img" aria-label="Crosshair preview"></canvas></div>
+  <div class="srow x-sr"><span class="st-l">Crosshair Profile</span><span class="x-xcp"><select id="xcProf" class="x-sel" aria-label="Crosshair profile"></select><button type="button" class="ghost x-mini" id="xcProfSave">Save</button><button type="button" class="ghost x-mini" id="xcProfDel">Delete</button></span></div>
+  <div class="srow x-sr"><span class="st-l">Edit crosshair for</span><div class="seg" id="xcTgt"><button data-v="pri" class="on">Primary</button><button data-v="ads">ADS</button><button data-v="sniper">Sniper Scope</button></div></div>
+  <div class="srow x-sr" id="xcAdsRow" hidden><span class="st-l">Use primary crosshair for ADS</span><div class="seg" id="xcAdsSame"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
   <div class="srow">Crosshair color<div class="sw" id="xhSw"></div></div>
+  <div class="srow x-sr"><span class="st-l">Custom crosshair color</span><span class="x-hexw"><input type="color" class="x-hex" value="#ffffff" aria-label="Custom crosshair color picker" /><input type="text" class="x-hext" value="#ffffff" maxlength="7" placeholder="#RRGGBB" aria-label="Custom crosshair hex color" autocomplete="off" spellcheck="false" /></span></div>
+  <div class="srow x-sr"><span class="st-l">Crosshair code</span><span class="x-xcp"><input type="text" class="x-xcode" placeholder="Paste code" aria-label="Crosshair import or export code" autocomplete="off" spellcheck="false" /><button type="button" class="ghost x-mini" id="xcExp">Export</button><button type="button" class="ghost x-mini" id="xcImp">Import</button></span></div>
+  <div class="srow x-sr"><span class="st-l">Reset crosshair</span><button type="button" class="ghost x-mini" id="xcRst">Restore default crosshair</button></div>
   <div class="srow x-sr"><span class="st-l">Crosshair</span><div class="seg" id="xXhM"><button data-v="static">Static</button><button data-v="dynamic" class="on">Dynamic</button></div></div>
   <div class="srow x-nv">Hit marker<div class="seg" data-key="hm"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
   <div class="srow x-nv">Damage numbers<div class="seg" data-key="dn"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
@@ -2431,6 +2464,8 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="srow x-sr"><span class="st-l">Resolution</span><div class="seg" id="xRes"><button data-v="std" class="on">Standard</button><button data-v="retina">Native (sharp)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Render scale</span><div class="seg" id="xRsc"><button data-v="auto">Auto (may lower to hold 60 FPS)</button><button data-v="1" class="on">100%</button><button data-v="0.85">85%</button><button data-v="0.8">80%</button><button data-v="0.7">70%</button><button data-v="0.5">50% (fastest)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Anti-aliasing</span><div class="seg" id="xAA"><button data-v="1" class="on">On</button><button data-v="0">Off (faster on weak graphics)</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Experimental sharpening<br /><small class="st-n">Adds contrast and colour to the game image (small GPU cost)</small></span><div class="seg" id="xSharp"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Teammate and Spike outlines</span><div class="seg" id="xOutl"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
   <div class="srow x-sr"><span class="st-l">Shadows</span><div class="seg" id="xShd"><button data-v="off" class="on">Off (coolest)</button><button data-v="map">Map only</button><button data-v="all">Everything (hotter)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Skyline and far decor</span><div class="seg" id="xSky"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
   </div>
@@ -2439,7 +2474,11 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="st-sl"><div class="srow"><label for="sVol">Master volume</label><b id="vVol">70%</b></div><input type="range" id="sVol" min="0" max="100" step="1" value="70" /></div>
   <div class="st-sl"><div class="srow"><label for="sSfx">Sound effects</label><b id="vSfx">100%</b></div><input type="range" id="sSfx" min="0" max="100" step="1" value="100" /></div>
   <div class="st-sl"><div class="srow"><label for="sVoice">Voice-over</label><b id="vVoice">100%</b></div><input type="range" id="sVoice" min="0" max="100" step="1" value="100" /></div>
-  <div class="st-sl"><div class="srow"><label for="sMus">Music volume</label><b id="vMus">40%</b></div><input type="range" id="sMus" min="0" max="100" step="1" value="40" /></div>
+  <p class="st-h">Music</p>
+  <div class="st-sl"><div class="srow"><label for="sMus">Menu &amp; Lobby music</label><b id="vMus">40%</b></div><input type="range" id="sMus" min="0" max="100" step="1" value="40" /></div>
+  <div class="st-sl"><div class="srow"><label for="sAgMus">Agent Select music</label><b id="vAgMus">40%</b></div><input type="range" id="sAgMus" min="0" max="100" step="1" value="40" /></div>
+  <div class="st-sl"><div class="srow"><label for="sVdMus">Video music</label><b id="vVdMus">40%</b></div><input type="range" id="sVdMus" min="0" max="100" step="1" value="40" /></div>
+  <div class="srow"><label for="xMuteBg">Mute music out of focus<br /><small class="st-n">Mute music when this tab is in the background</small></label><input type="checkbox" id="xMuteBg" role="switch" checked /></div>
   </div>
 
   <div class="row"><button class="play" data-close>Done</button></div>
@@ -2881,7 +2920,8 @@ const say = (msg, ms) => { toast.textContent = msg; toast.classList.add("on"); c
 document.querySelectorAll(".soon").forEach((b) => b.onclick = () => say("Coming soon"));
 // ---- settings, inventory, stats (in memory) ----
 const S = { sens: 0.4, vol: 70, sfx: 100, voice: 100, bright: 100, fps: false, xh: "#ffffff", diff: "normal", muted: false, weapon: "Vandal", hm: false, dn: false,
-  scopedSens: 1, adsSens: 1, invMouse: false, adsHold: true, sniperHold: true, autoRescope: true, togWalk: false, togCrouch: false, mmSize: 1, mmZoom: 1, mmCone: true, vsync: false, autoReload: false }; // VALORANT parity: no auto-reload default, aim assist removed (hidden row x-nv keeps legacy state) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
+  scopedSens: 1, adsSens: 1, invMouse: false, adsHold: true, sniperHold: true, autoRescope: true, togWalk: false, togCrouch: false, mmSize: 1, mmZoom: 1, mmCone: true, vsync: false, autoReload: false,
+  agentMus: 40, videoMus: 40, muteBg: true, mapNames: "always", leftHand: false, invHoriz: false, netBuf: false, corpses: true, blood: true, tracers: true, sharpen: false, outlines: true, opZoom: "cycle", adsSep: false }; // VALORANT parity: no auto-reload default, aim assist removed (hidden row x-nv keeps legacy state) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
 let mode = "retake";
 // rate = shots/s, body/head/legs = damage 0-30 m, ff = [body, head, legs] past ffd m (ff2 past ffd2), rec = recoil. mag / rate / pel / damage
 // = models/valorant/weapon-calibration.js (= server weapons.json = valorant-api 13.08, floored; qa-36: was stale - Operator 0.75/s,
@@ -3201,7 +3241,7 @@ const open = (id) => { const m = $(id); m.hidden = false; m.classList.add("on");
 const closeAll = () => document.querySelectorAll(".modal.on").forEach((m) => { m.classList.remove("on"); m.hidden = true; });
 // settings
 // crosshair (Valorant-style): state in S.xc; one canvas, redrawn only when settings or the spread gap change
-S.xc = { ol: true, olo: 0.5, olt: 1, dot: false, dto: 1, dt: 2, fade: true, inr: { on: true, op: 0.8, len: 6, th: 2, off: 3, me: false, mm: 1, fe: true, fm: 1 }, out: { on: true, op: 0.35, len: 2, th: 2, off: 10, me: true, mm: 1, fe: true, fm: 1 }, sd: { on: true, op: 0.75, th: 1 }, sgOv: false }; // sgOv: "Override all primary crosshairs with my primary crosshair" (off: shotguns draw VALORANT's ring crosshair). VALORANT defaults (Settings > Crosshair, code 0): outlines .5 / 1, dot off (opacity 1, thickness 2), inner .8/6/2/3 with movement error off and firing error on, outer .35/2/2/10 with both on (multipliers 1), fade with firing error on, sniper scope dot red .75 / 1
+S.xc = { ol: true, olo: 0.5, olt: 1, dot: false, dto: 1, dt: 2, fade: true, inr: { on: true, op: 0.8, len: 6, th: 2, off: 3, me: false, mm: 1, fe: true, fm: 1 }, out: { on: true, op: 0.35, len: 2, th: 2, off: 10, me: true, mm: 1, fe: true, fm: 1 }, sd: { on: true, op: 0.75, th: 1 }, sgOv: false }; S.xcAds = JSON.parse(JSON.stringify(S.xc)); S.xcDef = JSON.parse(JSON.stringify(S.xc)); var xCTgt = "pri"; // sgOv: "Override all primary crosshairs with my primary crosshair" (off: shotguns draw VALORANT's ring crosshair). VALORANT defaults (Settings > Crosshair, code 0): outlines .5 / 1, dot off (opacity 1, thickness 2), inner .8/6/2/3 with movement error off and firing error on, outer .35/2/2/10 with both on (multipliers 1), fade with firing error on, sniper scope dot red .75 / 1
 const XC_COL = { White: "#ffffff", Green: "#00ff00", "Yellow-Green": "#adff2f", "Green-Yellow": "#dfff00", Yellow: "#ffff00", Cyan: "#00ffff", Pink: "#ff00ff", Red: "#ff0000" };
 const XCF = [["Outlines", "ol"], ["Outline opacity", "olo", 0, 1, 0.05], ["Outline thickness", "olt", 1, 6, 1], ["Center dot", "dot"], ["Center dot opacity", "dto", 0, 1, 0.05], ["Center dot thickness", "dt", 1, 6, 1], ["Fade crosshair with firing error", "fade"],
   ["Inner lines", "inr.on"], ["Inner opacity", "inr.op", 0, 1, 0.05], ["Inner length", "inr.len", 0, 20, 1], ["Inner thickness", "inr.th", 1, 10, 1], ["Inner offset", "inr.off", 0, 20, 1], ["Inner movement error", "inr.me"], ["Inner movement error multiplier", "inr.mm", 0, 3, 0.1], ["Inner firing error", "inr.fe"], ["Inner firing error multiplier", "inr.fm", 0, 3, 0.1],
@@ -3213,18 +3253,22 @@ const XCF = [["Outlines", "ol"], ["Outline opacity", "olo", 0, 1, 0.05], ["Outli
 const XC_OLD = [{ ol: true, olo: 0.5, dot: false, dt: 2, inr: { on: true, op: 0.8, len: 6, th: 2, off: 3 }, out: { on: true, op: 0.35, len: 2, th: 2, off: 10 }, me: false, fe: true },
   { ol: true, olo: 0.5, dot: false, dt: 2, inr: { on: true, op: 0.8, len: 6, th: 2, off: 3 }, out: { on: true, op: 0.35, len: 2, th: 2, off: 10 }, me: true, fe: true }];
 const xcEq = (a, b) => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => xcEq(a[k], b[k])));
+function xcApplyTo(dst, x) { if (!x || typeof x !== "object" || !dst) return false; XCF.forEach(([, p, lo, hi]) => { const v = p.split(".").reduce((a, k) => (a && typeof a === "object" ? a[k] : undefined), x); if (lo == null ? typeof v === "boolean" : Number.isFinite(v) && v >= lo && v <= hi) { const ks = p.split("."), o = ks.length > 1 ? dst[ks[0]] : dst; if (o && typeof o === "object") o[ks[ks.length - 1]] = v; } }); return true; }
 function xcRestore(x) { if (!x || typeof x !== "object" || XC_OLD.some((d) => xcEq(x, d))) return false; // untouched old default: keep the new (VALORANT) defaults
-  XCF.forEach(([, p, lo, hi]) => { const v = p.split(".").reduce((a, k) => (a && typeof a === "object" ? a[k] : undefined), x); if (lo == null ? typeof v === "boolean" : Number.isFinite(v) && v >= lo && v <= hi) xcSet(p, v); });
+  xcApplyTo(S.xc, x);
   for (const k of ["me", "fe"]) if (typeof x[k] === "boolean" && !(x.inr && typeof x.inr[k] === "boolean")) S.xc.inr[k] = S.xc.out[k] = x[k]; // saved before per-line error toggles
   return true; }
-const X0 = () => S.xc; const xcGet = (p) => p.split(".").reduce((o, k) => o[k], S.xc);
-const xcSet = (p, v) => { const k = p.split("."), o = k.length > 1 ? S.xc[k[0]] : S.xc; o[k[k.length - 1]] = v; };
+const xcRoot = () => (xCTgt === "ads" ? S.xcAds : S.xc); const xcGet = (p) => p.split(".").reduce((o, k) => o[k], xcRoot());
+const xcSet = (p, v) => { const k = p.split("."), o = k.length > 1 ? xcRoot()[k[0]] : xcRoot(); o[k[k.length - 1]] = v; };
+function xcReset() { try { xcApplyTo(S.xc, S.xcDef); xcApplyTo(S.xcAds, S.xcDef); S.adsSep = false; xHexApply("#ffffff", false); } catch (e) {} try { xcUI(); const as = $("xcAdsSame"); if (as) as.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === "0")); if ($("xcAdsRow")) $("xcAdsRow").hidden = xCTgt !== "ads"; xhAll(); window.xSetSave && window.xSetSave(); } catch (e) {} }
 function xhDraw(cv, gap) {
   cv = cv || document.getElementById("xhC"); if (!cv) return;
   if (gap == null) { try { gap = xhE; } catch (e) { gap = 0; } }
+  const inGame = cv.id === "xhC";
+  const X = inGame ? ((typeof ads !== "undefined" && ads === 1 && S.adsSep && S.xcAds) ? S.xcAds : S.xc) : (xCTgt === "ads" && S.xcAds ? S.xcAds : S.xc); // separate ADS crosshair when enabled; preview shows the target being edited
   const gm = Math.max(0, (gap && +gap.m) || 0), gf = Math.max(0, (gap && typeof gap === "object" ? +gap.f : +gap) || 0); // movement / firing error, px
-  const lg = (L) => (L.me ? gm * (+L.mm || 0) : 0) + (L.fe ? gf * (+L.fm || 0) : 0), fk = X0().fade ? Math.max(0.3, 1 - gf / 30) : 1; // each line set adds the error it is set to show; fade with firing error
-  const X = S.xc, x = cv.getContext("2d"), cx = cv.width / 4, cy = cv.height / 4, R = [], ot = Math.max(1, +X.olt || 1);
+  const lg = (L) => (L.me ? gm * (+L.mm || 0) : 0) + (L.fe ? gf * (+L.fm || 0) : 0), fk = X.fade ? Math.max(0.3, 1 - gf / 30) : 1; // each line set adds the error it is set to show; fade with firing error
+  const x = cv.getContext("2d"), cx = cv.width / 4, cy = cv.height / 4, R = [], ot = Math.max(1, +X.olt || 1);
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(2, 0, 0, 2, 0, 0);
   const sg = gap && typeof gap === "object" ? +gap.sg || 0 : 0;
   if (sg > 0 && !X.sgOv) { // VALORANT's default shotgun crosshair (Shorty / Bucky / Judge): a thin ring at the pellet spread + centre dot, no lines
@@ -3248,7 +3292,9 @@ function xsdDraw() { const el = document.getElementById("xScD"), D = S.xc.sd || 
 const xhAll = () => { xhDraw(); xhDraw(document.getElementById("xhPrev"), 0); xsdDraw(); };
 function xcUI() {
   const box = $("xcSet"); box.innerHTML = "";
+  const sn = xCTgt === "sniper";
   XCF.forEach(([n, p, lo, hi, st]) => {
+    const isSn = p.indexOf("sd.") === 0; if (sn ? !isSn : isSn) return;
     const id = "xc_" + p.replace(".", "_"), r = document.createElement("div"); r.className = "srow";
     if (lo == null) {
       r.innerHTML = `<label for="${id}">${n}</label><input type="checkbox" id="${id}"${xcGet(p) ? " checked" : ""} />`; box.append(r);
@@ -3261,9 +3307,30 @@ function xcUI() {
       box.append(r, i);
     }
   });
+  const row = $("xcAdsRow"); if (row) row.hidden = xCTgt !== "ads";
+  const sg = $("xcAdsSame"); if (sg) sg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === (S.adsSep ? "0" : "1")));
   xhAll();
 }
-const applyBright = () => { const c = document.querySelector("#game > canvas"); if (c) c.style.filter = +S.bright === 100 ? "" : `brightness(${S.bright / 100})`; }; // default 100%: no filter at all (brightness(1) still made the WebGL canvas a filtered layer every frame)
+const xVidFilter = () => { let f = ""; if (+S.bright !== 100) f += `brightness(${S.bright / 100})`; if (S.sharpen) f += (f ? " " : "") + "contrast(1.06) saturate(1.08)"; return f; };
+const applyBright = () => { const c = document.querySelector("#game > canvas"); if (c) c.style.filter = xVidFilter(); };
+function xParityApply() {
+  try { const g = document.getElementById("game"); if (g) g.classList.toggle("x-invh", !!S.invHoriz); } catch (e) {}
+  try { applyBright(); } catch (e) {}
+  try { if (typeof XSIL !== "undefined") XSIL.on = S.outlines !== false && !/[?&]nosil\b/.test(location.search || ""); } catch (e) {}
+  try { document.documentElement.style.setProperty("--mm-s", String(S.mmSize || 1)); } catch (e) {}
+  try { document.documentElement.style.setProperty("--xh", S.xh); } catch (e) {}
+  try { if (typeof XDEAD !== "undefined" && S.corpses === false) for (const e of XDEAD) { try { e.c.m.visible = false; if (e.gn) e.gn.visible = false; } catch (er) {} } } catch (e) {}
+}
+function xHexApply(c, save) { if (!/^#[0-9a-f]{6}$/i.test(c || "")) return false; S.xh = c.toLowerCase(); try { document.documentElement.style.setProperty("--xh", S.xh); } catch (e) {} try { $("xhSw").querySelectorAll("button").forEach((x) => x.classList.toggle("on", XC_COL[x.title] === S.xh)); } catch (e) {} try { document.querySelectorAll("#mSet .x-hex, #mSet .x-hext").forEach((el) => { el.value = S.xh; }); } catch (e) {} try { xhAll(); } catch (e) {} if (save !== false) try { window.xSetSave && window.xSetSave(); } catch (e) {} return true; }
+const xcSnapshot = () => ({ c: S.xh, x: JSON.parse(JSON.stringify(S.xc)), a: JSON.parse(JSON.stringify(S.xcAds)), sep: !!S.adsSep });
+function xcProfLoad() { try { const a = JSON.parse(localStorage.getItem("vs.xcp") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function xcProfStore(arr) { try { localStorage.setItem("vs.xcp", JSON.stringify(arr)); } catch (e) {} }
+var xcProfSel = -1;
+function xcProfRender(sel) { const el = $("xcProf"); if (!el) return; const arr = xcProfLoad(), idx = sel == null ? -1 : +sel; xcProfSel = idx; el.innerHTML = '<option value="-1">Current crosshair</option>' + arr.map((p, i) => `<option value="${i}">${String(p.n || ("Profile " + (i + 1))).replace(/[<>&"]/g, "")}</option>`).join(""); el.value = String(idx); try { el.selectedIndex = idx; } catch (e) {} }
+function xcProfApply(snap) { if (!snap || typeof snap !== "object") return; if (typeof snap.c === "string" && /^#[0-9a-f]{6}$/i.test(snap.c)) { S.xh = snap.c.toLowerCase(); try { document.documentElement.style.setProperty("--xh", S.xh); } catch (e) {} } if (snap.x) xcApplyTo(S.xc, snap.x); if (snap.a) xcApplyTo(S.xcAds, snap.a); S.adsSep = !!snap.sep; try { $("xhSw").querySelectorAll("button").forEach((b) => b.classList.toggle("on", XC_COL[b.title] === S.xh)); } catch (e) {} try { document.querySelectorAll("#mSet .x-hex, #mSet .x-hext").forEach((el) => { el.value = S.xh; }); } catch (e) {} try { xcUI(); xhAll(); } catch (e) {} try { window.xSetSave && window.xSetSave(); } catch (e) {} }
+function xcCodePack() { const snap = xcSnapshot(); snap.t = xCTgt; return "VSXC1." + btoa(unescape(encodeURIComponent(JSON.stringify(snap)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); }
+function xcCodeUnpack(code) { try { const s = String(code || "").trim(); if (!/^VSXC1\./.test(s)) return null; let b = s.slice(6).replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "="; const o = JSON.parse(decodeURIComponent(escape(atob(b)))); return o && typeof o === "object" ? o : null; } catch (e) { return null; } }
+function xSetResetAll() { try { const keep = new Set(["vs.map", "vs.lastAg", "vs.skins", "vs.career", "vs.prof2", "vs.serverToken", "vs.portrait", "vs.spray", "vs.thud"]); const del = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf("vs.") === 0 && !keep.has(k)) del.push(k); } del.forEach((k) => localStorage.removeItem(k)); } catch (e) {} try { window.xSetMem = null; location.reload(); } catch (e) {} } // default 100%: no filter at all (brightness(1) still made the WebGL canvas a filtered layer every frame)
 // inventory
 function renderInv() {
   $("invList").innerHTML = "";
@@ -3404,10 +3471,43 @@ function xLobbyInit() {
     cb("xInvM", "invMouse"); cb("xMmCone", "mmCone"); cb("xTogWalk", "togWalk"); cb("xTogCrouch", "togCrouch");
     try { document.documentElement.style.setProperty("--mm-s", String(S.mmSize || 1)); } catch (e) {}
   });
+  bind("parity settings", () => {
+    const rngM = (id, key, lab) => { const el = $(id), lb = $(lab); if (!el) return; const v = S[key] == null ? 40 : +S[key]; el.value = String(v); if (lb) lb.textContent = v + "%"; el.oninput = (e) => { S[key] = +e.target.value; if (lb) lb.textContent = S[key] + "%"; try { window.xSetSave && window.xSetSave(); } catch (er) {} }; };
+    rngM("sAgMus", "agentMus", "vAgMus"); rngM("sVdMus", "videoMus", "vVdMus");
+    const cb = (id, key) => { const el = $(id); if (!el) return; el.checked = key === "muteBg" ? S.muteBg !== false : key === "corpses" ? S.corpses !== false : key === "blood" ? S.blood !== false : key === "tracers" ? S.tracers !== false : !!S[key]; el.onchange = () => { S[key] = !!el.checked; if (key === "corpses") { try { xParityApply(); } catch (er) {} } try { window.xSetSave && window.xSetSave(); } catch (er) {} }; };
+    cb("xNetBuf", "netBuf"); cb("xCorp", "corpses"); cb("xBld", "blood"); cb("xTrc", "tracers"); cb("xMuteBg", "muteBg");
+    try { document.querySelectorAll("#mSet .x-hex, #mSet .x-hext").forEach((el) => { el.value = S.xh; el.addEventListener(el.type === "color" ? "input" : "change", () => { if (!xHexApply(el.value)) { if (el.type !== "color") { el.value = S.xh; say("Use a hex colour like #ff4655", 1400); } } }); if (el.type !== "color") el.addEventListener("input", () => { if (/^#[0-9a-f]{6}$/i.test(el.value)) xHexApply(el.value); }); }); } catch (e) {}
+    try {
+      const sel = $("xcProf"); xcProfRender(-1);
+      if (sel) sel.onchange = () => { const raw = sel.value, i = raw === "" ? xcProfSel : +raw; xcProfSel = i; if (i >= 0) { const p = xcProfLoad()[i]; if (p) xcProfApply(p); } };
+      const sv = $("xcProfSave"); if (sv) sv.onclick = () => { const arr = xcProfLoad(); arr.push(Object.assign({ n: "Profile " + (arr.length + 1) }, xcSnapshot())); xcProfStore(arr); xcProfRender(arr.length - 1); say("Crosshair profile saved", 1200); };
+      const dl = $("xcProfDel"); if (dl) dl.onclick = () => { const i = xcProfSel, arr = xcProfLoad(); if (i >= 0 && arr[i]) { arr.splice(i, 1); xcProfStore(arr); xcProfRender(-1); say("Crosshair profile deleted", 1200); } };
+      const exp = $("xcExp"), imp = $("xcImp"), code = document.querySelector("#mSet .x-xcode"), rst = $("xcRst");
+      if (exp) exp.onclick = () => { if (!code) return; code.value = xcCodePack(); try { code.focus(); code.select(); } catch (e) {} try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.value); } catch (e) {} say("Crosshair code ready to copy", 1400); };
+      if (imp) imp.onclick = () => { const o = code ? xcCodeUnpack(code.value) : null; if (!o) { say("That crosshair code is not valid", 1500); return; } xcProfApply(o); if (o.t === "pri" || o.t === "ads" || o.t === "sniper") { xCTgt = o.t; try { $("xcTgt").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === xCTgt)); xcUI(); } catch (e) {} } say("Crosshair imported", 1200); };
+      if (rst) rst.onclick = () => { xcReset(); say("Crosshair reset to default", 1200); };
+    } catch (e) {}
+    try {
+      const q = document.querySelector("#mSet .x-setq");
+      const filter = () => {
+        if (!q) return; const s = q.value.trim().toLowerCase();
+        const panes = Array.from(document.querySelectorAll("#mSet .st-c > [data-sp]"));
+        if (!s) { const on = document.querySelector("#xSTab button.on"); const st = on ? on.dataset.st : "g"; panes.forEach((p) => { p.hidden = p.dataset.sp !== st; }); panes.forEach((p) => p.querySelectorAll(".srow, .st-sl, .st-h").forEach((el) => { el.style.display = ""; })); return; }
+        panes.forEach((p) => {
+          let any = false;
+          p.querySelectorAll(".srow, .st-sl").forEach((el) => { const ok = el.textContent.toLowerCase().indexOf(s) >= 0; el.style.display = ok ? "" : "none"; if (ok) any = true; });
+          p.hidden = !any;
+        });
+      };
+      if (q) q.addEventListener("input", filter);
+      document.querySelectorAll("#xSTab button").forEach((b) => b.addEventListener("click", () => { if (q && q.value) { q.value = ""; filter(); } }));
+      const rb = document.querySelector("#mSet .x-setrst"); if (rb) rb.onclick = xSetResetAll;
+    } catch (e) {}
+  });
   bind("settings persistence", () => { // sensitivity, touch aim, volume, brightness, FPS, difficulty and crosshair colour were in memory only: lost on every reload
     const K = "vs.set", mem = window.xSetMem || (window.xSetMem = { v: null });
     const save = () => setTimeout(save0, 0); // after the inputs' own handlers have updated S
-    const save0 = () => { const v = JSON.stringify({ sens: S.sens, tsens: S.tsens, vol: S.vol, sfx: S.sfx, voice: S.voice, bright: S.bright, fps: !!S.fps, diff: S.diff, xh: S.xh, hm: !!S.hm, dn: !!S.dn, xhd: S.xhd !== false, xc: S.xc, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: !!S.invMouse, adsHold: S.adsHold !== false, sniperHold: S.sniperHold !== false, autoRescope: S.autoRescope !== false, togWalk: !!S.togWalk, togCrouch: !!S.togCrouch, mmSize: S.mmSize || 1, mmZoom: S.mmZoom || 1, mmCone: S.mmCone !== false, vsync: !!S.vsync }); mem.v = v; try { localStorage.setItem(K, v); } catch (e) {} };
+    const save0 = () => { const v = JSON.stringify({ sens: S.sens, tsens: S.tsens, vol: S.vol, sfx: S.sfx, voice: S.voice, bright: S.bright, fps: !!S.fps, diff: S.diff, xh: S.xh, hm: !!S.hm, dn: !!S.dn, xhd: S.xhd !== false, xc: S.xc, xcAds: S.xcAds, xct: xCTgt, adsSep: !!S.adsSep, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: !!S.invMouse, adsHold: S.adsHold !== false, sniperHold: S.sniperHold !== false, autoRescope: S.autoRescope !== false, togWalk: !!S.togWalk, togCrouch: !!S.togCrouch, mmSize: S.mmSize || 1, mmZoom: S.mmZoom || 1, mmCone: S.mmCone !== false, vsync: !!S.vsync, agentMus: S.agentMus, videoMus: S.videoMus, muteBg: S.muteBg !== false, mapNames: S.mapNames || "always", leftHand: !!S.leftHand, invHoriz: !!S.invHoriz, netBuf: !!S.netBuf, corpses: S.corpses !== false, blood: S.blood !== false, tracers: S.tracers !== false, sharpen: !!S.sharpen, outlines: S.outlines !== false, opZoom: S.opZoom || "cycle" }); mem.v = v; try { localStorage.setItem(K, v); } catch (e) {} };
     let o = null; try { o = JSON.parse(localStorage.getItem(K) || mem.v || "null"); } catch (e) { try { o = JSON.parse(mem.v || "null"); } catch (_) {} }
     if (o && typeof o === "object") {
       // VALORANT parity settings (old saves have none of these keys: keep the defaults)
@@ -3419,23 +3519,37 @@ function xLobbyInit() {
       if (typeof o.sniperHold === "boolean") S.sniperHold = o.sniperHold;
       if (typeof o.autoRescope === "boolean") S.autoRescope = o.autoRescope;
       if (typeof o.vsync === "boolean") S.vsync = o.vsync;
-      { const xcb = { xInvM: !!S.invMouse, xTogWalk: !!S.togWalk, xTogCrouch: !!S.togCrouch, xMmCone: S.mmCone !== false }; for (const id in xcb) { const el = $(id); if (el) el.checked = xcb[id]; } }
-      { const xsg = { xAimMode: S.adsHold === false ? "toggle" : "hold", xSniperAim: S.sniperHold === false ? "toggle" : "hold", xAutoRS: S.autoRescope === false ? "0" : "1", xVsync: S.vsync ? "1" : "0" }; for (const id in xsg) { const sg = $(id); if (sg) sg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === xsg[id])); } }
+      if (typeof o.muteBg === "boolean") S.muteBg = o.muteBg;
+      if (Number.isFinite(+o.agentMus)) S.agentMus = Math.max(0, Math.min(100, +o.agentMus));
+      if (Number.isFinite(+o.videoMus)) S.videoMus = Math.max(0, Math.min(100, +o.videoMus));
+      if (o.mapNames === "always" || o.mapNames === "buy" || o.mapNames === "never") S.mapNames = o.mapNames;
+      if (typeof o.leftHand === "boolean") S.leftHand = o.leftHand;
+      if (typeof o.invHoriz === "boolean") S.invHoriz = o.invHoriz;
+      if (o.opZoom === "cycle" || o.opZoom === "toggle") S.opZoom = o.opZoom;
+      for (const k of ["netBuf", "sharpen", "corpses", "blood", "tracers", "outlines"]) if (typeof o[k] === "boolean") S[k] = o[k];
+      { const xcb = { xInvM: !!S.invMouse, xTogWalk: !!S.togWalk, xTogCrouch: !!S.togCrouch, xMmCone: S.mmCone !== false, xNetBuf: !!S.netBuf, xCorp: S.corpses !== false, xBld: S.blood !== false, xTrc: S.tracers !== false, xMuteBg: S.muteBg !== false }; for (const id in xcb) { const el = $(id); if (el) el.checked = xcb[id]; } }
+      { const xsg = { xAimMode: S.adsHold === false ? "toggle" : "hold", xSniperAim: S.sniperHold === false ? "toggle" : "hold", xAutoRS: S.autoRescope === false ? "0" : "1", xVsync: S.vsync ? "1" : "0", xMapNm: S.mapNames || "always", xHand: S.leftHand ? "left" : "right", xInvO: S.invHoriz ? "h" : "v", xOpZoom: S.opZoom === "toggle" ? "toggle" : "cycle", xSharp: S.sharpen ? "1" : "0", xOutl: S.outlines === false ? "0" : "1" }; for (const id in xsg) { const sg = $(id); if (sg) sg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === xsg[id])); } }
       const rg = (id, v) => { const el = $(id); if (el && v != null && Number.isFinite(+v) && el.oninput) { el.value = String(v); try { el.oninput({ target: el }); } catch (e) {} } };
-      rg("sSens", o.sens); rg("sTs", o.tsens); rg("sVol", o.vol); rg("sBri", o.bright); rg("sScoped", o.scopedSens); rg("sAds", o.adsSens); rg("sSfx", o.sfx); rg("sVoice", o.voice); rg("sMmSize", o.mmSize); rg("sMmZoom", o.mmZoom);
+      rg("sSens", o.sens); rg("sTs", o.tsens); rg("sVol", o.vol); rg("sBri", o.bright); rg("sScoped", o.scopedSens); rg("sAds", o.adsSens); rg("sSfx", o.sfx); rg("sVoice", o.voice); rg("sMmSize", o.mmSize); rg("sMmZoom", o.mmZoom); rg("sAgMus", o.agentMus); rg("sVdMus", o.videoMus);
       document.querySelectorAll(".seg").forEach((seg) => { const dk = seg.dataset.key, v = dk === "fps" ? (o.fps ? "1" : "0") : dk === "diff" ? o.diff : (dk === "hm" || dk === "dn") && typeof o[dk] === "boolean" ? (o[dk] ? "1" : "0") : seg.id === "xXhM" && typeof o.xhd === "boolean" ? (o.xhd ? "dynamic" : "static") : null; if (v == null) return;
         if (seg.id === "xXhM") S.xhd = o.xhd; // its own click listener (static / dynamic) is registered with the game, after this restore
         const b = seg.querySelector('button[data-v="' + v + '"]'); if (b && b.onclick) b.onclick(); });
       if (o.xc && typeof o.xc === "object") { // crosshair options: each saved value checked against its control's range / type (xcRestore)
         xcRestore(o.xc);
-        try { xcUI(); xhAll(); } catch (e) {} }
-      if (typeof o.xh === "string") { const b = Array.from($("xhSw").querySelectorAll("button")).find((x) => XC_COL[x.title] === o.xh); if (b && b.onclick) b.onclick(); }
+        if (o.xcAds && typeof o.xcAds === "object") xcApplyTo(S.xcAds, o.xcAds);
+        if (typeof o.adsSep === "boolean") S.adsSep = o.adsSep;
+        if (o.xct === "pri" || o.xct === "ads" || o.xct === "sniper") xCTgt = o.xct;
+        try { $("xcTgt").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === xCTgt)); xcUI(); xhAll(); } catch (e) {} }
+      if (typeof o.xh === "string") { const b = Array.from($("xhSw").querySelectorAll("button")).find((x) => XC_COL[x.title] === o.xh); if (b && b.onclick) b.onclick(); else if (/^#[0-9a-f]{6}$/i.test(o.xh)) { S.xh = o.xh.toLowerCase(); document.documentElement.style.setProperty("--xh", S.xh); } }
+      try { const hx = document.querySelector("#mSet .x-hext"); if (hx) hx.value = S.xh; const cp = document.querySelector("#mSet .x-hex"); if (cp) cp.value = S.xh; } catch (e) {}
+      try { xcProfRender(-1); } catch (e) {}
+      try { xParityApply(); } catch (e) {}
     }
-    ["sSens", "sTs", "sVol", "sBri", "sScoped", "sAds", "sSfx", "sVoice", "sMmSize", "sMmZoom"].forEach((id) => { const el = $(id); if (el) { el.addEventListener("change", save); el.addEventListener("input", save); } });
+    ["sSens", "sTs", "sVol", "sBri", "sScoped", "sAds", "sSfx", "sVoice", "sMmSize", "sMmZoom", "sAgMus", "sVdMus"].forEach((id) => { const el = $(id); if (el) { el.addEventListener("change", save); el.addEventListener("input", save); } });
     document.querySelectorAll(".seg").forEach((seg) => { if (["fps", "diff", "hm", "dn"].includes(seg.dataset.key) || ["xXhM", "xAimMode", "xSniperAim", "xAutoRS", "xVsync"].includes(seg.id)) seg.addEventListener("click", save); });
     ["input", "change"].forEach((t) => $("xcSet").addEventListener(t, save)); // crosshair options (rows are rebuilt by xcUI; the box stays)
     $("xhSw").addEventListener("click", save);
-    ["xInvM", "xMmCone", "xTogWalk", "xTogCrouch"].forEach((id) => { const el = $(id); if (el) el.addEventListener("change", save); });
+    ["xInvM", "xMmCone", "xTogWalk", "xTogCrouch", "xNetBuf", "xCorp", "xBld", "xTrc", "xMuteBg"].forEach((id) => { const el = $(id); if (el) el.addEventListener("change", save); });
     window.xSetSave = save0; });
   // modes
   bind("retake GO", () => $("goBtn").onclick = () => xGo(() => openPre("retake")));
@@ -3652,7 +3766,7 @@ const XAC = { hex: "#3fe8ff", def: null, u: null, on: false, cb: "#3d8bff" };
 //  - dropped Spike: the same GREATER pass on the device meshes, attackers only.
 //  - floor gun under the crosshair: a faint additive pale-blue fresnel coat on the gun model (pickup highlight).
 // ?nosil turns the silhouettes off (A/B). No team ground ring.
-const XSIL = { on: !/[?&]nosil\b/.test(location.search || ""), st: null, L: [], k: 0, t: 0,
+const XSIL = { on: !/[?&]nosil\b/.test(location.search || "") && (typeof S === "undefined" || S.outlines !== false), st: null, L: [], k: 0, t: 0,
   uA: { value: new THREE.Color(0x4fe0c0) }, uS: { value: new THREE.Color(0xffd84a) }, m: {}, v: [] };
 function xSilSt() { if (XSIL.st == null) { try { const a = renderer.getContext().getContextAttributes(); XSIL.st = !!(a && a.stencil); } catch (e) { XSIL.st = false; } } return XSIL.st; }
 function xSilAllyRim(rim) { return rim != null && rim !== 0xff4655 && rim !== 0xffd34d; }
@@ -4136,6 +4250,7 @@ function bfx2Flesh(px, py, pz, dx, dy, dz) {
   bfx2P(A, px, py, pz, 0, 0, 0, 0.066, 0.15, 0.1, 1, 1, 1, 1, 0, 0, 0, 0, 0);
   for (let q = 0; q < (BFX.low ? 3 : 6); q++) { const c = bfx2Col(Math.random() < 0.6 ? 0xffffff : 0xffd9a0, 0.05), v = bfx2R(2, 3.5), cx = -dx * 0.6 + T() * 0.8, cy = -dy * 0.6 + T() * 0.8, cz = -dz * 0.6 + T() * 0.8, il = 1 / (Math.hypot(cx, cy, cz) || 1); bfx2P(A, px, py, pz, cx * il * v, cy * il * v, cz * il * v, bfx2R(0.15, 0.22), 0.012, 0.004, c[0], c[1], c[2], 1, 4, 0.5, 1, 0.08, 0); }
   bfx2P(S, px, py, pz, -dx * 0.2, 0.15, -dz * 0.2, 0.2, 0.08, 0.2, 1, 1, 1, 0.3, 0, 2, 0, 0, T());
+  if (S.blood !== false) for (let q = 0; q < (BFX.low ? 2 : 4); q++) { const c = bfx2Col(0xa51c1c, 0.04), v = bfx2R(1.1, 2.3), cx = -dx * 0.5 + T() * 0.9, cy = -dy * 0.5 + T() * 0.6 + 0.35, cz = -dz * 0.5 + T() * 0.9, il = 1 / (Math.hypot(cx, cy, cz) || 1); bfx2P(A, px, py, pz, cx * il * v, cy * il * v, cz * il * v, bfx2R(0.16, 0.26), 0.014, 0.005, c[0], c[1], c[2], 0.9, 4, 0.5, 1, 0.28, 0); }
 }
 // footstep / landing dust: only soft ground (dirt / sand / grass) puffs on steps; every surface puffs on a landing (concrete a pale grey, tint = floor class)
 function bfx2Dust(x, y, z, landing, y0) {
@@ -4220,8 +4335,10 @@ function bFx(from, dir, hit, far) { // from: muzzle (or null = player muzzle); h
     if (typeof scene !== "undefined") { [BFX.dm, BFX.pm].forEach((k) => { if (k && !k.parent) scene.add(k); }); BFX.t.forEach((q) => { if (!q.l.parent) scene.add(q.l); }); } // a map switch/dispose may have removed them
     if (!from) { from = BFX.fv; if (typeof muzzle !== "undefined" && gun.visible) muzzle.getWorldPosition(from); else from.copy(camera.position).y -= 0.12; } // hit-path perf: scratch muzzle / end points, no per-shot vectors
     const end = BFX.ev.copy(hit ? hit.point : from); if (!hit) end.addScaledVector(dir, far || 60);
-    const tr = BFX.t[BFX.ti++ % BFX.t.length]; tr.o.copy(from); tr.d.copy(end).sub(from); tr.len = tr.d.length(); if (tr.len > 1e-3) tr.d.divideScalar(tr.len); else tr.d.copy(dir);
-    tr.st = from === BFX.fv ? Math.min(0.6, tr.len * 0.5) : 0; tr.sp = Math.max(200, (tr.len + 4) / 0.1); tr.a = 0; tr.t = (tr.len + 4 - tr.st) / tr.sp + 0.005; tr.l.visible = false; bfxTr(tr, 0);
+    if (S.tracers !== false) {
+      const tr = BFX.t[BFX.ti++ % BFX.t.length]; tr.o.copy(from); tr.d.copy(end).sub(from); tr.len = tr.d.length(); if (tr.len > 1e-3) tr.d.divideScalar(tr.len); else tr.d.copy(dir);
+      tr.st = from === BFX.fv ? Math.min(0.6, tr.len * 0.5) : 0; tr.sp = Math.max(200, (tr.len + 4) / 0.1); tr.a = 0; tr.t = (tr.len + 4 - tr.st) / tr.sp + 0.005; tr.l.visible = false; bfxTr(tr, 0);
+    }
     if (hit && !hit.face && !(hit.object && hit.object.userData && (hit.object.userData.bot || hit.object.userData.aim))) hit = xSurfHit(hit, dir, far || 200, from);
     if (hit && hit.face && hit.object.userData && hit.object.userData.bot && hit.point && dir) { bfx2Flesh(hit.point.x, hit.point.y, hit.point.z, dir.x, dir.y, dir.z); return; } // agents: white spark puff (no blood)
     if (!hit || !hit.face || (hit.object.userData && (hit.object.userData.bot || hit.object.userData.aim))) return;
@@ -4679,6 +4796,9 @@ addEventListener("keydown", (e) => {
   const rf = mode === "rifle";
   if (mode === "five" && FV.menu) return;
   if (jKey(e.code) || J.dr) return;
+  if (e.code === "ZoomLvl") { if (!e.repeat) xZoomLvl(); return; }
+  if (e.code === "CycleNext") { if (!e.repeat) xCycleWeapon(1); return; }
+  if (e.code === "CyclePrev") { if (!e.repeat) xCycleWeapon(-1); return; }
   if ((e.code === "Digit1" || e.code === "Numpad1") && !(mode === "five" && !FV.pri)) swapW("pri");
   if (e.code === "Digit2" || e.code === "Numpad2") { if (!rf) swapW("pis"); }
   if (e.code === "Digit3" || e.code === "Numpad3") swapW(rf ? "pis" : "knife");
@@ -4757,7 +4877,7 @@ function xConStart(ms) {
   const now = performance.now(), on = xCOn && xCU > now; xCD = ms; xCU = now + ms; if (!on) xCnT0 = now; xCOn = true;
   try { const v = $("xCnV"), s = $("xCnS"), b = $("xCnB"); if (!v.style.backgroundImage) v.style.backgroundImage = "url(" + xConArt() + ")"; const was = s.style.display === "block"; v.style.display = s.style.display = "block"; b.style.animationDuration = ms + "ms"; if (was && b.getAnimations) for (const an of b.getAnimations()) an.currentTime = 0; /* re-concussed while shown: restart the bar without a forced reflow (a hidden bar starts fresh when shown) */ if (ads && mode !== "duel") setScope(false); } catch (e) {}
 }
-function xConEnd() { xCOn = false; xCnQ = ""; try { $("xCnV").style.display = $("xCnS").style.display = "none"; const c = document.querySelector("#game > canvas"); if (c) { c.style.filter = +S.bright === 100 ? "" : `brightness(${S.bright / 100})`; c.style.transform = ""; } } catch (e) {} }
+function xConEnd() { xCOn = false; xCnQ = ""; try { $("xCnV").style.display = $("xCnS").style.display = "none"; const c = document.querySelector("#game > canvas"); if (c) { c.style.filter = typeof xVidFilter === "function" ? xVidFilter() : ""; c.style.transform = ""; } } catch (e) {} }
 // The overlay image, drawn once (960 x 540, stretched): grey wash + radial streaks, a dark ink ring with ragged spikes, a clear centre.
 function xConArt() { if (xConArt.u) return xConArt.u; const W = 960, H = 540, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), cx = W / 2, cy = H / 2;
   let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -5094,8 +5214,9 @@ function vmTick(dt) {
   const vo = typeof vmOff === "function" ? vmOff() : { x: 0, y: 0, z: 0, ry: 0 }, vk = 1 - xAD.k; // per-class rest (sidearms lower-right), faded out by ADS
   gun.position.set(vo.x * vk + VMP.x + bx - VM.lx * 0.022 - ie * 0.1 - xAD.k * VMP.x, vo.y * vk + VMP.y + by + VM.ly * 0.018 - dip * 0.16 - sw * 0.3 + ie * 0.05 + xAD.k * 0.03, vo.z * vk + VMP.z + kick * 0.06 + ie * 0.05 + xAD.k * 0.03); // ADS: centred, slightly low
   gun.rotation.set(kick * 0.12 - dip * 0.5 + sw * 0.6 + ie * 0.15 + tl * 0.3, (VMP.ry + vo.ry) * (1 - xAD.k) - VM.lx * 0.06 + ie * 1.25 - tl * 0.2, VM.lx * 0.04 + dip * 0.35 + bx * 2 + ie * 0.4 - tl * 0.6);
+  if (S.leftHand) { gun.position.x = -gun.position.x; gun.rotation.y = -gun.rotation.y; gun.rotation.z = -gun.rotation.z; } // First Person Handedness: mirror the view model to the left
   try { xRld(rp, dt); } catch (e) {}
-  knife.position.x = 0.23 + bx - VM.sx * 0.025; knife.position.y = -0.2 + by - sw * 0.3;
+  knife.position.x = 0.23 + bx - VM.sx * 0.025; if (S.leftHand) knife.position.x = -knife.position.x; knife.position.y = -0.2 + by - sw * 0.3;
   shellTick(dt); VM.fl -= dt; const f = VM.fl > 0 && gun.visible; muzzle.visible = f; mLight.intensity = f && VM.fl > XMZ.life * 0.4 ? 3.5 : 0; if (f) { const fi = Math.min(3, Math.floor((1 - VM.fl / XMZ.life) * (XMZ.c ? XMZ.c.n : 3) + 0.001)); muzzle.scale.setScalar((muzzle.userData.s || 0.3) * XMZ.f[fi]); muzzle.material.opacity = XMZ.o[fi]; muzzle.material.color.setRGB(XMZ.col[fi][0], XMZ.col[fi][1], XMZ.col[fi][2]); muzzle.updateWorldMatrix(true, false); muzzle.getWorldPosition(mLight.position); } if (XAGL) XAGL.intensity = AG.visible ? 0.6 : 0;
 }
 // hit feedback: marker, damage numbers, kill banner, multi-kill
@@ -5747,7 +5868,7 @@ function xDie(b) {
   scene.add(c.m); c.m.position.set(p.x, p.y, p.z); c.m.rotation.order = "YXZ"; c.m.rotation.set(0, ry, 0); if (c.ring) c.ring.visible = false;
   if (c.hd) c.hd.rotation.x = 0;
   const gn = c.gun; gn.rotation.x = 0; scene.add(gn); gn.position.set(p.x + Math.sin(ry + 1.2) * 0.7, p.y + 0.05, p.z + Math.cos(ry + 1.2) * 0.7); gn.rotation.set(0, ry + 2, Math.PI / 2);
-  XDEAD.push({ c, gn, t: 0 });
+  if (S.corpses === false) { try { scene.remove(c.m); scene.remove(gn); xDisp(gn); } catch (e) {} } else XDEAD.push({ c, gn, t: 0 });
 }
 function xWeapOf(b) {
   if (mode === "duel") return "Operator";
@@ -6051,7 +6172,9 @@ function muStep(t, k) {
 function muTick() {
   if (!ac || !MU.g) return;
   const t = ac.currentTime, m = muMode(), v = MU.v;
-  MU.g.gain.setTargetAtTime((S.mvol / 100) * 0.6 * (XCL.on ? 0.5 : 1), t, 0.3); // clutch duck -50%
+  const mv = m === "agent" ? (S.agentMus == null ? 40 : +S.agentMus) : m === "video" ? (S.videoMus == null ? 40 : +S.videoMus) : (S.mvol == null ? 40 : +S.mvol);
+  const bgMute = S.muteBg !== false && typeof document !== "undefined" && document.hidden ? 0 : 1;
+  MU.g.gain.setTargetAtTime((mv / 100) * 0.6 * (XCL.on ? 0.5 : 1) * bgMute, t, 0.3); // Menu/Lobby, Agent Select, Video music volumes; mute out of focus; clutch duck -50%
   if (m !== MU.m) {
     MU.m = m; MU.st = 0; MU.nt = t + 0.1;
     for (let i = 0; i < 5; i++) { v[i].g.gain.cancelScheduledValues(t); v[i].g.gain.setTargetAtTime(0, t, 0.25); }
@@ -6141,7 +6264,7 @@ function xVisB(b, dt, now, isAlly) {
 const clock = new THREE.Clock(); let fr = 0, fpsT = performance.now(); let xFpsL = 0, xFpsW = 0; // gpu lane: last rAF time / worst frame of the readout window
 // FPS readout text (Settings: Show FPS and ping; F9): average FPS + frame ms, the window's worst frame (stutter), ping, world draw calls /
 // triangles, the drawing buffer and its pixel ratio vs the screen's devicePixelRatio (work/test_fps_readout.cjs)
-function xFpsText(fps, ms, worst, ping, calls, tris, w, h, pr, dpr) { return Math.round(fps) + " FPS · " + ms.toFixed(1) + " ms (worst " + Math.round(worst) + ") · " + ping + " ms ping\n" + calls + " calls · " + (tris / 1e6).toFixed(2) + "M tris · " + w + "×" + h + " @" + +pr.toFixed(2) + " (DPR " + +dpr.toFixed(2) + ")"; }
+function xFpsText(fps, ms, worst, ping, calls, tris, w, h, pr, dpr) { return Math.round(fps) + " FPS · " + ms.toFixed(1) + " ms (worst " + Math.round(worst) + ") · " + ping + " ms ping" + (typeof S !== "undefined" && S.netBuf ? " · net buffer " + Math.max(0, Math.round(+ping || 0)) + " ms" : "") + "\n" + calls + " calls · " + (tris / 1e6).toFixed(2) + "M tris · " + w + "×" + h + " @" + +pr.toFixed(2) + " (DPR " + +dpr.toFixed(2) + ")"; }
 // each per-frame subsystem runs in its own try/catch, so one failure shows the error toast and the rest of the frame still runs
 const xE = (e) => { if (window.xErr) window.xErr(e); else console.error(e); };
 let xPzT = 0; const xCovEl = ["lobby", "xAg", "pre"].map((id) => document.getElementById(id)).filter(Boolean);
@@ -13155,10 +13278,23 @@ function xScopeLook(w) {
   if (sw === "tdf") chxTdfAim(sc);
   sc.className = "hud " + sw;
 }
-function xScopeT() { // right-click / zoom button: Operator 2.5x -> 5x -> off; everything else toggles
-  const sc = mode === "duel" ? du.scoped : ads === 2;
-  if (sc && (mode === "duel" || xSCw() === "Operator") && xSC.lv === 1) { xSC.lv = 2; xSCgo(XSZ.Operator[1], false); try { blip(900, 0.03, "square", 0.05); } catch (e) {} return; }
+function xScopeT() { // right-click / zoom button: Operator Cycle 2.5x -> 5x -> off; Toggle enters/leaves scope (Toggle Zoom Level changes magnification); everything else toggles
+  const sc = mode === "duel" ? du.scoped : ads === 2, op = sc && (mode === "duel" || xSCw() === "Operator");
+  if (op && S.opZoom !== "toggle" && xSC.lv === 1) { xSC.lv = 2; xSCgo(XSZ.Operator[1], false); try { blip(900, 0.03, "square", 0.05); } catch (e) {} return; }
+  if (op && S.opZoom === "toggle") { xSC.soft = 1; try { setScope(false); } finally { xSC.soft = 0; } return; }
   xSC.soft = 1; try { setScope(mode === "duel" ? !du.scoped : !ads); } finally { xSC.soft = 0; }
+}
+function xZoomLvl() { // Toggle Zoom Level (unbound by default): switch Operator / Tour De Force between 2.5x and 5x while scoped
+  try { const sc = mode === "duel" ? du.scoped : ads === 2; if (!sc || (mode !== "duel" && xSCw() !== "Operator")) return; const lv = xSC.lv === 1 ? 2 : 1; xSC.lv = lv; xSCgo(XSZ.Operator[lv - 1], false); try { blip(lv === 2 ? 900 : 700, 0.03, "square", 0.05); } catch (e) {} } catch (e) {}
+}
+function xCycleWeapon(dir) { // Cycle to Next / Previous Weapon binds
+  try {
+    if (!running || !player || player.hp <= 0) return;
+    if (mode === "duel") { setWeap(du.w === "op" ? "knife" : "op"); return; }
+    if (mode === "surf" || mode === "aim") return;
+    const o = []; if (mode === "five") { if (FV.pri) o.push("pri"); if (FV.sec) o.push("pis"); } else { if (S.weapon) o.push("pri"); o.push("pis"); }
+    o.push("knife"); if (!o.length) return; let i = o.indexOf(rw); if (i < 0) i = 0; swapW(o[(i + (dir < 0 ? -1 : 1) + o.length) % o.length]);
+  } catch (e) {}
 }
 function xSCw() { try { return mode === "duel" ? (du.w === "op" ? "Operator" : "Knife") : mode === "aim" ? aimW() : mode !== "surf" && player ? (xChSightGun() || wName()) : ""; } catch (e) { return ""; } }
 function xChSightGun() { try { return J.pick === "Chamber" && BC.eq === "hp" ? "Headhunter" : xTdfOp() ? "Operator" : ""; } catch (e) { return ""; } }
@@ -13488,12 +13624,13 @@ function mmBounds(n) {
   if (a > b) { a = -20; b = 20; c = -20; d = 20; }
   return (mmB[n] = { x1: a, x2: b, z1: c, z2: d });
 }
+function xMapNamesOn() { const v = (typeof S !== "undefined" && S.mapNames) || "always"; if (v === "never") return false; if (v === "buy") { try { return mode === "five" && typeof FV !== "undefined" && FV.buy > 0; } catch (e) { return false; } } return true; }
 (window.XHK || (window.XHK = [])).push(minimap); // perf pass 37: ticked by loop(), no own rAF chain
 function minimap() {
   const g = $("game"), show = running && !!player && (mode === "five" || mode === "retake");
   if (g.classList.contains("x-mm") !== show) g.classList.toggle("x-mm", show);
   if (g.classList.contains("x-five") !== (mode === "five")) g.classList.toggle("x-five", mode === "five");
-  XCALL.visible = show && mode === "five"; // floating callouts follow the minimap
+  XCALL.visible = show && mode === "five" && xMapNamesOn(); // floating callouts follow the minimap and Show Map Region Names
   if (XCALL.visible) for (const c of XCALL.children) c.visible = Math.hypot(c.position.x - camera.position.x, c.position.z - camera.position.z) > 6; // QA: a callout straight over the camera (Attacker Spawn at the spawn point) projected huge across the screen
   if (!show) return;
   const now = performance.now();
@@ -13512,7 +13649,7 @@ function minimap() {
     mmVis.forEach((b) => mmLost.delete(b)); mmPrev = mmVis;
   }
   // static layer (walls, callouts, site letters) drawn once to an offscreen canvas, then blitted
-  const sk = [mode, mode === "five" ? FV.map : "", W, boxes.length, document.fonts ? document.fonts.status : "", MmZ].join("|");
+  const sk = [mode, mode === "five" ? FV.map : "", W, boxes.length, document.fonts ? document.fonts.status : "", MmZ, xMapNamesOn() ? 1 : 0].join("|");
   if (minimap.k !== sk) {
     minimap.k = sk; const oc = minimap.c || (minimap.c = document.createElement("canvas")); oc.width = W; oc.height = W;
     const real = mmx; mmx = oc.getContext("2d"); mmx.clearRect(0, 0, W, W);
@@ -13534,7 +13671,7 @@ function mmStatic(X, Z, k) {
     const CL = FV.map === "bind" ? BIND_CALLOUTS : FV.map === "haven" ? HAVEN_CALLOUTS : FV.map === "split" ? SPLIT_CALLOUTS : FV.map === "lotus" ? LOTUS_CALLOUTS : FV.map === "breeze" ? BREEZE_CALLOUTS : CALLOUTS, ST = FV.map === "bind" ? SITES : FV.map === "haven" ? HSITES : FV.map === "split" ? SSITES : FV.map === "lotus" ? LSITES : FV.map === "breeze" ? BZSITES : ASC_SITES;
     mmx.textAlign = "center"; mmx.textBaseline = "middle";
     mmx.font = `600 ${(FV.map === "bind" ? 4.5 : 5) * k}px Geist, sans-serif`; mmx.fillStyle = "rgba(236,232,225,.7)";
-    CL.forEach(([t, x, z]) => { if (t !== "A Site" && t !== "B Site" && t !== "C Site") mmx.fillText(t, X(x), Z(z)); });
+    if (xMapNamesOn()) CL.forEach(([t, x, z]) => { if (t !== "A Site" && t !== "B Site" && t !== "C Site") mmx.fillText(t, X(x), Z(z)); });
     if (FV.map === "bind") { mmx.fillStyle = "rgba(63,232,255,.8)"; TPS.forEach((p) => { mmx.beginPath(); mmx.arc(X(p.x), Z(p.z), 2.5 * k, 0, 7); mmx.fill(); }); }
     mmx.font = `800 ${22 * k}px Geist, sans-serif`; mmx.fillStyle = "rgba(255,255,255,.22)"; // large, faint site letters
     mmx.fillText("A", X(ST.A[0]), Z(ST.A[1])); mmx.fillText("B", X(ST.B[0]), Z(ST.B[1])); if (FV.map === "haven") mmx.fillText("C", X(ST.C[0]), Z(ST.C[1]));
@@ -13600,6 +13737,7 @@ minimap();
 // current-location callout under the minimap: nearest callout within 12 m of you (or the spectated mate), 4 Hz, diffed
 function xLoc(x, z) {
   try {
+    if (typeof xMapNamesOn === "function" && !xMapNamesOn()) return "";
     if (mode !== "five" || (typeof xCurMap !== "undefined" && xCurMap !== "five")) return ""; // retake/duel/surf/aim maps have no callout list
     const m = typeof FV !== "undefined" && FV.map, CL = m === "bind" ? BIND_CALLOUTS : m === "haven" ? HAVEN_CALLOUTS : m === "split" ? SPLIT_CALLOUTS : m === "lotus" ? LOTUS_CALLOUTS : m === "breeze" ? BREEZE_CALLOUTS : CALLOUTS;
     let b = "", bd = 144; for (let i = 0; i < CL.length; i++) { const c = CL[i], dx = c[1] - x, dz = c[2] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = c[0]; } }
@@ -13656,8 +13794,9 @@ function xObsTick(force) { const on = xObsShow(); if (XOB.el.classList.contains(
 // ---- Settings: FPS limit, resolution, render scale, anti-aliasing, aim assist, shadows ----
 const XS = { cap: "auto", res: "std", scale: "1", aa: xAA0, aim: "aim", shd: "off" }; // 1 render px per CSS px by default (28 Nov 2026, user chose it after a side-by-side: Native 37 fps vs Standard 75 fps on an M1 + 5K screen); Native (sharp) is an opt-in in Video settings, never below 1:1 CSS pixels
 // ---- Keybinds: XS.keys maps logical action -> physical code; one capture-phase lookup at the keydown entry translates to the game's default codes ----
-const XKB = [["fwd", "Move forward", "KeyW"], ["back", "Move back", "KeyS"], ["left", "Move left", "KeyA"], ["right", "Move right", "KeyD"], ["walk", "Walk", "ShiftLeft"], ["crouch", "Crouch", "ControlLeft"], ["jump", "Jump", "Space"], ["use", "Use / Interact", "KeyF"], ["abC", "Ability C", "KeyC"], ["abQ", "Ability Q", "KeyQ"], ["abE", "Ability E", "KeyE"], ["abX", "Ultimate X", "KeyX"], ["reload", "Reload", "KeyR"], ["inspect", "Inspect", "KeyY"], ["drop", "Drop Spike", "KeyG"], ["ping", "Ping", "KeyZ"], ["comms", "Comms", "Period"], ["board", "Scoreboard", "Tab"], ["buy", "Buy menu", "KeyB"], ["pri", "Primary", "Digit1"], ["sec", "Secondary", "Digit2"], ["melee", "Melee", "Digit3"]];
+const XKB = [["fwd", "Move forward", "KeyW"], ["back", "Move back", "KeyS"], ["left", "Move left", "KeyA"], ["right", "Move right", "KeyD"], ["walk", "Walk", "ShiftLeft"], ["crouch", "Crouch", "ControlLeft"], ["jump", "Jump", "Space"], ["use", "Use / Interact", "KeyF"], ["abC", "Ability C", "KeyC"], ["abQ", "Ability Q", "KeyQ"], ["abE", "Ability E", "KeyE"], ["abX", "Ultimate X", "KeyX"], ["reload", "Reload", "KeyR"], ["inspect", "Inspect", "KeyY"], ["drop", "Drop Spike", "KeyG"], ["ping", "Ping", "KeyZ"], ["comms", "Comms", "Period"], ["board", "Scoreboard", "Tab"], ["buy", "Buy menu", "KeyB"], ["pri", "Primary", "Digit1"], ["sec", "Secondary", "Digit2"], ["melee", "Melee", "Digit3"], ["spike", "Equip Spike", "Digit4"]];
 XKB.push(["spray", "Spray", "KeyT"]);
+XKB.push(["zoomLvl", "Toggle Zoom Level", "ZoomLvl", ""], ["nextW", "Cycle to Next Weapon", "CycleNext", ""], ["prevW", "Cycle to Previous Weapon", "CyclePrev", ""]);
 // Secondary jump (VALORANT keeps a second Jump bind; bunny hoppers put it on the scroll wheel, since holding Space never re-jumps): sends the
 // same Space the game reads, unbound by default (4th field = default bind; the 3rd is still the code the game listens for).
 XKB.splice(XKB.findIndex((a) => a[0] === "jump") + 1, 0, ["jumpW", "Jump (alt)", "Space", ""]);
@@ -14294,6 +14433,14 @@ xSeg("xAimMode", (v) => { S.adsHold = v !== "toggle"; });
 xSeg("xSniperAim", (v) => { S.sniperHold = v !== "toggle"; });
 xSeg("xAutoRS", (v) => { S.autoRescope = v !== "0"; });
 xSeg("xVsync", (v) => { S.vsync = v === "1"; try { localStorage.setItem("vs.vsync", v); } catch (e) {} });
+xSeg("xMapNm", (v) => { S.mapNames = v === "buy" || v === "never" ? v : "always"; try { window.xSetSave && window.xSetSave(); } catch (e) {} });
+xSeg("xHand", (v) => { S.leftHand = v === "left"; try { window.xSetSave && window.xSetSave(); } catch (e) {} });
+xSeg("xInvO", (v) => { S.invHoriz = v === "h"; xParityApply(); try { window.xSetSave && window.xSetSave(); } catch (e) {} });
+xSeg("xOpZoom", (v) => { S.opZoom = v === "toggle" ? "toggle" : "cycle"; try { window.xSetSave && window.xSetSave(); } catch (e) {} });
+xSeg("xSharp", (v) => { S.sharpen = v === "1"; xParityApply(); try { window.xSetSave && window.xSetSave(); } catch (e) {} });
+xSeg("xOutl", (v) => { S.outlines = v === "1"; xParityApply(); try { window.xSetSave && window.xSetSave(); } catch (e) {} });
+xSeg("xcTgt", (v) => { xCTgt = v === "ads" || v === "sniper" ? v : "pri"; try { xcUI(); } catch (e) {} try { window.xSetSave && window.xSetSave(); } catch (e) {} });
+xSeg("xcAdsSame", (v) => { S.adsSep = v === "0"; try { xcUI(); } catch (e) {} try { window.xSetSave && window.xSetSave(); } catch (e) {} });
 xSeg("xShd", (v) => { XS.shd = v; xVidSave(); xApplyShadows(); });
 // VIDEO tab: graphics quality presets over the perf knobs; any individual change after shows CUSTOM
 const xGQP = {

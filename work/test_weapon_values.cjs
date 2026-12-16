@@ -8,7 +8,7 @@ const root=path.join(__dirname,'..'),h=fs.readFileSync(path.join(root,'index.htm
  const S=await import(path.join(root,'server/src/simulation.js'));const win={};vm.runInNewContext(fs.readFileSync(path.join(root,'models/valorant/weapon-calibration.js'),'utf8'),{window:win});
  const cal=JSON.parse(JSON.stringify(win.VALORANT_WEAPON_STATS.weapons));assert.deepEqual(cal,JSON.parse(fs.readFileSync(path.join(root,'server/src/weapons.json'),'utf8')).weapons,'page calibration == server weapons.json');
  // valorant-api.com/v1/weapons (13.08; Bandit / Warden fetched 2026-10-28, the Bandit's pellet count is the API's -1 = one bullet; Warden fire rate 7 / ADS 7 per patch 13.11): [fireRate, magazine, run x, equip, reload, first-shot deg, pellets, ADS rate]
- const API={Classic:[6.75,12,.85,.75,1.75,.4,1],Shorty:[3,2,.8,.75,1.75,4,15],Frenzy:[10,15,.85,1,1.5,.65,1],Ghost:[6.75,13,.85,.75,1.5,.3,1],Bandit:[5.1,8,.85,.75,1.5,.275,-1],Sheriff:[4,6,.8,1,2.25,.25,1],
+ const API={Classic:[6.75,12,.85,.75,1.75,.4,1],Shorty:[3,2,.8,.75,1.75,4,15],Frenzy:[10,15,.85,1,1.5,.65,1],Ghost:[6.75,13,.85,.75,1.5,.3,1],Bandit:[5.1,8,.8,.75,1.5,.275,-1],Sheriff:[4,6,.8,1,2.25,.25,1],
   Stinger:[16,20,.85,.75,2.25,.65,1,8.470589],Spectre:[13.333,30,.85,.75,2.25,.4,1,11.9997],Bucky:[1.1,5,.75,1,2.5,3,15],Judge:[3.5,5,.75,1,2.2,2.5,12],Bulldog:[10,24,.8,1,2.5,.3,1,6.315715],
   Guardian:[5.25,12,.8,1,2.5,.1,1,5.25],Warden:[7,18,.8,1,2.5,.15,1,7],Phantom:[11,30,.8,1,2.5,.2,1,9.9],Vandal:[9.75,25,.8,1,2.5,.25,1,8.775],Marshal:[1.5,5,.8,1.25,2.5,1,1,1.2],Outlaw:[2.75,2,.8,1.25,3.8,3.5,-1,2.75],
   Operator:[.6,5,.76,1.5,3.7,5,1,.6],Ares:[13,50,.76,1.25,3.25,1,1,13],Odin:[12,100,.76,1.25,5,.8,1,15.6]};
