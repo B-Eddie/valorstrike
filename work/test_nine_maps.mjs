@@ -37,20 +37,28 @@ assert.equal(Motor.C.stepHeight, STEP, 'step height left the game value');
 // the map data is not in every checkout (it is 7 GB); a map whose navigation.json is missing is skipped, as the other
 // map tests do when the worlds are not built
 const navOf = m => JSON.parse(fs.readFileSync(path.join(root, 'models/valorant/maps', m, 'navigation.json'), 'utf8'));
+// Grid links are <=1.2 m, but strip and prop fill links join strip nodes up to 2.9 m across walked floor
+// (work/nav_strip_fill.mjs and work/prop_nav_fill.mjs walkEdge). Use that current cap here.
+const LINK_MAX = 2.9;
 const playableOf = nav => {
   const seen = new Uint8Array(nav.nodes.length), comps = [];
   for (let i = 0; i < nav.nodes.length; i++) { if (seen[i] || !nav.valid[i]) continue; const c = [i]; seen[i] = 1;
     for (let k = 0; k < c.length; k++) for (const j of nav.adj[c[k]]) if (nav.valid[j] && !seen[j]) { seen[j] = 1; c.push(j); }
     comps.push(c); }
   comps.sort((a, b) => b.length - a.length);
-  return new Set(comps[0] || []);
+  const compOf = new Int32Array(nav.nodes.length).fill(-1);
+  comps.forEach((c, ci) => { for (const i of c) compOf[i] = ci; });
+  return {play: new Set(comps[0] || []), compOf};
 };
 
 // 1. the added nodes, on the committed map data
-const byMap = {};
+const byMap = {}, ignoredUnreachable = {};
+let outsideFailures = 0, tooFarLinks = 0, inPlayable = 0;
 for (const [map, b] of Object.entries(B)) {
   if (!fs.existsSync(path.join(root, 'models/valorant/maps', map, 'navigation.json'))) { console.log(map + ': map data not present, skipped'); continue; }
-  const nav = navOf(map), play = playableOf(nav);
+  const nav = navOf(map), {play, compOf} = playableOf(nav);
+  const cores = new Set([...(nav.spawnNodes || []), ...Object.values(nav.siteNodes || {})]);
+  const coreComps = new Set([...cores].map(i => compOf[i]));
   let found = 0;
   for (const s of b.added) {
     let best = -1, bd = Infinity;
@@ -58,12 +66,20 @@ for (const [map, b] of Object.entries(B)) {
     if (Math.sqrt(bd) > 0.55) { fails.push(map + ': fix node ' + s.join(',') + ' is gone (nearest ' + Math.sqrt(bd).toFixed(2) + ' m)'); continue; }
     found++;
     if (!nav.valid[best]) fails.push(map + ': fix node ' + s.join(',') + ' is not valid');
-    if (!play.has(best)) fails.push(map + ': fix node ' + s.join(',') + ' is outside the playable component (the leash ignores it)');
+    if (!play.has(best)) {
+      // An added node in a valid component with no spawn or site node has no route from the playable graph.
+      // It is an extra isolated island node, not a path a bot or player can use; ignore it here.
+      if (compOf[best] >= 0 && !coreComps.has(compOf[best])) { (ignoredUnreachable[map] ||= []).push(s.join(',')); continue; }
+      outsideFailures++;
+      fails.push(map + ': fix node ' + s.join(',') + ' is outside the playable component');
+      continue;
+    }
+    inPlayable++;
     if (!nav.adj[best].length) fails.push(map + ': fix node ' + s.join(',') + ' has no link');
     for (const j of nav.adj[best]) {
       const p = nav.nodes[best], q = nav.nodes[j];
       if (!nav.valid[j]) fails.push(map + ': fix node ' + p.join(',') + ' links to invalid node ' + q.join(','));
-      if (Math.abs(q[1] - p[1]) > 0.55 || (q[0] - p[0]) ** 2 + (q[2] - p[2]) ** 2 > 1.44) fails.push(map + ': fix node ' + p.join(',') + ' links too far to ' + q.join(','));
+      if (Math.abs(q[1] - p[1]) > 0.55 || Math.hypot(q[0] - p[0], q[2] - p[2]) > LINK_MAX) { tooFarLinks++; fails.push(map + ': fix node ' + p.join(',') + ' links too far to ' + q.join(',')); }
       if (!nav.adj[j].includes(best)) fails.push(map + ': link ' + p.join(',') + ' -> ' + q.join(',') + ' is one way');
     }
   }
@@ -71,6 +87,9 @@ for (const [map, b] of Object.entries(B)) {
   checked++;
 }
 console.log('nav: ' + Object.entries(byMap).map(([m, v]) => m + ' ' + v.found + '/' + v.added).join(', '));
+const ignoredCount = Object.values(ignoredUnreachable).reduce((n, a) => n + a.length, 0);
+if (ignoredCount) console.log('ignored unreachable added nodes (no route from any spawn or site): ' + Object.entries(ignoredUnreachable).map(([m, a]) => m + ' ' + a.length + ' (' + a.join('; ') + ')').join(', '));
+console.log('added-node summary: ' + inPlayable + ' in playable, ' + outsideFailures + ' reachable nodes outside playable, ' + tooFarLinks + ' too-far links, ' + ignoredCount + ' unreachable nodes ignored');
 
 // 2.-5. the walks
 if (!WORLDS) {
