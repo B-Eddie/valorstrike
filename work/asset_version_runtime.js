@@ -10,10 +10,13 @@
 // vsAssetUrl(url) rewrites listed files to VS_ASSET_BASE + path + ?v=<hash> (keeping an existing ?v=). It is applied
 // where the page asks for files: fetch (three's FileLoader / ImageBitmapLoader and every direct fetch), XMLHttpRequest,
 // <img>.src (ImageLoader), <audio>/<video>/<source>/<script>.src and new Audio(src). The HTML itself (index.html, /) is
-// not listed and stays on Vercel.
+// not listed and stays on Vercel. Files that are in the repo/site but not on the assets worker yet are served from the
+// page origin (Vercel) with their ?v=<hash>, never from VS_ASSET_BASE: list their repo-relative keys in VS_ORIGIN_ONLY
+// (remove a key once deploy/cf-assets.cjs has uploaded the file to the worker).
 var VSV=/*ASSET_VERSIONS*/null;
 var VS_ASSET_BASE='https://valorstrike-assets.itsmybirthdayim7.workers.dev/';
 if(typeof window!=='undefined')window.VS_ASSET_BASE=VS_ASSET_BASE;
+var VS_ORIGIN_ONLY={"assets/fx/duelist/vs_ring.png":1,"assets/fx/duelist/vs_rune.png":1,"assets/fx/duelist/vs_spark.png":1};
 (function(){
  if(!VSV||typeof location==='undefined')return;
  var base=null;
@@ -34,10 +37,11 @@ if(typeof window!=='undefined')window.VS_ASSET_BASE=VS_ASSET_BASE;
    }else return u;
    var key;try{key=decodeURIComponent(raw);}catch(e){return u;}
    if(window.__vsSmallTex){var MM=/^models\/valorant\/maps\/([a-z0-9_-]+)\/textures\/([^\/]+)$/i.exec(key);if(MM){var MK='models/valorant/maps/'+MM[1]+'/textures-m/'+MM[2];if(look(MK)){key=MK;raw=raw.replace('/textures/','/textures-m/');}}}/* phones / capped tiers: smaller pre-shrunk map textures */
-   if(!heavy(key))return u;
+   var originOnly=!!(typeof VS_ORIGIN_ONLY!=='undefined'&&VS_ORIGIN_ONLY[key]);
+   if(!originOnly&&!heavy(key))return u;
    var h=look(key);if(!h)return u;
    var q=x.search||'',qs=q.slice(1),hasV=/(^|&)v=/.test(qs);
-   var out=CF+raw+(h&&!hasV?q+(q?'&':'?')+'v='+h:q)+(x.hash||'');
+   var out=(originOnly?location.origin+baseDir():CF)+raw+(h&&!hasV?q+(q?'&':'?')+'v='+h:q)+(x.hash||'');
    return out;
   }catch(e){return u;}
  }
