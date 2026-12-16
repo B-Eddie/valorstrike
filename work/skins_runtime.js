@@ -8,8 +8,8 @@ const xskHas = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 // id: "<collection>" (Base) or "<collection>.N" (variant N of that weapon's skin); "standard" is the factory finish.
 function xskParse(id) { if (typeof id !== 'string' || id.length > 24) return null; const m = /^([a-z0-9-]+)(?:\.([1-9]))?$/.exec(id); if (!m || !xskHas(XSK.coll, m[1])) return null; return { cid: m[1], i: m[2] ? +m[2] : 0, c: XSK.coll[m[1]] }; }
 function xskValidFor(w, id) { const p = xskParse(id); return !!p && xskHas(p.c.skins, w) && p.i < p.c.skins[w].ch.length; }
-function xskDef(w, id) { if (!xskValidFor(w, id)) id = 'standard'; const p = xskParse(id), s = p.c.skins[w], chn = s.ch[p.i], base = p.c.pal || {};
-  const col = p.i ? Object.assign({}, base, (p.c.cc || {})[chn] || {}) : base; return { id, cid: p.cid, c: p.c, i: p.i, s, chn, col }; }
+function xskDef(w, id) { if (!xskValidFor(w, id)) id = 'standard'; const p = xskParse(id), s = p.c.skins[w], chn = s.ch[p.i], base = p.c.pal || {}, cc = p.i ? ((p.c.cc || {})[chn] || {}) : {};
+  const col = p.i ? Object.assign({}, base, cc) : base, fin = p.c.fin ? Object.assign({}, p.c.fin, cc) : null; return { id, cid: p.cid, c: p.c, i: p.i, s, chn, col, fin }; }
 function xskName(w, id) { const d = xskDef(w, id); return d.cid === 'standard' ? 'Standard' : d.s.n + (d.i ? ' · ' + d.chn : ''); }
 function xskGet(w) { const id = XSK.eq[w]; return xskValidFor(w, id) ? id : 'standard'; }
 // Ownership is per weapon skin (collection x weapon, every variant included); Standard is always owned.
@@ -150,19 +150,83 @@ function xskMuzzleTint(weapon) {
     const w = weapon || ((typeof wName === 'function') ? wName() : '');
     if (!w || (w === XSK_FIN.mz && !weapon)) return; XSK_FIN.mz = w;
     const id = (typeof xskGet === 'function') ? xskGet(w) : 'standard', d = id === 'standard' ? null : xskDef(w, id);
-    muzzle.material.color.set(d ? (XSK_FIN.acc[d.c.tier] || '#ffffff') : 0xffffff);
+    muzzle.material.color.set(d ? (d.fin && d.fin.acc ? d.fin.acc : (XSK_FIN.acc[d.c.tier] || '#ffffff')) : 0xffffff);
   } catch (e) {}
 }
 (window.XHK || (window.XHK = [])).push(xskFinTick);
 (window.XHK || (window.XHK = [])).push(xskMuzzleTint);
 
+// ---- ORIGINAL FINISH SKINS (procedural; no external model) ----
+// A collection that carries `fin` (origin: original) reuses the factory model and draws its own colour, pattern and emissive
+// trim: no download, no extra GLB. One 128 px pattern texture + one 128 px emissive texture per finish (cached by
+// collection|variant); maps/colours are written once per model material, so there is no per-frame work.
+var XSK_FT = new Map();
+function xskFinKey(d) { return d.cid + '|' + (d.i || 0); }
+function xskFinPx(g, kind, f) { // colour map (kind 'map') or emissive mask (kind 'em'), 128 px tile
+  const R = 128; g.fillStyle = kind === 'em' ? '#000' : f.base; g.fillRect(0, 0, R, R);
+  const acc = kind === 'em' ? f.em : f.acc, mid = f.mid || f.base;
+  if (f.pat === 'hex') { // plasma honeycomb lattice
+    g.strokeStyle = mid; g.lineWidth = 5; for (let r = 0; r < 9; r++) for (let c = -1; c < 9; c++) { const x = c * 18 + (r % 2 ? 9 : 0), y = r * 16; g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k + Math.PI / 6; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * 10, y + Math.sin(a) * 10); } g.closePath(); g.stroke(); }
+    g.strokeStyle = acc; g.lineWidth = kind === 'em' ? 2.2 : 1.6; for (let r = 0; r < 9; r++) { const y = r * 16; g.beginPath(); g.moveTo(0, y); g.lineTo(R, y + (r % 2 ? 3 : -3)); g.stroke(); }
+    g.fillStyle = acc; for (const p of [[22, 20], [96, 44], [60, 100], [112, 108], [8, 76]]) { g.beginPath(); g.arc(p[0], p[1], 3.2, 0, 7); g.fill(); }
+  } else if (f.pat === 'ember') { // charred plates split by molten seams
+    g.strokeStyle = kind === 'em' ? f.em : mid; g.lineWidth = 11; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(0, 10 + i * 24); g.bezierCurveTo(34, 2 + i * 24, 70, 30 + i * 22, R, 14 + i * 24); g.stroke(); }
+    g.strokeStyle = acc; g.lineWidth = kind === 'em' ? 2.6 : 1.9; for (let i = 0; i < 7; i++) { g.beginPath(); let x = 2 + i * 19, y = (i * 37 + 9) % R; g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += 13 + (k % 2) * 7; y += (k % 2 ? -1 : 1) * (7 + ((i + k) % 3) * 5); g.lineTo(x, y); } g.stroke(); }
+    g.fillStyle = acc; for (const p of [[30, 96], [92, 28], [108, 72], [14, 44]]) { g.beginPath(); g.arc(p[0], p[1], 2.8, 0, 7); g.fill(); }
+  } else { // art-deco: paired sunburst fans, chevrons and thin inlay rules
+    for (let i = 0; i < 8; i++) { g.strokeStyle = i % 2 ? acc : (kind === 'em' ? f.em : mid); g.lineWidth = i % 2 ? 1.6 : 5.5; g.beginPath(); g.arc(64, 64, 12 + i * 9, -0.52, 0.52); g.stroke(); g.beginPath(); g.arc(64, 64, 12 + i * 9, Math.PI - 0.52, Math.PI + 0.52); g.stroke(); }
+    g.strokeStyle = acc; g.lineWidth = kind === 'em' ? 2.4 : 1.8; for (let i = 0; i < 5; i++) { const y = 8 + i * 28; g.beginPath(); g.moveTo(0, y + 12); g.lineTo(26, y); g.lineTo(52, y + 12); g.lineTo(78, y); g.lineTo(104, y + 12); g.lineTo(128, y); g.stroke(); }
+    g.fillStyle = acc; for (const p of [[24, 104], [104, 44], [16, 18], [112, 116]]) { g.save(); g.translate(p[0], p[1]); g.rotate(Math.PI / 4); g.fillRect(-4, -4, 8, 8); g.restore(); }
+  }
+  if (kind === 'map') { g.globalAlpha = 0.12; g.fillStyle = '#ffffff'; g.fillRect(0, 0, R, 3); g.fillRect(0, R - 3, R, 3); g.globalAlpha = 1; }
+}
+function xskFinTex(d) {
+  const key = xskFinKey(d); if (XSK_FT.has(key)) return XSK_FT.get(key);
+  let out = null; try { if (typeof document !== 'undefined' && document.createElement) {
+    const mk = (kind) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); if (!g || !g.fillRect) return null; xskFinPx(g, kind, d.fin); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.5, 1.5); if (kind === 'map' && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const map = mk('map'), em = mk('em'); if (map && em) out = { map, em };
+  } } catch (e) {}
+  XSK_FT.set(key, out); return out;
+}
+function xskFinSnap(m) { return { color: m.color ? m.color.getHex() : 0xffffff, map: m.map || null, em: m.emissive ? m.emissive.getHex() : 0, emMap: m.emissiveMap || null, emI: m.emissiveIntensity, metal: m.metalness, rough: m.roughness }; }
+// Apply a finish to a model's materials. clone=true copies each material once (shared third-person templates / pair models are
+// never changed); first-person rigs and previews already own their materials. The original values stay on the material so
+// xskFinRestore puts Standard back exactly. Only opaque Lambert/Standard materials are touched (no glass, glows, sprites).
+function xskApplyFin(root, d, clone) {
+  if (!root || !root.traverse || !d || !d.fin) return 0; const f = d.fin, tx = xskFinTex(d); let n = 0;
+  try { root.traverse((o) => {
+    if (!o.isMesh || !o.material) return; const keys = Array.isArray(o.material) ? o.material.map((_, i) => i) : ['m'];
+    for (const key of keys) {
+      let L = key === 'm' ? o.material : o.material[key]; if (!L || L.transparent || !L.color || !/Mesh(Standard|Lambert)Material/.test(L.type || '')) continue;
+      if (!L.userData) L.userData = {};
+      if (!L.userData.xskFinBase) { if (clone) { const C = L.clone(); C.userData = Object.assign({}, L.userData, { xskFinBase: xskFinSnap(L) }); if (key === 'm') o.material = C; else o.material[key] = C; L = C; } else L.userData.xskFinBase = xskFinSnap(L); }
+      const B = L.userData.xskFinBase;
+      L.color.set(f.base || '#101820'); L.map = (tx && tx.map) || B.map;
+      if (L.emissive) L.emissive.set(f.em || f.acc || '#ffffff'); if ('emissiveMap' in L) L.emissiveMap = tx ? tx.em : null; if ('emissiveIntensity' in L) L.emissiveIntensity = f.emI == null ? 0.9 : f.emI;
+      if (L.isMeshStandardMaterial) { if (typeof f.metal === 'number') L.metalness = f.metal; if (typeof f.rough === 'number') L.roughness = f.rough; try { if (typeof xvFPEnvMat === 'function') xvFPEnvMat(L); } catch (e) {} }
+      L.needsUpdate = true; n++;
+    }
+  }); } catch (e) {}
+  return n;
+}
+function xskFinRestore(root) {
+  if (!root || !root.traverse) return;
+  try { root.traverse((o) => { if (!o.isMesh || !o.material) return; const list = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of list) { const B = m && m.userData && m.userData.xskFinBase; if (!B) continue;
+      if (m.color) m.color.setHex(B.color); m.map = B.map; if (m.emissive) m.emissive.setHex(B.em); if ('emissiveMap' in m) m.emissiveMap = B.emMap; if ('emissiveIntensity' in m) m.emissiveIntensity = B.emI;
+      if (m.isMeshStandardMaterial) { if (typeof B.metal === 'number') m.metalness = B.metal; if (typeof B.rough === 'number') m.roughness = B.rough; }
+      m.needsUpdate = true; } }); } catch (e) {}
+}
 function xskApply(root,w,id) {
-  if(!root||!root.userData||(typeof XGM!=='undefined'&&!XGM.rdy))return 0;id=xskDef(w,id).id;const u=root.userData;
+  if(!root||!root.userData||(typeof XGM!=='undefined'&&!XGM.rdy))return 0;const def=xskDef(w,id);id=def.id;const u=root.userData;
   if(u.xskId===id&&(!u.xskError||performance.now()<(u.xskRetryAt||0)))return 0;u.xskId=id;
   if(!u.xskBase){u.xskBase=root.children.map(o=>[o,o.visible]);u.xskGrip={grip:u.grip,mz:u.mz,my:u.my};}
   if(u.xskModel){root.remove(u.xskModel);u.xskModel=null;}
+  xskFinRestore(root);u.xskFin=0;
   u.xskBase.forEach(([o,v])=>o.visible=v);u.xskError=null;
   if(id==='standard'){Object.assign(u,u.xskGrip);u.xskPending=false;return 1;}
+  // Original finish skin: keep the factory model visible and apply the procedural finish to its materials (no download).
+  if(def.fin&&!xskAsset(w,id)){u.xskPending=false;u.xskFin=1;xskApplyFin(root,def,true);Object.assign(u,u.xskGrip);return 1;}
   u.xskPending=true;
   xskTemplate(w,id).then(T=>{
     if(u.xskId!==id)return;u.xskPending=false;if(!T)throw Error('Skin model unavailable');
@@ -180,6 +244,10 @@ try { const d0 = xdDrop; xdDrop = function (w, x, z) { const d = d0.apply(this, 
   try { if (d && running && player && typeof FV !== 'undefined' && (w === FV.pri || w === FV.sec) && Math.hypot(x - player.x, z - player.z) < 3) d.sk = xskGet(w); } catch (e) {} return d; }; } catch (e) {}
 // First-person skins are selected in xvFPLoad: native geometry and matching FP/GN clips travel together.
 function xskFP() {}
+// Original finish skins ride on the factory viewmodel: wrap xvFPLoad so the built weapon meshes (F.ws only, never the arms)
+// get the finish once per rig. F.skin is the skin the rig was built for (spectate overrides included).
+try { if (typeof xvFPLoad === 'function') { const xskFP0 = xvFPLoad; xvFPLoad = function (ag, w) { return xskFP0.apply(this, arguments).then(function (F) {
+  try { const d = xskDef(w, (F && F.skin) || 'standard'); if (d.fin && !xskAsset(w, d.id)) xskApplyFin(F.ws, d, false); } catch (e) {} return F; }); }; } } catch (e) {}
 function xskTP() { // third-person guns of every rig (each owner's own skin), floor guns, the fallback viewmodel and the lobby agent's Vandal
   const online = typeof NET !== 'undefined' && NET.socket && typeof MP !== 'undefined' && MP.st === 'game';
   try { for (const L of [bots, allies]) for (const u of L || []) { const M = u && u.xm; if (!M || !M.gun) continue;
@@ -197,7 +265,19 @@ xskLoad();
 // ---- Collection / Store pages
 const XSK_TIER = { Standard: '#8b978f', Select: '#5a9fe2', Deluxe: '#009587', Premium: '#d1548d', Exclusive: '#f5955b', Ultra: '#fad663' };
 const xskEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function xskSw(w,id) { const d=xskDef(w,id),a=xskAsset(w,id),icon=a&&a.icon||d.s.icon;return icon?'url('+icon+') center / contain no-repeat':'#263441'; }
+// Original finish skins draw their own vector swatch (inline SVG data URL, no file): palette gradient + pattern motif + initials.
+function xskFinIcon(w, d) {
+  const f = d.fin, base = f.base || '#101820', mid = f.mid || '#22303a', acc = f.acc || '#9fd8ff', em = f.em || acc;
+  const init = String(d.c.name || 'VS').split(/\s+/).map((s) => s[0]).join('').slice(0, 2).toUpperCase();
+  const pat = f.pat === 'ember'
+    ? "<path d='M0 24L56 8L112 26L168 10M0 54L64 38L120 56L168 42' fill='none' stroke='" + em + "' stroke-width='7' opacity='.38'/><path d='M18 70L34 58L48 66L64 52L80 62L98 50' fill='none' stroke='" + acc + "' stroke-width='3'/>"
+    : f.pat === 'deco'
+    ? "<circle cx='126' cy='40' r='24' fill='none' stroke='" + em + "' stroke-width='2' opacity='.6'/><path d='M100 40a26 26 0 0 1 26-26M100 66a26 26 0 0 1-26-26M8 62L28 48L48 62L68 48L88 62' fill='none' stroke='" + acc + "' stroke-width='2.4'/>"
+    : "<path d='M0 40L28 16L60 40L28 64ZM56 40L88 16L120 40L88 64ZM112 40L144 16L176 40L144 64Z' fill='none' stroke='" + acc + "' stroke-width='2' opacity='.55'/><circle cx='128' cy='40' r='18' fill='" + em + "' opacity='.35'/>";
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 168 80'><rect width='168' height='80' rx='4' fill='" + base + "'/><path d='M0 80L48 0H112L64 80Z' fill='" + mid + "' opacity='.85'/>" + pat + "<text x='12' y='53' font-family='Arial,Helvetica,sans-serif' font-size='30' font-weight='900' fill='" + acc + "' stroke='" + base + "' stroke-width='4' paint-order='stroke'>" + init + "</text></svg>";
+  return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29');
+}
+function xskSw(w,id) { const d=xskDef(w,id),a=xskAsset(w,id),icon=a&&a.icon||d.s.icon; if(icon)return 'url('+icon+') center / contain no-repeat'; if(d.fin)return "url('"+xskFinIcon(w,d)+"')"+' center / contain no-repeat'; return '#263441'; }
 function xskDay(now) { const d = new Date(now || Date.now()); return d.getFullYear() * 1000 + Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); }
 const xskLines = () => XSK.cat.collections.filter((c) => c.id !== 'standard');
 // Daily offers: four weapon skins picked from the date (same for everyone that day); the featured bundle rotates weekly.
@@ -218,7 +298,7 @@ function xskWpnHTML(w) {
     h += '<button class="xsk-sk' + (on ? ' on' : '') + (o ? '' : ' lock') + '" role="option" aria-selected="' + on + '" data-a="pick" data-id="' + col.id + '"><i style="background:' + xskSw(w, col.id) + '"></i><span><b>' + xskEsc(nm) + '</b><small>' + (eq ? 'Equipped' : o ? 'Owned' : 'Free · not in inventory') + '</small></span></button>'; }
   h += '</div><div class="xsk-pv"><canvas id="xskCv" aria-label="' + xskEsc(xskName(w, pick)) + ' preview, drag to rotate"></canvas><span id="xskStatus" role="status"></span><p class="xsk-pn"><b>' + xskEsc(c.id === 'standard' ? 'Standard ' + w : d.s.n) + '</b> <span style="color:' + (XSK_TIER[c.tier] || '#fff') + '">' + xskEsc(c.tier) + (c.id === 'standard' ? '' : ' · ' + xskEsc(c.name) + ' Collection') + '</span><small>' + xskEsc(c.desc) + (d.i ? ' Variant: ' + xskEsc(d.chn) + '.' : '') + '</small></p>';
   if (d.s.ch.length > 1) h += '<div class="xsk-ch" role="radiogroup" aria-label="Variants">' + d.s.ch.map((n, i) => { const id = i ? c.id + '.' + i : c.id; return '<button data-a="pick" data-id="' + id + '" role="radio" aria-checked="' + (id === pick) + '" aria-label="' + xskEsc(n) + '" title="' + xskEsc(n) + '" class="' + (id === pick ? 'on' : '') + '" style="background:' + xskSw(w, id) + '"></button>'; }).join('') + '</div>';
-  if(c.id!=='standard') h+='<p class="xsk-fine">Original model, textures and native weapon animations.'+(typeof xfSupported==='function'&&xfSupported(w,pick)?' Original skin audio · custom final-kill finisher.':'')+'</p>';
+  if(c.id!=='standard') h+=d.fin?'<p class="xsk-fine">Original studio finish: procedural pattern, emissive trim and breathing glow over the factory model. Free forever.</p>':'<p class="xsk-fine">Original model, textures and native weapon animations.'+(typeof xfSupported==='function'&&xfSupported(w,pick)?' Original skin audio · custom final-kill finisher.':'')+'</p>';
   h += '<div class="xsk-act">' + (!own ? '<button class="xsk-get" data-a="get" data-id="' + pick + '">Get · FREE</button>' : pick === cur ? '<button class="xsk-eq" disabled>Equipped</button>' : '<button class="xsk-eq" data-a="equip" data-id="' + pick + '">Equip</button>') + '</div></div></div>';
   return h;
 }
@@ -276,7 +356,9 @@ function xskPvTpl(w, id) {
         const inner = xvStatic(gl, cfg), rot = new THREE.Group(), T = new THREE.Group(); rot.add(inner); T.add(rot);
         rot.rotation.y = -Math.PI / 2; // native Valorant weapons point -X (as xGmTpl): the muzzle ends up toward -Z
         inner.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = false; o.frustumCulled = false; } });
-        T.name = 'xsk-preview'; T.userData.xskPv = { w, id, model: S.model }; return T; }
+        T.name = 'xsk-preview'; T.userData.xskPv = { w, id, model: S.model };
+        try { const d = xskDef(w, id); if (d.fin && !S.skin) xskApplyFin(T, d, false); } catch (e) {}
+        return T; }
       finally { if (S.skin) delete XV.cache[S.model]; } // as xskTemplate: skin glbs are not kept in the shared cache
     }).catch((e) => { XSK_PV.delete(key); throw e; })); }
   return XSK_PV.get(key);
@@ -334,7 +416,7 @@ function xskBuild() {
   root = document.createElement('div'); root.id = 'xSk'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Collection and Store');
   root.innerHTML = '<header class="xsk-top"><nav class="xsk-tabs" role="tablist"><button role="tab" data-tab="col" data-a="tab" data-id="col">Collection</button><button role="tab" data-tab="store" data-a="tab" data-id="store">Store</button></nav><button class="xsk-spr" data-a="sprays">Sprays</button><button class="xsk-x" data-a="close" aria-label="Close">×</button></header><div class="xsk-body"></div>';
   root.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-a]') : null; if (!b || b.disabled) return; const a = b.dataset.a;
-    if (a === 'close') return xskClose(); if (a === 'sprays') { try { open('mInv'); } catch (er) {} return; }
+    if (a === 'close') return xskClose(); if (a === 'sprays') { try { xskClose(); open('mInv'); } catch (er) {} return; }
     xskAct(a, b.dataset.w, b.dataset.id, b.dataset.n); });
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !root.hidden && !document.querySelector('.modal.on')) { e.stopImmediatePropagation(); xskClose(); } }, true);
   document.body.appendChild(root); return root;
@@ -372,5 +454,5 @@ try { const inv = document.getElementById('navInv'); if (inv) inv.onclick = () =
   const il = document.getElementById('invList'); if (il) { il.hidden = true; il.style.display = 'none'; const p = il.previousElementSibling; if (p && p.tagName === 'P') p.hidden = true; }
   const hi = document.getElementById('hInv'); if (hi) hi.textContent = 'Sprays'; } catch (e) {}
 try { xskApplyAll(true); } catch (e) {}
-window.xValorantSkins={state:XSK,open:xskOpen,equip:xskEquip,give:xskGive,apply:xskApply,template:xskTemplate,previewTemplate:xskPvTpl};
+window.xValorantSkins={state:XSK,open:xskOpen,equip:xskEquip,give:xskGive,apply:xskApply,template:xskTemplate,previewTemplate:xskPvTpl,finish:xskApplyFin,finRestore:xskFinRestore,finIcon:xskSw};
 // ---- END WEAPON SKINS ----

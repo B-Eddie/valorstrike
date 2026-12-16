@@ -1,6 +1,6 @@
 // Online sprays (Area 4): the page sends a spray intent to the real server, the server validates the built-in design
 // and geometry, broadcasts a compact 'spr' event to every client, and both the sender and a second client render it
-// through the offline spray pool (xSpPlace / xSpTex). No uploads: only the five XSP designs render.
+// through the offline spray pool (xSpPlace / xSpTex). No uploads: only the eight XSP designs render.
 const assert=require('assert/strict');const fs=require('fs'),os=require('os'),path=require('path');
 const {boot}=require('./page_harness.cjs');
 function mulberry(seed){let a=seed>>>0;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
@@ -73,9 +73,11 @@ async function world(){
  await until(()=>xe('XSP.pool.some(m=>m.visible&&m.material.map===xSpTex("lotus"))'),10000,'remote spray rendered');
  check(xe('XSP.pool.filter(m=>m.visible).length')>=2,'remote spray adds a visible decal');
  await until(()=>rawMsgs.some(m=>m.t==='s'&&Array.isArray(m.ev)&&m.ev.some(e=>e[0]==='spr'&&e[2]==='lotus')),10000,'raw client receives its own broadcast');
- // All five built-in designs render; an unknown design is ignored.
+ // All eight built-in designs render; the three new designs (crown, comet, volt) are selectable; an unknown design is ignored.
+ check(['crown','comet','volt'].every(id=>xe('XSP.ids.includes('+JSON.stringify(id)+')&&!!XSP.names['+JSON.stringify(id)+']')),'new designs crown / comet / volt are listed and named');
+ const nd=xe('XSP.ids.length');check(nd===8,'eight spray designs registered, got '+nd);
  const n0=xe('XSP.n');xe('XSP.ids.forEach((id,i)=>xSpPlace(id,[i,1.6,0],[0,0,1],false));true');
- check(xe('XSP.n')===n0+5,'all five built-in designs render through the spray pool');
+ check(xe('XSP.n')===n0+nd,'all '+nd+' built-in designs render through the spray pool');
  const n1=xe('XSP.n');xe('xSpPlace("data:image/png;base64,AAAA",[0,1.6,0],[0,0,1],false);true');
  check(xe('XSP.n')===n1,'unknown / uploaded design is not rendered');
  // Invalid server spray is refused and not broadcast.
@@ -86,5 +88,5 @@ async function world(){
  check(rawAfter===rawBefore,'invalid design is not broadcast');
  const errs=H.errors.slice(errs0),xerr=H.xErrCalls.slice(x0);check(errs.length===0,'page errors: '+JSON.stringify(errs.slice(0,3)));check(xerr.length===0,'xErr: '+JSON.stringify(xerr.slice(0,3)));
  if(fails.length){console.log('FAIL online sprays ('+fails.length+'):\n - '+fails.join('\n - '));process.exit(1);}
- console.log('Online sprays: page intent -> server validation -> broadcast -> own + second client render; all 5 designs render, uploads/invalid designs ignored');process.exit(0);
+ console.log('Online sprays: page intent -> server validation -> broadcast -> own + second client render; all 8 designs render (incl. crown/comet/volt), uploads/invalid designs ignored');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -16,7 +16,7 @@ import BotBrain from '../../vendor/bot-brain.cjs';
 export const snapHp=n=>Math.round(n*1e6)/1e6;
 // Knife reach 2 m (eye to hit) for the trace and the damage row alike; the client's KNIFE_RANGE is the same (test_knife_range).
 export const KNIFE_RANGE=2;
-export const SPRAY_DESIGNS=Object.freeze(['gg','plane','heart','lotus','spike']);
+export const SPRAY_DESIGNS=Object.freeze(['gg','plane','heart','lotus','spike','crown','comet','volt']);
 export const weapons={...calibration.weapons,'Blade Storm':{abilityOnly:true,ignoreMovementSpread:true,fireRate:6,/* wiki Blade_Storm: Single Fire 6 per second (1 every 0.167 s) */magazineSize:5,runSpeedMultiplier:1,equipTimeSeconds:0,reloadTimeSeconds:0,firstBulletAccuracy:0,shotgunPelletCount:1,damageRanges:[{rangeStartMeters:0,rangeEndMeters:200,headDamage:150,bodyDamage:50,legDamage:42.5}]},/* x3 head, x0.85 legs (v5.03) */Knife:{fireRate:2,magazineSize:1,runSpeedMultiplier:1,equipTimeSeconds:.6,reloadTimeSeconds:0,firstBulletAccuracy:0,shotgunPelletCount:1,damageRanges:[{rangeStartMeters:0,rangeEndMeters:KNIFE_RANGE,headDamage:50,bodyDamage:50,legDamage:50}]}};
 // Chamber's ability guns use the Sheriff / Operator models, pipeline and spread but their own stats (wiki Headhunter /
 // Tour_De_Force): Headhunter 159 / 55 / 46 with no falloff, 4 per second, 0.3 s equip; Tour De Force 150 body, x1.7 head, x0.85 legs,

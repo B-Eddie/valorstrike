@@ -49,7 +49,7 @@ vm.runInContext(vr.slice(vr.indexOf('function xvFPArmsOv('), vr.indexOf('functio
 vm.runInContext(vr.slice(vr.indexOf('function xvFPData('), vr.indexOf('function xvFPLoad(')), fpCtx);
 // 4. Loading gate: xvFPList (Competitive) lists every buyable gun and xvFPPreload resolves each one's rig data.
 vm.runInContext(vr.slice(vr.indexOf('function xvFPList('), vr.indexOf('function xvKnCombo(')), fpCtx);
-fpCtx.mode = 'five'; fpCtx.BUY = BUY; fpCtx.WEAP = Object.fromEntries(guns.map((w) => [w, {}])); fpCtx.J = { pick: 'Jett' }; fpCtx.fpaWeap = () => 'Classic';
+fpCtx.mode = 'five'; fpCtx.BUY = BUY; fpCtx.WEAP = Object.fromEntries(guns.map((w) => [w, {}])); fpCtx.J = { pick: 'Jett' }; fpCtx.fpaWeap = () => 'Classic'; fpCtx.xvPhone = () => false;
 const warmed = []; fpCtx.vfWarm = (_, o) => warmed.push(o.root.name); fpCtx.XGM = { rdy: false, T: {} };
 
 // 5. Third person: XGM.F (the installer-written native model table) maps every gun to a glb that exists.

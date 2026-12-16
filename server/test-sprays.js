@@ -1,11 +1,11 @@
-// Online sprays: only the five built-in designs, server-validated position/normal/range/line-of-sight,
+// Online sprays: only the eight built-in designs, server-validated position/normal/range/line-of-sight,
 // one per Spike round (40 s cooldown in Deathmatch/TDM), broadcast as a compact event row; no uploads.
 import assert from 'node:assert/strict';
 import {SPRAY_DESIGNS} from './src/simulation.js';
 import {SpikeSimulation} from './src/spike.js';
 import {DmSimulation} from './src/dm.js';
 const W={map:{attacker:[0,0,0],defender:[0,0,-10],sites:{A:[0,0,-10]}},nav:{nodes:[[0,0,0],[0,0,-10]],adj:[[1],[0]]},playable:[0,1],allowed:new Set([0,1]),near:()=>0,ground:()=>0,blocked:()=>false,ray:()=>Infinity};
-assert.deepEqual([...SPRAY_DESIGNS],['gg','plane','heart','lotus','spike']);
+assert.deepEqual([...SPRAY_DESIGNS],['gg','plane','heart','lotus','spike','crown','comet','volt']);
 const s=new SpikeSimulation(W,'five','ascent',()=>.5),u=s.add('u','Jett',true,0);
 s.start(false);s.buy=0;s.roundDelay=0;s.time=3;Object.assign(u,{x:0,y:0,z:0,alive:true,hp:100});
 const P=[0,1.6,-1],N=[0,0,1];
@@ -37,4 +37,4 @@ assert.equal(dm.command(du,{t:'spray',d:'heart',p:P,n:N}),false,'DM cooldown');
 dm.time=20;assert.equal(dm.command(du,{t:'spray',d:'heart',p:P,n:N}),false,'DM still cooling down at 20 s');
 dm.time=41;assert.equal(dm.command(du,{t:'spray',d:'heart',p:P,n:N}),true,'DM spray after 40 s');
 const dev=dm.snapshot().ev.filter(e=>e[0]==='spr');assert.equal(dev.length,2,'DM broadcasts both sprays');
-console.log('Online sprays: 5 designs accepted, invalid/upload/range/geometry/wall/dead/loading refused, one per round, 40 s DM cooldown, compact event rows');
+console.log('Online sprays: 8 designs accepted, invalid/upload/range/geometry/wall/dead/loading refused, one per round, 40 s DM cooldown, compact event rows');

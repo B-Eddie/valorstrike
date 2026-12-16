@@ -97,6 +97,13 @@ def main():
  catalog=dict(v=3,note='Original Riot Games weapon models, textures and native animation exports downloaded from Kingdom Archives. Local, on-demand assets; every listed nonstandard variant has an installed GLB. Fan project, not endorsed by Riot Games.',categories=CATS,collections=[standard]+[cols[k] for k in sorted(cols)])
  from enrich_valorant_skins import enrich
  enrich(catalog)
+ # Keep the original Valorstrike studio finishes (origin=original) across re-imports: they are procedural, have no
+ # Kingdom Archives source and are never produced by this importer (see work/vs_original_skins.json).
+ try:
+  prev=json.loads((ROOT/'server/src/skins.json').read_text())
+  have={c['id'] for c in catalog['collections']}
+  catalog['collections'] += [c for c in prev.get('collections',[]) if c.get('origin')=='original' and c['id'] not in have]
+ except Exception as e:print('keep originals skipped',e,flush=True)
  (ROOT/'server/src/skins.json').write_text(json.dumps(catalog,indent=1,ensure_ascii=False)+'\n')
  (DEST/'sources.json').write_text(json.dumps({'retrieved':'2026-10-25','source':'https://kingdomarchives.com/models','errors':errors,'excluded':{'ego':'Requires an unported custom EgoPBR/text projection shader; no inaccurate substitute is offered.'},'models':sum(len(c['skins']) for c in cols.values()),'variants':sum(len(s['ch']) for c in cols.values() for s in c['skins'].values())},indent=2)+'\n')
  print('DONE',len(cols),'collections',sum(len(c['skins']) for c in cols.values()),'skins',len(errors),'errors',flush=True)

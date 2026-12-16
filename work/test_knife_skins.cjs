@@ -53,7 +53,7 @@ const noErr=tag=>{if(H.errors.length>e0||H.xErrCalls.length>x0)throw new Error(t
  assert.deepEqual(combo,['attack 1','attack 2','attack 3','attack 1'],'light swings in a row alternate the combo clips');
  // touch: the scope button with the knife out = ALT FIRE (heavy), as right click; Blade Storm out = its burst (hark-41's)
  {const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),i=html.indexOf('if (k === "zoom")'),line=html.slice(i,html.indexOf('\n',i));const vm=require('vm');
-  const run=(rw,bs,md)=>{const ev=[];const C={rw,mode:md||'five',J:{dr:0,bs},jOn:()=>true,jBurst:()=>ev.push('burst'),shoot:h=>ev.push(h?'heavy':'shoot'),xScopeT:()=>ev.push('zoom'),aimW:()=>rw==='knife'?'Knife':'Vandal',aimFire:h=>ev.push(h?'aimheavy':'aim')};vm.createContext(C);vm.runInContext('(function(k){'+line+'\n})("zoom")',C);return ev;};
+  const run=(rw,bs,md)=>{const ev=[];const C={rw,mode:md||'five',J:{dr:0,bs},jOn:()=>true,jBurst:()=>ev.push('burst'),xChSightGun:()=>false,shoot:h=>ev.push(h?'heavy':'shoot'),xScopeT:()=>ev.push('zoom'),aimW:()=>rw==='knife'?'Knife':'Vandal',aimFire:h=>ev.push(h?'aimheavy':'aim')};vm.createContext(C);vm.runInContext('(function(k){'+line+'\n})("zoom")',C);return ev;};
   assert.deepEqual(run('knife',0),['heavy'],'touch scope button with the knife = heavy');assert.deepEqual(run('knife',3),['burst'],'Blade Storm out = burst');assert.deepEqual(run('pri',0),['zoom'],'a gun = zoom');assert.deepEqual(run('knife',0,'aim'),['aimheavy'],'aim trainer knife = heavy');}
  // distinct heavy sound
  xe('__snd.length=0;kSwing=0;shoot();true');await adv(600);xe('kSwing=0;shoot(true);true');await adv(1100);
