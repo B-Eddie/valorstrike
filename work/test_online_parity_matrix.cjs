@@ -8,13 +8,13 @@ const worker=fs.readFileSync(path.join(root,'server','src','worker.js'),'utf8');
 
 // Offline mode id -> online mode id and state. `gap` names the remaining difference.
 const MODES={
-  unrated:{online:'five',state:'gated'},
-  swift:{online:'swift',state:'gated'},
-  sr:{online:'sr',state:'gated'},
+  unrated:{online:'five',state:'live'},
+  swift:{online:'swift',state:'live'},
+  sr:{online:'sr',state:'live'},
   dm:{online:'dm',state:'live',gap:'abilities and ultimates'},
   tdm:{online:'tdm',state:'live'},
   esc:{online:'esc',state:'live'},
-  rep:{online:'rep',state:'gated'},
+  rep:{online:'rep',state:'live'},
   retake:{online:null,state:'missing'},
   duel:{online:null,state:'missing'},
   rifle:{online:null,state:'missing'},
@@ -25,7 +25,7 @@ const MODES={
 };
 // Gameplay systems: live, partial, missing, or online-only.
 const SYSTEMS={
-  agents:'partial', abilities:'partial', economy:'partial', spike:'partial', devices:'partial',
+  agents:'partial', abilities:'partial', economy:'partial', spike:'live', devices:'partial',
   rounds:'partial', endScreens:'partial', career:'partial', settings:'partial', cosmetics:'partial',
   mapFeatures:'partial', sprays:'missing', botDifficulty:'missing', ranked:'missing', skirmish:'online-only'
 };
@@ -35,6 +35,9 @@ const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);
 (async()=>{
   const modes=await import('../server/src/modes.js');
   const all=new Set(modes.ALL_MODES), spike=new Set(['five',...modes.SPIKE_VARIANTS]);
+  const wc=JSON.parse(fs.readFileSync(path.join(root,'server','wrangler.jsonc'),'utf8').replace(/^\s*\/\/.*$/mg,''));
+  const live=new Set(['dm','tdm','esc','skm']);
+  if((wc.vars||{}).ENABLE_SPIKE==='true')for(const m of spike)live.add(m);
   const fails=[];
   const fail=s=>fails.push(s);
 
@@ -52,7 +55,7 @@ const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);
 
   // State must agree with the mode lists and the online buttons.
   for(const [q,m] of Object.entries(MODES)){
-    if(m.state==='live'&&!['dm','tdm','esc','skm'].includes(m.online))fail(q+': live mode is not in the live worker list: '+m.online);
+    if(m.state==='live'&&!live.has(m.online))fail(q+': live mode is not in the live worker list: '+m.online);
     if(m.state==='gated'&&!spike.has(m.online))fail(q+': gated mode is not a Spike-gated mode: '+m.online);
     if(m.state==='missing'&&m.online!==null)fail(q+': missing mode has an online id');
     if(m.online&&!ONLINE_BUTTONS.includes(m.online))fail(q+': online button missing for '+m.online);
@@ -62,6 +65,7 @@ const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);
   // The worker must still expose the live list and the Spike gate.
   if(!/const KEYS=\[[^\]]+\],MODES=\['dm','tdm','esc','skm'\]/.test(worker))fail('worker live mode list changed; update the parity test');
   if(!/ENABLE_SPIKE==='true'/.test(worker))fail('worker Spike gate missing');
+  if((wc.vars||{}).ENABLE_SPIKE!=='true')fail('production wrangler must enable Spike');
 
   // Every system must have an explicit state.
   for(const [k,v] of Object.entries(SYSTEMS))if(!['live','partial','missing','online-only'].includes(v))fail('bad system state: '+k+'='+v);

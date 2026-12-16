@@ -5,6 +5,9 @@
   "compatibility_date": "2026-10-24",
   "workers_dev": true,
   "send_metrics": false,
+  "vars": {
+    "ENABLE_SPIKE": "true"
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
