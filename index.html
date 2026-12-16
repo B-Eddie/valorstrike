@@ -14148,7 +14148,7 @@ function xSunAgents() {
   for (const a of ag) { if (!a || !a.g) continue; const u = a.g.userData;
     if (!u.xSunU || XSUNA.t % 240 === 0) { const s = new Set(); a.g.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { if (m && m.userData && m.userData.xSunU) s.add(m.userData.xSunU); }); }); u.xSunU = [...s]; }
     if (!u.xSunU.length) continue;
-    if (tick || u.xSunT === undefined) { let v = 1; if (on) { v = 0; for (const h of [1.35, 0.55]) { XSUNA.r.origin.set(a.g.position.x, a.g.position.y + h, a.g.position.z); XSUNA.r.direction.copy(XSUNA.L); const hit = C.bvh.raycastFirst(XSUNA.r, THREE.DoubleSide); if (!hit || hit.distance > 300) v += 0.5; } } u.xSunT = v; }
+    if (tick || u.xSunT === undefined) { let v = 1; if (on) { v = 0; for (const h of [1.35, 0.55]) { XSUNA.r.origin.set(a.g.position.x, a.g.position.y + h, a.g.position.z); XSUNA.r.direction.copy(XSUNA.L); const hit = nmRayFirst(C.bvh, XSUNA.r, THREE.DoubleSide); if (!hit || hit.distance > 300) v += 0.5; } } u.xSunT = v; }
     const cur = u.xSunU[0].value; let nv = cur + (u.xSunT - cur) * 0.2; if (Math.abs(nv - u.xSunT) < 0.01) nv = u.xSunT; if (nv !== cur) for (const U of u.xSunU) U.value = nv; }
 }
 (window.XHK || (window.XHK = [])).push(xSunAgents);
