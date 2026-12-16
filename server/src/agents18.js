@@ -29,7 +29,7 @@ export const A18={
  orbital:{delay:2,life:3,r:9,dps:133},/* wiki Orbital_Strike: 20/tick x 7.5/s */
  pmu:{haste:10,overheal:50,window:12},/* Pick-me-up: on a kill/damaged dead enemy: 50 overheal + haste */
  meddle:{r:4,decay:90,wind:.75},/* wiki /Meddle; temporal ramp/restore rates are wiki estimates (shared MeddleDecay), not exact measured facts */
- ruse:{life:12.75,r:4.15},
+ ruse:{life:14,r:4,deadLife:6,range:60,deadRange:42.5,wind:1},/* wiki /Ruse: 14 s alive / 6 s cast dead, radius 4, 60 m alive / 42.5 m dead range, 1 s windup */
  ndy:{channel:1.5,window:12},/* Not Dead Yet: 1.5 s revive windup (wiki); earn kill/assist inside 12 s or die */
  surge:{r:6,near:2,slow:2,wind:.6},/* Storm Surge (wiki /Storm_Surge, current): radius 6 m, 0.6 s windup after landing, nearsight 2 s + slow 2 s, no line of sight needed (v12), affects allies/self. Flight uses the shared Class 3 orb model (SovaBolt.orb); its speed/gravity are project approximations, not wiki stats. */
  tide:{dist:45,life:15,slow:2,w:2},/* High Tide: vision wall that travels and slows on touch */
