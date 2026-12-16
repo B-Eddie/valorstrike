@@ -10230,9 +10230,9 @@ function slowMat() {
 let NNT = null;
 function nanoMat() { /* one material per swarm (its opacity is driven per zone), one shared texture */
   if (!NNT) { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
-    const rg = g.createRadialGradient(128, 128, 0, 128, 128, 124); rg.addColorStop(0, "rgba(200,40,230,0.35)"); rg.addColorStop(0.8, "rgba(190,40,230,0.6)"); rg.addColorStop(1, "rgba(190,40,230,0.8)"); g.fillStyle = rg; g.beginPath(); g.arc(128, 128, 124, 0, 6.2832); g.fill();
-    g.strokeStyle = "rgba(170,255,240,0.95)"; g.lineWidth = 5; g.beginPath(); g.arc(128, 128, 120, 0, 6.2832); g.stroke(); g.strokeStyle = "rgba(255,150,255,0.7)"; g.lineWidth = 2; g.beginPath(); g.arc(128, 128, 104, 0, 6.2832); g.stroke();
-    for (let i = 0; i < 70; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 110; g.fillStyle = "rgba(255,200,255," + (0.3 + Math.random() * 0.5) + ")"; g.beginPath(); g.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 1 + Math.random() * 2.5, 0, 6.2832); g.fill(); }
+    const rg = g.createRadialGradient(128, 128, 0, 128, 128, 124); rg.addColorStop(0, "rgba(180,230,50,0.30)"); rg.addColorStop(0.8, "rgba(158,226,42,0.55)"); rg.addColorStop(1, "rgba(158,226,42,0.75)"); g.fillStyle = rg; g.beginPath(); g.arc(128, 128, 124, 0, 6.2832); g.fill();
+    g.strokeStyle = "rgba(216,255,60,0.95)"; g.lineWidth = 5; g.beginPath(); g.arc(128, 128, 120, 0, 6.2832); g.stroke(); g.strokeStyle = "rgba(158,226,42,0.7)"; g.lineWidth = 2; g.beginPath(); g.arc(128, 128, 104, 0, 6.2832); g.stroke();
+    for (let i = 0; i < 70; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 110; g.fillStyle = "rgba(216,255,60," + (0.3 + Math.random() * 0.5) + ")"; g.beginPath(); g.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 1 + Math.random() * 2.5, 0, 6.2832); g.fill(); }
     NNT = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) NNT.colorSpace = THREE.SRGBColorSpace; }
   return new THREE.MeshBasicMaterial({ map: NNT, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
 }
@@ -18406,9 +18406,9 @@ function kjxOutline(target, p, col) { const grp = new THREE.Group(), added = [];
 // ---- Nanoswarm ----
 function kjxNanoToss(o, p, secs) { try { const G = kjxGeos(), from = kjxV3(o), to = kjxV3(p), T = secs || 0.55, arc = 1.1 + from.distanceTo(to) * 0.08;
   const grp = new THREE.Group();
-  const body = new THREE.Mesh(G.sph, kjxBasic(0x7a2fd0, 0.95, false)); body.scale.set(0.09, 0.09, 0.13); grp.add(body);
-  const glow = new THREE.Mesh(G.sph, kjxBasic(0xd84df0, 0.55, true)); glow.scale.setScalar(0.16); grp.add(glow);
-  const trail = []; for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(G.sph, kjxBasic(0xb44df0, 0.3, true)); t.scale.setScalar(0.05); trail.push(t); }
+  const body = new THREE.Mesh(G.sph, kjxBasic(0x6f9e1a, 0.95, false)); body.scale.set(0.09, 0.09, 0.13); grp.add(body);
+  const glow = new THREE.Mesh(G.sph, kjxBasic(0xd8ff3c, 0.55, true)); glow.scale.setScalar(0.16); grp.add(glow);
+  const trail = []; for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(G.sph, kjxBasic(0x9ee22a, 0.3, true)); t.scale.setScalar(0.05); trail.push(t); }
   const objs = [grp].concat(trail);
   return kjxFx(T + 0.25, objs, (dt, age) => { const u = Math.min(1, age / T);
     grp.position.lerpVectors(from, to, u); grp.position.y += Math.sin(u * Math.PI) * arc;
@@ -18416,22 +18416,22 @@ function kjxNanoToss(o, p, secs) { try { const G = kjxGeos(), from = kjxV3(o), t
     trail.forEach((t, i) => { const uu = Math.max(0, u - (i + 1) * 0.07); t.position.lerpVectors(from, to, uu); t.position.y += Math.sin(uu * Math.PI) * arc; t.material.opacity = 0.3 * (1 - i / 5) * (uu > 0 ? 1 : 0); }); }); } catch (e) { kjxErr(e); return null; } }
 function kjxNanoZone(p, r) { try { const G = kjxGeos(), P = kjxV3(p), R = r || 4.5, grp = new THREE.Group(); grp.position.copy(P);
   const pool = new THREE.Mesh(G.circle, kjxMat("nanoPool", kjxPOOL, 0)); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.05; pool.scale.setScalar(R); pool.renderOrder = 2; grp.add(pool);
-  const rim = new THREE.Mesh(G.ringThin, kjxBasic(0xff2fd6, 0.5, true)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.06; rim.scale.setScalar(R); grp.add(rim);
+  const rim = new THREE.Mesh(G.ringThin, kjxBasic(0x9ee22a, 0.5, true)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.06; rim.scale.setScalar(R); grp.add(rim);
   const spikes = []; for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(G.cone, kjxMat("crys", kjxCRYSTAL, i * 1.7)); const a = i * 1.9 + 0.6; s.position.set(Math.cos(a) * 0.22, 0.12 + (i % 2) * 0.05, Math.sin(a) * 0.22); s.scale.set(0.16, 0.3 + (i % 2) * 0.14, 0.16); s.rotation.z = (Math.random() - 0.5) * 0.35; s.renderOrder = 3; grp.add(s); spikes.push(s); }
-  const xz0 = xvzZone(grp, R, { col: 0xd02fe0, h: 0.7, op: 0.4, wisps: 10 });
-  const motes = kjxMotes(grp, 10, 0xe44df0, R * 0.8, 0.5, 0.035, 0.5);
+  const xz0 = xvzZone(grp, R, { col: 0x9ee22a, h: 0.7, op: 0.4, wisps: 10 });
+  const motes = kjxMotes(grp, 10, 0xd8ff3c, R * 0.8, 0.5, 0.035, 0.5);
   return kjxFx(1e9, [grp], (dt, age, k, fx) => { pool.material.uniforms.uOp.value = fx.fade; rim.material.opacity = 0.5 * fx.fade * (0.7 + 0.3 * Math.sin(kjxU.value * 2.2));
     spikes.forEach((s) => { s.material.uniforms.uOp.value = fx.fade; }); motes.tick(age, fx.fade); }); } catch (e) { kjxErr(e); return null; } }
 function kjxNanoActivate(p, r, secs) { try { const G = kjxGeos(), P = kjxV3(p), R = r || 4.5, ACT = secs || 5, WARN = 1, ttl = WARN + ACT + 0.6, grp = new THREE.Group(); grp.position.copy(P);
   const pool = new THREE.Mesh(G.circle, kjxMat("nanoPool", kjxPOOL, 3)); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.05; pool.scale.setScalar(0.01); pool.renderOrder = 2; grp.add(pool);
-  const warn = new THREE.Mesh(G.ring, kjxBasic(0xff2fd6, 0, true)); warn.rotation.x = -Math.PI / 2; warn.position.y = 0.07; grp.add(warn);
-  const xz1 = xvzZone(grp, R, { col: 0xd02fe0, h: 1.5, op: 0.85, ttl: ttl, wisps: 34 });
+  const warn = new THREE.Mesh(G.ring, kjxBasic(0x9ee22a, 0, true)); warn.rotation.x = -Math.PI / 2; warn.position.y = 0.07; grp.add(warn);
+  const xz1 = xvzZone(grp, R, { col: 0x9ee22a, h: 1.5, op: 0.85, ttl: ttl, wisps: 34 });
   const shards = []; for (let i = 0; i < 16; i++) { const sh = new THREE.Mesh(G.cone, kjxMat("crys", kjxCRYSTAL, i * 1.31)); const a = Math.random() * 6.2832, nearRim = i % 5 < 3, rr = nearRim ? R * (0.66 + Math.random() * 0.26) : R * Math.sqrt(Math.random()) * 0.42;
     const hh = 0.16 + Math.random() * 0.26; sh.userData = { h: hh, w: 0.09 + Math.random() * 0.1 };
     sh.position.set(Math.cos(a) * rr, 0, Math.sin(a) * rr); sh.rotation.set((Math.random() - 0.5) * 0.55, Math.random() * 3, (Math.random() - 0.5) * 0.55);
     sh.scale.set(0.01, 0.01, 0.01); sh.renderOrder = 3; grp.add(sh); shards.push(sh); }
-  const flash = new THREE.Mesh(G.sph, kjxBasic(0xff4fe0, 0, true)); flash.scale.setScalar(R * 0.45); flash.position.y = 0.35; grp.add(flash);
-  const swarm = kjxMotes(grp, 46, 0xff5ae0, R * 0.92, 0.5, 0.028, 4.6);
+  const flash = new THREE.Mesh(G.sph, kjxBasic(0xd8ff3c, 0, true)); flash.scale.setScalar(R * 0.45); flash.position.y = 0.35; grp.add(flash);
+  const swarm = kjxMotes(grp, 46, 0xb6f230, R * 0.92, 0.5, 0.028, 4.6);
   const wisps = []; for (let i = 0; i < 5; i++) { const w = new THREE.Mesh(G.beam, kjxMat("crys", kjxCRYSTAL, i * 2.9)); const a = Math.random() * 6.2832, rr = R * Math.sqrt(Math.random()) * 0.7;
     w.position.set(Math.cos(a) * rr, 0.45, Math.sin(a) * rr); w.scale.set(0.025, 0.9, 0.025); w.userData.ph = Math.random() * 6.2832; grp.add(w); wisps.push(w); }
   return kjxFx(ttl, [grp], (dt, age, k, fx) => { const F = fx.fade;
@@ -35698,7 +35698,7 @@ function a18Key(code) {
       else { A.od = C.od.life; A.odAmmo = 40; A.odRel = 0; A.stim = C.od.life; A.gear = 1; A.fuel = C.fuel.max; /* wiki: Overdrive activates High Gear and refills energy */ say("Overdrive", 900); try { const f = jAim(); neoxOverdrive({ x: P.x + f.x * 2.2, y: P.y || 0, z: P.z + f.z * 2.2 }, 1.2); } catch (e) {} }
       return true; }
     case "Waylay": { spend();
-      if (k === "c") { let ok = false; try { ok = !!wayxSaturate({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: p.x, y: p.y, z: p.z }, { flyT: A18WAY.satur.t, radius: A18WAY.satur.r }); } catch (e) {} a18Orb(p, A18WAY.satur.t, () => { const c = new THREE.Vector3(p.x, p.y + 1.3, p.z); for (const b of a18BotsIn(p, A18WAY.satur.r)) { const q = b.g.position; if (los(c, new THREE.Vector3(q.x, (q.y || 0) + 1, q.z))) b.hind = C.satur.hinder; } SFX.ab("cbPop", p); }, ok); } /* wiki Saturate: lands, 0.6 s windup, then every agent within 6 m that sees the cluster is hindered 3 s */
+      if (k === "c") { let ok = false; try { ok = !!wayxSaturate({ x: P.x, y: (P.y || 0) + 1.4, z: P.z }, { x: p.x, y: p.y, z: p.z }, { flyT: A18WAY.satur.t, radius: A18WAY.satur.r }); } catch (e) {} a18Orb(p, A18WAY.satur.t, () => { const c = new THREE.Vector3(p.x, p.y + 1.3, p.z); for (const b of a18BotsIn(p, A18WAY.satur.r)) { const q = b.g.position; if (los(c, new THREE.Vector3(q.x, (q.y || 0) + 1, q.z))) b.hind = C.satur.hinder; } SFX.ab("cbPop", p); }, ok, undefined, { c: 0xf4ffff, ring: 0x7ae8ff }); } /* wiki Saturate: lands, 0.6 s windup, then every agent within 6 m that sees the cluster is hindered 3 s */
       else if (k === "q") { const dk = jDashKeys(); J.dash = window.ValorantFeel.dash(dk.f, dk.s, yaw, C.ls.dash, C.ls.time); A.lsN = J.abAlt ? 0 : 1; SFX.ab("dash"); } /* wiki Lightspeed: FIRE dashes twice, ALT FIRE once, 0.45 s per dash (9 m); the second starts in a18Tick when the first ends (was: jDash() twice, the second overwrote the first: one 11 m Jett dash) */
       else if (k === "e") { A.mark = new THREE.Vector3(P.x, P.y, P.z); A.markW = A18WAY.refract.wind; A.markT = A18WAY.refract.wind + A18WAY.refract.window; say("Refract beacon · E to return after 1 s (8 s)", 900); } /* wiki Refract: 1 s windup, then 8 s to reactivate; unused it is lost */
       else { A.haste = C.cpaths.haste; const dd = new THREE.Vector3(d.x, 0, d.z).normalize(), p0 = new THREE.Vector3(P.x + dd.x * C.cpaths.ahead, 0, P.z + dd.z * C.cpaths.ahead), m = new THREE.Mesh(new THREE.PlaneGeometry(C.cpaths.w, C.cpaths.len), new THREE.MeshBasicMaterial({ color: 0xf0c04a, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(-dd.x, -dd.z); m.rotation.order = "YXZ"; m.rotation.set(-Math.PI / 2, 0, 0); m.rotation.order = "ZXY"; m.rotation.y = 0; m.position.set(p0.x + dd.x * C.cpaths.len / 2, (typeof player !== "undefined" ? player.y : 0) + 0.1, p0.z + dd.z * C.cpaths.len / 2); m.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.atan2(-dd.x, -dd.z)); scene.add(m); try { m.visible = false; wayxConvergentPaths({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(-dd.x, -dd.z), { len: C.cpaths.len, w: C.cpaths.w, wind: C.cpaths.wind, life: 3 }); } catch (e) {} /* the lanes were bound to the gold plane m, which the paths fx releases the moment its 1.6 s windup ends: the beam was cut off right as it appeared (a single frame); it is now its own fx that lives the full windup + 3 s */ a18Fx({ kind: "paths", m, p: p0, d: dd, t: C.cpaths.wind }); }
@@ -35750,9 +35750,9 @@ function a18Key(code) {
         const t = a18AnniFirst(path.segs, bots, 3); if (t) { t.teth = C.annih.detain; let jx = null; try { jx = dlxAnniCocoon({ x: t.g.position.x, y: t.g.position.y || 0, z: t.g.position.z }, C.annih.detain); } catch (er) {} a18Fx({ kind: "anni", tg: t, jx, jxEnd: () => {}, t: C.annih.detain }); } }
       return true; }
     case "Veto": { spend();
-      if (k === "c") { const p = a18Aim(C.xcut.cast); /* wiki Crosscut: max cast 20 m */ A.xcut = p; const rm = a18Ring(p, 1, 0xd04a8a, 0.6); try { A.xcutH = jxBind(rm, vtxCrosscut({ x: p.x, y: p.y || 0, z: p.z }), 1); } catch (er) {} }
+      if (k === "c") { const p = a18Aim(C.xcut.cast); /* wiki Crosscut: max cast 20 m */ A.xcut = p; const rm = a18Ring(p, 1, 0xffffff, 0.6); try { A.xcutH = jxBind(rm, vtxCrosscut({ x: p.x, y: p.y || 0, z: p.z }), 1); } catch (er) {} }
       else if (k === "q") { let jx = null; try { jx = vtxChokehold({ x: p.x, y: p.y || 0, z: p.z }, C.choke.life); } catch (er) {} a18Fx({ kind: "choke", p, jx, jxEnd: (fe) => { try { if (fe.done) vtxChokeSnare({ x: fe.p.x, y: fe.p.y || 0, z: fe.p.z }, 2.5); } catch (er) {} }, t: C.choke.life, arm: 1 }); }
-      else if (k === "e") { const q = a18Aim(C.cept.place), m = a18Ring(q, 0.6, 0xd04a8a, 0.85); A.cept = a18Fx({ kind: "ceptor", st: "idle", m, p: q, t: 1e9 }); say("Interceptor placed · E to activate · F to recall", 1100); } /* wiki Interceptor: "FIRE to place. REACTIVATE to activate", deploys 7 m ahead, 9 s active, 18 m; was: active at once for 30 s (10 m) */
+      else if (k === "e") { const q = a18Aim(C.cept.place), m = a18Ring(q, 0.6, 0xffffff, 0.85); A.cept = a18Fx({ kind: "ceptor", st: "idle", m, p: q, t: 1e9 }); say("Interceptor placed · E to activate · F to recall", 1100); } /* wiki Interceptor: "FIRE to place. REACTIVATE to activate", deploys 7 m ahead, 9 s active, 18 m; was: active at once for 30 s (10 m) */
       else { A.evo = C.evo.life; A._evoWas = true; try { a18EvoFPRefresh(true); } catch (er) {} A.stim = C.evo.life; say("Evolution", 900); try { vtxEvolution({ x: P.x, y: P.y || 0, z: P.z }, C.evo.life, { local: true }); } catch (er) {} }
       return true; }
     case "Vyse": { spend();
@@ -41409,18 +41409,18 @@ function b6KilljoyNanoToss(o, p, secs) { try {
   var O = dfxPP(o), P = dfxPP(p), T = Math.max(0.25, secs || 0.6);
   var dx = P.x - O.x, dy = P.y - O.y, dz = P.z - O.z, dist = Math.hypot(dx, dz), lift = 0.5 + dist * 0.12, fx = dfxNew(T + 0.05, O.x, O.y, O.z), root = new THREE.Group();
   var G = b6G("ntSph", function () { return new THREE.SphereGeometry(1, 16, 10); }), cylG = b6G("ntCyl", function () { return new THREE.CylinderGeometry(1, 1, 1, 12); });
-  var core = b6M(root, G, dfxMeshMat("vapor3", "norm", 0x238e96, 0.96, false), 0.105, 0.12, 0.105, 0, 0, 0); core.renderOrder = 4;
-  b6M(root, cylG, dfxMeshMat(null, "norm", 0xdff6f2, 0.95, false), 0.115, 0.035, 0.115, 0, 0.02, 0);
-  b6M(root, G, dfxMeshMat(null, "add", 0x62f2ee, 0.88, false), 0.065, 0.065, 0.065, 0, 0, 0);
-  b6M(root, G, dfxMeshMat(null, "add", 0xff5cd8, 0.9, false), 0.035, 0.035, 0.035, 0, 0.095, 0);
+  var core = b6M(root, G, dfxMeshMat("vapor3", "norm", 0x6f9e1a, 0.96, false), 0.105, 0.12, 0.105, 0, 0, 0); core.renderOrder = 4;
+  b6M(root, cylG, dfxMeshMat(null, "norm", 0xecffc0, 0.95, false), 0.115, 0.035, 0.115, 0, 0.02, 0);
+  b6M(root, G, dfxMeshMat(null, "add", 0xd8ff3c, 0.88, false), 0.065, 0.065, 0.065, 0, 0, 0);
+  b6M(root, G, dfxMeshMat(null, "add", 0x9ee22a, 0.9, false), 0.035, 0.035, 0.035, 0, 0.095, 0);
   root.position.set(O.x, O.y, O.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
   var tr = dfxLayer(fx, "spark1", "add", "bill", 24, true), gl = dfxLayer(fx, "magic5", "add", "bill", 16, true);
   fx._ne = 0; fx.tick = function (dt, age) {
     var u = Math.min(1, age / T), x = O.x + dx * u, y = O.y + dy * u + Math.sin(u * Math.PI) * lift, z = O.z + dz * u;
     root.position.set(x, y, z); core.rotation.y += dt * 5;
     fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.035; var s = dfxU.value;
-      dfxCardEmit(tr, x, y, z, (dfxRnd(age * 11) - 0.5) * 0.3, 0.1, (dfxRnd(age * 13) - 0.5) * 0.3, s, 0.35, 0.085, 0.022, 0.3, 0.92, 0.9, 0.75, 0, 2.2, 0, 0.1, 0.6, 0.35, 1, 1);
-      dfxCardEmit(gl, x, y, z, 0, 0, 0, s, 0.3, 0.2, 0.045, 0.22, 0.78, 0.78, 0.4, 0, 0.4, 0, 0.1, 0.6, 0.35, 1, 1); }
+      dfxCardEmit(tr, x, y, z, (dfxRnd(age * 11) - 0.5) * 0.3, 0.1, (dfxRnd(age * 13) - 0.5) * 0.3, s, 0.35, 0.085, 0.022, 0.34, 0.76, 0.05, 0.8, 0, 2.2, 0, 0.1, 0.6, 0.35, 1, 1);
+      dfxCardEmit(gl, x, y, z, 0, 0, 0, s, 0.3, 0.2, 0.045, 0.68, 1.0, 0.05, 0.45, 0, 0.4, 0, 0.1, 0.6, 0.35, 1, 1); }
   };
   return dfxHandle(fx);
 } catch (e) { dfxErr(e); return null; } }
@@ -41429,13 +41429,13 @@ function b6KilljoyNanoToss(o, p, secs) { try {
 function b6KilljoyNanoZone(p, r) { try {
   p = dfxPP(p); var R = r || 4.5, gy = dfxGY(p.x, p.z, p.y), TTL = 1.5, fx = dfxNew(TTL, p.x, gy + 0.3, p.z), T0 = dfxU.value;
   var ringG = b6G("nzRing", function () { return new THREE.TorusGeometry(1, 0.018, 6, 64); });
-  var ringM = new THREE.MeshBasicMaterial({ color: 0x5af0ee, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+  var ringM = new THREE.MeshBasicMaterial({ color: 0x9ee22a, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
   var ring = new THREE.Mesh(ringG, ringM); ring.rotation.x = Math.PI / 2; ring.position.set(p.x, gy + 0.055, p.z); ring.scale.setScalar(R * 0.92); ring.renderOrder = 5; scene.add(ring); fx.objs.push(ring);
   fx.doneFns = [function () { try { ringM.dispose(); } catch (e) {} }];
   var gr = dfxLayer(fx, "magic5", "add", "ground", 1, false), st = dfxLayer(fx, "star3", "add", "bill", 12, false), sp = dfxLayer(fx, "spark1", "add", "bill", 16, false);
-  dfxGroundAdd(gr, p.x, gy + 0.05, p.z, T0, TTL, R * 0.25, R * 0.8, 0.18, 0.82, 0.82, 0.24, 0.1, 0.65, 0, 0);
-  for (var i = 0; i < 10; i++) { var a = i * 2.3999, rr = R * (0.3 + 0.55 * dfxRnd(i + 3)); dfxCard(st, p.x + Math.cos(a) * rr, gy + 0.22 + dfxRnd(i + 5) * 0.45, p.z + Math.sin(a) * rr, 0, 0.24, 0, T0 + i * 0.03, TTL * 0.8, 0.12, 0.26, i % 2 ? 0.3 : 1.0, i % 2 ? 0.9 : 0.4, 0.9, 0.65, a, 0.6, 0, 0.14, 0.76, 0.25, 1, 1); }
-  for (var k = 0; k < 14; k++) { var a2 = k * 2.4, rr2 = R * (0.15 + 0.75 * dfxRnd(k + 7)); dfxCard(sp, p.x + Math.cos(a2) * rr2, gy + 0.1, p.z + Math.sin(a2) * rr2, Math.cos(a2) * 0.25, 0.42, Math.sin(a2) * 0.25, T0 + 0.05 + k * 0.04, TTL * 0.7, 0.08, 0.022, 0.3, 0.92, 0.9, 0.72, 0, 2.0, 0, 0.1, 0.6, 0.35, 1, 1); }
+  dfxGroundAdd(gr, p.x, gy + 0.05, p.z, T0, TTL, R * 0.25, R * 0.8, 0.34, 0.76, 0.05, 0.24, 0.1, 0.65, 0, 0);
+  for (var i = 0; i < 10; i++) { var a = i * 2.3999, rr = R * (0.3 + 0.55 * dfxRnd(i + 3)); dfxCard(st, p.x + Math.cos(a) * rr, gy + 0.22 + dfxRnd(i + 5) * 0.45, p.z + Math.sin(a) * rr, 0, 0.24, 0, T0 + i * 0.03, TTL * 0.8, 0.12, 0.26, i % 2 ? 0.34 : 0.68, i % 2 ? 0.76 : 1.0, 0.05, 0.65, a, 0.6, 0, 0.14, 0.76, 0.25, 1, 1); }
+  for (var k = 0; k < 14; k++) { var a2 = k * 2.4, rr2 = R * (0.15 + 0.75 * dfxRnd(k + 7)); dfxCard(sp, p.x + Math.cos(a2) * rr2, gy + 0.1, p.z + Math.sin(a2) * rr2, Math.cos(a2) * 0.25, 0.42, Math.sin(a2) * 0.25, T0 + 0.05 + k * 0.04, TTL * 0.7, 0.08, 0.022, 0.34, 0.76, 0.05, 0.8, 0, 2.0, 0, 0.1, 0.6, 0.35, 1, 1); }
   fx.tick = function (dt, age) { var die = Math.min(1, Math.max(0, (TTL - age) / 0.4)); ringM.opacity = (0.4 + 0.24 * Math.sin(age * 8)) * die; ring.scale.setScalar(R * 0.92 * (0.85 + 0.15 * Math.min(1, age / 0.2))); };
   return dfxHandle(fx);
 } catch (e) { dfxErr(e); return null; } }
@@ -41445,20 +41445,20 @@ function b6KilljoyNanoActivate(p, r, secs) { try {
   p = dfxPP(p); var R = r || 4.5, ACT = secs || 5, TTL = ACT + 1.1, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 0.35, p.z);
   var G = b6G("nanoSph", function () { return new THREE.SphereGeometry(1, 10, 8); }), coneG = b6G("nanoCone", function () { return new THREE.ConeGeometry(0.5, 1, 5); }), ringG = b6G("nanoRing", function () { return new THREE.TorusGeometry(1, 0.016, 6, 64); });
   var grp = new THREE.Group(); grp.position.set(p.x, gy, p.z);
-  var bots = [], matBot = dfxMeshMat(null, "add", 0x42e6e6, 0.9, false), matEye = dfxMeshMat(null, "add", 0xd8ffff, 0.95, false);
+  var bots = [], matBot = dfxMeshMat(null, "add", 0x9ee22a, 0.9, false), matEye = dfxMeshMat(null, "add", 0xd8ff3c, 0.95, false);
   for (var b = 0; b < 30; b++) { var a = b * 2.3999, rr = R * (0.08 + 0.84 * dfxRnd(b * 1.7 + 3)), m = b6M(grp, G, b % 4 ? matBot : matEye, 0.13, 0.09, 0.18, Math.cos(a) * rr, 0.12, Math.sin(a) * rr); m.userData = { a: a, rr: rr, ph: dfxRnd(b + 5) * 6.3, sp: 0.6 + 0.8 * dfxRnd(b + 9) }; bots.push(m); }
-  var shards = [], matShard = dfxMeshMat("magic5", "add", 0xff5cd8, 0.82, false), matShard2 = dfxMeshMat(null, "add", 0x7ff4f0, 0.8, false);
+  var shards = [], matShard = dfxMeshMat("magic5", "add", 0x9ee22a, 0.82, false), matShard2 = dfxMeshMat(null, "add", 0xd8ff3c, 0.8, false);
   for (var s = 0; s < 18; s++) { var sa = s * 2.3999 + 0.4, sr = R * (0.28 + 0.55 * dfxRnd(s + 11)), sh = b6M(grp, coneG, s % 2 ? matShard : matShard2, 0.16, 0.55 + 0.45 * dfxRnd(s + 7), 0.16, Math.cos(sa) * sr, 0.24, Math.sin(sa) * sr, 0, sa, (dfxRnd(s + 3) - 0.5) * 0.6); sh.userData = { y: 0.24, ph: dfxRnd(s + 5) * 6.3 }; shards.push(sh); }
-  var ringM = new THREE.MeshBasicMaterial({ color: 0x52f2f0, transparent: true, opacity: 0.66, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
-  var ringM2 = new THREE.MeshBasicMaterial({ color: 0xff5cd8, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+  var ringM = new THREE.MeshBasicMaterial({ color: 0x9ee22a, transparent: true, opacity: 0.66, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+  var ringM2 = new THREE.MeshBasicMaterial({ color: 0xd8ff3c, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
   var ring = new THREE.Mesh(ringG, ringM); ring.rotation.x = Math.PI / 2; ring.position.y = 0.055; ring.scale.setScalar(R * 0.95); ring.renderOrder = 5; grp.add(ring);
   var ring2 = new THREE.Mesh(ringG, ringM2); ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.06; ring2.scale.setScalar(R * 0.68); ring2.renderOrder = 5; grp.add(ring2);
   scene.add(grp); fx.objs.push(grp); fx.centerObj = grp;
   fx.doneFns = [function () { try { ringM.dispose(); ringM2.dispose(); } catch (e) {} }];
   var gd = dfxLayer(fx, "vapor3", "norm", "ground", 2, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 22, false), sp = dfxLayer(fx, "spark1", "add", "bill", 90, true), gl = dfxLayer(fx, "magic5", "add", "bill", 44, true), st = dfxLayer(fx, "star3", "add", "bill", 16, false);
-  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, TTL, R * 0.35, R * 0.95, 0.08, 0.28, 0.30, 0.34, 0.12, 0.62, 0, 0);
-  for (var i = 0; i < 18; i++) { var a2 = i * 2.4, rr2 = R * (0.2 + 0.72 * dfxRnd(i + 3)), h = 0.1 + dfxRnd(i + 6) * 0.3; dfxCard(sm, p.x + Math.cos(a2) * rr2, gy + h, p.z + Math.sin(a2) * rr2, 0, 0.08, 0, T0 + 0.15 + i * 0.04, TTL * 0.86, 0.5, 1.05, 0.14, 0.36, 0.38, 0.3, a2, 0.3, 0, 0.14, 0.82, 0.2, 1, 1); }
-  for (var k = 0; k < 14; k++) { var a3 = k * 2.3, rr3 = R * (0.25 + 0.65 * dfxRnd(k + 5)); dfxCard(st, p.x + Math.cos(a3) * rr3, gy + 0.18 + dfxRnd(k + 4) * 0.42, p.z + Math.sin(a3) * rr3, 0, 0.1, 0, T0 + 0.25 + k * 0.04, TTL * 0.78, 0.12, 0.26, k % 2 ? 0.35 : 1.0, k % 2 ? 0.92 : 0.4, 0.92, 0.55, a3, 0.7, 0, 0.14, 0.78, 0.25, 1, 1); }
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, TTL, R * 0.35, R * 0.95, 0.26, 0.44, 0.03, 0.34, 0.12, 0.62, 0, 0);
+  for (var i = 0; i < 18; i++) { var a2 = i * 2.4, rr2 = R * (0.2 + 0.72 * dfxRnd(i + 3)), h = 0.1 + dfxRnd(i + 6) * 0.3; dfxCard(sm, p.x + Math.cos(a2) * rr2, gy + h, p.z + Math.sin(a2) * rr2, 0, 0.08, 0, T0 + 0.15 + i * 0.04, TTL * 0.86, 0.5, 1.05, 0.20, 0.34, 0.03, 0.3, a2, 0.3, 0, 0.14, 0.82, 0.2, 1, 1); }
+  for (var k = 0; k < 14; k++) { var a3 = k * 2.3, rr3 = R * (0.25 + 0.65 * dfxRnd(k + 5)); dfxCard(st, p.x + Math.cos(a3) * rr3, gy + 0.18 + dfxRnd(k + 4) * 0.42, p.z + Math.sin(a3) * rr3, 0, 0.1, 0, T0 + 0.25 + k * 0.04, TTL * 0.78, 0.12, 0.26, k % 2 ? 0.34 : 0.68, k % 2 ? 0.76 : 1.0, 0.05, 0.6, a3, 0.7, 0, 0.14, 0.78, 0.25, 1, 1); }
   fx._ne = 0; fx.tick = function (dt, age) {
     var s = dfxU.value, act = Math.min(1, Math.max(0, (age - 0.35) / 0.35)), die = Math.min(1, Math.max(0, (TTL - age) / 0.55)), sw = act * die;
     for (var i = 0; i < bots.length; i++) { var m = bots[i], u = m.userData, an = u.a + age * u.sp * 0.9, rr = u.rr + Math.sin(age * 1.7 + u.ph) * 0.25; m.position.set(Math.cos(an) * rr, 0.12 + 0.06 * Math.sin(age * 3.1 + u.ph), Math.sin(an) * rr); m.rotation.y = -an; var mb = Math.max(0.02, sw); m.scale.set(0.13 * mb, 0.09 * mb, 0.18 * mb); }
@@ -41466,8 +41466,8 @@ function b6KilljoyNanoActivate(p, r, secs) { try {
     ring.scale.setScalar(R * 0.95 * Math.max(0.05, (0.5 + 0.5 * act) * die)); ring2.scale.setScalar(R * 0.68 * Math.max(0.05, (0.5 + 0.5 * act) * die));
     ringM.opacity = (0.45 + 0.24 * Math.sin(age * 3.4)) * die; ringM2.opacity = (0.25 + 0.16 * Math.sin(age * 4.1 + 1)) * die;
     fx._ne -= dt; if (fx._ne <= 0 && act > 0) { fx._ne = 0.04; for (var j = 0; j < 3; j++) { var an2 = dfxRnd(age * 17 + j * 3.7) * 6.3, rr2 = R * Math.sqrt(dfxRnd(age * 19 + j * 5.3)) * 0.96, x = p.x + Math.cos(an2) * rr2, z = p.z + Math.sin(an2) * rr2;
-        dfxCardEmit(sp, x, gy + 0.1 + 0.15 * dfxRnd(age * 23 + j), z, -Math.sin(an2) * 0.55, 0.05, Math.cos(an2) * 0.55, s, 0.42, 0.1, 0.025, j % 2 ? 0.42 : 1.0, j % 2 ? 0.9 : 0.42, j % 2 ? 0.9 : 0.9, 0.85 * die, 0, 2.8, 0, 0.08, 0.75, 0.3, 1, 1);
-        dfxCardEmit(gl, x, gy + 0.1, z, -Math.sin(an2) * 0.3, 0.04, Math.cos(an2) * 0.3, s, 0.32, 0.18, 0.055, 0.3, 0.85, 0.88, 0.32 * die, 0, 0.6, 0, 0.1, 0.7, 0.3, 1, 1); } }
+        dfxCardEmit(sp, x, gy + 0.1 + 0.15 * dfxRnd(age * 23 + j), z, -Math.sin(an2) * 0.55, 0.05, Math.cos(an2) * 0.55, s, 0.42, 0.1, 0.025, j % 2 ? 0.34 : 0.68, j % 2 ? 0.76 : 1.0, 0.05, 0.85 * die, 0, 2.8, 0, 0.08, 0.75, 0.3, 1, 1);
+        dfxCardEmit(gl, x, gy + 0.1, z, -Math.sin(an2) * 0.3, 0.04, Math.cos(an2) * 0.3, s, 0.32, 0.18, 0.055, 0.68, 1.0, 0.05, 0.32 * die, 0, 0.6, 0, 0.1, 0.7, 0.3, 1, 1); } }
   };
   return dfxHandle(fx);
 } catch (e) { dfxErr(e); return null; } }
@@ -44117,21 +44117,18 @@ function hbxReckoning(p, yaw, dist, opts) { try {
 function wayxEnd(h) { dfxEnd(h); }
 function wayxReset() { b11Clear("Waylay"); }
 function wayxSaturate(o, p, opts) { try {
-  const O = opts || {}, flyT = O.flyT || 0.3, R = O.radius || 4.5, from = dfxPP(o), to = dfxPP(p), TTL = flyT + 3.2, T0 = dfxU.value;
-  const fx = dfxNew(TTL, to.x, to.y, to.z), orb = new THREE.Group(); orb.position.set(from.x, from.y || 1, from.z); scene.add(orb); fx.objs.push(orb);
-  const fromV = new THREE.Vector3(from.x, from.y || 1, from.z), toV = new THREE.Vector3(to.x, to.y || 1, to.z);
-  const G = ifxGeos(), cL = b11C(0xd8c8ff), cV = b11C(0x8a5aff);
-  b5Mesh(orb, G.sph, dfxMeshMat(null, "norm", 0xe8e0ff, 0.9, false), 0.12, 0.12, 0.12, 0, 0, 0);
-  b5Mesh(orb, G.sph, dfxMeshMat(null, "add", 0xb090ff, 0.7, false), 0.2, 0.2, 0.2, 0, 0, 0);
-  const gl = dfxSprite("magic5", 0xb090ff, 0.7, 0.9); orb.add(gl);
+  const O = opts || {}, flyT = O.flyT || 0.3, R = O.radius || 4.5, from = dfxPP(o), to = dfxPP(p), TTL = flyT + 3.0, T0 = dfxU.value;
+  let dx = to.x - from.x, dz = to.z - from.z; const dl0 = Math.hypot(dx, dz) || 1; dx /= dl0; dz /= dl0;
+  const LEN = Math.max(2.0, dl0), Y = Math.atan2(dx, dz), gy = dfxGY(from.x, from.z, from.y), AHD = 1.8, BL = Math.max(2.0, LEN - AHD);
+  const fx = dfxNew(TTL, to.x, to.y, to.z), root = new THREE.Group(); root.position.set(from.x + dx * AHD, gy + 0.06, from.z + dz * AHD); root.rotation.y = Y; scene.add(root); fx.objs.push(root);
+  const WIDE = Math.max(1.4, R * 0.58), TALL = Math.max(1.0, R * 0.32);
+  const cg = dfxGeom("wayxcone", function () { return new THREE.ConeGeometry(1, 1, 28, 1, true); });
+  const cm = b8Shader("varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}", B8_NOISE + "uniform float uT,uFade,uSeed;varying vec2 vUv;void main(){float edge=smoothstep(0.0,0.18,vUv.x)*(1.0-smoothstep(0.82,1.0,vUv.x));float st=0.5+0.5*sin(vUv.y*26.0-uT*8.0+sin(vUv.x*9.0+uSeed)*2.0);float st2=0.5+0.5*sin(vUv.y*11.0+uT*4.0+vUv.x*7.0);vec3 col=mix(vec3(0.32,0.80,1.0),vec3(0.92,0.99,1.0),st*0.55+st2*0.25);float a=(0.08+st*0.15+st2*0.08)*edge*smoothstep(0.0,0.10,vUv.y)*(1.0-smoothstep(0.86,1.0,vUv.y))*uFade;if(a<0.01)discard;gl_FragColor=vec4(col,a);}", { uT: dfxU, uFade: { value: 0 }, uSeed: { value: 3.1 } }, { side: THREE.DoubleSide, add: true });
+  const cone = new THREE.Mesh(cg, cm); cone.rotation.x = -Math.PI / 2; cone.position.set(0, 0.1 + TALL, 0.01); cone.renderOrder = 4; cone.raycast = function () {}; root.add(cone); b8Dispose(fx, [cm]);
   const tr = dfxLayer(fx, "vapor3", "norm", "bill", 40, true), gw = dfxLayer(fx, "magic5", "add", "bill", 26, true);
-  const root = new THREE.Group(); root.position.set(to.x, dfxGY(to.x, to.z, to.y), to.z); root.scale.setScalar(0.02); scene.add(root); fx.objs.push(root);
-  const m = b8Shader(B11_DOME_VS, B11_DOME_FS, { uT: dfxU, uFade: { value: 0 }, uMode: { value: 6 }, uSeed: { value: 5.7 }, uA: { value: new THREE.Color(0x6a4aa8) }, uB: { value: new THREE.Color(0xd8ff8a) } }, { side: THREE.DoubleSide });
-  const dome = new THREE.Mesh(b11DomeGeo(), m); dome.scale.set(R, R * 0.82, R); dome.renderOrder = 4; dome.raycast = function () {}; root.add(dome); b8Dispose(fx, [m]);
-  const gy = root.position.y;
-  for (let i = 0; i < 22; i++) { const a = dfxRnd(i * 2.3 + 1) * 6.3, rr = R * (0.2 + 0.7 * dfxRnd(i + 3)), h = 0.2 + dfxRnd(i + 5) * 1.3; dfxCard(i % 2 ? tr : gw, to.x + Math.cos(a) * rr, gy + h, to.z + Math.sin(a) * rr, Math.cos(a) * 0.2, 0.4, Math.sin(a) * 0.2, T0 + flyT + 0.03 + i * 0.015, 2.6, 0.5, 1.2, i % 2 ? cL[0] : cV[0], i % 2 ? cL[1] : cV[1], i % 2 ? cL[2] : cV[2], i % 2 ? 0.45 : 0.3, a, 0.8, 0, 0.1, 0.7, 0.25, 1, 1, i % 2 ? 9 : 0, i % 2 ? dfxRnd(i * 3) * 4 : 0); }
-  fx.tick = function (dt, age) { if (age < flyT) { const k = age / flyT; orb.position.lerpVectors(fromV, toV, k); orb.position.y += Math.sin(k * Math.PI) * 0.5; orb.rotation.y += dt * 8; const s = dfxU.value; fx._ne = (fx._ne || 0) - dt; if (fx._ne <= 0) { fx._ne = 0.05; dfxCardEmit(tr, orb.position.x, orb.position.y, orb.position.z, 0, -0.1, 0, s, 0.4, 0.3, 0.7, cL[0], cL[1], cL[2], 0.5, 0, 1.2, 0, 0.06, 0.5, 0.3, 1, 1); } return; }
-    orb.visible = false; const ba = age - flyT, g = Math.min(1, ba / 0.3), s = 0.02 + 0.98 * (1 - Math.pow(1 - g, 3)), die = Math.max(0, Math.min(1, (TTL - age) / 0.7)); root.scale.setScalar(Math.max(0.02, s * die)); m.uniforms.uFade.value = Math.min(1, ba / 0.15) * die; };
+  const cC = b11C(0x9fe8ff), cW = b11C(0xf4ffff), px = Math.cos(Y), pz = -Math.sin(Y);
+  for (let i = 0; i < 22; i++) { const u = 0.06 + 0.88 * dfxRnd(i * 2.3 + 1), rr = R * 0.55 * u * (0.15 + 0.85 * dfxRnd(i + 3)), a = dfxRnd(i * 3.1 + 2) * 6.3, off = Math.cos(a) * rr, wx = from.x + dx * (AHD + BL * u) + px * off, wz = from.z + dz * (AHD + BL * u) + pz * off, wy = gy + 0.22 + TALL * 0.9 * u * (0.35 + 0.65 * dfxRnd(i + 5)); const c = i % 2 ? cC : cW; dfxCard(i % 2 ? tr : gw, wx, wy, wz, dx * (0.9 + u * 1.5), 0.12, dz * (0.9 + u * 1.5), T0 + 0.02 + i * 0.012, 2.8, 0.7 + 0.3 * u, 1.5 + 0.6 * u, c[0], c[1], c[2], i % 2 ? 0.55 : 0.45, a, 0.9, 0, 0.1, 0.7, 0.25, 1, 1, 0, 0); }
+  fx.tick = function (dt, age) { const grow = Math.min(1, age / Math.max(0.5, flyT)), ease = grow * grow * (3 - 2 * grow), die = Math.max(0, Math.min(1, (TTL - age) / 0.7)), sc = Math.max(0.02, (0.04 + 0.96 * ease) * die); cone.scale.set(WIDE * (0.2 + 0.8 * ease), BL * sc, TALL * (0.2 + 0.8 * ease)); cone.position.z = BL * sc * 0.5 + 0.02; cm.uniforms.uFade.value = Math.min(1, age / 0.1) * die; };
   return b11Reg("Waylay", dfxHandle(fx));
 } catch (e) { dfxErr(e); return null; } }
 function wayxLightspeed(o, d, opts) { try {
@@ -44172,20 +44169,20 @@ function wayxRefractReturn(p) { try {
 } catch (e) { dfxErr(e); return null; } }
 function wayxConvergentPaths(o, yaw, opts) { try {
   const O = opts || {}, L = O.len || 36, W = O.w || 13.5, WIND = O.wind || 1.6, LIFE = O.life || 3, TTL = WIND + LIFE + 0.5, p = dfxPP(o), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, Y = yaw || 0;
-  const fx = dfxNew(TTL, p.x + Math.sin(Y) * L * 0.5, gy + 1.4, p.z + Math.cos(Y) * L * 0.5);
-  const root = new THREE.Group(); root.position.set(p.x + Math.sin(Y) * L * 0.5, gy, p.z + Math.cos(Y) * L * 0.5); root.rotation.y = Y; scene.add(root); fx.objs.push(root);
-  const wg = dfxGeom("b11plane", function () { return new THREE.PlaneGeometry(1, 1); });
-  const wm = b8Shader("varying vec2 vUv;varying vec3 vP;void main(){vUv=uv;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}", B8_NOISE + "uniform float uT,uFade,uSeed;varying vec2 vUv;varying vec3 vP;void main(){float edge=smoothstep(0.0,0.16,vUv.x)*(1.0-smoothstep(0.84,1.0,vUv.x));float vf=smoothstep(0.0,0.12,vUv.y)*(1.0-smoothstep(0.88,1.0,vUv.y));float st=0.5+0.5*sin(vUv.y*46.0-uT*7.0+sin(vUv.x*9.0+uSeed)*2.0);float st2=0.5+0.5*sin(vUv.y*23.0+uT*4.0+vUv.x*7.0);vec3 col=mix(vec3(0.45,1.0,0.35),vec3(0.55,0.95,1.0),st*0.6+st2*0.3);float a=(0.22+st*0.35+st2*0.2)*edge*vf*uFade;if(a<0.01)discard;gl_FragColor=vec4(col,a);}", { uT: dfxU, uFade: { value: 0 }, uSeed: { value: 2.2 } }, { side: THREE.DoubleSide, add: true });
-  const wallL = new THREE.Mesh(wg, wm), wallR = new THREE.Mesh(wg, wm);
-  wallL.scale.set(L, 3.2, 1); wallL.position.set(-W * 0.5, 1.6, 0); wallL.rotation.y = Math.PI / 2; wallL.renderOrder = 5; wallL.raycast = function () {}; root.add(wallL);
-  wallR.scale.set(L, 3.2, 1); wallR.position.set(W * 0.5, 1.6, 0); wallR.rotation.y = Math.PI / 2; wallR.renderOrder = 5; wallR.raycast = function () {}; root.add(wallR);
-  b8Dispose(fx, [wm]);
+  const dx = -Math.sin(Y), dz = -Math.cos(Y), AHD = 2.0, BL = Math.max(8, L - AHD), TS = WIND * 0.3;
+  const fx = dfxNew(TTL, p.x + dx * (AHD + BL * 0.5), gy + 1.0, p.z + dz * (AHD + BL * 0.5));
+  const root = new THREE.Group(); root.position.set(p.x + dx * (AHD + BL * 0.5), gy, p.z + dz * (AHD + BL * 0.5)); root.rotation.y = Y; scene.add(root); fx.objs.push(root);
+  const pg = dfxGeom("b11beamplane", function () { return new THREE.PlaneGeometry(1, 1); });
+  const wm = b8Shader("varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}", B8_NOISE + "uniform float uT,uFade,uSeed;varying vec2 vUv;void main(){float edge=smoothstep(0.0,0.22,vUv.x)*(1.0-smoothstep(0.78,1.0,vUv.x));float endF=smoothstep(0.0,0.08,vUv.y)*(1.0-smoothstep(0.92,1.0,vUv.y));float st=0.5+0.5*sin(vUv.y*60.0-uT*10.0+sin(vUv.x*10.0+uSeed)*2.0);float st2=0.5+0.5*sin(vUv.y*24.0+uT*5.0+vUv.x*6.0);vec3 col=mix(vec3(0.38,0.84,1.0),vec3(0.95,0.99,1.0),st*0.55+st2*0.25);float a=(0.16+st*0.24+st2*0.14)*edge*endF*uFade;if(a<0.01)discard;gl_FragColor=vec4(col,a);}", { uT: dfxU, uFade: { value: 0 }, uSeed: { value: 4.2 } }, { side: THREE.DoubleSide, add: true });
+  const beam = new THREE.Mesh(pg, wm); beam.rotation.x = -Math.PI / 2; beam.position.set(0, 0.12, 0); beam.renderOrder = 5; beam.raycast = function () {}; root.add(beam); b8Dispose(fx, [wm]);
+  const coreM = new THREE.MeshBasicMaterial({ color: 0xf4ffff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
+  const core = new THREE.Mesh(pg, coreM); core.rotation.x = -Math.PI / 2; core.position.set(0, 0.14, 0); core.renderOrder = 6; core.raycast = function () {}; root.add(core); b8Dispose(fx, [coreM]);
   const gd = dfxLayer(fx, "vapor3", "norm", "ground", 40, false), gl = dfxLayer(fx, "magic5", "add", "ground", 26, false), bm = dfxBeamLayer(fx, "trace1", "add", 8, false), gw = dfxLayer(fx, "magic5", "add", "bill", 30, false);
-  const cL = b11C(0x9aff5a), cC = b11C(0x6fe8ff), cP = b11C(0x8a5aff);
-  for (let i = 0; i < 26; i++) { const u = (i / 25 - 0.5) * L, off = (dfxRnd(i * 2.3 + 1) - 0.5) * W * 0.8; const wx = p.x + Math.sin(Y) * (L * 0.5 + u) + Math.cos(Y) * off, wz = p.z + Math.cos(Y) * (L * 0.5 + u) - Math.sin(Y) * off; dfxGroundAdd(gd, wx, gy + 0.045, wz, T0 + WIND * 0.5, LIFE, 1.0, 2.2, 0.22, 0.14, 0.5, 0.4, 0.12, 0.5, 0, dfxRnd(i) * 6.3); dfxGroundAdd(gl, wx, gy + 0.052, wz, T0 + WIND * 0.5, LIFE * 0.9, 0.8, 1.8, i % 2 ? cL[0] : cC[0], i % 2 ? cL[1] : cC[1], i % 2 ? cL[2] : cC[2], 0.18, 0.12, 0.5, 0, 0); }
-  for (let i = 0; i < 4; i++) { const off = (i < 2 ? -1 : 1) * W * 0.5, y = 0.15 + (i % 2) * 2.9; dfxBeamAdd(bm, p.x + Math.cos(Y) * off, gy + y, p.z - Math.sin(Y) * off, p.x + Math.sin(Y) * L + Math.cos(Y) * off, gy + y, p.z + Math.cos(Y) * L - Math.sin(Y) * off, T0 + WIND * 0.5, LIFE, 0.3, 0.85, cL[0], cL[1], cL[2], 3.0, 0.05, 20, 0.05, 0.5); }
-  for (let i = 0; i < 18; i++) { const u = dfxRnd(i * 2.7 + 1) * L, off = (i % 2 ? -1 : 1) * W * 0.5; dfxCard(gw, p.x + Math.sin(Y) * u + Math.cos(Y) * off, gy + 0.3 + dfxRnd(i + 3) * 2.6, p.z + Math.cos(Y) * u - Math.sin(Y) * off, 0, 0.3, 0, T0 + WIND * 0.5 + i * 0.01, LIFE * 0.9, 0.4, 1.0, cL[0], cL[1], cL[2], 0.35, 0, 0.6, 0, 0.1, 0.7, 0.25, 1, 1); }
-  fx.tick = function (dt, age) { const k = Math.min(1, Math.max(0, (age - WIND * 0.5) / WIND)), e = 1 - Math.pow(1 - k, 3), die = Math.max(0, Math.min(1, (TTL - age) / 0.5)); const sc = Math.max(0.02, e * die); wallL.scale.set(L * sc, 3.2 * sc, 1); wallR.scale.set(L * sc, 3.2 * sc, 1); wm.uniforms.uFade.value = Math.min(1, age / 0.2) * die; };
+  const cC = b11C(0x8fe8ff), cW = b11C(0xffffff);
+  for (let i = 0; i < 26; i++) { const u = AHD + (i / 25) * (L - AHD), off = (dfxRnd(i * 2.3 + 1) - 0.5) * W * 0.18; const wx = p.x + dx * u + Math.cos(Y) * off, wz = p.z + dz * u - Math.sin(Y) * off; dfxGroundAdd(gd, wx, gy + 0.045, wz, T0 + TS, LIFE, 0.9, 2.0, 0.16, 0.34, 0.42, 0.32, 0.12, 0.5, 0, dfxRnd(i) * 6.3); dfxGroundAdd(gl, wx, gy + 0.052, wz, T0 + TS, LIFE * 0.9, 0.75, 1.6, i % 2 ? cC[0] : cW[0], i % 2 ? cC[1] : cW[1], i % 2 ? cC[2] : cW[2], 0.16, 0.12, 0.5, 0, 0); }
+  for (let i = 0; i < 3; i++) { const off = (i - 1) * 0.22, y = 0.24 + i * 0.10; dfxBeamAdd(bm, p.x + dx * (AHD + 0.2) + Math.cos(Y) * off, gy + y, p.z + dz * (AHD + 0.2) - Math.sin(Y) * off, p.x + dx * (L - 0.4) + Math.cos(Y) * off, gy + y, p.z + dz * (L - 0.4) - Math.sin(Y) * off, T0 + TS, LIFE, 0.20, 0.85, i % 2 ? cC[0] : cW[0], i % 2 ? cC[1] : cW[1], i % 2 ? cC[2] : cW[2], 1.2, 0.05, 20, 0.05, 0.5); }
+  for (let i = 0; i < 18; i++) { const u = AHD + dfxRnd(i * 2.7 + 1) * BL, off = (dfxRnd(i * 3.1 + 2) - 0.5) * 3.0; dfxCard(gw, p.x + dx * u + Math.cos(Y) * off, gy + 0.35 + dfxRnd(i + 3) * 1.5, p.z + dz * u - Math.sin(Y) * off, dx * 0.5, 0.25, dz * 0.5, T0 + TS + i * 0.01, LIFE * 0.9, 0.45, 1.1, i % 2 ? cC[0] : cW[0], i % 2 ? cC[1] : cW[1], i % 2 ? cC[2] : cW[2], 0.28, 0, 0.6, 0, 0.1, 0.7, 0.25, 1, 1); }
+  fx.tick = function (dt, age) { const k = Math.min(1, Math.max(0, (age - TS) / WIND)), e = 1 - Math.pow(1 - k, 2), die = Math.max(0, Math.min(1, (TTL - age) / 0.5)); const sc = Math.max(0.02, e * die); beam.scale.set(5.4, BL * sc, 1); core.scale.set(1.4, BL * sc * 1.01, 1); beam.position.z = BL * (1 - sc) * 0.5; core.position.z = BL * (1 - sc) * 0.5; wm.uniforms.uFade.value = Math.min(1, age / 0.2) * die; coreM.opacity = 0.5 * Math.min(1, age / 0.2) * die; };
   return b11Reg("Waylay", dfxHandle(fx));
 } catch (e) { dfxErr(e); return null; } }
 
@@ -44360,36 +44357,36 @@ function vtxReset() { b11Clear("Veto"); try { document.querySelectorAll(".vtxV")
 var B11_XCUT_MAT = null;
 function b11XGeo() {
   return dfxGeom("b11xcut_geo", function () {
-    const pos = [], col = [], idx = []; let vi = 0;
-    for (let s = -1; s <= 1; s += 2) {
-      const dx = s * 0.7071, dz = 0.7071, nx = -dz, nz = dx, L = 3.7, HW = 0.20, segs = 8;
-      for (let r = 0; r <= segs; r++) {
-        const t = r / segs, c = (t - 0.5) * 2 * L, fade = Math.sin(t * Math.PI), wide = HW * (0.35 + 0.65 * Math.pow(fade, 0.6));
-        for (let side = -1; side <= 1; side += 2) {
-          pos.push(dx * c + nx * wide * side, 0, dz * c + nz * wide * side);
-          const b = 0.22 + 0.78 * Math.pow(fade, 0.85);
-          col.push(0.62 + 0.38 * b, 0.86 + 0.14 * b, 1.0);
-        }
+    const pos = [], col = [], idx = [];
+    const SEG = 30, R0 = 3.4, HW = 0.74, SPAN = 2.35, rows = [0, 0.22, 0.34, 0.86, 1.0];
+    for (let r = 0; r <= SEG; r++) {
+      const t = r / SEG, a = (t - 0.5) * SPAN, fade = Math.sin(t * Math.PI), w = HW * (0.18 + 0.82 * Math.pow(fade, 0.55));
+      for (let k = 0; k < rows.length; k++) {
+        const f = rows[k], rr = R0 + w - 2 * w * f;
+        pos.push(Math.sin(a) * rr, (Math.cos(a) - 0.64) * rr, 0);
+        let c; if (k === 0) c = 0.45 + 0.55 * fade; else if (k === 1) c = 0.50 + 0.50 * fade; else if (k === 2) c = 0.030; else if (k === 3) c = 0.010; else c = 0.34 + 0.55 * fade;
+        col.push(c, c, c * 1.04);
       }
-      for (let r = 0; r < segs; r++) { const a = vi + r * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, c, b, b, c, d); }
-      vi += (segs + 1) * 2;
     }
+    for (let r = 0; r < SEG; r++) for (let k = 0; k < rows.length - 1; k++) { const a = r * rows.length + k, b = a + 1, c = a + rows.length, d = c + 1; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
     return g;
   });
 }
 function vtxCrosscut(p) { try {
-  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), fx = dfxNew(60, p.x, gy + 0.05, p.z);
-  if (!B11_XCUT_MAT) B11_XCUT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide, fog: false, toneMapped: false });
-  const m = new THREE.Mesh(b11XGeo(), B11_XCUT_MAT); m.position.set(p.x, gy + 0.04, p.z); m.renderOrder = 3; m.raycast = function () {}; m.frustumCulled = false; scene.add(m); fx.objs.push(m);
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), fx = dfxNew(60, p.x, gy + 1.58, p.z);
+  if (!B11_XCUT_MAT) B11_XCUT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.98, blending: THREE.NormalBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide, fog: false, toneMapped: false });
+  const m = new THREE.Mesh(b11XGeo(), B11_XCUT_MAT); m.position.set(p.x, gy + 1.58, p.z);
+  try { m.rotation.y = Math.atan2(player.x - p.x, player.z - p.z); } catch (e) {}
+  m.renderOrder = 4; m.raycast = function () {}; m.frustumCulled = false; scene.add(m); fx.objs.push(m);
   fx.tick = function (dt, age) { };
   return b11Reg("Veto", dfxHandle(fx));
 } catch (e) { dfxErr(e); return null; } }
 function vtxCrosscutTP(from, to, opts) { try {
   const own = !!(opts && opts.caster === true), T0 = dfxU.value, fx = dfxNew(0.95, 0, 0, 0);
   const bm = dfxBeamLayer(fx, "trace1", "add", 8, false), gw = dfxLayer(fx, "magic5", "add", "bill", 30, false), sp = dfxLayer(fx, "spark4", "add", "bill", 26, false), fl = dfxLayer(fx, "flare1", "add", "bill", 6, false);
-  const cC = b11C(0x8fe8ff), cB = b11C(0x2f8fff), cW = b11C(0xffffff);
+  const cC = b11C(0xffffff), cB = b11C(0xcfd8e0), cW = b11C(0xffffff);
   const mk = function (p, conv) { if (!p) return; const q = dfxPP(p), gy = dfxGY(q.x, q.z, q.y); dfxCard(fl, q.x, gy + 0.8, q.z, 0, 0, 0, T0, 0.3, 0.7, 2.2, cW[0], cW[1], cW[2], 0.9, 0, 1.2, 0, 0.04, 0.35, 0.4, 1, 1); for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.3, r0 = conv ? 1.6 : 0.5; dfxBeamAdd(bm, q.x + Math.cos(a) * r0, gy + 0.2 + dfxRnd(i + 3) * 1.4, q.z + Math.sin(a) * r0, q.x, gy + 0.7, q.z, T0 + i * 0.01, 0.5, 0.3, 0.8, cC[0], cC[1], cC[2], 2.0, 0.08, 22, 0.05, 0.45); } for (let i = 0; i < 16; i++) { const a = dfxRnd(i * 2.7) * 6.3, v = 1.6 + dfxRnd(i + 3) * 2.0; dfxCard(sp, q.x, gy + 0.6, q.z, Math.cos(a) * v, 1.4 + dfxRnd(i + 5) * 1.8, Math.sin(a) * v, T0 + i * 0.01, 0.55, 0.14, 0.04, i % 2 ? cC[0] : cB[0], i % 2 ? cC[1] : cB[1], i % 2 ? cC[2] : cB[2], 0.9, a, 3.4, 3, 0.05, 0.45, 0.45, 1, 1); } for (let i = 0; i < 10; i++) { const a = dfxRnd(i * 3.1) * 6.3, rr = 0.2 + dfxRnd(i + 7) * 0.9; dfxCard(gw, q.x + Math.cos(a) * rr, gy + 0.3 + dfxRnd(i + 9) * 1.2, q.z + Math.sin(a) * rr, 0, 0.4, 0, T0 + i * 0.01, 0.6, 0.2, 0.5, cC[0], cC[1], cC[2], 0.5, a, 1.0, 0, 0.08, 0.6, 0.3, 1, 1); } };
   if (from) mk(from, false); if (to) mk(to, true);
   const veil = own ? b11Veil("vtxTp", "position:fixed;inset:0;pointer-events:none;z-index:60;background:radial-gradient(ellipse at center,rgba(40,120,255,0) 40%,rgba(60,160,255,.32) 76%,rgba(140,220,255,.5) 100%);mix-blend-mode:screen", 0.95) : null;
@@ -44400,30 +44397,28 @@ function vtxCrosscutTP(from, to, opts) { try {
 function vtxChokehold(p, seconds) { try {
   p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), TTL = Math.max(1, seconds || 30), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 0.3, p.z);
   const G = ifxGeos();
-  const orb = b11Shape("choke_trap", [
-    { geo: G.sph, mat: dfxMeshMat(null, "norm", 0x0a0714, 0.96, false), s: [0.29, 0.25, 0.29], p: [0, 0.27, 0] },
-    { geo: b11TorusGeo(), mat: dfxMeshMat(null, "norm", 0x9a4aff, 0.95, false), s: [0.62, 0.62, 2.0], r: [Math.PI / 2, 0, 0], p: [0, 0.06, 0] }
-  ]);
-  orb.position.set(p.x, gy, p.z); scene.add(orb); fx.objs.push(orb); fx.centerObj = orb;
+  const rimM = b8Shader("varying vec3 vN;varying vec3 vV;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.0);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}", "varying vec3 vN;varying vec3 vV;void main(){float f=1.0-max(dot(normalize(vN),normalize(vV)),0.0);float rim=smoothstep(0.30,0.70,f);vec3 col=mix(vec3(0.008,0.008,0.012),vec3(1.0,1.0,1.0),rim);gl_FragColor=vec4(col,1.0);}", {}, { side: THREE.FrontSide, depthWrite: true });
+  const orb = new THREE.Mesh(G.sph, rimM); orb.scale.set(0.78, 0.74, 0.78); b8Dispose(fx, [rimM]);
+  orb.position.set(p.x, gy + 1.42, p.z); scene.add(orb); fx.objs.push(orb); fx.centerObj = orb;
   const sm = dfxLayer(fx, "smoke", "norm", "bill", 14, false), gw = dfxLayer(fx, "magic5", "add", "bill", 6, false);
-  const cV = b11C(0x3a1f5c), cP = b11C(0x9a4aff);
-  for (let i = 0; i < 10; i++) { const a = dfxRnd(i * 2.3 + 1) * 6.3, rr = 0.22 + dfxRnd(i + 3) * 0.55; dfxCard(sm, p.x + Math.cos(a) * rr, gy + 0.16 + dfxRnd(i + 5) * 0.45, p.z + Math.sin(a) * rr, Math.cos(a) * 0.06, 0.10, Math.sin(a) * 0.06, T0 + i * 0.02, TTL * 0.98, 0.38, 0.95, cV[0] * 0.7, cV[1] * 0.7, cV[2] * 0.7, 0.42, a, 0.7, 0, 0.08, 0.7, 0.2, 1, 1, 0, 0); }
-  for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; dfxCard(gw, p.x + Math.cos(a) * 0.3, gy + 0.28, p.z + Math.sin(a) * 0.3, 0, 0.08, 0, T0 + 0.05, TTL * 0.9, 0.35, 0.85, cP[0], cP[1], cP[2], 0.22, a, 0.5, 0, 0.07, 0.7, 0.2, 1, 1, 0, 0); }
-  fx.tick = function (dt, age) { const s = 1 + 0.035 * Math.sin(age * 2.4); orb.scale.set(s, s, s); };
+  const cD = b11C(0x18181c), cW = b11C(0xf2f2f2);
+  for (let i = 0; i < 10; i++) { const a = dfxRnd(i * 2.3 + 1) * 6.3, rr = 0.22 + dfxRnd(i + 3) * 0.55; dfxCard(sm, p.x + Math.cos(a) * rr, gy + 0.16 + dfxRnd(i + 5) * 0.45, p.z + Math.sin(a) * rr, Math.cos(a) * 0.06, 0.10, Math.sin(a) * 0.06, T0 + i * 0.02, TTL * 0.98, 0.38, 0.95, cD[0], cD[1], cD[2], 0.38, a, 0.7, 0, 0.08, 0.7, 0.2, 1, 1, 0, 0); }
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4, hh = 1.42 + (i % 2 ? 0.40 : -0.36); dfxCard(gw, p.x + Math.cos(a) * 0.76, gy + hh, p.z + Math.sin(a) * 0.76, 0, 0.12, 0, T0 + 0.05, TTL * 0.9, 0.4, 0.95, cW[0], cW[1], cW[2], 0.28, a, 0.6, 0, 0.07, 0.7, 0.2, 1, 1, 0, 0); }
+  fx.tick = function (dt, age) { const s = 1 + 0.035 * Math.sin(age * 2.4); orb.scale.set(s, s, s); orb.position.y = gy + 1.42 + 0.06 * Math.sin(age * 1.8); };
   return b11Reg("Veto", dfxHandle(fx));
 } catch (e) { dfxErr(e); return null; } }
 function vtxChokeSnare(p, seconds) { try {
   p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), TTL = Math.max(1, seconds || 4.5), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 0.9, p.z);
-  const G = ifxGeos(), dmMat = b11DomeMat(3, 2.6, 0x220836, 0xa050ff);
+  const G = ifxGeos(), dmMat = b11DomeMat(3, 2.6, 0x050506, 0xffffff);
   const orb = b11Shape("choke_snare", [
-    { geo: G.sph, mat: dfxMeshMat(null, "norm", 0x08040f, 0.97, false), s: [1.75, 1.55, 1.75], p: [0, 1.25, 0] },
+    { geo: G.sph, mat: dfxMeshMat(null, "norm", 0x050506, 0.97, false), s: [1.75, 1.55, 1.75], p: [0, 1.25, 0] },
     { geo: b11DomeGeo(), mat: dmMat, s: [1.95, 1.86, 1.95], p: [0, 1.25, 0] },
-    { geo: b11TorusGeo(), mat: dfxMeshMat(null, "norm", 0x8a3aff, 0.96, false), s: [2.35, 2.35, 3.4], r: [Math.PI / 2, 0, 0], p: [0, 0.16, 0] }
+    { geo: b11TorusGeo(), mat: dfxMeshMat(null, "norm", 0xffffff, 0.96, false), s: [2.35, 2.35, 3.4], r: [Math.PI / 2, 0, 0], p: [0, 0.16, 0] }
   ]);
   orb.position.set(p.x, gy, p.z); orb.scale.setScalar(0.05); scene.add(orb); fx.objs.push(orb); fx.centerObj = orb;
   fx.doneFns = [function () { b11DomeMatPut(dmMat); }];
   const sm = dfxLayer(fx, "smoke", "norm", "bill", 38, false), gw = dfxLayer(fx, "magic5", "add", "bill", 18, false), gd = dfxLayer(fx, "vapor3", "norm", "ground", 8, false);
-  const cD = b11C(0x241238), cV = b11C(0x5a2a8a), cM = b11C(0xa050ff);
+  const cD = b11C(0x0a0a0c), cV = b11C(0x26262c), cM = b11C(0xffffff);
   dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, TTL, 1.6, 3.4, cD[0], cD[1], cD[2], 0.55, 0.12, 0.5, 0, 0);
   for (let i = 0; i < 34; i++) { const a = dfxRnd(i * 2.7) * 6.3, rr = 1.0 + dfxRnd(i + 3) * 2.1, h = 0.25 + dfxRnd(i + 5) * 2.5; dfxCard(sm, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, Math.cos(a) * 0.12, 0.28, Math.sin(a) * 0.12, T0 + i * 0.015, TTL * 0.92, 0.85, 2.0, i % 2 ? cD[0] : cV[0], i % 2 ? cD[1] : cV[1], i % 2 ? cD[2] : cV[2], 0.6, a, 0.65, 0, 0.08, 0.7, 0.25, 1, 1, 0, 0); }
   for (let i = 0; i < 12; i++) { const a = i * 0.524 + 0.3, rr = 1.6 + dfxRnd(i + 2) * 1.2, h = 0.35 + dfxRnd(i + 4) * 1.9; dfxCard(gw, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.15, 0.22, Math.cos(a) * 0.15, T0 + 0.04 + i * 0.02, TTL * 0.88, 0.45, 1.1, cM[0], cM[1], cM[2], 0.34, a, 0.8, 0, 0.08, 0.7, 0.25, 1, 1, 0, 0); }
@@ -44432,25 +44427,26 @@ function vtxChokeSnare(p, seconds) { try {
   return b11Reg("Veto", h);
 } catch (e) { dfxErr(e); return null; } }
 function vtxInterceptor(p, r, seconds) { try {
-  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), TTL = Math.max(1, seconds || 30), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 0.2, p.z);
-  const G = ifxGeos(), root = new THREE.Group(); root.position.set(p.x, gy, p.z); scene.add(root); fx.objs.push(root);
-  b5Mesh(root, G.box, dfxMeshMat(null, "norm", 0x141a22, 0.98, false), 1.1, 0.8, 1.1, 0, 0.4, 0, 0, 0.7, 0);
-  b5Mesh(root, G.box, dfxMeshMat(null, "add", 0x4ae8a0, 0.8, false), 0.8, 0.5, 0.8, 0, 0.45, 0, 0, 0.7, 0);
-  b5Mesh(root, G.sph, dfxMeshMat(null, "add", 0x4ae8a0, 0.9, false), 0.3, 0.3, 0.3, 0, 1.0, 0);
-  const gl = dfxSprite("magic5", 0x4ae8a0, 0.45, 0.9); gl.position.set(0, 1.1, 0);
-  const ringM = dfxMeshMat(null, "add", 0x4ae8a0, 0.8, false), ring = new THREE.Mesh(b11TorusGeo(), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; ring.scale.setScalar(1.4); root.add(ring); b8Dispose(fx, [ringM]); root.add(gl);
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), TTL = Math.max(1, seconds || 30), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 0.5, p.z);
+  const G = ifxGeos(), root = new THREE.Group(); root.position.set(p.x, gy, p.z); try { root.rotation.y = Math.atan2(p.x - player.x, p.z - player.z); } catch (e) {} scene.add(root); fx.objs.push(root);
+  const discG = dfxGeom("vtxDisc", function () { return new THREE.CylinderGeometry(1, 1, 1, 28); });
+  const discM = dfxMeshMat(null, "norm", 0x07080a, 0.98, true);
+  const disc = new THREE.Mesh(discG, discM); disc.scale.set(0.95, 0.26, 0.95); disc.position.set(0, 0.82, 0); disc.rotation.x = Math.PI / 2; disc.renderOrder = 3; root.add(disc);
+  const eyeM = dfxMeshMat(null, "add", 0xffffff, 0.97, false);
+  const eye = new THREE.Mesh(G.sph, eyeM); eye.scale.set(0.42, 0.42, 0.15); eye.position.set(0, 0.82, -0.16); root.add(eye);
+  const ringM = dfxMeshMat(null, "add", 0xffffff, 0.68, false), ring = new THREE.Mesh(b11TorusGeo(), ringM); ring.position.set(0, 0.82, -0.14); ring.scale.setScalar(0.98); root.add(ring);
   const bm = dfxBeamLayer(fx, "trace1", "add", 4, false), gw = dfxLayer(fx, "magic5", "add", "bill", 14, false), gd = dfxLayer(fx, "vapor3", "norm", "ground", 8, false);
-  const cG = b11C(0x4ae8a0);
-  dfxBeamAdd(bm, p.x, gy + 0.2, p.z, p.x, gy + 4.0, p.z, T0 + 0.01, TTL, 1.8, 1.0, cG[0], cG[1], cG[2], 1.8, 0.04, 20, 0.05, 0.5);
-  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, TTL, 0.6, 1.6, cG[0], cG[1], cG[2], 0.4, 0.1, 0.5, 0, 0);
-  for (let i = 0; i < 12; i++) { const a = i * 0.524, rr = 0.3 + dfxRnd(i + 3) * 0.5; dfxCard(gw, p.x + Math.cos(a) * rr, gy + 0.3 + dfxRnd(i + 5) * 1.2, p.z + Math.sin(a) * rr, 0, 0.2, 0, T0 + 0.02 + i * 0.01, TTL, 0.2, 0.5, cG[0], cG[1], cG[2], 0.5, a, 0.8, 0, 0.1, 0.6, 0.3, 1, 1); }
+  const cW = b11C(0xffffff), cG = b11C(0xdbe8f2);
+  dfxBeamAdd(bm, p.x, gy + 0.15, p.z, p.x, gy + 4.0, p.z, T0 + 0.01, TTL, 1.4, 0.9, cG[0], cG[1], cG[2], 1.4, 0.04, 20, 0.05, 0.5);
+  dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, TTL, 0.6, 1.6, cG[0], cG[1], cG[2], 0.25, 0.1, 0.5, 0, 0);
+  for (let i = 0; i < 12; i++) { const a = i * 0.524, rr = 0.3 + dfxRnd(i + 3) * 0.5; dfxCard(gw, p.x + Math.cos(a) * rr, gy + 0.3 + dfxRnd(i + 5) * 1.2, p.z + Math.sin(a) * rr, 0, 0.2, 0, T0 + 0.02 + i * 0.01, TTL, 0.2, 0.5, cW[0], cW[1], cW[2], 0.28, a, 0.8, 0, 0.1, 0.6, 0.3, 1, 1); }
   fx.tick = function (dt, age) { };
   return b11Reg("Veto", dfxHandle(fx));
 } catch (e) { dfxErr(e); return null; } }
 function vtxInterceptorZap(from, to) { try {
   const a = dfxPP(from), b = dfxPP(to), T0 = dfxU.value, fx = dfxNew(0.45, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
   const bm = dfxBeamLayer(fx, "trace1", "add", 4, false), sp = dfxLayer(fx, "spark4", "add", "bill", 24, false), fl = dfxLayer(fx, "flare1", "add", "bill", 4, false);
-  const cG = b11C(0x4ae8a0);
+  const cG = b11C(0xffffff);
   dfxBeamAdd(bm, a.x, a.y, a.z, b.x, b.y, b.z, T0 + 0.01, 0.35, 0.4, 0.95, cG[0], cG[1], cG[2], 2.4, 0.03, 24, 0.04, 0.4);
   dfxCard(fl, b.x, b.y, b.z, 0, 0, 0, T0, 0.3, 0.4, 1.4, cG[0], cG[1], cG[2], 0.9, 0, 1.2, 0, 0.04, 0.35, 0.4, 1, 1);
   for (let i = 0; i < 16; i++) { const t = dfxRnd(i * 2.7), v = 1.6 + dfxRnd(i + 3) * 2.0; dfxCard(sp, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, (dfxRnd(i + 5) - 0.5) * v, (dfxRnd(i + 7) - 0.5) * v, (dfxRnd(i + 9) - 0.5) * v, T0 + 0.01, 0.4, 0.12, 0.04, cG[0], cG[1], cG[2], 0.9, 0, 3.0, 2, 0.05, 0.45, 0.45, 1, 1); }
