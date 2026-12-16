@@ -30,14 +30,15 @@ console.warn=((w)=>(...a)=>{if(!/boneTransform/.test(String(a[0])))w(...a);})(co
    for(const c of [s.eq,s.idle,s.cast].filter(Boolean).concat(s.alt?[s.alt]:[],s.rEq?[s.rEq,s.rIdle,s.rCast]:[],s.dirs?Object.values(s.dirs):[]))/* instant casts (Tailwind) have a cast clip + direction clips only */assert.ok(B.R.clips[c],ag+' '+k+': clip '+c+' resolves on the agent rig');
    for(const [p,u] of [['equip',.95],['idle',.3],['cast',.05]]){if(!s.eq&&p!=='cast')continue;/* instant cast: no equip / idle pose */const m=await FP.pose(B,k,p,u);n++;
     assert.ok(m.ok,ag+' '+k+' '+p+' posed');assert.ok(new RegExp('^FP_'+CODE[ag]).test(m.mesh),ag+' uses its own FP arms, got '+m.mesh);
-    assert.ok(m.itemToPalm<(sp.bone?0.25:sp.prop?0.06:0.03),`${ag} ${k} ${p}: item in the ${m.hand} hand (${m.itemToPalm.toFixed(3)} m)`);
+    const gap=m.cardGripGap!=null?m.cardGripGap:m.itemToPalm,lim=m.cardGripGap!=null?0.016:sp.bone?0.25:sp.prop?0.06:0.03;
+    assert.ok(gap<lim,`${ag} ${k} ${p}: ${m.cardGripGap!=null?'card edge in the '+m.hand+' hand':'item in the '+m.hand+' hand'} (${gap.toFixed(3)} m)`);
     if(p==='idle')assert.ok(m.inView,`${ag} ${k}: holding hand in view while ready ${JSON.stringify(m.palm)}`);}}}
  // (4) ult / ability guns (Showstopper, Headhunter, Tour De Force): no primitive box gun left; the agent's own FP arms play
  // the authored set with the gun (native glb or the closest native stand-in) gripped in the right hand
  assert(!/\bXVM\b/.test(html)&&!/primitive viewmodels/.test(html),'box ult-gun viewmodels (XVM) removed');
  assert(/XAF_GUN\[BC\.vm\]/.test(html),'BC.vm guns drawn by the ability FP layer');
  const GP=(G,s,eq)=>api.xAfGunPhase(G,{t:0,f:-1,n:0,fired:0,...s},eq);
- for(const [k,mdl,eqT] of [['rk','showstopper',1.4],['hp','sheriff',1],['sn','operator',2.3]]){const G=api.XAF_GUN[k];assert.equal(G.model,mdl,k+' model');
+ for(const [k,mdl,eqT] of [['rk','showstopper',1.4],['hp','headhunter',1],['sn','tour-de-force',2.3]]){const G=api.XAF_GUN[k];assert.equal(G.model,mdl,k+' model');
   assert.equal(GP(G,{t:0},eqT).ph,'equip');assert.ok(Math.abs(GP(G,{t:eqT/2},eqT).u-.5)<1e-9,k+' equip over the windup');assert.equal(GP(G,{t:eqT+.01},eqT).ph,'idle');
   const f=GP(G,{t:.1,f:.1,n:1,fired:1},eqT);assert.equal(f.ph,'fire',k+' fire interrupts the equip');assert.ok(Math.abs(f.u-.1/G.L.fire[0])<1e-9,k+' fire at authored speed');
   assert.equal(GP(G,{t:9,f:G.L.fire[0]+.01,n:1,fired:1},eqT).ph,'idle',k+' back to idle after the fire');}
@@ -57,7 +58,7 @@ console.warn=((w)=>(...a)=>{if(!/boneTransform/.test(String(a[0])))w(...a);})(co
  assert(/J\.bsOn && J\.bs > 0 && typeof rw !== "undefined" && rw === "knife"\) return "bs"/.test(html),'Blade Storm drawn by the ability FP layer');
  assert(/jThrow = function \(\) \{ const c = J\.cd\.x[,;]/.test(html)&&/xAfGunFire\("bs", !\(J\.bsOn && J\.bs > 0\)\); xBtpFlyFP\(sl, n0, false\)/.test(html),'Blade Storm throws drive the throw clips (and the thrown kunai flies from its slot, hk-41)');
  assert(/jBurst = function \(\) \{ const c = J\.cd\.x[^;]*; const r = b0\.apply\(this, arguments\); try \{ if \(J\.pick === "Jett" && !\(c > 0\) && J\.cd\.x > 0\) \{ xAfGunFire\("bs", true, true\); xBtpFlyFP\(sl, n0, true\);/.test(html),'Blade Storm ALT FIRE plays the RightClickAttack clip and every kunai left flies in the fan (hk-41)');
- assert(html.includes('camera.add(R.root); R.root.visible = true; XAF.on = true; xAfFov(R, camera.fov); }'),'every shown ability rig is FOV-matched');
+ {const m=html.match(/function xAfShow\(R\) \{[^\n]*\}/);assert.ok(m&&m[0].includes('camera.add(R.root)')&&m[0].includes('R.root.visible = true; XAF.on = true')&&m[0].includes('xAfFov(R, camera.fov)'),'every shown ability rig is FOV-matched');}
  {const G=api.XAF_GUN.bs;const J_=x=>JSON.parse(JSON.stringify(x));assert.deepEqual(J_(G.hand),['R','L','R','L','R']);
   const f=n=>api.xAfGunPhase(G,{t:5,f:.01,n,fired:1});assert.deepEqual([1,2,3,4,5,6].map(n=>f(n).clip),J_([...G.fire,G.fire[0]]),'throws cycle Attack01-05');const fa=api.xAfGunPhase(G,{t:5,f:.1,n:1,fired:1,alt:true});assert.equal(fa.clip,'FP_Wushu_S0_X_RightClickAttack','alt fire clip');assert.equal(fa.alt,true);
   // ring layout (pure): one slot per dagger left, all on screen at 16:9 and 844x390, left ones point right, right ones left, bottom one up
@@ -105,8 +106,8 @@ console.warn=((w)=>(...a)=>{if(!/boneTransform/.test(String(a[0])))w(...a);})(co
  if(!process.env.AGENTS||/Sova/.test(process.env.AGENTS)){const B=await FP.build('Sova',api),T=await import('file://'+path.join(root,'server/node_modules/three/build/three.module.js'));await FP.pose(B,'q','idle',.3);
   const BS=api.XAF_SET.bow,bp=()=>{api.xAfPose(B.R,BS.idle,.3,BS.rIdle,.3);api.xAfProp(B.R,api.XAF_K.Sova.q,BS);};bp();/* the fallback bow set (used when the authored Rocklan bow clips are absent): the procedural bow model sits in the fist */
   for(let i=0;i<200&&!(B.R.bow&&B.R.bow.userData.ok);i++)await new Promise(r=>setTimeout(r,20));bp();const bow=B.R.bow;assert.ok(bow&&bow.userData.ok&&bow.visible,'Sova bow loaded');
-  const mats=[];bow.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>mats.push(m.name));});assert.ok(mats.length&&mats.every(n=>/^Hunter_Bow/.test(n)),'bow = Hunter_Bow mesh '+mats);
-  B.cam.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(bow),sz=bb.getSize(new T.Vector3()),l=B.R.sc.getObjectByName('L_Hand').getWorldPosition(new T.Vector3());
+  const mats=[];bow.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>mats.push(m.name));});assert.ok(mats.length&&mats.every(n=>/^Hunter_?Bow/.test(n)),'bow = Hunter_Bow mesh '+mats);
+  B.cam.updateMatrixWorld(true);const bb=new T.Box3();bow.traverse(o=>{if(o.isMesh){let v=true;for(let p=o;p;p=p.parent)if(!p.visible)v=false;if(v)bb.expandByObject(o);}});const sz=bb.getSize(new T.Vector3()),l=B.R.sc.getObjectByName('L_Hand').getWorldPosition(new T.Vector3());
   assert.ok(Math.abs(sz.y-api.XAF.bowH)<0.05,'bow upright in view, '+sz.y.toFixed(2)+' m tall');assert.ok(bb.distanceToPoint(l)<0.06,'bow in the left fist');}
  console.log('ability FP: legacy box hand removed; '+only.length+' agents x C/Q/E/X on their own native FP arms ('+n+' poses: clips resolve, item in the palm, hand in view); equip / release / recovery timings; ult guns rk/hp/sn on the native arms (box guns gone); Blade Storm on the Jett Wushu set with floating daggers, FOV-matched rig; Sova holds his own bow model');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

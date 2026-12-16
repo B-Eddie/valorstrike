@@ -16,7 +16,7 @@ export async function pose(B,k,ph='idle',u=0.5){const {R,api,cam}=B,sp=api.xAfSp
  const P=api.xAfProp(R,sp,set);if(sp.prop)await api.xvLoadDone?.(sp.prop);await new Promise(r=>setTimeout(r,0));for(let i=0;i<50&&!P.ok;i++)await new Promise(r=>setTimeout(r,20));
  if(P.ok&&P.card){const kind=ph==='idle'?'hold':ph;api.xAfCardPose(P,clip,u,sp.s,kind);api.xAfCardFingerFit(R,sp.s,kind,u);}
  P.g.visible=ph!=='recover';cam.updateMatrixWorld(true);const v=o=>o.getWorldPosition(new THREE.Vector3()),b=n=>R.sc.getObjectByName(n);
- const palm=s=>v(b(s+'_Hand')).lerp(v(b(s+'_Middle1')),.55),hand=set.hand||'R',it=new THREE.Box3().setFromObject(P.g,!!P.card),c=it.isEmpty()?v(P.g):it.getCenter(new THREE.Vector3());
+ const palm=s=>v(b(s+'_Hand')).lerp(v(b(s+'_Middle1')),.55),hand=sp.bolt?'R':set.hand||'R',viewHand=set.hand||'R',it=new THREE.Box3().setFromObject(P.g,!!P.card),c=it.isEmpty()?v(P.g):it.getCenter(new THREE.Vector3());
  let cardGripGap=null,cardSocket=null;
  if(P.ok&&P.card){const card=[];P.g.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++)card.push(o.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(o.matrixWorld));});const gp=new THREE.Vector3();let gap=Infinity;
   R.sc.traverse(o=>{if(!o.isSkinnedMesh)return;const a=o.geometry.attributes;for(let i=0;i<a.position.count;i++){let weight=0;for(let j=0;j<4;j++)if(/^[RL]_(Thumb|Index|Middle)[23]$/.test(o.skeleton.bones[a.skinIndex.getComponent(i,j)]?.name))weight+=a.skinWeight.getComponent(i,j);if(weight<.6)continue;o.getVertexPosition(i,gp).applyMatrix4(o.matrixWorld);for(const p of card)gap=Math.min(gap,gp.distanceToSquared(p));}});
@@ -24,7 +24,7 @@ export async function pose(B,k,ph='idle',u=0.5){const {R,api,cam}=B,sp=api.xAfSp
  }
  let mesh='';R.sc.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o.name;});
  return {ok,cardGripGap,cardSocket,set:sp.s,clip,hand,mesh,item:sp.prop||'orb',itemToPalm:c.distanceTo(palm(hand)),itemSize:it.isEmpty()?0:it.getSize(new THREE.Vector3()).length(),itemZ:c.z,palm:palm(hand).toArray().map(x=>+x.toFixed(3)),
-  inView:(p=>p.z<-0.1&&Math.abs(p.x/p.z)<1.1&&Math.abs(p.y/p.z)<0.9)(palm(hand))};}
+  inView:(p=>p.z<-0.1&&Math.abs(p.x/p.z)<1.1&&Math.abs(p.y/p.z)<0.9)(palm(viewHand))};}
 if(import.meta.url===`file://${process.argv[1]}`){const [ag='Phoenix',k='q',out='',ph='idle',u='0.5']=process.argv.slice(2);const B=await build(ag);
  console.log(JSON.stringify(await pose(B,k,ph,+u),(k,v)=>typeof v==='number'?+v.toFixed(3):v));
  if(out){const S=new THREE.Group(),c=B.cam;c.rotation.y=Math.PI/2;S.add(c);render(S,out,{W:1200,H:560,zoom:3});}}
