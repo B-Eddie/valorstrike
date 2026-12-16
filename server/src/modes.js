@@ -8,6 +8,7 @@
 //    behind the same ENABLE_SPIKE release gate as Unrated ('five').
 import {Simulation,weapons,reserveOf} from './simulation.js';
 import {TdmSimulation} from './tdm.js';
+import {DmSimulation} from './dm.js';
 import {SpikeSimulation} from './spike.js';
 import {gainUlt,initAbilities} from './abilities.js';
 import {srPickSet,srOrbTypes,srEffect,srTick,srReset,srActive} from './srpowerups.js';
@@ -196,5 +197,6 @@ export function createSim(world,mode,map,random){
  if(SPIKE_VARIANTS.includes(mode))return new VariantSpikeSimulation(world,mode,map,random);
  if(mode==='five')return new SpikeSimulation(world,mode,map,random);
  if(mode==='tdm')return new TdmSimulation(world,'tdm',map,random);/* TDM armour by loadout (simulation.js tdmArmor), Recovery Orbs (tdmorbs.js), abilities + ults on TDM cooldowns / points (tdm.js, tdmabil.js) */
+ if(mode==='dm')return new DmSimulation(world,'dm',map,random);/* Deathmatch with the offline kit: full charges at start, 40 s refill, +1 ult per kill (dm.js) */
  return new Simulation(world,mode,map,random);}
 export const simMode=sim=>sim?.gm||sim?.mode;

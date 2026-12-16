@@ -11,7 +11,7 @@ const MODES={
   unrated:{online:'five',state:'live'},
   swift:{online:'swift',state:'live'},
   sr:{online:'sr',state:'live'},
-  dm:{online:'dm',state:'live',gap:'abilities and ultimates'},
+  dm:{online:'dm',state:'live'},
   tdm:{online:'tdm',state:'live'},
   esc:{online:'esc',state:'live'},
   rep:{online:'rep',state:'live'},

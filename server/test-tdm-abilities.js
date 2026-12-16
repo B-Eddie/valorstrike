@@ -56,8 +56,8 @@ const run=(s,sec,f)=>{for(let t=0;t<sec-1e-9;t+=.05){f&&f();s.step(.05);}};
 {const {s,p,e}=room('Raze','Omen');const before=s.scores[0];e.hp=1;e.armor=0;e.rgn=null;park(s,p,0,0);park(s,e,0,-3);
  const fx={id:999,kind:'blast',owner:p.id,ag:'Raze',team:p.team,p:[0,0,-3],until:s.time+1,radius:4,damage:50,at:s.time};s.effects.push(fx);s.step(.05);
  assert.equal(e.alive,false,'ability kill');assert.equal(s.scores[0],before+1,'team score +1');s.step(.05);assert.equal(p.ability.tp,3,'3 points for an ability kill');}
-// Deathmatch and bare fixtures: no abilities
-{const s=createSim(W,'dm','ascent',()=>.5),u=s.add('p','Jett',true);s.start(false);assert.equal(s.command(u,{t:'ab',k:'e'}),false,'DM: no abilities');assert(!s.tdmAbil);}
+// Deathmatch runs the offline kit (dm.js); bare Simulation fixtures still have no abilities
+{const s=createSim(W,'dm','ascent',()=>.5),u=s.add('p','Jett',true);s.start(false);assert.equal(s.tdmAbil,true,'DM runs abilities');assert.equal(u.ability.e,1,'DM opens with full signature charge');assert.equal(s.command(u,{t:'ab',k:'e'}),true,'DM: abilities cast');}
 {const s=new Simulation(W,'tdm','ascent',()=>.5),u=s.add('p','Jett',true);s.start(false);assert.equal(s.command(u,{t:'ab',k:'e'}),false,'bare Simulation: no abilities');}
 // worker: a TDM room answers ability messages (ao + round state) and sends the round state with every state frame
 {let now=1_000_000;const FakeDate=class extends Date{static now(){return now;}};
@@ -72,4 +72,4 @@ const run=(s,sec,f)=>{for(let t=0;t<sec-1e-9;t+=.05){f&&f();s.step(.05);}};
  for(let i=0;i<10;i++){now+=50;room.tick();}
  assert(ws.frames.some(m=>m.t==='s'&&m.rs&&m.rs.ab||m.t==='rs'&&m.ab),'round state flows with the state frames in TDM');
  room.sim.castEvents.push({t:'ac',i:u.id,ag:'Jett',k:'q',o:[0,1.6,0],d:[0,0,-1],p:[0,0,0],ts:0});now+=50;room.tick();assert(ws.frames.some(m=>m.t==='ac'),'cast events reach the TDM room');}
-console.log('TDM abilities online: TDM cooldown table recharges (signature full / basics 50 % at start), no restock / kill refill, ult 3 per kill / 10 per orb up to the TDM cost (pips for the page), ability kills score, charges kept over respawns, worker ao / rs / ac in TDM; DM none');
+console.log('TDM abilities online: TDM cooldown table recharges (signature full / basics 50 % at start), no restock / kill refill, ult 3 per kill / 10 per orb up to the TDM cost (pips for the page), ability kills score, charges kept over respawns, worker ao / rs / ac in TDM; DM runs the offline kit');
