@@ -12998,7 +12998,7 @@ var xAD = { k: 0, p: 0, z: 63, f: 75, tint: false, bs: 0, bt: 0 };
 const XZ = { Headhunter: 1.5, Vandal: 1.25, Phantom: 1.25, Bulldog: 1.25, Guardian: 1.5, Warden: 2, Spectre: 1.15, Stinger: 1.15, Bucky: 1.15, Ares: 1.25, Odin: 1.25 };
 // SCOPE pass: one zoom state owns camera.fov. xSC.z = current zoom (1 = 75° hip), eased to xSC.tz in 0.12 s in / 0.09 s out; forced unscopes snap
 var XSZ = { Operator: [2.5, 5], Marshal: [3.5], Outlaw: [3.5] }, xSC = { lv: 0, z: 1, z0: 1, tz: 1, t: 1, soft: 0 };
-function xSCf(z) { return (2 * Math.atan(Math.tan((37.5 * Math.PI) / 180) / z) * 180) / Math.PI; } // zoom -> vertical FOV
+function xSCf(z) { const h = typeof xHipVFov === "function" ? xHipVFov() : (window.ValorantFeel && window.ValorantFeel.C ? window.ValorantFeel.C.verticalFov : 70.5328); return (2 * Math.atan(Math.tan((h * Math.PI) / 360) / z) * 180) / Math.PI; } // zoom -> vertical FOV
 function xSCgo(z, snap) { if (snap) { xSC.z = xSC.z0 = xSC.tz = z; xSC.t = 1; camera.fov = xAD.f = xSCf(z); camera.updateProjectionMatrix(); } else { if (z !== xSC.tz) { xSC.z0 = xSC.z; xSC.tz = z; xSC.t = 0; } camera.fov = xAD.f = xSCf(xSC.z); camera.updateProjectionMatrix(); } } // the tween starts from where the lens is now (undoes the inner chain's instant FOV write)
 function xADu(dt) {
   if (xSC.t < 1) { xSC.t = Math.min(1, xSC.t + dt / (xSC.tz > xSC.z0 ? 0.12 : 0.09)); const e = 1 - Math.pow(1 - xSC.t, 3); xSC.z = xSC.z0 + (xSC.tz - xSC.z0) * e; }
