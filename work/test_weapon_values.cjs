@@ -1,5 +1,5 @@
 // Weapon values pinned to their published sources (qa-35 values audit, work/validation/values-weapons.md).
-// valorant-api.com/v1/weapons (game build release-13.08, fetched 2026-10-26) for the stat blocks; wiki.playvalorant.com/en-us/<Weapon>
+// valorant-api.com/v1/weapons (game build release-13.08, fetched 2026-10-26; Warden fire rate / ADS updated for patch 13.11) for the stat blocks; wiki.playvalorant.com/en-us/<Weapon>
 // for reserve, spread rows, alt fires, re-equip speeds and the Melee table. Any change here needs a newer source.
 //   node work/test_weapon_values.cjs
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
@@ -7,10 +7,10 @@ const root=path.join(__dirname,'..'),h=fs.readFileSync(path.join(root,'index.htm
 (async()=>{
  const S=await import(path.join(root,'server/src/simulation.js'));const win={};vm.runInNewContext(fs.readFileSync(path.join(root,'models/valorant/weapon-calibration.js'),'utf8'),{window:win});
  const cal=JSON.parse(JSON.stringify(win.VALORANT_WEAPON_STATS.weapons));assert.deepEqual(cal,JSON.parse(fs.readFileSync(path.join(root,'server/src/weapons.json'),'utf8')).weapons,'page calibration == server weapons.json');
- // valorant-api.com/v1/weapons (13.08; Bandit / Warden fetched 2026-10-28, the Bandit's pellet count is the API's -1 = one bullet): [fireRate, magazine, run x, equip, reload, first-shot deg, pellets, ADS rate]
+ // valorant-api.com/v1/weapons (13.08; Bandit / Warden fetched 2026-10-28, the Bandit's pellet count is the API's -1 = one bullet; Warden fire rate 7 / ADS 7 per patch 13.11): [fireRate, magazine, run x, equip, reload, first-shot deg, pellets, ADS rate]
  const API={Classic:[6.75,12,.85,.75,1.75,.4,1],Shorty:[3,2,.8,.75,1.75,4,15],Frenzy:[10,15,.85,1,1.5,.65,1],Ghost:[6.75,13,.85,.75,1.5,.3,1],Bandit:[5.1,8,.85,.75,1.5,.275,-1],Sheriff:[4,6,.8,1,2.25,.25,1],
   Stinger:[16,20,.85,.75,2.25,.65,1,8.470589],Spectre:[13.333,30,.85,.75,2.25,.4,1,11.9997],Bucky:[1.1,5,.75,1,2.5,3,15],Judge:[3.5,5,.75,1,2.2,2.5,12],Bulldog:[10,24,.8,1,2.5,.3,1,6.315715],
-  Guardian:[5.25,12,.8,1,2.5,.1,1,5.25],Warden:[6.5,18,.8,1,2.5,.15,1,6.5],Phantom:[11,30,.8,1,2.5,.2,1,9.9],Vandal:[9.75,25,.8,1,2.5,.25,1,8.775],Marshal:[1.5,5,.8,1.25,2.5,1,1,1.2],Outlaw:[2.75,2,.8,1.25,3.8,3.5,-1,2.75],
+  Guardian:[5.25,12,.8,1,2.5,.1,1,5.25],Warden:[7,18,.8,1,2.5,.15,1,7],Phantom:[11,30,.8,1,2.5,.2,1,9.9],Vandal:[9.75,25,.8,1,2.5,.25,1,8.775],Marshal:[1.5,5,.8,1.25,2.5,1,1,1.2],Outlaw:[2.75,2,.8,1.25,3.8,3.5,-1,2.75],
   Operator:[.6,5,.76,1.5,3.7,5,1,.6],Ares:[13,50,.76,1.25,3.25,1,1,13],Odin:[12,100,.76,1.25,5,.8,1,15.6]};
  for(const [w,v] of Object.entries(API)){const p=cal[w];assert.deepEqual([p.fireRate,p.magazineSize,p.runSpeedMultiplier,p.equipTimeSeconds,p.reloadTimeSeconds,p.firstBulletAccuracy,p.shotgunPelletCount],v.slice(0,7),w+' stats = valorant-api 13.08');if(v[7]!=null)assert.equal(p.adsStats.fireRate,v[7],w+' ADS rate');}
  // valorant-api shopData.cost (13.08) = server prices = page BUY
@@ -45,5 +45,5 @@ const root=path.join(__dirname,'..'),h=fs.readFileSync(path.join(root,'index.htm
  // Bucky ALT FIRE (wiki Bucky: 5 pellets, same damage table as primary fire): 17 / 34 / 14, 8-12 m 13 / 26 / 11, 12+ m 9 / 18 / 7
  assert(h.includes('alt: { pel: 5, k: 0.28, body: 17, head: 34, legs: 14, ff: [13, 26, 11], ffd: 8, ff2: [9, 18, 7], ffd2: 12 }'),'Bucky alt pellet table');assert.equal(cal.Bucky.airBurstStats.shotgunPelletCount,5);
  const dr=cal.Bucky.damageRanges.map(r=>[r.rangeStartMeters,Math.floor(r.headDamage),Math.floor(r.bodyDamage),Math.floor(r.legDamage)]);assert.deepEqual(dr,[[0,34,17,14],[8,26,13,11],[12,18,9,7]]);
- console.log('weapon values: calibration == weapons.json == valorant-api 13.08 (20 guns incl. Bandit + Warden), prices server == page == API, motor SPREAD == wiki rows, reserve, re-equip fast / instant, scopes, Melee 50/100 + 75/150 no head bonus, Classic alt 3 rounds at once + wiki alt spread, Bucky alt pellet table');
+ console.log('weapon values: calibration == weapons.json == valorant-api 13.08 + Warden 13.11 (20 guns incl. Bandit + Warden), prices server == page == API, motor SPREAD == wiki rows, reserve, re-equip fast / instant, scopes, Melee 50/100 + 75/150 no head bonus, Classic alt 3 rounds at once + wiki alt spread, Bucky alt pellet table');
 })().catch(e=>{console.error(e);process.exit(1);});

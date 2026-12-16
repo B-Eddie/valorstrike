@@ -360,7 +360,7 @@
     "Bandit": {
       "fireRate": 5.1,
       "magazineSize": 8,
-      "runSpeedMultiplier": 0.8,
+      "runSpeedMultiplier": 0.85,
       "equipTimeSeconds": 0.75,
       "reloadTimeSeconds": 1.5,
       "firstBulletAccuracy": 0.275,
