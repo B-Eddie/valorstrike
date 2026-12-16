@@ -28,5 +28,5 @@ s=await stats();assert.equal(s.profile.xp,820+150,'XP is computed by the server,
 // leaderboard carries level / XP
 const lb=await call('/leaderboard');assert(lb.rows.some(r=>r.name==='Agent'&&r.xp===970&&r.level===2));
 // GameRoom reports diff / bots with each saved match so the Directory can gate progression
-const gsrc=src.slice(src.indexOf('export class GameRoom'));assert(gsrc.includes("body:JSON.stringify({match:this.match,results,diff:this.diff,mode:this.gm(),bots:this.sim.units.some(u=>!u.human)})"));
+const gsrc=src.slice(src.indexOf('export class GameRoom'));assert(gsrc.includes("body:JSON.stringify({match:this.match,results,diff:this.diff,mode:this.gm(),bots:this.sim.units.some(u=>!u.human),ranked:!!this.ranked})"));
 console.log('Online progression: anonymous profiles level/XP/weekly/badges; normal and hard award XP, easy is practice only; duplicate saves idempotent; client XP ignored; leaderboard ranks by XP');

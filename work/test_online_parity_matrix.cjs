@@ -27,7 +27,7 @@ const MODES={
 const SYSTEMS={
   agents:'partial', abilities:'partial', economy:'partial', spike:'live', devices:'partial',
   rounds:'partial', endScreens:'partial', career:'live', settings:'partial', cosmetics:'partial',
-  mapFeatures:'partial', sprays:'missing', botDifficulty:'live', ranked:'missing', skirmish:'online-only'
+  mapFeatures:'partial', sprays:'missing', botDifficulty:'live', ranked:'live', skirmish:'online-only'
 };
 const OFFLINE_TABS=[...html.matchAll(/data-q="([a-z]+)"/g)].map(m=>m[1]);
 const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);
