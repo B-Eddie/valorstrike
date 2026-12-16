@@ -26,12 +26,13 @@ assert.equal(U(f0+'?x=1#h'),CF+f0+'?x=1&v='+want[f0]+'#h');
 assert.equal(U(f0+'?v=abc'),CF+f0+'?v=abc','already versioned');
 assert.equal(U(CF+f0+'?v=abc'),CF+f0+'?v=abc','already versioned on Cloudflare');
 for(const u of ['index.html','/','https://unpkg.com/three@0.149.0/build/three.min.js','data:image/png;base64,AA','blob:https://valorstrike.vercel.app/x','models/nope.glb','https://other.example/'+f0,'https://valorstrike.vercel.app/vs-m/script.js'])assert.equal(U(u),u,'untouched '+u);
-// New FX sprites are not on the assets worker yet: VS_ORIGIN_ONLY keeps them on the page origin, still with their ?v= hash.
+// VS_ORIGIN_ONLY is empty now that the assets worker has every tracked file; the new FX sprites go to VS_ASSET_BASE with ?v=.
+assert.equal(Object.keys(ctx.VS_ORIGIN_ONLY||{}).length,0,'VS_ORIGIN_ONLY empty (all files uploaded to the assets worker)');
 for(const f of ['assets/fx/duelist/vs_spark.png','assets/fx/duelist/vs_ring.png','assets/fx/duelist/vs_rune.png']){
  assert.ok(want[f],'sprite tracked '+f);
- assert.equal(U(f),'https://valorstrike.vercel.app/'+f+'?v='+want[f],'page-origin sprite '+f);
- assert.equal(U(CF+f),'https://valorstrike.vercel.app/'+f+'?v='+want[f],'page-origin sprite from worker URL '+f);
- assert.equal(U(CF+f+'?v=abc'),'https://valorstrike.vercel.app/'+f+'?v=abc','page-origin sprite keeps existing ?v= '+f);
+ assert.equal(U(f),CF+f+'?v='+want[f],'worker sprite '+f);
+ assert.equal(U(CF+f),CF+f+'?v='+want[f],'worker sprite from worker URL '+f);
+ assert.equal(U(CF+f+'?v=abc'),CF+f+'?v=abc','worker sprite keeps existing ?v= '+f);
 }
 const vc=JSON.parse(fs.readFileSync(path.join(root,'vercel.json'),'utf8')),H=vc.headers||[];
 const imm=H.filter(h=>h.headers.some(x=>x.key==='Cache-Control'&&/immutable/.test(x.value)));

@@ -16,7 +16,7 @@
 var VSV=/*ASSET_VERSIONS*/null;
 var VS_ASSET_BASE='https://valorstrike-assets.itsmybirthdayim7.workers.dev/';
 if(typeof window!=='undefined')window.VS_ASSET_BASE=VS_ASSET_BASE;
-var VS_ORIGIN_ONLY={"assets/fx/duelist/vs_ring.png":1,"assets/fx/duelist/vs_rune.png":1,"assets/fx/duelist/vs_spark.png":1};
+var VS_ORIGIN_ONLY={};
 (function(){
  if(!VSV||typeof location==='undefined')return;
  var base=null;
