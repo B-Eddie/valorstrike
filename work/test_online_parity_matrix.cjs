@@ -15,9 +15,9 @@ const MODES={
   tdm:{online:'tdm',state:'live'},
   esc:{online:'esc',state:'live'},
   rep:{online:'rep',state:'live'},
-  retake:{online:null,state:'missing'},
-  duel:{online:null,state:'missing'},
-  rifle:{online:null,state:'missing'},
+  retake:{online:'retake',state:'live',note:'3v3 round mode, bots fill, casual'},
+  duel:{online:'duel',state:'live',note:'Operator 1v1 round mode, bots fill, casual'},
+  rifle:{online:'rifle',state:'live',note:'2v2 rifle round mode, bots fill, casual'},
   surf:{online:'surf',state:'live',note:'server-backed solo time trial, not ranked'},
   aim:{online:'aim',state:'live',note:'server-backed solo target score, not ranked'},
   range:{online:'range',state:'live',note:'server-backed solo range score, not ranked'},
@@ -36,7 +36,7 @@ const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);
   const modes=await import('../server/src/modes.js');
   const all=new Set(modes.ALL_MODES), spike=new Set(['five',...modes.SPIKE_VARIANTS]);
   const wc=JSON.parse(fs.readFileSync(path.join(root,'server','wrangler.jsonc'),'utf8').replace(/^\s*\/\/.*$/mg,''));
-  const live=new Set(['dm','tdm','esc','skm','surf','aim','range']);
+  const live=new Set(['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel']);
   if((wc.vars||{}).ENABLE_SPIKE==='true')for(const m of spike)live.add(m);
   const fails=[];
   const fail=s=>fails.push(s);
@@ -63,7 +63,7 @@ const ONLINE_BUTTONS=[...html.matchAll(/data-om="([a-z]+)"/g)].map(m=>m[1]);
   for(const b of ONLINE_BUTTONS)if(!mapped.has(b)&&b!=='skm')fail('online button has no inventory mapping: '+b);
 
   // The worker must still expose the live list and the Spike gate.
-  if(!/const KEYS=\[[^\]]+\],MODES=\['dm','tdm','esc','skm','surf','aim','range'\]/.test(worker))fail('worker live mode list changed; update the parity test');
+  if(!/const KEYS=\[[^\]]+\],MODES=\['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel'\]/.test(worker))fail('worker live mode list changed; update the parity test');
   if(!/ENABLE_SPIKE==='true'/.test(worker))fail('worker Spike gate missing');
   if((wc.vars||{}).ENABLE_SPIKE!=='true')fail('production wrangler must enable Spike');
 

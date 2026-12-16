@@ -10,16 +10,17 @@ import {Simulation,weapons,reserveOf} from './simulation.js';
 import {TdmSimulation} from './tdm.js';
 import {DmSimulation} from './dm.js';
 import {SoloSimulation,SOLO_MODES} from './solo.js';
-export {SOLO_MODES};
+import {roundSim,ROUND_RULES,ROUND_MODES} from './rounds.js';
+export {SOLO_MODES,ROUND_RULES,ROUND_MODES};
 import {SpikeSimulation} from './spike.js';
 import {gainUlt,initAbilities} from './abilities.js';
 import {srPickSet,srOrbTypes,srEffect,srTick,srReset,srActive} from './srpowerups.js';
 import kits from './kits.json' with {type:'json'};
 
 export const SPIKE_VARIANTS=Object.freeze(['swift','sr','rep']);
-export const ALL_MODES=Object.freeze(['dm','tdm','esc','skm','surf','aim','range','five','swift','sr','rep']);
+export const ALL_MODES=Object.freeze(['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel','five','swift','sr','rep']);
 export const isSpikeMode=m=>m==='five'||SPIKE_VARIANTS.includes(m);
-export const MODE_NAMES=Object.freeze({dm:'Deathmatch',tdm:'Team Deathmatch',esc:'Escalation',five:'Unrated',swift:'Swiftplay',sr:'Spike Rush',rep:'Replication',skm:'Skirmish 1v1',surf:'Surf',aim:'Aim Training',range:'Range'});
+export const MODE_NAMES=Object.freeze({dm:'Deathmatch',tdm:'Team Deathmatch',esc:'Escalation',five:'Unrated',swift:'Swiftplay',sr:'Spike Rush',rep:'Replication',skm:'Skirmish 1v1',surf:'Surf',aim:'Aim Training',range:'Range',retake:'Retake 3v3',rifle:'Rifle 2v2',duel:'Operator Duel'});
 
 // ---- Escalation ----
 // Weapon ladder = the offline page's ESC_W (index.html ESCALATION block), so online and offline play the same 12 levels. The live
@@ -195,6 +196,7 @@ export class SkirmishSimulation extends Simulation{
 // Room factory: the simulation class for a mode id. `five` = Unrated (as before), dm / tdm = Simulation.
 export function createSim(world,mode,map,random){
  if(SOLO_MODES.includes(mode))return new SoloSimulation(world,mode,map,random);
+ if(ROUND_MODES.includes(mode))return roundSim(world,mode,map,random);
  if(mode==='esc')return new EscalationSimulation(world,'esc',map,random);
  if(mode==='skm')return new SkirmishSimulation(world,'skm',map,random);
  if(SPIKE_VARIANTS.includes(mode))return new VariantSpikeSimulation(world,mode,map,random);
