@@ -27,7 +27,7 @@ WHOLE = [r'^(Range)?Plant_\d+_M\d+_',                     # every Plant_* foliag
          r'^PlantPotted_0_M0_A_MI', r'^PlantPotted_0_M[45]_Hanging', r'^Pot_1_M0_PlantAlpha',
          r'^Tree_\d+_M\d+_(PalmA_Leaves|TreeLeaf|VistaTreeLeaf|VistaTreeCanopy|Beech\w*Foliage)', r'^Tree_\d+_M[12]_Conifer_MI',
          r'^Tree_0_M0_Bananna', r'^Vista_\d+_M\d+_(TreeCard|TreeAFoliage)', r'^Grass_1_Clump', r'^Prop_0_M0_LillyPad',
-         r'^VinesTech_0_M0_Cables(LeafsLightB|Moss)',
+         r'^VinesTech_0_M0_Cables(LeafsLightB|Moss)', r'^MI_SpriteGlow_',        # light glow sprite cards (Icebox: a card crossed the A stairs; never a floor)
          r'^Wires(Dark|Yellow)?_\d+_(Ofset_)?MI$', r'^Wires_2_M0_RebelWiresMask', r'^Light_6_M0_WireSway', r'^M_Port_WindSway_Cable',
          r'^Mat_BendingRope', r'^Rope_\d+_(M0_)?MI$', r'^Ascender_0_M0_Cable', r'^SmallFlagsMovement',
          r'^Cloth_0_M0_HangingA', r'^Yarn_1_M0_HangingA', r'^Basket_1_M0_HangingA', r'^Rug_0_M0_HangingA',
