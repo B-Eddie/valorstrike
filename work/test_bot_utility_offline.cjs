@@ -1,7 +1,7 @@
 // Offline bot utility casts that had no bot path (index.html xBHotHands / xBSlowOrb / xBShock / xBParanoia / xBCage /
 // xBTrail / xBTurret / xBBlaze / xBBarrier), on the real page (work/page_harness.cjs): team-aware with the player's values. Hot Hands spreads to
 // XHOT.r and burns the other team 60/s (the caster's team a third, the caster never), Slow Orb halves speed in 3.5 m for 7 s,
-// Shock Bolt 75 in 3 m on landing, Paranoia nearsights everyone it passes but Omen (the player too), Cyber Cage is a 7 s
+// Shock Bolt 75 in 3 m on landing, Paranoia nearsights everyone it passes but Omen (the player too), Cyber Cage is a 7.25 s
 // cylinder smoke, Trailblazer concusses in 3.5 m and bites the nearest for 30, Turret: nothing before deploy + windup, then
 // 8-damage shots at 10 m on the other team only; a round clear removes bot turrets. Each lands short of a wall.
 //   node work/test_bot_utility_offline.cjs
@@ -46,9 +46,9 @@ const ok=(c,m)=>{if(!c)fail(m);};
   // ---- Paranoia: enemy bot Omen at the player: player nearsighted, ally bot in the path blinded, Omen not ----
   place([['b',0,0,-10],['a',0,1,-5]]);keep();xe('xBParanoia(bots[0],false,bots[0].g.position,player.x,player.z);allies[0].blind=0;bots[0].blind=0;true');await run(1400);
   eq(xe('[document.getElementById("xNs").classList.contains("on"),allies[0].blind>0,!(bots[0].blind>0)]'),[true,true,true],'Paranoia nearsights the player and the ally bot it passes, never Omen');
-  // ---- Cyber Cage: a 7 s cylinder smoke short of a wall, within 10 m ----
+  // ---- Cyber Cage: a 7.25 s cylinder smoke short of a wall, within 10 m ----
   const n0=xe('J.smokes.length');place([['b',0,0,-4]]);keep();xe('blocked=()=>false;window.__cg=xBCage(bots[0],false,bots[0].g.position,player.x,player.z+20);blocked=__bl;true');
-  eq(xe(`[J.smokes.length-${n0},J.smokes[J.smokes.length-1].t,J.smokes[J.smokes.length-1].cyl>0,Math.round(__cg.k)]`),[1,7,true,10],'Cyber Cage: one 7 s cylinder, 10 m reach');
+  eq(xe(`[J.smokes.length-${n0},J.smokes[J.smokes.length-1].t,J.smokes[J.smokes.length-1].cyl>0,Math.round(__cg.k)]`),[1,7.25,true,10],'Cyber Cage: one 7.25 s cylinder, 10 m reach');
   xe('blocked=(x,z)=>Math.hypot(x-bots[0].g.position.x,z-(bots[0].g.position.z+3))<0.4;window.__cg=xBCage(bots[0],false,bots[0].g.position,player.x,player.z+20);blocked=__bl;true');ok(xe('__cg.k<3'),'Cyber Cage lands short of a wall');
   // ---- Trailblazer: enemy bot Skye at the player 5 m away: concussed + 30 bite ----
   place([['b',0,0,-12],['a',0,6,0]]);keep();xe('xCU=0;allies[0].cnc=0;blocked=()=>false;window.__tb=xBTrail(bots[0],false,bots[0].g.position,player.x,player.z);blocked=__bl;true');
