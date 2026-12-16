@@ -3,8 +3,8 @@
 // kills are made on the server as its shot code makes them (unit state + the 'k' event); the page's kill feed shows each
 // kill once with the right killer / victim / weapon / team colours, the scoreboard's K / D equal the server's for all ten
 // players in two tables of five with no duplicate names, a round won by kills adds exactly one round, the match end shows
-// the result, and leaving a finished server room returns to the lobby (the server refuses a second start in a finished
-// room, so "Back to room" used to leave a dead Start button). Offline 5v5: the kill feed names the gun in hand (the
+// the result, and "Back to Lobby" leaves the finished server room and returns to the lobby ("Play Again" starts a
+// server rematch). Offline 5v5: the kill feed names the gun in hand (the
 // bought Phantom / Sheriff, not the retake inventory pick or always the Classic), scoreboard counts, round / match end,
 // Play again resets score, scoreboard and feed, Lobby leaves the match.
 //   node work/test_client_results.cjs     (in test_all)
@@ -83,9 +83,9 @@ Math.random=mulberry(SEED*104729+1);require('vm').runInContext(`Math.random=(${m
  {const R=xe('({res:document.getElementById("result").style.display,t:document.getElementById("resTitle").textContent,x:document.getElementById("resText").textContent,ag:document.getElementById("againBtn").textContent})');
   if(R.res!=='flex'||R.t!=='Victory'||!/13 · 0/.test(R.x))fail('online match end: '+JSON.stringify(R));
   if(sim.phase!=='post')fail('server not in post');
-  H.doc.getElementById('againBtn').click();await step(1500);
+  H.doc.getElementById('lobbyBtn').click();await step(1500);
   const S2=xe('({st:MP.st,role:MP.role||null,res:document.getElementById("result").style.display,lobby:document.getElementById("lobby").style.display,sock:!!NET.socket,running})');
-  if(S2.st==='room'||S2.st==='post'||S2.sock)fail(`online: after the match, "${R.ag}" left the page in a finished server room (Start is refused there): `+JSON.stringify(S2));
+  if(S2.st==='room'||S2.st==='post'||S2.sock)fail(`online: after the match, "Back to Lobby" left the page in a finished server room: `+JSON.stringify(S2));
   if(S2.res!=='none'||S2.lobby!=='flex'||S2.running)fail('online: not back in the lobby after the match '+JSON.stringify(S2));}
  for(const h of humans.splice(0))try{h.leave();}catch(e){}
  // ---------- offline 5v5 ----------
