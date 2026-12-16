@@ -41897,15 +41897,32 @@ function kadDetach(rec) {
     if (rec.sceneAdd && rec.root.parent) rec.root.parent.remove(rec.root);
   } catch (e) {}
 }
+// Each async load owns its placeholder's kad flag until it settles; a stale resolve/reject
+// clears only the flag it set, never a newer device's flag or a missing placeholder.
+var KAD_REQ = typeof WeakMap === "function" ? new WeakMap() : null;
+function kadClaim(obj) {
+  var req = {};
+  obj.userData.kad = true;
+  if (KAD_REQ) KAD_REQ.set(obj, req);
+  return req;
+}
+function kadCurrent(obj, req) {
+  return !KAD_REQ || KAD_REQ.get(obj) === req;
+}
+function kadRelease(obj, req) {
+  if (!obj || !obj.userData || !kadCurrent(obj, req)) return;
+  delete obj.userData.kad;
+  if (KAD_REQ) KAD_REQ.delete(obj);
+}
 // creature: model rides the fx group's motion
 function kadCreature(h, slug, opts) {
   if (!h || !h.fx || !h.fx.objs || !h.fx.objs[0] || !h.fx.objs[0].isGroup) return;
   var g = h.fx.objs[0];
   if (g.userData.kad) return;
-  g.userData.kad = true;
+  var req = kadClaim(g);
   xvLoad(slug)
     .then(function (gl) {
-      if (!g.parent) return;
+      if (!kadCurrent(g, req) || !g.parent || (h.fx && h.fx.__dead)) { kadRelease(g, req); return; }
       var root = kadScaled(gl, opts.height);
       root.rotation.y = opts.yaw || 0;
       if (/dizzy/.test(slug)) root.traverse(function (o) { if (!o.isMesh) return; [].concat(o.material).forEach(function (m) { if (m && /NonJelly_MI$/.test(m.name || "")) { m.map = null; m.color.set(0x4ab8ff); m.transparent = true; m.opacity = 0.34; m.depthWrite = false; m.needsUpdate = true; } }); }); /* wiki Dizzy_Showcase: the creature sits in a see-through blue jelly ball; the shell mesh rendered as opaque grey-black plates */
@@ -41928,17 +41945,18 @@ function kadCreature(h, slug, opts) {
       var d0 = h.fx.done;
       h.fx.done = function () { kadDetach(rec); return d0.apply(this, arguments); };
     })
-    .catch(function () { delete g.userData.kad; });
+    .catch(function () { kadRelease(g, req); });
 }
 // static: model replaces the whole placeholder set at the effect position
 function kadStatic(h, slug, opts) {
   if (!h || !h.fx || !h.fx.objs || !h.fx.objs[0]) return;
   var objs = h.fx.objs;
   if (objs[0].userData.kad) return;
-  objs[0].userData.kad = true;
+  var obj = objs[0], req = kadClaim(obj);
   xvLoad(slug)
     .then(function (gl) {
-      var p = objs[0].position;
+      if (!kadCurrent(obj, req) || objs[0] !== obj || !obj.parent || (h.fx && h.fx.__dead)) { kadRelease(obj, req); return; }
+      var p = obj.position;
       var root = kadScaled(gl, opts.height);
       if (opts.diameter) {
         var b = new THREE.Box3().setFromObject(root), s = b.getSize(new THREE.Vector3());
@@ -41960,7 +41978,7 @@ function kadStatic(h, slug, opts) {
       var d0 = h.fx.done;
       h.fx.done = function () { kadDetach(rec); return d0.apply(this, arguments); };
     })
-    .catch(function () { delete objs[0].userData.kad; });
+    .catch(function () { kadRelease(obj, req); });
 }
 function kadWrapFn(f0, fn) {
   return function () {
@@ -42030,9 +42048,10 @@ function kadBarrierMesh(h) {
   if (!h || !h.orbs || !h.orbs[0]) return;
   var orb = h.orbs[0];
   if (orb.userData.kad) return;
-  orb.userData.kad = true;
+  var req = kadClaim(orb);
   xvLoad("barrier-mesh")
     .then(function (gl) {
+      if (!kadCurrent(orb, req) || (h.fx && h.fx.__dead)) { kadRelease(orb, req); return; }
       var root = kadScaled(gl, 0.55);
       scene.add(root);
       var rec = { root: root, mix: kadMixer(root.children[0], gl.animations), sceneAdd: true, dev: "barrier-mesh" };
@@ -42051,7 +42070,7 @@ function kadBarrierMesh(h) {
       var d0 = h.fx.done;
       h.fx.done = function () { kadDetach(rec); if (root.parent) root.parent.remove(root); return d0.apply(this, arguments); };
     })
-    .catch(function () { delete orb.userData.kad; });
+    .catch(function () { kadRelease(orb, req); });
 }
 try { if (typeof dlxBarrierState === "function") dlxBarrierState = kadWrapFn(dlxBarrierState, function (h) { kadBarrierMesh(h); }); } catch (e) {}
 // Tejo Stealth Drone: no module fx exists for this cast (generic a18Orb), so build a fly handle the
@@ -42063,6 +42082,7 @@ function kadSdrone(p) {
   var rec = null;
   xvLoad("stealth-drone")
     .then(function (gl) {
+      if (!grp.parent) return;
       var root = kadScaled(gl, 0.5);
       grp.add(root);
       rec = { root: grp, mix: kadMixer(root.children[0], gl.animations), sceneAdd: true, dev: "stealth-drone" };
