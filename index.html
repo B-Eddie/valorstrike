@@ -1230,7 +1230,7 @@ body.x-cbh #game{--ha:#3d8bff;--he:#ff9f1c}
 .x-dmlb__h{margin:0 0 4px;opacity:.6;letter-spacing:.08em}
 .x-dmlb ol,.x-dmr{list-style:none;margin:0;padding:0}
 .x-dmlb li,.x-dmr li{display:flex;gap:8px;padding:2px 0}.x-dmlb li b,.x-dmr li b{flex:1;font-weight:500}.x-dmlb li.me,.x-dmr li.me{color:#5fffb0}
-.x-dmlb li span,.x-dmr li span{width:16px;opacity:.6}.x-dmlb em,.x-dmr em{font-style:normal}
+.x-dmlb li span{width:16px;opacity:.6}.x-dmr li span{width:30px;opacity:.6}.x-dmlb em,.x-dmr em{font-style:normal}
 /* short landscape (640x360): the 173 px board at top:180px covered the credits/weapon/ammo block (top 264 px); compact it and sit it just above that block */
 @media (max-height:480px){.x-dmlb{top:auto;bottom:100px;width:150px;padding:5px 8px;font-size:11px;line-height:1.3}.x-dmlb__h{margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.x-dmlb li{padding:0}}
 @media (max-height:480px) and (orientation:landscape){
@@ -24934,7 +24934,14 @@ function nmEndCard(lab,p,al){
  return '<div class="x-mvp '+(al?'al':'en')+'">'+nmEndTile(p.ag)+'<div><small>'+lab+'</small><b>'+hudEscape(p.n)+'</b><span>'+p.acs+' ACS \u00b7 '+p.k+' / '+p.d+' / '+p.a+'</span></div></div>';
 }
 // The scoreboard: one block per team (winning team first, then yours), each row the server's own numbers.
+// Free-for-all (Deathmatch, Team Deathmatch, Escalation, Skirmish): every unit has its own side, so show all players in one ranking.
 function nmEndBoard(sum){
+ if(new Set(sum.pl.map(p=>p.tm)).size>2){
+  const rows=sum.pl.slice().sort((a,b)=>(b.k-a.k)||(a.d-b.d)||(b.cs-a.cs));
+  let h='<div class="x-endt al x-ffa"><div class="h">SCOREBOARD</div><table><thead><tr><th></th><th class="n">NAME</th><th>K</th><th>D</th><th>A</th><th>COMBAT SCORE</th><th>AVG. DAMAGE</th><th>ECON</th><th>FIRST BLOODS</th></tr></thead><tbody>';
+  for(const p of rows)h+='<tr'+(p.i===MP.me?' class="me"':'')+'><td class="p">'+nmEndTile(p.ag)+'<span>'+hudEscape(p.n)+'</span></td><td>'+p.k+'</td><td>'+p.d+'</td><td>'+p.a+'</td><td>'+p.acs+'</td><td>'+p.dm+'</td><td>'+p.ec+'</td><td>'+p.fb+'</td></tr>';
+  return h+'</tbody></table></div>';
+ }
  const mine=MP.team==null?0:MP.team|0,rd=Array.isArray(sum.rd)?sum.rd:[],sc=[0,0];
  for(const w of rd)if(w===0||w===1)sc[w]++;
  const teams=[0,1].filter(t=>sum.pl.some(p=>p.tm===t));
@@ -24962,10 +24969,11 @@ function nmEndRender(sum){
  const el=document.getElementById('xResB');if(!el)return;
  if(!sum||!Array.isArray(sum.pl)||!sum.pl.length){el.innerHTML='';return;}
  nmEndCss();
- const by=id=>sum.pl.find(p=>p.i===id),mvp=by(sum.mvp),tmv=by(Array.isArray(sum.tm)?sum.tm[MP.team==null?0:MP.team|0]:null),mine=MP.team==null?0:MP.team|0;
+ const by=id=>sum.pl.find(p=>p.i===id),mvp=by(sum.mvp),tmv=by(Array.isArray(sum.tm)?sum.tm[MP.team==null?0:MP.team|0]:null),mine=MP.team==null?0:MP.team|0,ffa=new Set(sum.pl.map(p=>p.tm)).size>2;
+ const rz=document.getElementById('result');if(rz)rz.classList.toggle('x-ffa',ffa);
  let h='';
  if(Array.isArray(sum.rd)&&sum.rd.length){const sc=[0,0];for(const w of sum.rd)if(w===0||w===1)sc[w]++;let gm='ONLINE';try{gm=String(NM_NAMES[MP.gm]||MP.gm||'Online').split(' \u00b7 ')[0].toUpperCase();}catch(e){}h+='<div class="x-sbbar"><b class="tl">'+sc[mine]+'</b><span>:</span><b class="rd">'+sc[1-mine]+'</b><small>'+hudEscape(gm)+'</small></div>';}
- h+='<div class="x-mvps">'+nmEndCard('Match MVP',mvp,!!mvp&&mvp.tm===mine)+(tmv&&tmv!==mvp?nmEndCard('Team MVP',tmv,true):'')+'</div>';
+ h+='<div class="x-mvps">'+nmEndCard('Match MVP',mvp,ffa||(!!mvp&&mvp.tm===mine))+(ffa?'':(tmv&&tmv!==mvp?nmEndCard('Team MVP',tmv,true):''))+'</div>';
  h+=nmEndBoard(sum)+nmEndRounds(sum.rd);
  el.innerHTML=h;
 }
@@ -44737,6 +44745,7 @@ function vtxEvolution(p, seconds, opts) { try {
 /* result: one tall ghost headline, tinted */
 #result{background:radial-gradient(90% 80% at 50% 40%,rgba(52,170,140,.55),rgba(10,22,32,.96) 75%)!important}
 #result h2{font-size:clamp(72px,17vw,230px)!important;line-height:.85;letter-spacing:.02em;color:#c8f5e6;text-shadow:0 0 60px rgba(127,224,195,.35)}
+#result.x-ffa #resText .x-dmr{display:none}
 /* end screen on desktop heights under 1000px (e.g. 1280x720): the big headline and full scoreboard clipped the title and the buttons offscreen */
 @media (max-height:1000px){
   #result{gap:10px;padding:14px 16px;overflow-y:auto}
