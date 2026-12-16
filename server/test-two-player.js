@@ -12,8 +12,8 @@ assert(report.phase1.aKillsB>=1&&report.phase1.bKillsA>=1&&report.phase1.aRespaw
 assert.equal(report.leave.units,10);assert(report.leave.botSeat);assert.equal(report.rejoin.name,'AcceptB');
 assert(report.end.seconds>0);assert.equal(report.records.A.matches,1);assert.equal(report.records.B.matches,1);
 assert.equal(report.records.B.kills,report.expected.B.kills);assert.equal(report.records.B.deaths,report.expected.B.deaths);
-// Directory dedupe: the finished room cannot be rejoined, and results were written once.
-const late=await cluster.fetch('/connect?code='+code,{headers:{Upgrade:'websocket'}});assert.equal(late.status,409);
+// Finished-room rule: the room stays open after the match for a reconnect / rematch (no 409), and results were written once.
+const late=await cluster.fetch('/connect?code='+code,{headers:{Upgrade:'websocket'}});assert.equal(late.status,200);assert.equal(late.upgraded,true,'the finished room still accepts connections for the rematch');
 // Deathmatch spawns: spread across the map, none visible to a living enemy when a clear point exists.
 const {Simulation}=await import('./src/simulation.js');const s=new Simulation(world,'dm','ascent');s.add('Solo');s.start();const pts=[];const sp=s.spawn.bind(s);let seen=0;
 s.spawn=u=>{sp(u);pts.push([u.x,u.z]);for(const v of s.units){if(v===u||!v.alive)continue;const o=[v.x,v.y+1.6,v.z],t=[u.x-o[0],u.y+1.2-o[1],u.z-o[2]],l=Math.hypot(...t);if(l<50&&world.ray(o,t.map(x=>x/l),l)===Infinity)seen++;}};
