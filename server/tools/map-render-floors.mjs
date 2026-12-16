@@ -20,11 +20,21 @@ import fs from 'node:fs';import {loadRender,root} from './map-render.mjs';
 process.chdir(new URL('..',import.meta.url).pathname);
 export const VOID_FILL=JSON.parse(fs.readFileSync(new URL('../map-void-fill.json',import.meta.url)));
 export const RENDER_FLOORS={lotus:/^Jam_Water_CSite_FloorBlendMoss_MI$/};
+// Visible C Site platform-step floor patches the source collision lacks or has below the drawn stone
+// (Lotus C Site drop / stairs): triangles of the named render material inside box [x0,x1,z0,z1,y0,y1] with normal.y > minNy.
+export const RENDER_FLOOR_REGIONS={lotus:[
+ {re:/^Stone_M0_FloorBlendMoss_MI$/,box:[-54.5,-50.5,-6.8,-4.9,4.15,5.4],minNy:.55},
+ {re:/^Stone_M0_FloorBlendMoss_MI$/,box:[-48.5,-45.5,-8.2,-6.3,4.5,5.7],minNy:.55}]};
 const key3=(P,i)=>[0,1,2].map(a=>Math.round(P[i*3+a]*1000)).join(',');
 export function renderFloors(key){const re=RENDER_FLOORS[key];if(!re)return null;const R=loadRender(key,{bvh:false}),P=R.pos,I=R.index,out=[];
  for(let t=0;t<I.length/3;t++){if(!re.test(R.prims[R.triMat[t]].name))continue;const a=I[t*3],b=I[t*3+1],c=I[t*3+2];
   const ux=P[b*3]-P[a*3],uy=P[b*3+1]-P[a*3+1],uz=P[b*3+2]-P[a*3+2],vx=P[c*3]-P[a*3],vy=P[c*3+1]-P[a*3+1],vz=P[c*3+2]-P[a*3+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz);
   if(l<1e-12||Math.abs(ny)/l<.7)continue;out.push([[P[a*3],P[a*3+1],P[a*3+2]],[P[b*3],P[b*3+1],P[b*3+2]],[P[c*3],P[c*3+1],P[c*3+2]]]);}
+ const RG=RENDER_FLOOR_REGIONS[key];if(RG)for(let t=0;t<I.length/3;t++){const a=I[t*3],b=I[t*3+1],c=I[t*3+2],pr=R.prims[R.triMat[t]];if(pr.alpha!=='OPAQUE')continue;
+  const px=(P[a*3]+P[b*3]+P[c*3])/3,py=(P[a*3+1]+P[b*3+1]+P[c*3+1])/3,pz=(P[a*3+2]+P[b*3+2]+P[c*3+2])/3;
+  let hit=null;for(const g of RG){const [x0,x1,z0,z1,y0,y1]=g.box;if(px<x0||px>x1||pz<z0||pz>z1||py<y0||py>y1||!g.re.test(pr.name))continue;hit=g;break;}if(!hit)continue;
+  const ux=P[b*3]-P[a*3],uy=P[b*3+1]-P[a*3+1],uz=P[b*3+2]-P[a*3+2],vx=P[c*3]-P[a*3],vy=P[c*3+1]-P[a*3+1],vz=P[c*3+2]-P[a*3+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz);
+  if(l<1e-12||Math.abs(ny)/l<hit.minNy)continue;out.push([[P[a*3],P[a*3+1],P[a*3+2]],[P[b*3],P[b*3+1],P[b*3+2]],[P[c*3],P[c*3+1],P[c*3+2]]]);}
  const F=VOID_FILL[key];if(F){const y=F.y,H=3;
   for(const [x0,x1,z0,z1] of F.floor)out.push([[x0,y,z0],[x0,y,z1],[x1,y,z1]],[[x0,y,z0],[x1,y,z1],[x1,y,z0]]);
   for(const [x0,x1,z0,z1] of F.wall){const a=y-.5,b=y+H,q=(p,q2,r,t)=>out.push([p,q2,r],[p,r,t]);

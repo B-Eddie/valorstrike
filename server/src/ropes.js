@@ -10,8 +10,11 @@ import Motor from './motor.cjs';
 const REACH=Motor.ROPE.reach*.75;
 export function ropeBot(sim,u){const W=sim.world,R=W.ropes,links=W.ropeLinks;if(!R||!links||!links.size||!u.alive)return;
  const i=u.input||(u.input={});
- if(u.rope){const r=R[u.rope-1],go=u.ropeGo&&u.ropeGo.k===u.rope-1?u.ropeGo:null;if(go)go.on=true;const up=go?go.up:(u.y<(r.y0+r.y1)/2?1:0);
-  i.forward=0;i.side=0;i.jump=false;i.walk=false;i.duck=false;i.use=false;i.climb=up?1:-1;if(!i.fire)u.look=Math.atan2(r.x-r.ex,r.z-r.ez);u.inputAt=sim.time;return;}
+ if(u.rope){const r=R[u.rope-1],go=u.ropeGo&&u.ropeGo.k===u.rope-1?u.ropeGo:null,key=u.rope;let up;
+  if(go){go.on=true;up=go.up;u.ropeDir=up;u.ropeDirK=key;}
+  else{if(u.ropeDirK!==key){let dir=u.y<(r.y0+r.y1)/2?1:0;if(u.route){for(let j=0;j<Math.min(5,u.route.length-1);j++){const L=links.get(u.route[j]+'>'+u.route[j+1]);if(L&&L.k===key){dir=L.up;break;}}}u.ropeDir=dir;u.ropeDirK=key;}up=u.ropeDir;}
+  i.forward=0;i.side=0;i.jump=false;i.walk=false;i.duck=false;i.use=true;i.climb=up?1:-1;if(!i.fire)u.look=Math.atan2(r.x-r.ex,r.z-r.ez);u.inputAt=sim.time;return;}
+ u.ropeDirK=null;
  i.climb=undefined;
  if(u.ropeGo&&!u.ropeGo.on&&sim.time-u.ropeGo.at<.6){/* within reach, the grab is on its way: keep pressing Use */const g=u.ropeGo,r=R[g.k];u.look=Math.atan2(u.x-(g.up?r.x:r.ex),u.z-(g.up?r.z:r.ez));i.forward=0;i.side=0;i.jump=false;i.use=!i.use;u.inputAt=sim.time;return;}
  if(u.ropeGo){/* got off (or the grab failed): continue from the link's far node */const g=u.ropeGo;u.ropeGo=null;i.use=false;if(g.on&&u.route){const k=u.route.indexOf(g.b);if(k>0)u.route.splice(0,k);}}

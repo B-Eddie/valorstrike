@@ -208,27 +208,35 @@ const ZIPLINES={
  {name:'South-North one-way zipline',ax:2.5,az:16.25,ay:4.5,bx:-0.5,bz:-54.25,by:3.43,mode:'oneway',speed:12.5},
  {name:'North-South one-way zipline',ax:-7.25,az:-54.25,ay:3.55,bx:-4.25,bz:16.25,by:4.32,mode:'oneway',speed:12.5}]
 };
-// reach: grab distance from the rope (capsule axis); speed: 6.75 x Operator 0.76; accel: top speed in 0.1 s (patch 1.10: no
-// sudden direction shifts); down: pitch under which W climbs down; hold: time on the rope before Jump / Use may let go;
-// cooldown: before the same unit can grab again; push: Jump-off speed away from the rope; exit: step-off duration.
+// reach: Use grab distance from the rope (capsule axis); catch: walk-in catch distance; topCatch: walk-in catch at the upper step-off;
+// speed: 6.75 x Operator 0.76; accel: top speed in 0.1 s (patch 1.10: no sudden direction shifts); down: pitch under which W
+// climbs down; hold: time on the rope before Jump / Use / Use release may let go; cooldown: before the same unit can grab again;
+// push: Jump-off speed away from the rope; exit: step-off duration; pull: smooth horizontal pull onto the rope axis (no snap).
 const ROPE_SG=new Set(['Shorty','Bucky','Judge']);
-const ROPE={reach:.9,speed:6.75*.76,accel:6.75*.76/.1,down:.3,hold:.2,cooldown:.35,push:3,exit:.2};
+const ROPE={reach:.9,catch:.9,topCatch:.55,speed:6.75*.76,accel:6.75*.76/.1,down:.3,hold:.2,cooldown:.35,push:3,exit:.2,pull:3.5};
 function ropeFind(R,P){let best=-1,bd=Infinity;for(let k=0;k<R.length;k++){const r=R[k],d=Math.hypot(P.x-r.x,P.z-r.z),t=Math.hypot(P.x-r.ex,P.z-r.ez);
   let s=Infinity;if(d<=ROPE.reach&&P.y>=r.y0-.3&&P.y<=r.y1+.3)s=d;else if(t<=ROPE.reach+.4&&Math.abs(P.y-r.y1)<=.3)s=t;if(s<bd){bd=s;best=k;}}return best;}
+// Walk-in catch: a unit moving toward the rope inside its catch volume is pulled on without a Use press (no scan when idle).
+function ropeCatch(R,P,input){const mx=input.x||0,mz=input.z||0,ml2=mx*mx+mz*mz;if(ml2<.0025)return -1;const catch2=ROPE.catch*ROPE.catch,top2=ROPE.topCatch*ROPE.topCatch;let best=-1,bd=Infinity;
+ for(let k=0;k<R.length;k++){if(P.ropeSkip===k+1)continue;const r=R[k],dx=r.x-P.x,dz=r.z-P.z,d2=dx*dx+dz*dz;if(dx*mx+dz*mz<-.02*ml2)continue;
+  if(d2<=catch2&&P.y>=r.y0-.3&&P.y<=r.y1+.3){if(d2<bd){bd=d2;best=k;}}
+  else if(Math.abs(P.y-r.y1)<=.35){const ex=r.ex-P.x,ez=r.ez-P.z,t2=ex*ex+ez*ez;if(t2<=top2&&t2<bd){bd=t2;best=k;}}}return best;}
 // Climb direction -1..1: bots give input.climb; players give the forward axis (f, W = 1) and the camera pitch (+ up).
 function ropeClimb(input){if(input.climb!=null)return Math.max(-1,Math.min(1,+input.climb||0));const f=Math.max(-1,Math.min(1,+input.f||0));return (input.pitch||0)<-ROPE.down?-f:f;}
-function ropeLeave(P){P.rope=0;P.ropeT=0;P.ropeOut=null;P.ropeCd=ROPE.cooldown;P.ropeAt=null;}
-function ropeStep(P,input,dt,world,press,usePress){const r=world.ropes[P.rope-1];P.ropeT=(P.ropeT||0)+dt;P.ls=0;P.jumpBuffer=0;P.vx=P.vz=0;
+function ropeLeave(P){P.ropeSkip=P.rope||0;P.rope=0;P.ropeT=0;P.ropeOut=null;P.ropeUse=false;P.ropeAt=null;P.ropeCd=ROPE.cooldown;}
+function ropeStep(P,input,dt,world,press){const r=world.ropes[P.rope-1];P.ropeT=(P.ropeT||0)+dt;P.ls=0;P.jumpBuffer=0;P.vx=P.vz=0;
  P.ch=approach(P.ch||0,0,C.crouchEye/C.crouchUp*dt);P.cr=false;P.wk=!!input.walk;const out={landed:false,jumped:false,speed:0,drop:0,rope:true};
  const done=()=>{const s=Math.abs(P.vy||0);P.mv=s>.1;P.sf=s/Math.max(.001,input.speed||1);P.speed=s;out.speed=s;P.fallTop=P.y;P.fallY=P.y;P.fallDrop=0;P.ropeAt=P.rope?[P.x,P.y,P.z]:null;return out;};
- if(P.ropeOut!=null){/* stepping off at the top: up to ty at the rope, then across onto the ledge */P.ropeOut=Math.min(1,P.ropeOut+dt/ROPE.exit);const k=P.ropeOut;P.vy=0;P.x=r.x+(r.ex-r.x)*k;P.z=r.z+(r.ez-r.z)*k;P.y=r.ty;
+ if(P.ropeOut!=null){/* stepping off at the top: up to ty, then across onto the ledge (from the current offset, no snap) */P.ropeOut=Math.min(1,P.ropeOut+dt/ROPE.exit);const k=P.ropeOut,sx=P.ropeOX!=null?P.ropeOX:r.x,sz=P.ropeOZ!=null?P.ropeOZ:r.z;P.vy=0;P.x=sx+(r.ex-sx)*k;P.z=sz+(r.ez-sz)*k;P.y=r.ty;
   if(k>=1){ropeLeave(P);P.air=true;P.vy=0;P.takeoffSpeed=0;P.fallTop=P.y;}else P.air=false;return done();}
- P.x=r.x;P.z=r.z;P.air=false;
- if(press&&P.ropeT>=ROPE.hold){/* jump off: pushed away from the rope (along the move keys, else away from the ledge) */let dx=input.x||0,dz=input.z||0,l=Math.hypot(dx,dz);if(l<.1){dx=r.x-r.ex;dz=r.z-r.ez;l=Math.hypot(dx,dz)||1;}
-  ropeLeave(P);P.vx=dx/l*ROPE.push;P.vz=dz/l*ROPE.push;P.vy=C.jumpSpeed;P.air=true;P.takeoffSpeed=ROPE.push;out.jumped=true;return done();}
- if(usePress&&P.ropeT>=ROPE.hold){ropeLeave(P);P.vy=0;P.air=true;P.takeoffSpeed=0;return done();}
- const c=ropeClimb(input),want=c*ROPE.speed*(input.walk?C.walk:1);P.vy=approach(P.vy||0,want,ROPE.accel*dt);let y=P.y+P.vy*dt;
- if(y>=r.y1){if(c>0&&!world.blocked(r.ex,r.ez,.4,r.ty,1.8)){P.y=r.y1;P.ropeOut=0;P.vy=0;return done();}y=r.y1;if(P.vy>0)P.vy=0;}
+ let dx=r.x-P.x,dz=r.z-P.z,dl=Math.hypot(dx,dz);if(dl>1e-6){const mv=Math.min(dl,ROPE.pull*dt);P.x+=dx/dl*mv;P.z+=dz/dl*mv;}/* smooth pull onto the rope axis */
+ P.air=false;
+ if(press&&P.ropeT>=ROPE.hold){/* jump off: pushed away from the rope (along the move keys, else away from the ledge) */let jx=input.x||0,jz=input.z||0,l=Math.hypot(jx,jz);if(l<.1){jx=r.x-r.ex;jz=r.z-r.ez;l=Math.hypot(jx,jz)||1;}
+  ropeLeave(P);P.vx=jx/l*ROPE.push;P.vz=jz/l*ROPE.push;P.vy=C.jumpSpeed;P.air=true;P.takeoffSpeed=ROPE.push;out.jumped=true;return done();}
+ const use=!!input.use;if(use)P.ropeUse=true;
+ if(P.ropeUse&&!use&&P.ropeT>=ROPE.hold){/* released Use: let go anywhere on the way */ropeLeave(P);P.vy=0;P.air=true;P.takeoffSpeed=0;P.fallTop=P.y;return done();}
+ const c=use?ropeClimb(input):0,want=c*ROPE.speed*(input.walk?C.walk:1);P.vy=approach(P.vy||0,want,ROPE.accel*dt);let y=P.y+P.vy*dt;
+ if(y>=r.y1){if(c>0&&!world.blocked(r.ex,r.ez,.4,r.ty,1.8)){P.y=r.y1;P.ropeOX=P.x;P.ropeOZ=P.z;P.ropeOut=0;P.vy=0;return done();}y=r.y1;if(P.vy>0)P.vy=0;}
  let floor=world.ground(r.x,r.z,Math.max(P.y,y)+.05);if(floor<r.y0-.6)floor=r.y0;/* over-void rope (Abyss Mid): the lower end hangs at y0, no floor to stand on */if(y<=floor){y=floor;if(P.vy<0)P.vy=0;if(c<0){P.y=y;ropeLeave(P);P.air=false;return done();}}
  P.y=y;return done();}
 // Nav links for bots: lower floor node <-> upper floor node of every rope (both ends on nodes ok(i) accepts).
@@ -288,8 +296,11 @@ function step(P,input,dt,world){
   if(P.zip){P.jumpBuffer=0;const parts=Math.max(1,Math.ceil(dt0*128)),h=dt0/parts;let o=null;for(let k=0;k<parts&&P.zip;k++)o=zipStep(P,input,h,world,press&&k===0,usePress&&k===0);if(o){if(!P.zip&&parts>1){/* dismounted mid-step: the rest is ordinary movement */}return o;}}
  }
  if(P.rope&&(!RS||!RS[P.rope-1]||!P.ropeAt||Math.abs(P.x-P.ropeAt[0])+Math.abs(P.y-P.ropeAt[1])+Math.abs(P.z-P.ropeAt[2])>1e-6))ropeLeave(P);
- if(RS){P.ropeCd=Math.max(0,(P.ropeCd||0)-dt0);if(!P.rope&&usePress&&!(P.ropeCd>0)){const k=ropeFind(RS,P);if(k>=0){const r=RS[k];P.rope=k+1;P.ropeT=0;P.ropeOut=null;P.vx=P.vz=P.vy=0;P.y=Math.max(r.y0,Math.min(r.y1,P.y));P.x=r.x;P.z=r.z;P.ropeAt=[P.x,P.y,P.z];}}
-  if(P.rope){P.jumpBuffer=0;const parts=Math.max(1,Math.ceil(dt0*128)),h=dt0/parts;let o=null,j=false;for(let k=0;k<parts&&P.rope;k++){o=ropeStep(P,input,h,world,press&&k===0,usePress&&k===0);j=j||o.jumped;}if(o){o.jumped=j;if(!P.rope&&parts>1){/* let go mid-step: the rest of the step is ordinary movement */}return o;}}}
+ if(RS){P.ropeCd=Math.max(0,(P.ropeCd||0)-dt0);
+  if(P.ropeSkip&&!P.rope){const r=RS[P.ropeSkip-1];if(!r||((Math.hypot(P.x-r.x,P.z-r.z)>ROPE.catch+.35&&Math.hypot(P.x-r.ex,P.z-r.ez)>ROPE.topCatch+.35)||P.y<r.y0-.6||P.y>r.y1+.6))P.ropeSkip=0;}
+  if(!P.rope&&!(P.ropeCd>0)){let gk=-1;if(usePress)gk=ropeFind(RS,P);else if(input.x||input.z)gk=ropeCatch(RS,P,input);
+   if(gk>=0){const r=RS[gk];P.rope=gk+1;P.ropeT=0;P.ropeOut=null;P.ropeUse=false;P.vx=P.vz=P.vy=0;P.ropeAt=[P.x,P.y,P.z];}}
+  if(P.rope){P.jumpBuffer=0;const parts=Math.max(1,Math.ceil(dt0*128)),h=dt0/parts;let o=null,j=false;for(let k=0;k<parts&&P.rope;k++){o=ropeStep(P,input,h,world,press&&k===0);j=j||o.jumped;}if(o){o.jumped=j;if(!P.rope&&parts>1){/* let go mid-step: the rest of the step is ordinary movement */}return o;}}}
  for(let k=0;k<parts;k++){
   const floor=world.ground(P.x,P.z,P.y),grounded=(P.vy||0)<=0&&(P.y<=floor+.025||supported(P,world,P.y,1.8-(P.ch||0)));
   P.ls=Math.max(0,(P.ls||0)-h);P.jumpBuffer=Math.max(0,(P.jumpBuffer||0)-h);P.duckFatigue=Math.max(0,(P.duckFatigue||0)-h*.55);

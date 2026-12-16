@@ -2620,7 +2620,7 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
 <script src="https://valorstrike-assets.itsmybirthdayim7.workers.dev/models/valorant/manifest.js?v=5d36e5960c"></script>
 <script src="https://valorstrike-assets.itsmybirthdayim7.workers.dev/vendor/hit-impact.js?v=c88a22aa17"></script>
 <script src="https://valorstrike-assets.itsmybirthdayim7.workers.dev/models/valorant/agents/manifest.js?v=2388cd394f"></script>
-<script src="https://valorstrike-assets.itsmybirthdayim7.workers.dev/vendor/valorant-feel.js?v=5b28599c02"></script>
+<script src="https://valorstrike-assets.itsmybirthdayim7.workers.dev/vendor/valorant-feel.js?v=069964b828"></script>
 <script>/* polish-aircontrol (2026-12-11): feel-test overrides for air control, client only, default unchanged.
  ?airacc=<m/s^2>  sets ValorantFeel.C.airAcceleration for this page (shared motor default 51, the footage fit,
    work/validation/air-control/POOLED-2026-12-03.md; Unreal stock AirControl x MaxAcceleration can never exceed the ground
@@ -33838,7 +33838,7 @@ function xrBot(C, u, dt) {
   const VM_ = xroVF(); if (!VM_ || !VM_.step || !C.ropes || !u || !u.g) return false; const p = u.g.position, now = performance.now(); let M = u.xrm;
   if (M && M.rope) {
     if (!u.alive || Math.abs(p.x - M.x) + Math.abs((p.y || 0) - M.y) + Math.abs(p.z - M.z) > 1e-3) { xroDone(u, true); return false; } // moved from outside (a round reset, a knock-up): off the rope
-    const r = C.ropes[M.rope - 1]; VM_.step(M, { x: 0, z: 0, jump: false, use: false, climb: M.up ? 1 : -1, f: 0, pitch: 0, speed: xroRun(u) }, dt, xroWorld(C));
+    const r = C.ropes[M.rope - 1]; VM_.step(M, { x: 0, z: 0, jump: false, use: true, climb: M.up ? 1 : -1, f: 0, pitch: 0, speed: xroRun(u) }, dt, xroWorld(C));
     p.x = M.x; p.y = M.y; p.z = M.z; u.rope = M.rope || 0; u.xrmT = now; u.spd = Math.abs(M.vy || 0); u.mv = true; if (!u.xSe) u.g.rotation.y = Math.atan2(r.ex - r.x, r.ez - r.z);
     M.t = (M.t || 0) + dt; if (!M.rope || M.t > 8) xroDone(u, true); return true;
   }

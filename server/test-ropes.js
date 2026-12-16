@@ -39,27 +39,27 @@ const put=(s,u,x,y,z)=>{u.x=x;u.y=y;u.z=z;u.vx=u.vy=u.vz=0;u.air=false;u.seq++;}
 const run=(s,u,m,secs)=>{let t=0;const tr=[];while(t<secs-1e-9){s.command(u,{t:'in',seq:seq++,r:u.look,p:0,f:0,s:0,...m});s.step(.05);t+=.05;tr.push([u.x,u.y,u.z,u.rope|0]);}return tr;};
 {const r=R[1],{s,a}=fresh();put(s,a,r.x-.6,r.y0,r.z);s.step(.05);
  run(s,a,{r:yawTo(a,r.x,r.z)},.2);assert(!a.rope,'no grab without Use');
- run(s,a,{u:1},.05);assert.equal(a.rope,2,'Use near the rope grabs it');assert.equal(a.x,r.x);assert.equal(a.z,r.z);
- const hp=a.hp;let tr=run(s,a,{u:1,f:1,p:0},.4);assert(a.rope===2&&a.y>r.y0+1.6,'W climbs (held Use does not let go): y '+a.y);
+ run(s,a,{u:1},.05);assert.equal(a.rope,2,'Use near the rope grabs it');assert(Math.hypot(a.x-r.x,a.z-r.z)>1e-4&&Math.hypot(a.x-r.x,a.z-r.z)<.6,'Use pulls toward the rope without snapping');
+ const hp=a.hp;let tr=run(s,a,{u:1,f:1,p:0},.4);assert.equal(a.rope,2,'Use held keeps the unit on the rope');assert(a.rope===2&&a.y>r.y0+1.6,'W climbs (held Use does not let go): y '+a.y);
  const rate=(tr[7][1]-tr[3][1])/.2;assert(Math.abs(rate-Motor.ROPE.speed)<.05,'climb speed = Operator run '+rate.toFixed(3));
- tr=run(s,a,{f:1,p:-.6},.3);assert(a.rope&&tr[5][1]<tr[1][1],'W looking down climbs down');
- tr=run(s,a,{f:-1,p:-.6},.2);assert(a.rope&&tr[3][1]>tr[0][1],'S looking down climbs up');
- for(let n=0;n<60&&a.rope;n++)run(s,a,{f:1,p:.2},.05);assert(!a.rope,'past the top: off the rope');run(s,a,{f:0},.3);assert(Math.abs(a.x-r.ex)<.6&&Math.abs(a.z-r.ez)<.6&&Math.abs(a.y-r.y1)<.05,'stepped onto the A Lobby floor '+[a.x,a.y,a.z].map(v=>v.toFixed(2)));
+ tr=run(s,a,{u:1,f:1,p:-.6},.3);assert(a.rope&&tr[5][1]<tr[1][1],'W looking down climbs down');
+ tr=run(s,a,{u:1,f:-1,p:-.6},.2);assert(a.rope&&tr[3][1]>tr[0][1],'S looking down climbs up');
+ for(let n=0;n<60&&a.rope;n++)run(s,a,{u:1,f:1,p:.2},.05);assert(!a.rope,'past the top: off the rope');run(s,a,{f:0},.3);assert(Math.abs(a.x-r.ex)<.6&&Math.abs(a.z-r.ez)<.6&&Math.abs(a.y-r.y1)<.05,'stepped onto the A Lobby floor '+[a.x,a.y,a.z].map(v=>v.toFixed(2)));
  assert.equal(a.hp,hp,'no fall damage');assert.equal(s.rescues,0,'never rescued');
  // from the ledge back down
  run(s,a,{f:0},.5);run(s,a,{u:1},.05);assert.equal(a.rope,2,'Use from the ledge grabs the rope');
- run(s,a,{f:1,p:-.8},2);assert(!a.rope&&Math.abs(a.y-r.y0)<.06,'climbed down and let go on the Sewer floor y '+a.y.toFixed(2));assert.equal(a.hp,hp,'no fall damage down');
+ run(s,a,{u:1,f:1,p:-.8},2);assert(!a.rope&&Math.abs(a.y-r.y0)<.06,'climbed down and let go on the Sewer floor y '+a.y.toFixed(2));assert.equal(a.hp,hp,'no fall damage down');
  // jump off
- run(s,a,{u:1},.05);run(s,a,{f:1,p:0},.3);const y0=a.y;run(s,a,{j:1},.05);assert(!a.rope,'Jump lets go');assert(a.vy>0||a.y>y0,'Jump pushes up');
+ put(s,a,r.x-.5,r.y0,r.z);s.step(.05);run(s,a,{u:0},.05);run(s,a,{u:1},.05);assert.equal(a.rope,2,'Use near the rope grabs it (jump test)');run(s,a,{u:1,f:1,p:0},.3);const y0=a.y;run(s,a,{u:1,j:1},.05);assert(!a.rope,'Jump lets go');assert(a.vy>0||a.y>y0,'Jump pushes up');
  run(s,a,{},1.5);assert(Math.hypot(a.x-r.x,a.z-r.z)>.5,'pushed away from the rope');
  // Use lets go; cooldown
- put(s,a,r.x-.5,r.y0,r.z);s.step(.05);run(s,a,{u:1},.05);run(s,a,{f:1},.3);run(s,a,{u:0},.05);run(s,a,{u:1},.05);assert(!a.rope,'Use again lets go');
+ put(s,a,r.x-.5,r.y0,r.z);s.step(.05);run(s,a,{u:1},.05);assert(a.rope,'Use near the rope grabs it (release test)');run(s,a,{u:1,f:1},.3);assert(a.rope&&a.y>r.y0+.5,'Use held climbs (release test)');run(s,a,{u:0},.05);assert(!a.rope,'releasing Use lets go mid-rope');run(s,a,{u:1},.05);assert(!a.rope,'no immediate regrab at the rope');
  // moved from outside (respawn / rescue): off the rope
  put(s,a,r.x-.5,r.y0,r.z);s.step(.05);run(s,a,{u:0},.4);run(s,a,{u:1},.05);assert(a.rope);s.spawn(a);run(s,a,{},.1);assert(!a.rope,'respawn leaves the rope');
  console.log('ropes: server grab / climb / look-relative / step-off / down / jump-off / let go / respawn OK');}
 // 3. offline (motor directly) = online (server)
 for(const k of [1,4,6,0]){const r=R[k],{s,a}=fresh();put(s,a,r.x-.5*(r.ex-r.x)/Math.hypot(r.ex-r.x,r.ez-r.z),r.y0,r.z);s.step(.05);
- const P={x:a.x,y:a.y,z:a.z,vx:0,vy:0,vz:0,air:false,ch:0};const plan=[[{u:1},.05],[{u:1,f:1,p:0},.5],[{f:1,p:-.6},.25],[{f:1,p:.1,w:1},.3],[{f:1,p:.1},2],[{f:1},.3]];
+ const P={x:a.x,y:a.y,z:a.z,vx:0,vy:0,vz:0,air:false,ch:0};const plan=[[{u:1},.05],[{u:1,f:1,p:0},.5],[{u:1,f:1,p:-.6},.25],[{u:1,f:1,p:.1,w:1},.3],[{u:1,f:1,p:.1},2],[{u:1,f:1},.3]];
  // drive the server with the same look as the offline unit; compare every tick
  let worst=0;for(const [m,secs] of plan){for(let t=0;t<secs-1e-9;t+=.05){const look=a.look;s.command(a,{t:'in',seq:seq++,r:look,p:m.p||0,f:m.f||0,s:0,u:m.u||0,w:m.w||0});s.step(.05);
   const c=Math.cos(look),sn=Math.sin(look),f=m.f||0;Motor.step(P,{x:-sn*f,z:-c*f,speed:6.75*weapons[a.weapon].runSpeedMultiplier,use:!!m.u,walk:!!m.w,f,pitch:m.p||0},.05,W);worst=Math.max(worst,Math.hypot(P.x-a.x,P.y-a.y,P.z-a.z));}}
@@ -87,8 +87,8 @@ console.log('ropes: offline = online identical on 4 ropes');
   assert(W.allowed.has(from),'Vent room floor is playable (reached by rope)');const q=path(W,W.near(39,14,3.05),W.near(44,13.5,7));assert(q.some((a,i)=>W.ropeLinks.has(a+'>'+q[i+1])),'Sewer -> A Lobby routes over a rope');}
  console.log('ropes: bots climbed '+climbed+' rope links ('+links.length/2+' ropes, up and down)');}
 // 6. rows
-{const r=R[3],{s,a}=fresh();put(s,a,r.x,r.y0,r.z);s.step(.05);run(s,a,{u:1},.05);run(s,a,{f:1},.2);const row=s.rows().find(x=>x[0]===a.id);assert.equal(row.length,28);/* + [26] Spike action */assert.equal(row[25],4,'row [25] rope index');assert.equal(row[24],0,'[24] Blade Storm knives untouched');assert.equal(fogRow(row)[25],0,'fog hides the rope');
- run(s,a,{f:1},2);assert.equal(s.rows().find(x=>x[0]===a.id)[25],0,'off the rope: 0');}
+{const r=R[3],{s,a}=fresh();put(s,a,r.x,r.y0,r.z);s.step(.05);run(s,a,{u:1},.05);run(s,a,{u:1,f:1},.2);const row=s.rows().find(x=>x[0]===a.id);assert.equal(row.length,28);/* + [26] Spike action */assert.equal(row[25],4,'row [25] rope index');assert.equal(row[24],0,'[24] Blade Storm knives untouched');assert.equal(fogRow(row)[25],0,'fog hides the rope');
+ run(s,a,{u:1,f:1},2);assert.equal(s.rows().find(x=>x[0]===a.id)[25],0,'off the rope: 0');}
 // 7. buy phase: bots.js buyMill only walks (no Use / climb), so the buy walk graph (buyAdj) drops the rope links: Split
 // defenders headed for Mid Vent used to drop into the Vent room and stand below the ledge all buy phase (test-bot-buy-phase)
 {let seed=7;const s=new SpikeSimulation(W,'five','split',()=>(seed=(seed*16807)%2147483647)/2147483647);s.start(true);for(let k=0;k<40;k++)s.step(.05);

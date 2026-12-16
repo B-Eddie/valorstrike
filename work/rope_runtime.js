@@ -108,7 +108,7 @@ function xrBot(C, u, dt) {
   const VM_ = xroVF(); if (!VM_ || !VM_.step || !C.ropes || !u || !u.g) return false; const p = u.g.position, now = performance.now(); let M = u.xrm;
   if (M && M.rope) {
     if (!u.alive || Math.abs(p.x - M.x) + Math.abs((p.y || 0) - M.y) + Math.abs(p.z - M.z) > 1e-3) { xroDone(u, true); return false; } // moved from outside (a round reset, a knock-up): off the rope
-    const r = C.ropes[M.rope - 1]; VM_.step(M, { x: 0, z: 0, jump: false, use: false, climb: M.up ? 1 : -1, f: 0, pitch: 0, speed: xroRun(u) }, dt, xroWorld(C));
+    const r = C.ropes[M.rope - 1]; VM_.step(M, { x: 0, z: 0, jump: false, use: true, climb: M.up ? 1 : -1, f: 0, pitch: 0, speed: xroRun(u) }, dt, xroWorld(C));
     p.x = M.x; p.y = M.y; p.z = M.z; u.rope = M.rope || 0; u.xrmT = now; u.spd = Math.abs(M.vy || 0); u.mv = true; if (!u.xSe) u.g.rotation.y = Math.atan2(r.ex - r.x, r.ez - r.z);
     M.t = (M.t || 0) + dt; if (!M.rope || M.t > 8) xroDone(u, true); return true;
   }
