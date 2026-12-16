@@ -29469,7 +29469,33 @@ function nmEndCss(){
   '#xResB .x-endr{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:10px auto 0;max-width:760px}'+
   '#xResB .x-endr i{display:flex;align-items:center;justify-content:center;min-width:22px;height:22px;font:700 10px var(--sans,sans-serif);font-style:normal;background:#ff4655;color:#fff}'+
   '#xResB .x-endr i.w{background:#3ee6c1;color:#08221c}#xResB .x-endr i.hf{margin-left:10px}'+
-  '#xResB .x-endr i.x{-webkit-mask:linear-gradient(135deg,transparent 46%,#000 46%);mask:linear-gradient(135deg,transparent 46%,#000 46%)}';
+  '#xResB .x-endr i.x{-webkit-mask:linear-gradient(135deg,transparent 46%,#000 46%);mask:linear-gradient(135deg,transparent 46%,#000 46%)}'+
+  '#xResB .x-podium{display:grid;grid-template-columns:1fr 1.18fr 1fr;align-items:end;gap:10px;width:min(620px,94vw);margin:0 auto 2px;text-align:center}'+
+  '#xResB .x-pod{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 10px 10px;min-width:0;background:linear-gradient(180deg,rgba(236,232,225,.07),rgba(10,22,32,.62));border-top:2px solid rgba(236,232,225,.28)}'+
+  '#xResB .x-pod.p1{order:2;padding:10px 12px 12px;background:linear-gradient(180deg,rgba(241,231,166,.18),rgba(10,22,32,.68));border-top:3px solid #f1e7a6}'+
+  '#xResB .x-pod.p2{order:1;border-top-color:#3ee6c1}#xResB .x-pod.p3{order:3;border-top-color:#ff4655}'+
+  '#xResB .x-pod-rank{font:800 10px var(--sans,sans-serif);letter-spacing:.2em;color:rgba(236,232,225,.7)}'+
+  '#xResB .x-pod.p1 .x-pod-rank{font-size:11px;color:#f1e7a6}'+
+  '#xResB .x-pod-pic{width:64px;height:64px;overflow:hidden;background:rgba(15,25,35,.6);border-bottom:2px solid rgba(236,232,225,.18)}'+
+  '#xResB .x-pod.p1 .x-pod-pic{width:86px;height:86px;border-bottom-color:#f1e7a6}'+
+  '#xResB .x-pod.p2 .x-pod-pic{border-bottom-color:#3ee6c1}#xResB .x-pod.p3 .x-pod-pic{border-bottom-color:#ff4655}'+
+  '#xResB .x-pod-pic .x-ag{display:block;width:100%;height:100%;font-size:28px}'+
+  '#xResB .x-pod-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 13px var(--sans,sans-serif);letter-spacing:.06em;text-transform:uppercase}'+
+  '#xResB .x-pod.p1 .x-pod-name{font-size:16px}'+
+  '#xResB .x-pod-score{display:flex;align-items:baseline;gap:5px;line-height:1}'+
+  '#xResB .x-pod-score b{font:900 24px var(--sans,sans-serif)}'+
+  '#xResB .x-pod.p1 .x-pod-score b{font-size:32px;color:#f1e7a6}'+
+  '#xResB .x-pod-score small{font:700 9px var(--sans,sans-serif);letter-spacing:.16em;opacity:.65;text-transform:uppercase}'+
+  '#xResB .x-pod-you{position:absolute;left:6px;top:6px;padding:1px 4px;background:#ece8e1;color:#0f1923;font:800 8px var(--sans,sans-serif);letter-spacing:.08em}'+
+  '#xResB .x-endt tr.win td{background:rgba(241,231,166,.07)}#xResB .x-endt tr.win td:first-child{box-shadow:inset 3px 0 0 #f1e7a6}'+
+  '#xResB .x-endt.x-dmsb table{table-layout:fixed}'+
+  '#xResB .x-endt.x-dmsb th.nc{text-align:center;width:50%}'+
+  '#xResB .x-endt.x-dmsb th:nth-child(2){width:27%}#xResB .x-endt.x-dmsb th:nth-child(3){width:23%}'+
+  '#xResB .x-endt.x-dmsb thead th{padding:7px 8px;background:rgba(10,22,32,.55);font-size:10px;letter-spacing:.13em;opacity:.9}'+
+  '#xResB .x-endt.x-dmsb td.p{text-transform:none}'+
+  '#xResB .x-endt.x-dmsb td.p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+  '#xResB .x-endt.x-dmsb td.kda{white-space:nowrap}#xResB .x-endt.x-dmsb td.kda i{font-style:normal;opacity:.45;margin:0 6px}'+
+  '@media(max-height:1100px){#xResB .x-podium{gap:8px}#xResB .x-pod{gap:3px;padding:6px 8px 8px}#xResB .x-pod.p1{padding:8px 10px 9px}#xResB .x-pod-pic{width:50px;height:50px}#xResB .x-pod.p1 .x-pod-pic{width:64px;height:64px}#xResB .x-pod-score b{font-size:20px}#xResB .x-pod.p1 .x-pod-score b{font-size:26px}#xResB .x-pod-name{font-size:12px}#xResB .x-pod.p1 .x-pod-name{font-size:14px}#xResB .x-pod-rank{font-size:9px}#xResB .x-pod.p1 .x-pod-rank{font-size:10px}}';
  document.head.append(s);
 }
 // One agent portrait tile (the page's own agent art: hudPortrait, index.html), with a letter when a name has none.
@@ -29482,8 +29508,38 @@ function nmEndCard(lab,p,al){
  if(!p)return'';
  return '<div class="x-mvp '+(al?'al':'en')+'">'+nmEndTile(p.ag)+'<div><small>'+lab+'</small><b>'+hudEscape(p.n)+'</b><span>'+p.acs+' ACS \u00b7 '+p.k+' / '+p.d+' / '+p.a+'</span></div></div>';
 }
+// Deathmatch podium: the top three players above the scoreboard, 1st in the centre and higher, 2nd left, 3rd right.
+// Real VALORANT's client colours: navy #0f1923, bone #ece8e1, pale gold #f1e7a6 for 1st, teal #3ee6c1 and red #ff4655.
+// Portraits use the page's own agent art (hudPortrait via nmEndTile). Built once on the end frame; no per-frame work.
+function nmEndPodium(sum){
+ const top=sum.pl.slice().sort((a,b)=>(b.k-a.k)||(a.d-b.d)||(b.cs-a.cs)).slice(0,3);
+ if(!top.length)return'';
+ const pos=[1,0,2];
+ let h='<div class="x-podium" aria-label="Top 3 players">';
+ for(const i of pos){const p=top[i];if(!p){h+='<div></div>';continue;}const rk=i+1;
+  h+='<div class="x-pod p'+rk+(p.i===MP.me?' me':'')+'"><div class="x-pod-rank">'+rk+(rk===1?'ST':rk===2?'ND':'RD')+' PLACE</div><div class="x-pod-pic">'+nmEndTile(p.ag)+'</div><div class="x-pod-name" title="'+hudEscape(p.n)+'">'+hudEscape(p.n)+'</div><div class="x-pod-score"><b>'+p.k+'</b><small>KILLS</small></div>'+(p.i===MP.me?'<span class="x-pod-you">YOU</span>':'')+'</div>';
+ }
+ return h+'</div>';
+}
 // The scoreboard: one block per team (winning team first, then yours), each row the server's own numbers.
+// Free-for-all (Deathmatch, Team Deathmatch, Escalation, Skirmish): every unit has its own side, so show all players in one ranking.
 function nmEndBoard(sum){
+ const winId=sum.pl.slice().sort((a,b)=>(b.k-a.k)||(a.d-b.d)||(b.cs-a.cs))[0]?.i;
+ if(new Set(sum.pl.map(p=>p.tm)).size>2){
+  const rows=sum.pl.slice().sort((a,b)=>(b.k-a.k)||(a.d-b.d)||(b.cs-a.cs));
+  if(MP.gm==='dm'){
+   // Real VALORANT Deathmatch scoreboard: PLAYER | AVG COMBAT SCORE | KDA. No economy column (Deathmatch has free weapons).
+   // AVG COMBAT SCORE is the server's acs = round(cs / rt); rt is 1 for Deathmatch. Rows follow the real screen: highest first.
+   const rt=(sum&&sum.rt)||1,fmt=n=>Math.round(n||0).toLocaleString('en-US'),acs=p=>p.acs!=null?p.acs:Math.round((p.cs||0)/rt);
+   const ranked=sum.pl.slice().sort((a,b)=>(acs(b)-acs(a))||(b.k-a.k)||(a.d-b.d));
+   let h='<div class="x-endt al x-ffa x-dmsb"><div class="h">SCOREBOARD</div><table><thead><tr><th class="nc">PLAYER</th><th>AVG COMBAT SCORE</th><th>KDA</th></tr></thead><tbody>';
+   for(const p of ranked)h+='<tr'+(p.i===MP.me?' class="me"':'')+(p.i===winId?' class="win"':'')+'><td class="p">'+nmEndTile(p.ag)+'<span title="'+hudEscape(p.n)+'">'+hudEscape(p.n)+'</span></td><td>'+fmt(acs(p))+'</td><td class="kda">'+p.k+'<i>/</i>'+p.d+'<i>/</i>'+p.a+'</td></tr>';
+   return h+'</tbody></table></div>';
+  }
+  let h='<div class="x-endt al x-ffa"><div class="h">SCOREBOARD</div><table><thead><tr><th></th><th class="n">NAME</th><th>K</th><th>D</th><th>A</th><th>COMBAT SCORE</th><th>AVG. DAMAGE</th><th>ECON</th><th>FIRST BLOODS</th></tr></thead><tbody>';
+  for(const p of rows)h+='<tr'+(p.i===MP.me?' class="me"':'')+(p.i===winId?' class="win"':'')+'><td class="p">'+nmEndTile(p.ag)+'<span>'+hudEscape(p.n)+'</span></td><td>'+p.k+'</td><td>'+p.d+'</td><td>'+p.a+'</td><td>'+p.acs+'</td><td>'+p.dm+'</td><td>'+p.ec+'</td><td>'+p.fb+'</td></tr>';
+  return h+'</tbody></table></div>';
+ }
  const mine=MP.team==null?0:MP.team|0,rd=Array.isArray(sum.rd)?sum.rd:[],sc=[0,0];
  for(const w of rd)if(w===0||w===1)sc[w]++;
  const teams=[0,1].filter(t=>sum.pl.some(p=>p.tm===t));
@@ -29511,10 +29567,11 @@ function nmEndRender(sum){
  const el=document.getElementById('xResB');if(!el)return;
  if(!sum||!Array.isArray(sum.pl)||!sum.pl.length){el.innerHTML='';return;}
  nmEndCss();
- const by=id=>sum.pl.find(p=>p.i===id),mvp=by(sum.mvp),tmv=by(Array.isArray(sum.tm)?sum.tm[MP.team==null?0:MP.team|0]:null),mine=MP.team==null?0:MP.team|0;
+ const by=id=>sum.pl.find(p=>p.i===id),mvp=by(sum.mvp),tmv=by(Array.isArray(sum.tm)?sum.tm[MP.team==null?0:MP.team|0]:null),mine=MP.team==null?0:MP.team|0,ffa=new Set(sum.pl.map(p=>p.tm)).size>2,dm=MP.gm==='dm';
+ const rz=document.getElementById('result');if(rz)rz.classList.toggle('x-ffa',ffa);
  let h='';
  if(Array.isArray(sum.rd)&&sum.rd.length){const sc=[0,0];for(const w of sum.rd)if(w===0||w===1)sc[w]++;let gm='ONLINE';try{gm=String(NM_NAMES[MP.gm]||MP.gm||'Online').split(' \u00b7 ')[0].toUpperCase();}catch(e){}h+='<div class="x-sbbar"><b class="tl">'+sc[mine]+'</b><span>:</span><b class="rd">'+sc[1-mine]+'</b><small>'+hudEscape(gm)+'</small></div>';}
- h+='<div class="x-mvps">'+nmEndCard('Match MVP',mvp,!!mvp&&mvp.tm===mine)+(tmv&&tmv!==mvp?nmEndCard('Team MVP',tmv,true):'')+'</div>';
+ h+=(dm?nmEndPodium(sum):'<div class="x-mvps">'+nmEndCard('Match MVP',mvp,ffa||(!!mvp&&mvp.tm===mine))+(ffa?'':(tmv&&tmv!==mvp?nmEndCard('Team MVP',tmv,true):''))+'</div>');
  h+=nmEndBoard(sum)+nmEndRounds(sum.rd);
  el.innerHTML=h;
 }
