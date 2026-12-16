@@ -27,7 +27,7 @@ const require=createRequire(import.meta.url),Motor=require('../src/motor.cjs');
 // Shipped for Lotus and Breeze (whole walls / a building missing). Ascent 0; Bind, Haven, Split only have small metal trims /
 // lamp glows a few cm off already-solid walls (wall alignment 0.03-0.08% of wall hits, like Lotus/Breeze after) - not patched.
 export const MAPS=['lotus','breeze'];
-export const NONSOLID=/Decal|Floater|Foliage|Leaves|Grass|Plant|Palm|Tree|Bush|Vine|Ivy|Vista|Sky|Cloud|LightCone|Godray|Volumetric|Wires|Cable|Fog|Water|Smoke|Dust|Particle|Glass|LightShaft|Glow|Graffiti|Mural|Sticker|Poster|^Light_\d|^Lights?_\d|LightBlocker|Emissive|Sconce|Lamp|Bulb|Lantern|^Petals_M0_Petals_/i;
+export const NONSOLID=/Decal|Floater|Foliage|Leaves|Grass|Plant|Palm|Tree|Bush|Vine|Ivy|Vista|Sky|Cloud|LightCone|Godray|Volumetric|Wires|Cable|Fog|Water|Ocean|Smoke|Dust|Particle|Glass|LightShaft|Glow|Graffiti|Mural|Sticker|Poster|^Light_\d|^Lights?_\d|LightBlocker|Emissive|Sconce|Lamp|Bulb|Lantern|^Petals_M0_Petals_/i;
 export const WALLS={reach:1.1,below:.1,above:2.1,grow:6,step:.2,cover:.05};
 const vk=(A,i)=>Math.round(A[i*3]*200)+','+Math.round(A[i*3+1]*200)+','+Math.round(A[i*3+2]*200);
 // collision as build-world.cjs assembles it (raw minus exclusion plus patch), as a BVH; and the raw triangle set
