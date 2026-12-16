@@ -18,9 +18,9 @@ const MODES={
   retake:{online:'retake',state:'live',note:'3v3 round mode, bots fill, casual'},
   duel:{online:'duel',state:'live',note:'Operator 1v1 round mode, bots fill, casual'},
   rifle:{online:'rifle',state:'live',note:'2v2 rifle round mode, bots fill, casual'},
-  surf:{online:'surf',state:'live',note:'server-backed solo time trial, not ranked'},
-  aim:{online:'aim',state:'live',note:'server-backed solo target score, not ranked'},
-  range:{online:'range',state:'live',note:'server-backed solo range score, not ranked'},
+  surf:{online:'surf',state:'live',note:'server-backed solo time trial on Boreas/Utopia hulls, checkpoints, per-map best, not ranked'},
+  aim:{online:'aim',state:'live',note:'server-backed 60 s solo target score with every AIM_W gun, not ranked'},
+  range:{online:'range',state:'live',note:'server-backed solo range drills (free, strafing bots, Spike defuse, spray wall) and free buy menu, not ranked'},
   custom:{online:null,state:'hub',note:'online Custom is a hub only, not a rules editor'}
 };
 // Gameplay systems: live, partial, missing, or online-only.

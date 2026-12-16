@@ -28775,7 +28775,7 @@ function netClean(m){if(!m||typeof m!=='object'||Array.isArray(m)||typeof m.t!==
 // perf3: netClean's helpers and predicates live out here (they were ~10 closures built per message, plus one per filter call,
 // a constant table per round state and Object.entries arrays); a list / map whose entries all pass is kept as it came
 // (a filtered copy only when something is dropped). Same checks, same results (work/test_net_clean_alloc.cjs).
-const nclNum=Number.isFinite,nclHas=Object.prototype.hasOwnProperty,NCL_MODES=['tdm','dm','five','esc','skm','swift','sr','rep','surf','aim','range'],NCL_MAPS=['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'],NCL_RS=[['tm',0,1e7],['b',0,120],['tl',0,1e4],['me',0,99999]],NCL_AB=[['c',0,9],['q',0,9],['e',0,9],['ult',0,20],['blades',0,10],['regrowthPool',0,100],['rechargeAt',0,1e7],['signatureKills',0,99]],NCL_AC=['o','d','p'],NCL_ACN=['pw','b'];
+const nclNum=Number.isFinite,nclHas=Object.prototype.hasOwnProperty,NCL_MODES=['tdm','dm','five','esc','skm','swift','sr','rep','surf','aim','range'],NCL_MAPS=['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox','boreas','utopia'],NCL_RS=[['tm',0,1e7],['b',0,120],['tl',0,1e4],['me',0,99999]],NCL_AB=[['c',0,9],['q',0,9],['e',0,9],['ult',0,20],['blades',0,10],['regrowthPool',0,100],['rechargeAt',0,1e7],['signatureKills',0,99]],NCL_AC=['o','d','p'],NCL_ACN=['pw','b'];
 function nclObj(v){return v&&typeof v==='object'&&!Array.isArray(v)?v:null;}
 function nclStr(v){return typeof v==='string';}
 function nclVec(v){return Array.isArray(v)&&v.length>=3&&nclNum(v[0])&&nclNum(v[1])&&nclNum(v[2]);}
@@ -28836,12 +28836,12 @@ function netDecode(m){
 }
 function netDeltaMiss(){NET.wireBase=null;const now=performance.now();if(!(now-(NET.resyncAt||-1e9)<1000)){NET.resyncAt=now;netSend({t:'resync'});}return null;}
 function netConnect(create,code,publicRoom){
- if(create&&['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox','random'].includes(window.xQMap))MP.map=window.xQMap;
+ if(create){const sel=document.getElementById('xOnMap'),pick=sel&&sel.value;if(MP.mode==='surf'){MP.map=['boreas','utopia'].includes(pick)?pick:['boreas','utopia'].includes(window.xQMap)?window.xQMap:['boreas','utopia'].includes(MP.map)?MP.map:'boreas';}else if(['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox','random'].includes(window.xQMap))MP.map=window.xQMap;}
  mpReset();NET.seatTries=0;NET.seat=null;MP.st='conn';mpMsg(create?'Creating server room…':'Joining server room…');mpUI();NET.host=create;
  MP.code=code;MP.pub=!!publicRoom;MP.loadT=performance.now();netOpenSocket(create,code,publicRoom);
 }
 function netOpenSocket(create,code,publicRoom){
- const q=new URLSearchParams({code,create:create?'1':'0',mode:MP.mode,map:MP.map==='random'?['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'][Math.floor(Math.random()*11)]:MP.map,public:publicRoom?'1':'0',diff:S.diff||'normal',ranked:MP.ranked&&['retake','rifle'].includes(MP.mode)?'1':'0'});
+ const q=new URLSearchParams({code,create:create?'1':'0',mode:MP.mode,map:MP.map==='random'?(MP.mode==='surf'?['boreas','utopia'][Math.floor(Math.random()*2)]:['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'][Math.floor(Math.random()*11)]):MP.map,public:publicRoom?'1':'0',diff:S.diff||'normal',ranked:MP.ranked&&['retake','rifle'].includes(MP.mode)?'1':'0'});
  if(NET.reconnecting&&NET.resume)q.set('resume',NET.resume);
  let ws;try{ws=new WebSocket(NET.url.replace(/^http/,'ws')+'/connect?'+q);}catch(e){return netFinishConnection({code:1006,reason:''});}
  try{ws.addEventListener('close',e=>{try{if(window.xCrash)xCrash.ws(e.code,e.reason);}catch(x){}});}catch(e){}/* crash report: every online socket close, code + reason */
@@ -28960,7 +28960,7 @@ function netTransportTick(){
 
 mpCreate=function(pub,mode){MP.mode=mode||MP.mode;if(MP.mode==='custom'){mpMsg('Custom is a hub only: pick a game mode above.');return;}netConnect(true,mpCode(),pub);};
 mpJoin=function(code){code=String(code||'').toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){mpMsg('Enter the six-character room code.');return;}netConnect(false,code,false);};
-mpQuick=async function(mode){MP.mode=mode||MP.mode;if(MP.mode==='custom'){mpMsg('Custom is a hub only: pick a game mode above.');return;}mpMsg('Finding a live server room…');try{const r=await fetch(NET.url+'/rooms'),data=await r.json(),room=data.rooms.find(r=>r.mode===MP.mode&&r.players<(r.mode==='surf'||r.mode==='aim'||r.mode==='range'?1:r.mode==='retake'?6:r.mode==='rifle'?4:r.mode==='duel'?2:10)&&(!!r.ranked===!!(MP.ranked&&['retake','rifle'].includes(MP.mode)))&&(r.diff||'normal')===(S.diff||'normal')&&(window.xQMap==='random'||r.map===(window.xQMap||MP.map)));if(room)netConnect(false,room.code,true);else mpCreate(true,MP.mode);}catch(e){mpMsg('Room list unavailable. Try a private room.');}};
+mpQuick=async function(mode){MP.mode=mode||MP.mode;if(MP.mode==='custom'){mpMsg('Custom is a hub only: pick a game mode above.');return;}mpMsg('Finding a live server room…');try{const r=await fetch(NET.url+'/rooms'),data=await r.json(),sel=document.getElementById('xOnMap'),pick=sel&&sel.value,want=MP.mode==='surf'?(['boreas','utopia'].includes(pick)?pick:['boreas','utopia'].includes(window.xQMap)?window.xQMap:['boreas','utopia'].includes(MP.map)?MP.map:'boreas'):(window.xQMap||MP.map),room=data.rooms.find(r=>r.mode===MP.mode&&r.players<(r.mode==='surf'||r.mode==='aim'||r.mode==='range'?1:r.mode==='retake'?6:r.mode==='rifle'?4:r.mode==='duel'?2:10)&&(!!r.ranked===!!(MP.ranked&&['retake','rifle'].includes(MP.mode)))&&(r.diff||'normal')===(S.diff||'normal')&&(window.xQMap==='random'||r.map===want));if(room)netConnect(false,room.code,true);else mpCreate(true,MP.mode);}catch(e){mpMsg('Room list unavailable. Try a private room.');}};
 mpStart=function(){if(NET.host&&MP.st==='room')netSend({t:'start'});};
 const netUI0=mpUI;mpUI=function(){netUI0();const start=mpEl('xOnStart');if(start){start.hidden=!NET.host;start.disabled=MP.st!=='room';}const map=mpEl('xOnMap');if(map){map.disabled=!!MP.on;/* outside a room it is the lobby map choice that Create / Quick Match use (window.xQMap); in a room, the room's map */if(!MP.on&&typeof window.xQMap==='string'&&map.value!==window.xQMap)map.value=window.xQMap;}const wait=mpEl('xOnWait');if(wait&&NET.host)wait.textContent='Server room ready';document.querySelectorAll('#xOn [data-om]').forEach(b=>{b.disabled=MP.on;});};
 // Bots are a room setting; the server independently checks the leader and lobby phase.
@@ -29096,7 +29096,7 @@ const netSgBlk0=sgBlk;sgBlk=function(x,z,r,y=0){if(!NET.socket)return netSgBlk0(
 const netShoot0=shoot;shoot=function(){if(NET.socket&&(netReyna?.dismiss>0||netChannel?.remaining>0))return false;const before=ammo,k0=kSwing,ss=typeof RS!=='undefined'&&RS.ss,r=netShoot0.apply(this,arguments);const swung=rw==='knife'&&kSwing!==k0,rocket=ss&&!RS.ss;/* Showstopper: the click that launched the rocket is one fire pulse (the server's launcher fires on it; a semi-auto gun sends no held fire) */if(NET.socket&&MP.st==='game'&&(swung||rocket||(rw!=='knife'&&ammo<before))){NET.firePulse=performance.now()+80;NET.fireHeavy=swung&&kHv===1?NET.firePulse:0;/* ...and stays pending until an input message carried it: on a slow page the next 50 ms input tick runs after the frame, past the 80 ms window (online Showstopper launched no rocket) */NET.firePend=1;NET.firePendH=NET.fireHeavy?1:0;if(typeof xAD!=='undefined'&&xAD.bs&&rw!=='knife'){NET.altPulse=NET.firePulse;NET.firePendA=1;}/* qa-36: Classic ALT FIRE (xBurst) - the server fires the 3 rounds at once on alt:1 */if(rocket)NET.ssFiredAt=performance.now();}return r;}; // knife: one pulse per swing the client actually started (a click during a swing sent a pulse the server could turn into an extra hit); a heavy swing sends kh so the server applies the heavy cooldown/damage
 /* window, not document: the keymap layer re-sends a rebound key on window only (it never reaches document) */addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!xKbSkip(e)&&NET.socket&&MP.st==='game')NET.jumpPend=1;});addEventListener('keydown',e=>{if(e.code!=='KeyR'||!(NET.socket&&MP.st==='game')||xKbSkip(e)||e.repeat)return;netSend({t:'reload'});if(reloading>0)netReload=true;/* the page's own R handler already started the local reload: the loop must not send it again */});
 // Camera, server shots and bots all treat positive pitch as looking up; send it unchanged.
-function netInputMsg(kk,w){const seq=++NET.seq;const log=NET.inLog||(NET.inLog=[]);log.push({seq,t:performance.now()});if(log.length>240)log.shift();const fp=NET.firePend,fh=NET.firePendH,fa=NET.firePendA;NET.firePend=NET.firePendH=NET.firePendA=0;/* a pending click rides this message once */const jp=NET.jumpPend;NET.jumpPend=0;/* so does a jump press (a tap or scroll-wheel jump released before the 60 Hz send; the server latches it to its next step) */return {t:'in',seq,ct:Math.round(performance.now())/* send time on the page's clock: the room times its simulation by it (worker.js GameRoom.rtSample) */,view:typeof MP==='undefined'?100:Math.max(30,Math.min(220,MP.snapClock?.delay||MP.DELAY||100))/* the page's real interpolation delay: 50 ms in a 40 Hz room, 35 in a 60 Hz one (the server floors it at rewind.js REWIND.minView) */,r:yaw,p:pitch,f:(kk.KeyW?1:0)-(kk.KeyS?1:0),s:(kk.KeyD?1:0)-(kk.KeyA?1:0),j:kk.Space||jp?1:0,c:kk.ControlLeft||kk.ControlRight?1:0,w:kk.ShiftLeft||kk.ShiftRight?1:0,ads:ads?1:0,az:ads===2&&w==='Operator'&&typeof xSC!=='undefined'&&xSC.lv===2?1:0/* Operator second zoom (5x): teammates spectating see it (roundState pov ADS 2) */,h4:kk.Digit4||kk.Numpad4?1:0,hg:RS.hk&&RS.hk.hold&&RS.hk.w==null&&fireHeld?1:0/* Guiding Light HOLD FIRE steering (server hg) */,fire:(RS.hk&&RS.hk.hold&&RS.hk.w==null&&fireHeld)?0:(w!=='Knife'&&!WEAP[w]?.semi&&fireHeld&&!(FV.buy>0&&FV.menu))/* buy menu open: its clicks buy, never fire */||NET.firePulse>performance.now()||fp?1:0,kh:NET.fireHeavy>performance.now()||fh?1:0,alt:NET.altPulse>performance.now()||fa?1:0,cb:J.pick==='Jett'&&kk.KeyC?1:0/* Cloudburst steering: C held */,u:kk.KeyF?1:0/* Use held: grabs / lets go of a rope ascender (shared motor) */};} // a held knife click is one swing on the client, so it is a pulse (not held fire) online
+function netInputMsg(kk,w){const seq=++NET.seq;const log=NET.inLog||(NET.inLog=[]);log.push({seq,t:performance.now()});if(log.length>240)log.shift();const fp=NET.firePend,fh=NET.firePendH,fa=NET.firePendA;NET.firePend=NET.firePendH=NET.firePendA=0;/* a pending click rides this message once */const jp=NET.jumpPend;NET.jumpPend=0;/* so does a jump press (a tap or scroll-wheel jump released before the 60 Hz send; the server latches it to its next step) */return {t:'in',seq,ct:Math.round(performance.now())/* send time on the page's clock: the room times its simulation by it (worker.js GameRoom.rtSample) */,view:typeof MP==='undefined'?100:Math.max(30,Math.min(220,MP.snapClock?.delay||MP.DELAY||100))/* the page's real interpolation delay: 50 ms in a 40 Hz room, 35 in a 60 Hz one (the server floors it at rewind.js REWIND.minView) */,r:yaw,p:pitch,f:(kk.KeyW?1:0)-(kk.KeyS?1:0),s:(kk.KeyD?1:0)-(kk.KeyA?1:0),j:kk.Space||jp?1:0,c:kk.ControlLeft||kk.ControlRight?1:0,w:kk.ShiftLeft||kk.ShiftRight?1:0,ads:ads?1:0,az:ads===2&&w==='Operator'&&typeof xSC!=='undefined'&&xSC.lv===2?1:0/* Operator second zoom (5x): teammates spectating see it (roundState pov ADS 2) */,h4:kk.Digit4||kk.Numpad4?1:0,hg:RS.hk&&RS.hk.hold&&RS.hk.w==null&&fireHeld?1:0/* Guiding Light HOLD FIRE steering (server hg) */,fire:(RS.hk&&RS.hk.hold&&RS.hk.w==null&&fireHeld)?0:(w!=='Knife'&&!WEAP[w]?.semi&&fireHeld&&!(FV.buy>0&&FV.menu))/* buy menu open: its clicks buy, never fire */||NET.firePulse>performance.now()||fp?1:0,kh:NET.fireHeavy>performance.now()||fh?1:0,alt:NET.altPulse>performance.now()||fa?1:0,cb:J.pick==='Jett'&&kk.KeyC?1:0/* Cloudburst steering: C held */,u:kk.KeyF?1:0/* Use held: grabs / lets go of a rope ascender (shared motor) */,e:kk.KeyE?1:0/* Range Spike defuse hold */};} // a held knife click is one swing on the client, so it is a pulse (not held fire) online
 function netSyncSmokes(rows){const seen=new Set();for(const e of rows){if(e.kind!=='smoke'||!Number.isFinite(e.id)||!Array.isArray(e.p)||e.p.length!==3||!e.p.every(Number.isFinite)||!Number.isFinite(e.r)||e.r<=0||e.r>12||!Number.isFinite(e.tl)||!(e.tl>0))continue;seen.add(e.id);let S=J.smokes.find(s=>s.netId===e.id);if(!S){S=J.smokes.find(s=>s.netId==null&&!s.cb&&Math.hypot(s.p.x-e.p[0],s.p.y-e.p[1],s.p.z-e.p[2])<1);if(S)S.localSm=1;}if(!S){netSmoke0(e.p[0],e.p[2],false,e.tl,e.p[1],e.r,e.cyl,e.ag==='Omen');S=J.smokes[J.smokes.length-1];}for(const other of J.smokes)if(other!==S&&other.netId==null&&!other.cb&&Math.hypot(other.p.x-e.p[0],other.p.y-e.p[1],other.p.z-e.p[2])<1)other.t=0;if(e.ag==='Clove'&&!S.domeFx&&!S.localSm&&typeof cvxRuse==='function'){/* Ruse module dome bound to the row (persistent state at the row's age); a smoke already drawn by the local own cast is left alone; legacy smoke body stays as the occluder */try{const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=cvxRuse({x:e.p[0],y:e.p[1]-1.7,z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.cvx=1;/* the legacy smoke body stays visible as the human occluder until pixel-proven human-view replacement (same rule as Omen/Jett/Cypher); the dome is an unaccepted appearance layer */}}catch(er){}}if(e.ag==='Omen'&&!S.domeFx&&typeof omxCoverDome==='function'){/* Dark Cover module dome bound to the row: a persistent state, reconstructed at the row's current age (a late join / reconnect starts it past the placement grow, no transient replay); the legacy smoke body stays visible as the occluder until the dome is pixel-proven; ended with the row (below) or by omxReset on round reset */try{const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=omxCoverDome({x:e.p[0],y:e.p[1],z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.om=1;}}catch(er){}}
 if(e.ag==='Brimstone'&&!S.domeFx&&!S.localSm&&typeof brxSkySmoke==='function'){try{const h=brxSkySmoke({x:e.p[0],y:e.p[1],z:e.p[2]},e.r,e.tl);if(h){S.domeFx=h;S.brx=1;S.m.visible=false;}}catch(er){}}
 if(!S.domeFx&&!S.localSm&&typeof asxNebula==='function'&&e.r>3&&e.r<6&&e.tl>1){/* Astra Nebula, remote: the server row is a plain 'smoke' with no ag, so resolve the owner's agent from e.o (unit roster) and bind the module dome (hollow purple sphere + warm core) to the row; the smoke body stays as the occluder but is hidden so it does not z-fight the dome (as the local cast does). Kill switch ?notppose */try{let oag=e.ag;if(!oag&&e.o!=null&&typeof units!=='undefined'){const ou=units.get(e.o);oag=ou?xBAg(ou):null;}if(oag==='Astra'&&!XABA.nopp){const ag0=Number.isFinite(e.age)&&e.age>0?Math.min(e.age,60):0,h=asxNebula({x:e.p[0],y:e.p[1]-1.7,z:e.p[2]},e.r,ag0+e.tl);if(h){if(h.fx)h.fx.age=ag0;S.domeFx=h;S.asx=1;S.m.visible=false;}}}catch(er){}}
@@ -29279,7 +29279,7 @@ function nmDiffUI(){try{const seg=document.querySelector('#mSet .seg[data-key="d
 const nmUI0=mpUI;mpUI=function(){nmUI0();try{netHealth();if(NET.nmNote&&MP.on&&NET.nmNote.until>performance.now()&&MP.msg!==NET.nmNote.t)mpMsg(NET.nmNote.t);const box=mpEl('xOn');if(!box)return;const R=MP.room,inR=!!MP.on,lead=netLeader(),q=inR&&R&&R.q>0&&MP.st==='room'?R.q:0;
  box.querySelectorAll('[data-om]').forEach(b=>{const m=b.dataset.om,ok=m==='custom'?true:netModeOk(m);b.disabled=!ok||(inR?!lead:mpBusy())||(m==='custom'&&inR);b.setAttribute('aria-pressed',m===MP.mode?'true':'false');b.title=!ok?'Not offered by the game server yet':m==='custom'?'Custom is a hub only: pick a game mode':inR&&!NET.host?'Only the party leader can change the mode':inR&&!netFeat('party-mode')?'This game server cannot change the mode of an open room':'';});
  const qb=mpEl('xOnQuick'),cb=mpEl('xOnCreate');if(qb)qb.disabled=MP.mode==='custom'||mpBusy();if(cb)cb.disabled=MP.mode==='custom'||mpBusy();
- const map=mpEl('xOnMap');if(map&&inR){map.disabled=!lead;if(R&&R.map&&map.value!==R.map)map.value=R.map;}
+ const map=mpEl('xOnMap');if(map){const surf=MP.mode==='surf';for(const v of ['boreas','utopia']){let o=map.querySelector('option[value="'+v+'"]');if(surf&&!o){o=document.createElement('option');o.value=v;o.textContent=v==='boreas'?'Boreas (Surf)':'Utopia (Surf)';map.appendChild(o);}if(!surf&&o)o.remove();}if(surf&&!['boreas','utopia'].includes(map.value))map.value=(MP.room&&['boreas','utopia'].includes(MP.room.map)?MP.room.map:['boreas','utopia'].includes(window.xQMap)?window.xQMap:['boreas','utopia'].includes(MP.map)?MP.map:'boreas');if(!surf&&['boreas','utopia'].includes(window.xQMap))window.xQMap='ascent';if(!surf&&!inR&&['boreas','utopia'].includes(MP.map))MP.map='ascent';if(inR){map.disabled=!lead;if(R&&R.map&&map.value!==R.map)map.value=R.map;}}
  const df=mpEl('xOnDiff');if(df){const dv=(inR&&R&&R.diff)||MP.diff||S.diff||'normal';if(df.value!==dv)df.value=dv;df.disabled=inR?!lead:mpBusy();}try{nmDiffUI();}catch(e){}
  const rk=mpEl('xOnRanked');if(rk){const can=['retake','rifle'].includes(MP.mode),row=mpEl('xOnRankedRow');if(row)row.hidden=!can;if(!can)MP.ranked=false;rk.checked=!!MP.ranked;rk.disabled=inR||!can||mpBusy();}
  if(inR){const set=(id,t)=>{const e=mpEl(id);if(e&&e.textContent!==t)e.textContent=t;};set('xOnRoomM',(MP.ranked?'Ranked · ':'')+(NM_NAMES[MP.mode]||MP.mode)+' · '+String((R&&R.map)||MP.map||'ascent').replace(/^./,c=>c.toUpperCase())+(q?' · match starts in '+q+' s':'')+((R&&R.st)==='game'?' · match in progress':''));
@@ -29287,8 +29287,8 @@ const nmUI0=mpUI;mpUI=function(){nmUI0();try{netHealth();if(NET.nmNote&&MP.on&&N
   set('xOnWait',q?'Match starts in '+q+' s':NET.host?(MP.st==='room'?'Party leader · pick the mode and map':''):MP.st==='post'?'Match over · waiting for the party leader':'Party leader picks the mode · waiting to start');}
 }catch(e){}};
 mpStart=function(){if(!(NET.host&&MP.st==='room'))return;if(netFeat('queue'))netSend({t:'queue',on:MP.room&&MP.room.q>0?0:1});else netSend({t:'start'});};
-try{mpEl('xOn').querySelectorAll('[data-om]').forEach(b=>b.addEventListener('click',()=>{if(!netLeader())return;const want=b.dataset.om;if(MP.room&&MP.room.mode===want)return;netSend({t:'mode',mode:want});nmNote('Changing the party mode to '+(NM_NAMES[want]||want).split(' · ')[0]+'…');mpUI();}));
- mpEl('xOnMap').addEventListener('change',()=>{if(!netLeader())return;let m=mpEl('xOnMap').value;if(m==='random')m=NM_MAPS[Math.floor(Math.random()*NM_MAPS.length)];if(!NM_MAPS.includes(m)||(MP.room&&MP.room.map===m))return mpUI();netSend({t:'mode',map:m});nmNote('Changing the map…');});
+try{mpEl('xOn').querySelectorAll('[data-om]').forEach(b=>b.addEventListener('click',()=>{if(!netLeader())return;const want=b.dataset.om;if(MP.room&&MP.room.mode===want)return;const msg={t:'mode',mode:want};if(want==='surf')msg.map=(MP.map==='utopia'?'utopia':'boreas');else if(['boreas','utopia'].includes(MP.map))msg.map='ascent';netSend(msg);nmNote('Changing the party mode to '+(NM_NAMES[want]||want).split(' · ')[0]+'…');mpUI();}));
+ mpEl('xOnMap').addEventListener('change',()=>{if(!netLeader())return;let m=mpEl('xOnMap').value;const surf=MP.mode==='surf';if(m==='random')m=(surf?['boreas','utopia']:NM_MAPS)[Math.floor(Math.random()*(surf?2:NM_MAPS.length))];if(!(surf?['boreas','utopia']:NM_MAPS).includes(m)||(MP.room&&MP.room.map===m))return mpUI();netSend({t:'mode',map:m});nmNote('Changing the map…');});
  const df=mpEl('xOnDiff');if(df)df.addEventListener('change',()=>{const v=df.value;if(!['easy','normal','hard'].includes(v))return;if(netLeader()){netSend({t:'diff',diff:v});nmNote('Bot difficulty: '+v);}else if(!MP.on){S.diff=v;try{localStorage.setItem('vs.diff',v);}catch(e){}}mpUI();});
  const rk=mpEl('xOnRanked');if(rk)rk.addEventListener('change',()=>{if(MP.on||!['retake','rifle'].includes(MP.mode)){rk.checked=!!MP.ranked;return;}MP.ranked=!!rk.checked;mpUI();});}catch(e){}
 // Room replies: a refused change ('mo') puts the selector back on the room's mode; a cancelled queue ('qx') says why.
@@ -29300,6 +29300,7 @@ try{mpEl('xOn').querySelectorAll('[data-om]').forEach(b=>b.addEventListener('cli
  return nmMsg0.apply(this,arguments);};
 // Match start: Escalation plays the TDM path (levels and weapons come from the server); Replication switches the page to the team's agent.
 const nmStart0=mpCliStart;mpCliStart=function(m){if(m&&m.diff){MP.diff=m.diff;S.diff=m.diff;}try{nmDiffUI();}catch(e){}MP.gm=m&&typeof m.gm==='string'?m.gm:m&&m.mode;
+ if(m&&['surf','aim','range'].includes(MP.gm))return nmSoloStart(m);
  if(m&&m.gm==='rep'&&m.rs&&typeof m.rs.rag==='string'&&KITS[m.rs.rag]&&m.rs.rag!==J.pick){MP.repPrev=MP.repPrev||J.pick;J.pick=m.rs.rag;try{xVmAg(J.pick);}catch(e){}}
  if(m&&m.mode==='esc')m=Object.assign({},m,{mode:'tdm'});const r=nmStart0.call(this,m);nmGmHud();return r;};
 const nmRS0=mpCliRS;mpCliRS=function(rs){try{if(rs&&MP.gm&&rs.gm===MP.gm)nmVarHud(rs);}catch(e){}return nmRS0.apply(this,arguments);};
@@ -29694,6 +29695,99 @@ function nmEndScreen(m){
  if(MP.on&&MP.st==='post'){const w=mpEl('xOnWait');if(w)w.textContent='Match over \u00b7 Play Again starts a new match with the same players';
   const st=mpEl('xOnStart');if(st)st.hidden=!NET.host;}
 }catch(e){}};}
+// Solo rooms (Surf / Aim Training / Range): the page runs the offline arena and renders the server's authoritative state.
+function nmSoloOn(m){return !!(MP.cl&&NET.socket&&MP.st==='game'&&MP.gm===m);}
+function nmSoloMkTarget(t){
+ const o={id:t.id,type:t.type,drill:t.drill,idx:t.idx,g:null,hit:[],mats:[]};
+ if(t.type==='sph'){const mat=new THREE.MeshLambertMaterial({color:0xff4655,emissive:0x551018});const m=new THREE.Mesh(xG('Sphere',0.35,18,14),mat);m.userData.aim=o;o.g=m;o.hit=[m];o.mats=[mat];}
+ else{const g=new THREE.Group(),bm=new THREE.MeshLambertMaterial({color:0x8a96a3}),hm=new THREE.MeshLambertMaterial({color:t.type==='head'?0xffd34d:0xff4655});const body=new THREE.Mesh(xG('Capsule',0.35,0.8,4,10),bm);body.position.y=.85;const head=new THREE.Mesh(xG('Sphere',0.25,12,10),hm);head.position.y=1.75;g.add(body,head);o.g=g;o.hit=[body,head];o.mats=[bm,hm];}
+ AG.add(o.g);AM.tg.push(o);return o;
+}
+function nmSoloClearTargets(){const map=MP.soloTg;if(!map)return;for(const [id,o] of map){try{AG.remove(o.g);}catch(e){}const i=AM.tg.indexOf(o);if(i>=0)AM.tg.splice(i,1);for(const m of o.mats||[])try{m.dispose();}catch(e){}}map.clear();}
+function nmSoloTargets(list){
+ const map=MP.soloTg||(MP.soloTg=new Map()),seen=new Set();
+ for(const t of list||[]){seen.add(t.id);let o=map.get(t.id);if(!o){o=nmSoloMkTarget(t);map.set(t.id,o);}
+  o.type=t.type;o.drill=t.drill;o.idx=t.idx;o.dead=!!t.dead||t.alive===false;
+  if(t.type==='sph')o.g.position.set(t.x,t.y,t.z);else{o.g.position.set(t.x,0,t.z);o.g.rotation.y=t.yaw||0;}
+  o.g.visible=!o.dead;}
+ for(const [id,o] of map){if(seen.has(id))continue;try{AG.remove(o.g);}catch(e){}const i=AM.tg.indexOf(o);if(i>=0)AM.tg.splice(i,1);for(const m of o.mats||[])try{m.dispose();}catch(e){}map.delete(id);}
+}
+function nmSoloHud(){
+ if(!MP.cl||!NET.socket)return;
+ const gm=MP.gm;
+ if(gm==='surf'){try{surfSplits();setT('xsT',fmt(sv.t));const u=Math.round(Math.hypot(sv.v.x,sv.v.z)*40);if(u!==sv.u){sv.u=u;$('xsV').innerHTML=u+' <small>u/s</small>';}}catch(e){}return;}
+ if(gm!=='aim'&&gm!=='range')return;
+ try{
+  const S=MP.soloSnap||{},dr=gm==='range'?(S.drill||'free'):'free';
+  AM.dr=dr;AM.t=gm==='aim'?Math.max(0,60-(S.time||0)):(dr==='free'?Math.max(0,120-(S.time||0)):60);
+  AM.sc=S.score|0;const st=S.stats||{};AM.sh=st.shots|0;AM.hit=st.hits|0;AM.hs=st.hs|0;AM.k=st.kills|0;AM.ttk=st.ttk||0;AM.best=S.best??AM.best;
+  AM.ammo=S.ammo??AM.ammo;AM.rl=S.reload||0;
+  const gun=S.gun||aimW();let wi=AIM_W.indexOf(gun);if(wi<0){AIM_W.push(gun);wi=AIM_W.length-1;}AM.w=wi;rw=gun==='Knife'?'knife':'pri';
+  if(MP.soloGun!==gun){MP.soloGun=gun;try{onSkin();setScope(false);}catch(e){}}
+  aimHud();
+  if(gm==='range'){
+   try{rgInit();}catch(e){}
+   RG.sp.visible=dr==='spike';RG.wall.visible=dr==='spray';RG.line.visible=dr==='strafe';
+   if(Array.isArray(S.strafeTtk))RG.ttk=S.strafeTtk.slice();
+   if(S.spike){RG.pct=S.spike.pct|0;RG.S.t=S.spike.t;RG.S.dp=S.spike.dp;RG.S.half=!!S.spike.half;RG.S.pop=!!S.spike.pop;RG.S.done=S.spike.done;}
+   if(Array.isArray(S.targets)){const sd=S.targets.filter(t=>t.drill==='spike');for(let i=0;i<RG.sd.length;i++)if(RG.sd[i])RG.sd[i].dead=!(sd[i]&&sd[i].alive&&!sd[i].dead);}
+   if(Array.isArray(S.spray)){for(let i=0;i<RG.dots.length;i++){const d=RG.dots[i],p=S.spray[i];if(p){d.visible=true;d.position.set(p[0],p[1]-3,0.01);}else d.visible=false;}}
+   rgPanel();
+   if(dr==='spike'&&S.spike){const s=Math.max(0,Math.ceil(S.spike.t));$('timer').textContent='0:'+(s<10?'0':'')+s;$('timer').style.color='';}
+   else if(dr!=='free'){$('timer').textContent='RANGE';$('timer').style.color='';}
+  }
+ }catch(e){}
+}
+function nmSoloStart(m){
+ if(m.v!==MP_V)return mpLost('The host runs a different game version.');
+ if(!xReady)return mpLost("The game engine isn't ready yet.");
+ const gm=MP.gm,map=m.map;
+ MP.cl=false;MP.st='loading';MP.me=m.you;MP.team=m.team;MP.inT=0;MP.sq=0;MP.soloEnd=null;MP.soloSnap=null;MP.soloGun='';
+ try{$('result').style.display='none';}catch(e){}
+ nmSoloClearTargets();
+ if(gm==='surf'){SM=map==='utopia'?'utopia':'boreas';startSurf();}
+ else{AM.dr='free';startAim();try{aimClear();}catch(e){}try{rgInit();RG.sp.visible=false;RG.wall.visible=false;RG.line.visible=false;rgDots();rgPanel();}catch(e){}}
+ MP.cl=true;MP.st='game';MP.loadT=0;NET.ready=false;NET.readyAt=0;NET.loadAt=0;NET.latest=null;
+ const me=(m.u||[]).find(e=>e[0]===m.you);if(me){player.x=me[4];player.z=me[6];player.y=gm==='surf'?me[5]-R0-0.4:0;}
+ if(gm==='surf'){try{sv.t=0;sv.on=false;sv.done=false;sv.cp=0;sv.sp=[];sv.best=SBEST[SM].best;sv.bestSp=SBEST[SM].bestSp;surfSplits();}catch(e){}}
+ nmSoloHud();
+ say('Online '+((typeof NM_NAMES!=='undefined'&&NM_NAMES[gm])||gm)+' · solo server room · '+(MP.pub?'public match':'room '+MP.code),2200);
+}
+function nmSoloSnap(m){
+ const S=m&&m.solo;if(!S)return;MP.soloSnap=S;
+ const gm=MP.gm;
+ if(gm==='surf'){
+  if(S.map&&S.map!==SM&&['boreas','utopia'].includes(S.map))SM=S.map;
+  sv.t=+S.time||0;sv.on=!!S.on;sv.done=!!S.finished;sv.cp=S.cp|0;sv.sp=Array.isArray(S.splits)?S.splits.slice():[];sv.best=S.best==null?null:+S.best;sv.bestSp=Array.isArray(S.bestSplits)?S.bestSplits.slice():[];
+  if(Array.isArray(S.p)){sv.p.set(S.p[0],S.p[1],S.p[2]);player.x=S.p[0];player.y=S.p[1]-R0-0.4;player.z=S.p[2];}
+  if(Array.isArray(S.v))sv.v.set(S.v[0],S.v[1],S.v[2]);
+  sv.gr=!!S.gr;sv.u=Number.isFinite(S.u)?S.u:-1;
+  try{CPS.forEach((c,i)=>c.m.material.color.setHex(i<sv.cp?0x5fffb0:0xffd34d));SBEST[SM]={best:sv.best,bestSp:sv.bestSp};}catch(e){}
+  for(const v of m.ev||[])if(v[0]==='solo'){
+   if(v[1]==='cp'){try{say('Checkpoint '+v[2]+' · '+fmt(v[3]),1200);blip(880,0.15,'sine',0.2);}catch(e){}}
+   else if(v[1]==='reset'){try{say(sv.cp?'Back to checkpoint '+sv.cp:'Back to start',1000);blip(140,0.25,'sawtooth',0.15);}catch(e){}yaw=0;pitch=-0.15;}
+   else if(v[1]==='clank'){try{blip(1900,0.05,'square',0.1);blip(2700,0.07,'triangle',0.08);}catch(e){}}
+   else if(v[1]==='finish'){try{blip(880,0.5,'triangle',0.3);}catch(e){}}
+  }
+  nmSoloHud();return;
+ }
+ if(Array.isArray(S.p)){player.x=S.p[0];player.z=S.p[2];player.y=0;}
+ const h=(m.u||[]).find(e=>e[0]===MP.me);if(h){player.x=h[4];player.z=h[6];player.y=0;}
+ player.hp=100;player.armor=0;
+ nmSoloTargets(S.targets||[]);
+ for(const v of m.ev||[])if(v[0]==='solo'){
+  if(v[1]==='defused'){try{say('Spike defused · '+(+v[2]).toFixed(1)+' s left',2500);SFX.stinger(true);}catch(e){}}
+  else if(v[1]==='detonated'){try{say('Spike detonated',2500);blip(90,0.5,'sawtooth',0.25);}catch(e){}}
+ }
+ nmSoloHud();
+}
+{const t0=surfTick;surfTick=function(dt){if(nmSoloOn('surf')){nmSoloHud();return;}return t0.apply(this,arguments);};}
+{const t0=aimTick;aimTick=function(dt){if(nmSoloOn('aim')||nmSoloOn('range')){nmSoloHud();return;}return t0.apply(this,arguments);};}
+{const r0=surfReset;surfReset=function(full){if(nmSoloOn('surf')){if(full)netSend({t:'solo',a:'restart'});return;}return r0.apply(this,arguments);};}
+{const r0=rgSet;rgSet=function(dr){if(nmSoloOn('range')){netSend({t:'solo',a:'drill',d:String(dr)});return;}return r0.apply(this,arguments);};}
+{const r0=rgDots;rgDots=function(){if(nmSoloOn('range')){netSend({t:'solo',a:'clear'});return;}return r0.apply(this,arguments);};}
+{const f0=aimFire;aimFire=function(hv){if(nmSoloOn('aim')||nmSoloOn('range')){const now=performance.now();NET.firePulse=now+80;NET.firePend=1;NET.firePendH=hv?1:0;if(hv)NET.fireHeavy=now+80;return;}return f0.apply(this,arguments);};}
+{const s0=mpCliSnap;mpCliSnap=function(m){if(MP.cl&&NET.socket&&['surf','aim','range'].includes(MP.gm)&&MP.st==='game'){nmSoloSnap(m);return;}return s0.apply(this,arguments);};}
 // Solo rooms (Surf / Aim Training / Range): the server's end frame carries the solo result; the page shows its own screen.
 {const e0=mpCliMsg;mpCliMsg=function(m){if(m&&m.t==='end'&&m.solo)MP.soloEnd=m.solo;return e0.apply(this,arguments);};}
 {const e0=dmEnd;dmEnd=function(){
