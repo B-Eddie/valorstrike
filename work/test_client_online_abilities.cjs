@@ -217,8 +217,8 @@ Math.random=mulberry(SEED*104729+1);require('vm').runInContext(`Math.random=(${m
     const rs=sim.roundState?sim.roundState(u):null;if(rs){const s=[...room.sessions].find(([w,s])=>s.u===u);if(s)room.send(s[0],{t:'ao',k:'c',ok:true,rs});}
     await step(250);
     const b={eff:effSig(sim),ce:sim.castEvents.length,state:stateOf(u,A)};
-    mouse(2,true);await step(40);await tap(k,100);
-    const mid={dash:!!u.dash,gearOn:!!u.gearOn,slides:A.slides,flash:(()=>{const e=sim.effects.filter(x=>x.kind==='flash').pop();return e?e.at-sim.time:null;})()};
+    mouse(2,true);await step(40);const tKey=sim.time;await tap(k,100);
+    const mid={dash:!!u.dash,gearOn:!!u.gearOn,slides:A.slides,flash:(()=>{const e=sim.effects.filter(x=>x.kind==='flash').pop();return e?e.at-tKey:null;})()};
     mouse(2,false);
     if(xe('!!(J.eq&&J.eq.st!=="rec")'))await eqStep(true);
     await step(500);
@@ -229,7 +229,7 @@ Math.random=mulberry(SEED*104729+1);require('vm').runInContext(`Math.random=(${m
     if(agent==='Iso'){const e=sim.effects.filter(x=>x.kind==='conting').pop();if(!e||Math.abs(e.speed-3)>.01)fail(`${tag} ALT: Iso half-speed wall ${e&&e.speed}`);}
     if(agent==='Waylay'){if(!mid.dash)fail(`${tag} ALT: Waylay dash missing`);}
     if(agent==='Yoru'){const e=sim.effects.filter(x=>x.kind==='decoy').pop();if(!e||e.speed!==0||e.still!==1)fail(`${tag} ALT: Yoru silent echo ${e&&e.speed}/${e&&e.still}`);}
-    if(agent==='KAY/O'){const e=sim.effects.filter(x=>x.kind==='flash').pop();if(!e||!(e.at-sim.time<.75&&e.at-sim.time>.25))fail(`${tag} ALT: KAY/O delayed flash ${e&&(e.at-sim.time)}`);}
+    if(agent==='KAY/O'){const e=sim.effects.filter(x=>x.kind==='flash').pop();if(!e||!(mid.flash>=.95&&mid.flash<1.25))fail(`${tag} ALT: KAY/O delayed flash ${e&&mid.flash}`);}
     altTests++;
    }
   }
