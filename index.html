@@ -37542,21 +37542,28 @@ G_.kadSdrone = kadSdrone;
 // What each map has in VALORANT (wiki.playvalorant.com, per map page), and the kind used here:
 //   Ascent   A Door (A Link -> A Site) and B Door (Market -> B Site): switch-operated shutters, open at round start,
 //            impenetrable while closed, 500 HP (destroyed = open for the round)                      -> toggle + hp
-//   Bind     one automatic door in each teleporter exit room (B Exit, A Exit): opens only for a unit inside the room,
-//            gunfire passes through it                                                                  -> auto, side, shots:false
-//   Fracture A Door: automatic sliding doors that open for any unit near them (video walkthrough: "opens up like a supermarket
-//            door as you go near it ... based off your presence"); the port has the A Hall -> A Main passage with both door
-//            leaves baked closed and no floor / north wall                                          -> two auto doors + CUTS + ANNEX
-//   Ascent   Mid/Link destructible panels (2, 400 HP, bullets only) + A Window glass (1 HP)                                  -> panel
-//   Haven    Mid Garage destructible panels (2) and Mid Window panel (1): 400 HP, bullets only, do not block movement       -> panel
-//   Breeze   Mechanical switch door at A (closed at start, indestructible, both sides) + one-way automatic Mid chute door;
-//            old Mid Hall geometry is missing from the port so both are free-standing approximations at the callouts       -> toggle / auto
-//   Icebox, Pearl, Split: no doors.
+//   Bind     one automatic door in each teleporter exit room (B Exit, A Exit): closed by default, opens only for a
+//            player / object inside the exit room, gunfire passes through it                           -> auto, side, shots:false
+//   Fracture A Door: automatic sliding doors that open instantly for any unit near them on either side (both leaves of
+//            the port's A Hall passage); the port has the A Hall -> A Main passage with both door leaves baked closed
+//            and no floor / north wall                                                                 -> two auto doors + CUTS + ANNEX
+//   Breeze   Mid Hall automatic door: opens instantly from either side for a player or an object (loud cue), plus the
+//            A mechanical switch door (closed at start, cannot be re-activated until it finishes moving) -> auto (both
+//            sides) + toggle; old Mid Hall / chute geometry is missing from the port so both are free-standing
+//   Lotus    A and C rotating doors: activated from either side by a toggle button, rotate 180 degrees over 10 s
+//            (v8.0), passable during the turn; plus the 400 HP breakable wall between A Main and A Link -> rotate / break
+//   Sunset   B Market mechanical door: switch on the Market side, closed / opened, impenetrable closed, 500 HP
+//            (destroyed = open for the round)                                                          -> toggle + hp
+//   Abyss    both Vent doors: 120 HP, absorb damage and gunfire while intact (destroyed = open for the round) -> break
+//   Ascent   Mid/Link destructible panels (2, 400 HP, bullets only) + A Window glass (1 HP)                   -> panel
+//   Haven    Mid Garage destructible panels (2) and Mid Window panel (1): 400 HP, bullets only, do not block movement -> panel
+//   Icebox, Pearl, Split: no doors (wiki Icebox / Pearl / Split; Pearl has no map mechanics; Split has rope ascenders only).
 //
 // Each door is an oriented box: centre (x, y, z), width w along its width axis u = (cos a, sin a) (a in degrees; the
 // maps are rotated, so a follows the map's wall grid), thickness T across it (v = (-sin a, cos a)), height h from
-// the floor y. Positions are measured from each map's collision: the doorway's jambs (rays along u), its lintel (ray
-// up) and the nav route between the two callouts the wiki names.
+// the floor y. A sliding door moves its whole box along +u by o * (w + T/2); a shutter raises it by o * h; a rotating
+// door blocks as the closed slab outside the passable window 0.3 < o < 0.7 (the page turns its panel 180 degrees at
+// the same rate). Collision, shot rays and the page's drawn panel use the same offsets and travel, so they stay in step.
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.XDoors=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const T=.3; // slab thickness: the motor's capsule radius is 0.45, so a fast step cannot cross a closed door
@@ -37595,12 +37602,13 @@ G_.kadSdrone = kadSdrone;
    {id:'haven-garage-panel-2', kind:'panel', x:-19.95, y:5.0, z:7.05, a:21.2, w:2.85, h:3.7, hp:400, color:0x8d7d66, name:'Mid Garage Destructible Panel'},
    {id:'haven-mid-window-panel', kind:'panel', x:-1.0, y:7.0, z:19.65, a:0, w:2.4, h:2.2, hp:400, color:0x8d7d66, name:'Mid Window Destructible Panel'}
   ],
-  // Breeze (old wiki Map:Breeze rev 105067): mechanical switch door (closed at round start, indestructible, works both sides)
-  // and the automatic one-way chute door from Mid Hall into Mid. The port lacks the old Mid Hall/chute room, so both are
-  // free-standing approximations at the wiki callout positions (free:true = no jamb / passage geometry check).
+  // Breeze: A mechanical switch door (closed at round start, indestructible, cannot be re-activated until it finishes
+  // moving: patch 3.09 / 8.01) and the Mid Hall automatic door (opens from either side for a player or an object: wiki).
+  // The port lacks the old Mid Hall / A Switch geometry, so both are free-standing approximations at the callout
+  // positions (free:true = no jamb / passage geometry check).
   breeze:[
    {id:'breeze-mech-door', kind:'toggle', x:6.2, y:12.0, z:-26.3, a:-16.5, w:4.5, h:3.4, tt:2.5, open0:0, free:true, name:'A Hall Mechanical Door'},
-   {id:'breeze-chute-door', kind:'auto', x:-0.6, y:6.0, z:3.9, a:0, w:3.6, h:3.2, side:-1, free:true, name:'Mid Chute One-Way Door'}
+   {id:'breeze-chute-door', kind:'auto', x:-0.6, y:6.0, z:3.9, a:0, w:3.6, h:3.2, free:true, name:'Mid Hall Automatic Door'}
   ]
  };
  const EMPTY=[];
@@ -37632,41 +37640,60 @@ G_.kadSdrone = kadSdrone;
  function door(map,id){return list(map).find(d=>d.id===id)||null;}
  function ang(d){return (d.a!=null?d.a:d.ax?90:0)*Math.PI/180;}
  function operated(d){return d.kind==='toggle'||d.kind==='rotate';}
- // a rotating door blocks at rest and lets units through only in the middle of its turn
+  // a rotating door is passable while its panel is across the doorway (roughly the middle of the 180 degree turn).
+ // Collision is the doorway slab outside that window and empty inside it, so a body can always cross the gap; the
+ // slab never shuts on a body: the turn waits before it would leave or enter the passable window while a body is in
+ // the doorway (no clip, no push).
  function rotGap(o){return o>.3&&o<.7;}
  function isOpen(d,s){
-  if(d.hp&&s.hp<=0&&(d.kind==='break'||d.kind==='panel'||d.kind==='toggle'))return true;
+  if(d.hp&&s&&s.hp<=0&&(d.kind==='break'||d.kind==='panel'||d.kind==='toggle'))return true;
   if(d.kind==='rotate')return rotGap(s.o);
   if(d.kind==='break'||d.kind==='panel')return false;
   return s.o>=.97;
  }
  function reset(map,st){const L=list(map);for(let i=0;i<L.length;i++){const d=L[i],s=st[i];if(!s)continue;s.cd=0;s.hp=d.hp||0;
   if(d.kind==='toggle'){s.o=s.tgt=d.open0===0?0:1;}else{s.o=0;s.tgt=0;}}}
- function newState(map){const st=list(map).map(()=>({o:0,hp:0,tgt:0,cd:0}));reset(map,st);return st;}
- // local frame of a door (u = along width, v = across thickness)
+ function newState(map){const L=list(map);const st=new Array(L.length);for(let i=0;i<L.length;i++)st[i]={o:0,hp:0,tgt:0,cd:0};reset(map,st);return st;}
+ // local frame of a door (u = along width, v = across thickness); allocates for external callers
  function frame(d){const a=ang(d),ux=Math.cos(a),uz=Math.sin(a);return {ux,uz,vx:-uz,vz:ux};}
- // blocking box of one door at its current state: auto doors slide one panel along u, shutters rise into the lintel
- function box(d,s){const F=frame(d),o=s&&s.o||0,off=d.kind==='auto'?o*(d.w+T*.5):0,y0=d.y+(d.kind==='toggle'?o*d.h:0);
-  return {cx:d.x+F.ux*off,cz:d.z+F.uz*off,ux:F.ux,uz:F.uz,vx:F.vx,vz:F.vz,hw:d.w/2,ht:T/2,y0,y1:d.y+d.h+(d.kind==='toggle'?o*d.h:0)};}
+ // scratch boxes: the hot paths (blocked, ray, occupied, step) never allocate
+ const CLOSED={o:0}, _NS={o:0}, _BOXB={}, _BOXO={}, _BOXC={}, _BOXR={};
+ // blocking box of one door in state s, written into `b` (new object when omitted). The offset and height follow the
+ // panel: auto slides along +u by o*(w+T/2), toggle rises by o*h; rotate keeps the doorway slab box and is skipped while
+ // rotGap(o) is true.
+ function box(d,s,b){
+  const o=s&&Number.isFinite(s.o)?s.o:0;
+  const a=(d.a!=null?d.a:d.ax?90:0)*Math.PI/180;
+  const ca=Math.cos(a),sa=Math.sin(a),ux=ca,uz=sa,vx=-sa,vz=ca;
+  let cx=d.x,cz=d.z,y0=d.y,y1=d.y+d.h;
+  if(d.kind==='auto'){const off=o*(d.w+T*.5);cx+=ux*off;cz+=uz*off;}
+  else if(d.kind==='toggle'){const off=o*d.h;y0+=off;y1+=off;}
+  const out=b||{};
+  out.cx=cx;out.cz=cz;out.ux=ux;out.uz=uz;out.vx=vx;out.vz=vz;out.hw=d.w/2;out.ht=T/2;out.y0=y0;out.y1=y1;
+  return out;
+ }
  function overlapsBox(b,x,z,r,y,h){
   if(y+h<=b.y0||y>=b.y1)return false;
   const dx=x-b.cx,dz=z-b.cz,u=dx*b.ux+dz*b.uz,v=dx*b.vx+dz*b.vz;
   const du=Math.max(0,Math.abs(u)-b.hw),dv=Math.max(0,Math.abs(v)-b.ht);
   return du*du+dv*dv<r*r;
  }
- function blocks(d,s){if(d.kind==='panel')return false;return !isOpen(d,s);}
+ // movement: panels never block bodies; broken doors (hp 0) are gone; every other slab blocks by its real box
+ function blocks(d,s){if(d.kind==='panel')return false;if(d.kind==='rotate')return !rotGap(s&&s.o);if(d.hp&&s&&s.hp<=0&&(d.kind==='break'||d.kind==='toggle'))return false;return true;}
  function blocked(map,st,x,z,r,y,h){
-  if(!st||!list(map).length)return false;r=r==null?.45:r;h=h==null?1.8:h;
+  if(!st||!list(map).length)return false;if(!Number.isFinite(x)||!Number.isFinite(z))return false;r=r==null?.45:r;h=h==null?1.8:h;if(!Number.isFinite(r)||!Number.isFinite(h))return false;
+  const y0=y==null?0:y;if(!Number.isFinite(y0))return false;
   const L=list(map);
-  for(let i=0;i<L.length;i++){const d=L[i],s=st[i];if(!s||!blocks(d,s))continue;if(overlapsBox(box(d,s),x,z,r,y,h))return true;}
+  for(let i=0;i<L.length;i++){const d=L[i],s=st[i];if(!s||!blocks(d,s))continue;const b=box(d,s,_BOXB);if(overlapsBox(b,x,z,r,y0,h))return true;}
   return false;
  }
- // ray vs the closed door boxes: {distance, id} of the nearest hit, or null (Bind's exit doors let gunfire through)
+ // ray vs the door boxes in their current pose: {distance, id} of the nearest hit, or null (Bind's exit doors let gunfire through)
  function ray(map,st,ox,oy,oz,dx,dy,dz,max){
   if(!st||!list(map).length)return null;max=max==null?200:max;const L=list(map);let best=null,bd=max;
-  for(let i=0;i<L.length;i++){const d=L[i],s=st[i];if(!s||d.shots===false)continue;
-   if(d.kind==='panel'?s.hp<=0:isOpen(d,s))continue;
-   const b=box(d,s);
+  if(!(max>0))return null;
+  for(let i=0;i<L.length;i++){const d=L[i],s=st[i];if(!s||d.shots===false)continue;if(d.kind==='rotate'&&rotGap(s.o))continue;
+   if(d.kind==='panel'||d.kind==='break'||(d.kind==='toggle'&&d.hp)){if(s.hp<=0)continue;}
+   const b=box(d,s,_BOXR);
    let t0=0,t1=bd;
    const ou=(ox-b.cx)*b.ux+(oz-b.cz)*b.uz, ov=(ox-b.cx)*b.vx+(oz-b.cz)*b.vz;
    const du=dx*b.ux+dz*b.uz, dv=dx*b.vx+dz*b.vz;
@@ -37681,33 +37708,46 @@ G_.kadSdrone = kadSdrone;
  // an operated door takes USE only at rest (VALORANT: a door cannot be re-activated until it finishes moving), and
  // never once destroyed
  function canUse(d,s){return !!d&&operated(d)&&!!s&&s.o===s.tgt&&!(d.hp&&s.hp<=0);}
- function near(map,st,x,z,r,y){if(!st)return null;const L=list(map);let best=null,bd=1e9;const rr=r==null?2.2:r;
+ function near(map,st,x,z,r,y){if(!st||!Number.isFinite(x)||!Number.isFinite(z))return null;const L=list(map);let best=null,bd=1e9;const rr=r==null?2.2:r;
   for(let i=0;i<L.length;i++){const d=L[i];if(!canUse(d,st[i]))continue;const dx=x-d.x,dz=z-d.z,dist=Math.hypot(dx,dz);if(dist>d.w/2+rr)continue;if(y!=null&&(y<d.y-1||y>d.y+d.h+1))continue;if(dist<bd){bd=dist;best=d;}}
   return best;
  }
  function toggle(map,st,id){const d=door(map,id);if(!d)return false;const s=st[list(map).indexOf(d)];if(!canUse(d,s))return false;s.tgt=s.tgt>.5?0:1;return true;}
  function setOpen(map,st,id,open){const d=door(map,id);if(!d)return false;const s=st[list(map).indexOf(d)];if(!s)return false;if(d.kind==='toggle'){s.tgt=open?1:0;s.o=open?1:0;}else if(d.kind==='rotate'){s.o=open?.5:0;s.tgt=open?.5:0;}return true;}
- function damage(map,st,id,amount){const d=door(map,id);if(!d||!d.hp||!(d.kind==='break'||d.kind==='panel'||d.kind==='toggle'))return false;const s=st[list(map).indexOf(d)];if(!s||s.hp<=0)return false;s.hp=Math.max(0,s.hp-Math.max(0,amount||0));return true;}
+ function damage(map,st,id,amount){const d=door(map,id);if(!d||!d.hp||!(d.kind==='break'||d.kind==='panel'||d.kind==='toggle'))return false;const s=st[list(map).indexOf(d)];if(!s||s.hp<=0)return false;const a=Number.isFinite(amount)?Math.max(0,amount):0;s.hp=Math.max(0,s.hp-a);return true;}
  function dead(s){return !!s&&s.hp<=0;}
- function sideOf(d,F,u){return (u.x-d.x)*F.vx+(u.z-d.z)*F.vz;}
- function live(u){return !!u&&u.hp!==0&&u.alive!==false;}
- // a unit standing in the doorway keeps a closing door from shutting on it (no unit is ever trapped inside a slab)
- function occupied(d,units){const b=box(d,{o:0});for(const u of units||[]){if(!live(u))continue;const y=u.y==null?d.y:u.y;if(overlapsBox(b,u.x,u.z,.47,y,1.8))return true;}return false;}
- // one tick: auto doors react to units and animate; operated doors run toward tgt (tt seconds end to end)
+ function sideOf(d,ux,uz,vx,vz,u){return (u.x-d.x)*vx+(u.z-d.z)*vz;}
+ function live(u){return !!u&&u.hp!==0&&u.alive!==false&&Number.isFinite(u.x)&&Number.isFinite(u.z)&&(u.y==null||Number.isFinite(u.y));}
+ // a unit standing in the closed doorway keeps a closing shutter / sliding door from shutting on it (no unit is ever
+ // trapped inside or pushed by a slab). Uses the closed box: while closing, the whole doorway footprint is protected.
+ function occupied(d,units){if(!units||!units.length)return false;const b=box(d,CLOSED,_BOXC);
+  for(let i=0;i<units.length;i++){const u=units[i];if(!live(u))continue;const y=u.y==null?d.y:u.y;if(overlapsBox(b,u.x,u.z,.47,y,1.8))return true;}return false;}
+ // one tick: auto doors react to units and animate; operated doors run toward tgt (tt seconds end to end), and pause
+ // while a unit stands in the way of a closing slab / the sweep of a rotating panel
  // units: [{x,y,z}] of live units (the player, allies, bots; the server passes its units)
  function step(map,st,units,dt){
-  if(!st||!dt||dt<=0)return false;const L=list(map);let ch=false;
+  if(!st||!Number.isFinite(dt)||dt<=0)return false;const L=list(map);let ch=false;
   for(let i=0;i<L.length;i++){const d=L[i],s=st[i];if(!s)continue;
    if(d.kind==='auto'){
     if(s.cd>0)s.cd=Math.max(0,s.cd-dt);
-    let nearUnit=false;const F=frame(d),rr=d.w/2+2.2;
-    for(const u of units||[]){if(!live(u))continue;const dx=u.x-d.x,dz=u.z-d.z;if(dx*dx+dz*dz>rr*rr)continue;const y=u.y==null?d.y:u.y;if(y<d.y-1.2||y>d.y+d.h+1.2)continue;if(d.side&&sideOf(d,F,u)*d.side<=0)continue;nearUnit=true;break;}
-    if(nearUnit){s.tgt=1;s.cd=1.2;}else if(s.cd<=0&&!occupied(d,units)){s.tgt=0;}
-    const rate=s.tgt>s.o?3.2:2.4,no=clamp(s.o+(s.tgt>s.o?rate*dt:-rate*dt));if(no!==s.o){s.o=no;ch=true;}
+    let nearUnit=false;const a=ang(d),ca=Math.cos(a),sa=Math.sin(a),vx=-sa,vz=ca,rr=d.w/2+2.2,rr2=rr*rr;
+    if(units)for(let k=0;k<units.length;k++){const u=units[k];if(!live(u))continue;const dx=u.x-d.x,dz=u.z-d.z;if(dx*dx+dz*dz>rr2)continue;const y=u.y==null?d.y:u.y;if(y<d.y-1.2||y>d.y+d.h+1.2)continue;if(d.side&&((dx*vx+dz*vz)*d.side<=0))continue;nearUnit=true;break;}
+    if(nearUnit){s.tgt=1;s.cd=1.2;}else if(s.cd<=0){s.tgt=0;}
+    if(s.o!==s.tgt){
+     const closing=s.tgt<s.o;
+     if(!(closing&&occupied(d,units))){
+      const rate=s.tgt>s.o?3.2:2.4,no=clamp(s.o+(s.tgt>s.o?rate*dt:-rate*dt));
+      if(no!==s.o){s.o=no;ch=true;}
+     }
+    }
    }else if(operated(d)){
     if(s.o!==s.tgt){const rate=1/(d.tt||3);let no=s.tgt>s.o?Math.min(s.tgt,s.o+rate*dt):Math.max(s.tgt,s.o-rate*dt);
-     if(isOpen(d,s)&&!isOpen(d,{o:no,hp:s.hp})&&occupied(d,units))no=s.o;
-     if(no!==s.o){s.o=no;ch=true;}}
+     if(d.kind==='rotate'){
+      // the gap is open while 0.3 < o < 0.7: pause a turn that would close the gap onto a body standing in the doorway
+      if(s.o>.3&&s.o<.7&&rotGap(s.o)&&!rotGap(no)&&occupied(d,units))no=s.o;
+     }else if(no<s.o&&occupied(d,units))no=s.o;
+     if(no!==s.o){s.o=no;ch=true;}
+    }
    }
   }
   return ch;
@@ -37718,11 +37758,11 @@ G_.kadSdrone = kadSdrone;
  const STUCK=typeof WeakMap!=='undefined'?new WeakMap():null;
  function assist(map,st,bots,dt){
   if(!st||!bots||!bots.length||!STUCK)return false;const L=list(map);let ch=false;
-  for(const u of bots){if(!live(u))continue;const key=u.ref||u;
-   let at=null;for(let i=0;i<L.length;i++){const d=L[i],s=st[i];if(!s||!blocks(d,s))continue;const F=frame(d),dx=u.x-d.x,dz=u.z-d.z;
-    if(Math.abs(dx*F.ux+dz*F.uz)>d.w/2+.3||Math.abs(dx*F.vx+dz*F.vz)>.9)continue;const y=u.y==null?d.y:u.y;if(y<d.y-1.2||y>d.y+d.h)continue;at=i;break;}
+  for(let b=0;b<bots.length;b++){const u=bots[b];if(!live(u))continue;const key=u.ref||u;
+   let at=-1;for(let i=0;i<L.length;i++){const d=L[i],s=st[i];if(!s||!blocks(d,s))continue;const a=ang(d),ux=Math.cos(a),uz=Math.sin(a),vx=-uz,vz=ux,dx=u.x-d.x,dz=u.z-d.z;
+    if(Math.abs(dx*ux+dz*uz)>d.w/2+.3||Math.abs(dx*vx+dz*vz)>.9)continue;const y=u.y==null?d.y:u.y;if(y<d.y-1.2||y>d.y+d.h)continue;at=i;break;}
    const m=STUCK.get(key);
-   if(at==null){if(m)STUCK.delete(key);continue;}
+   if(at<0){if(m)STUCK.delete(key);continue;}
    if(!m||m.i!==at||Math.hypot(u.x-m.x,u.z-m.z)>.25){STUCK.set(key,{i:at,x:u.x,z:u.z,t:0});continue;}
    m.t+=dt||0;if(m.t<1)continue;
    const d=L[at],s=st[at];
@@ -37735,7 +37775,7 @@ G_.kadSdrone = kadSdrone;
  function rows(map,st){const L=list(map),R=[];if(!st)return R;for(let i=0;i<L.length&&i<st.length;i++)R.push([L[i].id,+st[i].o.toFixed(3),Math.ceil(st[i].hp)]);return R;}
  function apply(map,st,rows){
   if(!st||!rows)return false;const L=list(map);let ch=false;
-  for(const r of rows){if(!Array.isArray(r)||r.length<3)continue;const i=L.findIndex(d=>d.id===r[0]);if(i<0||!st[i])continue;const s=st[i],o=clamp(+r[1]||0),hp=r[2]|0;if(s.o!==o||s.hp!==hp){s.o=o;s.tgt=o;s.hp=hp;ch=true;}}
+  for(const r of rows){if(!Array.isArray(r)||r.length<3)continue;let i=-1;for(let k=0;k<L.length;k++)if(L[k].id===r[0]){i=k;break;}if(i<0||!st[i])continue;const s=st[i],o0=+r[1],o=Number.isFinite(o0)?clamp(o0):s.o,h0=+r[2],hp=Number.isFinite(h0)?Math.max(0,Math.ceil(h0)):s.hp;if(s.o!==o||s.hp!==hp){s.o=o;s.tgt=o;s.hp=hp;ch=true;}}
   return ch;
  }
  // collision-patch.bin layout ([u32 nv][u32 ni][f32 xyz * nv][u32 idx * ni]) with the map's annex triangles appended; the bytes of
@@ -37754,21 +37794,29 @@ G_.kadSdrone = kadSdrone;
 // mirrors the host / server state, animates auto + operated doors, blocks movement through nmBlocked and shots through
 // xSbShotD, and turns USE (F) near an operated door into a toggle on the host / server. Offline / host: the local tick
 // drives the state (bots press switches / break doors through XDoors.assist); online client: the snapshot's `dr` rows do.
+// Door meshes are rewritten only while a door moves (the panel pose uses the same offsets as XDoors.box: rotate turns
+// the mesh about its centre, toggle rises by d.h, auto slides by d.w + T/2), the tick uses reused scratch arrays (no
+// per-frame allocation), open / close play one-shot audio cues (no looping source, no lights, no shadows, no new shaders).
 // This block runs inside the game scope: nmBlocked, xSbShotD, shoot, mpSend, mpCliSnap, mpHost5 and fSpawn are that
 // scope's function bindings, so the hooks reassign the bindings themselves (window.nmBlocked = ... was never called).
 (function(){
- const XD={key:'',group:null,st:null,meshes:[],last:0,shotHit:false,hooks:0};
+ const XD={key:'',group:null,st:null,meshes:[],last:0,shotHit:false,hooks:0,units:[],bots:[],warm:0};
  window.XDOOR=XD;
  function auth(){try{return !(typeof MP!=='undefined'&&MP&&MP.on&&MP.role==='client');}catch(e){return true;}}
  function active(){try{return typeof NM!=='undefined'&&NM.current&&mode==='five'&&FV&&FV.map===NM.current.key?NM.current:null;}catch(e){return null;}}
  function dispose(){
   if(XD.group){try{XD.group.parent&&XD.group.parent.remove(XD.group);XD.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}catch(e){}}
-  XD.group=null;XD.meshes=[];XD.st=null;
+  XD.group=null;XD.meshes=[];XD.st=null;if(XD.units)XD.units.length=0;if(XD.bots)XD.bots.length=0;
+ }
+ function doorSnd(m,dir){
+  try{const A=window.xGameAudio;if(!A||!A.play)return;const k=(dir>0?'scifi/doorOpen_':'scifi/doorClose_')+(m.idx%3<10?'00':'0')+(m.idx%3);const d=m.d;
+   A.play(k,'ui',{position:{x:d.x,y:d.y+d.h/2,z:d.z},gain:dir>0?.6:.5});}catch(e){}
  }
  function ensure(C){
   if(!C)return null;const X=window.XDoors;if(!X||!X.has(C.key)){if(XD.key!==C.key)dispose();XD.key=C.key;return null;}
   if(XD.key===C.key&&XD.group&&XD.group.parent===C.M.g&&XD.st)return XD;
   dispose();XD.key=C.key;XD.st=X.newState(C.key);
+  if(!XD.warm){XD.warm=1;try{const A=window.xGameAudio;if(A&&A.warm)for(let k=0;k<3;k++){A.warm('scifi/doorOpen_00'+k);A.warm('scifi/doorClose_00'+k);}}catch(e){}}
   const g=new THREE.Group();g.name='doors-'+C.key;C.M.g.add(g);XD.group=g;
   const L=X.list(C.key);
   for(let i=0;i<L.length;i++){const d=L[i];
@@ -37782,7 +37830,7 @@ G_.kadSdrone = kadSdrone;
     const postMat=new THREE.MeshLambertMaterial({color:0x3f444a});
     for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.16,d.h+.12,.24),postMat);p.position.set(s*d.w/2,(d.h+.12)/2,0);frame.add(p);}}
    g.add(frame);
-   XD.meshes.push({d,frame,mesh});
+   XD.meshes.push({d,frame,mesh,idx:i,po:null,lastDir:0,atEnd:true,dead:false});
   }
   // the map's door annex (floor / wall of a passage the port left open to the void; vendor/doors.cjs ANNEX): the same triangles the collision has
   try{const A=X.annex(C.key),G=A&&X.annexGeometry(C.key);if(G){const mk=(wall)=>{const pos=[],n=G.indices.length/3;for(let t=0;t<n;t++){const a=[0,1,2].map(k=>G.indices[t*3+k]),P=a.map(i=>[G.positions[i*3],G.positions[i*3+1],G.positions[i*3+2]]),
@@ -37795,26 +37843,39 @@ G_.kadSdrone = kadSdrone;
  }
  function xDoorPaint(){
   const st=XD.st;if(!st)return;
+  const X=window.XDoors,T=X&&Number.isFinite(X.T)?X.T:.3;
   for(let i=0;i<XD.meshes.length;i++){const m=XD.meshes[i],d=m.d,s=st[i];if(!s)continue;
    const dead=!!d.hp&&s.hp<=0;
-   m.mesh.visible=!dead;if(dead)continue;
-   if(d.kind==='rotate')m.mesh.rotation.y=s.o*Math.PI;           // turns 180 degrees about its centre
-   else if(d.kind==='toggle')m.mesh.position.y=d.h/2+s.o*d.h*.98; // shutter rises into the lintel
-   else if(d.kind==='auto')m.mesh.position.x=s.o*(d.w+.12);        // slides along +u, as XDoors.box
+   if(dead!==m.dead){m.dead=dead;m.mesh.visible=!dead;}
+   if(dead)continue;
+   const o=Number.isFinite(s.o)?s.o:0;
+   if(o===m.po)continue;
+   if(d.kind==='rotate')m.mesh.rotation.y=-o*Math.PI;           // turns with XDoors.box (a + o*PI)
+   else if(d.kind==='toggle')m.mesh.position.y=d.h/2+o*d.h;     // shutter rises into the lintel by d.h
+   else if(d.kind==='auto')m.mesh.position.x=o*(d.w+T*.5);      // slides along +u, as XDoors.box
+   if(m.po!==null&&m.po!==undefined){
+    let dir=0;
+    if(o>m.po){if(m.lastDir!==1||m.atEnd)dir=1;m.lastDir=1;m.atEnd=false;}
+    else if(o<m.po){if(m.lastDir!==-1||m.atEnd)dir=-1;m.lastDir=-1;m.atEnd=false;}
+    if(o<=1e-5||o>=1-1e-5)m.atEnd=true;
+    if(dir)doorSnd(m,dir);
+   }
+   m.po=o;
   }
  }
- function units(){
-  const U=[];
-  try{if(player&&player.hp>0)U.push({x:player.x,y:player.y,z:player.z});}catch(e){}
-  try{for(const a of allies)if(a&&a.alive!==false&&a.hp!==0)U.push({x:a.g.position.x,y:a.g.position.y,z:a.g.position.z,bot:1,ref:a});}catch(e){}
-  try{for(const b of bots)if(b&&b.alive)U.push({x:b.g.position.x,y:b.g.position.y,z:b.g.position.z,bot:1,ref:b});}catch(e){}
-  return U;
+ function fillUnits(){
+  const U=XD.units,B=XD.bots;U.length=0;B.length=0;let n=0;
+  const put=(x,y,z,bot,ref)=>{let s=U[n];if(!s)s=U[n]={x:0,y:0,z:0,bot:0,ref:null};s.x=x;s.y=y;s.z=z;s.bot=bot;s.ref=ref;n++;if(bot)B.push(s);};
+  try{if(player&&player.hp>0&&Number.isFinite(player.x)&&Number.isFinite(player.z))put(player.x,player.y,player.z,0,null);}catch(e){}
+  try{for(const a of allies)if(a&&a.alive!==false&&a.hp!==0&&a.g&&a.g.position&&Number.isFinite(a.g.position.x)&&Number.isFinite(a.g.position.z))put(a.g.position.x,a.g.position.y,a.g.position.z,1,a);}catch(e){}
+  try{for(const b of bots)if(b&&b.alive&&b.g&&b.g.position&&Number.isFinite(b.g.position.x)&&Number.isFinite(b.g.position.z))put(b.g.position.x,b.g.position.y,b.g.position.z,1,b);}catch(e){}
+  U.length=n;
  }
  function xDoorTick(){
   const C=active();if(!C)return;const X=window.XDoors;if(!X)return;
   ensure(C);
   const now=performance.now(),dt=XD.last?Math.min(.05,(now-XD.last)/1000):.016;XD.last=now;
-  if(XD.st&&auth()&&running){const U=units();X.step(C.key,XD.st,U,dt);X.assist(C.key,XD.st,U.filter(u=>u.bot),dt);}
+  if(XD.st&&auth()&&running){fillUnits();X.step(C.key,XD.st,XD.units,dt);X.assist(C.key,XD.st,XD.bots,dt);}
   xDoorPaint();
  }
  window.xDoorTick=xDoorTick;
@@ -37858,7 +37919,7 @@ G_.kadSdrone = kadSdrone;
    return host0.apply(this,arguments);
   };window.mpHost5=mpHost5;XD.hooks++;}
  // a new round restores doors (shutters open, auto / rotating doors closed, destructible doors full HP)
- if(typeof fSpawn==='function'){const sp0=fSpawn;fSpawn=function(){const C=active();if(C&&XD.st&&auth()){try{window.XDoors.reset(C.key,XD.st);xDoorPaint();}catch(e){}}return sp0.apply(this,arguments);};window.fSpawn=fSpawn;XD.hooks++;}
+ if(typeof fSpawn==='function'){const sp0=fSpawn;fSpawn=function(){const C=active();if(C&&XD.st&&auth()){try{window.XDoors.reset(C.key,XD.st);for(const m of XD.meshes){m.po=null;m.lastDir=0;m.atEnd=true;}xDoorPaint();}catch(e){}}return sp0.apply(this,arguments);};window.fSpawn=fSpawn;XD.hooks++;}
  // USE near an operated door
  addEventListener('keydown',e=>{
   if(e.code!=='KeyF'||e.repeat)return;

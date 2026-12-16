@@ -26,6 +26,7 @@ module.exports=null;
 // IDX=<file>: boot another index.html (A/B against a saved base page) - the harness reads <repo>/index.html through fs
 if(process.env.IDX){const rf=fs.readFileSync,want=path.join(__dirname,'..','index.html');fs.readFileSync=function(f,...a){if(typeof f==='string'&&path.resolve(f)===want)return rf.call(fs,process.env.IDX,...a);return rf.call(fs,f,...a);};}
 const {boot,lsStore}=require('./page_harness.cjs');
+const PICK=process.env.BENCH_MAP||arg('--map')||'ascent'; /* map under test: default ascent */
 const AGENT=A0,OUT=arg('--json'),REPS=+(arg('--reps')||2),NF=+(arg('--frames')||420),SEED=+(process.env.SEED||7),PROF=process.env.PROF!=='0',HASH=process.argv.includes('--hash');
 const H=boot({real3:true,seed:SEED,native:true,fastGlobal:true,ls:lsStore([['vs.gq','medium']])}),xe=H.xe;
 const tick=()=>new Promise(r=>setImmediate(r));
@@ -137,7 +138,7 @@ function profSplit(cp,TP,fr){const byId=new Map(cp.nodes.map(x=>[x.id,x])),key=x
  return {self:top(all,30),worstSelf:top(wst,25),owner:top(oAll,30),chains:top(oc,25),worstOwner:top(oW,25),worstFrames:worstW.length,thr:+thr.toFixed(1),w3};}
 (async()=>{
  const T0=Date.now();
- xe(`FV.pick="ascent";true`);H.$('pm5v5').click();await adv(50);if(!(await through()))throw Error('match did not start');
+ xe(`FV.pick=${JSON.stringify(PICK)};true`);H.$('pm5v5').click();await adv(50);if(!(await through()))throw Error('match did not start');
  for(let i=0;i<3000&&xe('bots.concat(allies).some(b=>b.xm&&!b.xm.valorant)');i++){H.advance(17);await new Promise(r=>setTimeout(r,10));}
  // the real loading gate builds the match then runs xWarmShaders behind the overlay; the harness stubs the agent wait, so run it here once the rigs are in
  xe('xPC=false;if(typeof window.xWarmShaders==="function")window.xWarmShaders();true');

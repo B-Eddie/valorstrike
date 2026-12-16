@@ -64,14 +64,19 @@ for(const key of maps){const L=Doors.list(key);assert(L.length>0,key+': no doors
  assert(!Doors.ray(M,st,outside.x,d.y+1,outside.z,F.vx*d.side,0,F.vz*d.side,5),'gunfire passes the closed exit door');
  run(M,st,[inside],.6);assert(!Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'opens for a unit inside the room');
  run(M,st,[],.5);assert(!Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'the close delay holds it open');
- run(M,st,[],4);assert(Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'auto closes once alone');}
+ const body={x:d.x,y:d.y,z:d.z};run(M,st,[body],4);assert(st[0].o>0&&!Doors.blocked(M,st,body.x,body.z,.45,body.y,1.8),'a body in the doorway holds the closing auto door');run(M,st,[],4);assert(Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'auto closes once alone');}
+// Breeze Mid Hall automatic door opens from either side for a player or an object (wiki); no one-way side
+{const M='breeze',d=Doors.door(M,'breeze-chute-door'),F=Doors.frame(d),st=Doors.newState(M),i=Doors.list(M).indexOf(d);assert(!d.side,'Breeze Mid Hall door is not one-way');
+ for(const sgn of [-1,1]){const u={x:d.x+F.vx*sgn*1.2,y:d.y,z:d.z+F.vz*sgn*1.2};Doors.reset(M,st);run(M,st,[u],.6);assert(Doors.isOpen(d,st[i]),'Breeze Mid Hall door opens from side '+sgn);run(M,st,[],4);assert(st[i].o===0,'and closes after the unit leaves');}}
 // Lotus: rotating doors
-{const M='lotus',A='lotus-a-door',d=Doors.door(M,A),i=Doors.list(M).indexOf(d),st=Doors.newState(M);
+{const M='lotus',A='lotus-a-door',d=Doors.door(M,A),F=Doors.frame(d),i=Doors.list(M).indexOf(d),st=Doors.newState(M);
  assert(Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'a rotating door is closed at rest');
  assert(Doors.toggle(M,st,A));run(M,st,[],2);assert(Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'closed early in the turn');
- run(M,st,[],3);assert(!Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'passable mid-turn (5 s)');assert(!Doors.toggle(M,st,A),'no re-activation mid-turn');
+ run(M,st,[],3);assert(Math.abs(st[i].o-.5)<1e-9,'mid-turn at 5 s');assert(!Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'passable mid-turn (5 s)');assert(!Doors.toggle(M,st,A),'no re-activation mid-turn');
  run(M,st,[],5.1);assert.equal(st[i].o,1,'the turn takes 10 s');assert(Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'closed again after 180 degrees');
  assert(Doors.toggle(M,st,A),'and turns back');run(M,st,[],5);assert(!Doors.blocked(M,st,d.x,d.z,.45,d.y,1.8),'passable on the way back');
+ // a body in the doorway pauses the turn before the gap closes on it; no clip, no push
+ {const st2=Doors.newState(M);Doors.toggle(M,st2,A);run(M,st2,[],5);const b={x:d.x,y:d.y,z:d.z};let ok=true;for(let k=0;k<120;k++){Doors.step(M,st2,[b],.05);if(Doors.blocked(M,st2,b.x,b.z,.45,b.y,1.8))ok=false;if(!Number.isFinite(st2[i].o))ok=false;}assert(ok,'rotating door never overlaps or NaNs on a body in the doorway');assert(st2[i].o<.7&&st2[i].o>=.5,'the turn waits before closing the gap on the body (o '+st2[i].o.toFixed(2)+')');run(M,st2,[],10);assert.equal(st2[i].o,1,'the turn finishes once the body leaves');}
  const w=Doors.door(M,'lotus-breakable'),j=Doors.list(M).indexOf(w);assert.equal(w.hp,400,'Lotus wall 400 HP');for(let k=0;k<10;k++)Doors.damage(M,st,w.id,40);assert(Doors.dead(st[j])&&!Doors.blocked(M,st,w.x,w.z,.45,w.y,1.8),'wall destroyed');}
 {const M='abyss',A='abyss-a-vent-1',d=Doors.door(M,A),st=Doors.newState(M);
  assert(Doors.blocked(M,st,d.x,d.z,.45,d.y+.9,1.8),'a destructible door starts closed');

@@ -11,7 +11,7 @@ const MAPS=(process.env.FEATURE_MAPS||'abyss,ascent,bind,breeze,fracture,haven,i
 const DT=.05;const rows=[];const fails=[];
 let seq=1;
 function fresh(w,key){const s=new SpikeSimulation(w,'five',key,()=>.5);const a=s.add('P');s.add('B');s.start(false);s.buy=0;/* keep the second unit alive (both teams present: no round-end freeze) and idle at spawn */return {s,a};}
-function put(s,u,x,y,z){Object.assign(u,{x,y,z,vx:0,vy:0,vz:0,air:false,rope:0,ropeT:0,ropeOut:null,ropeAt:null,ropeCd:0,zip:0,zipT:0,zipDir:0,zipS:0,zipAt:null,zipCd:0,ch:0,live:true,alive:true,hp:100,wedged:0,fallTop:y,fallY:y});u.seq=seq++;}
+function put(s,u,x,y,z){Object.assign(u,{x,y,z,vx:0,vy:0,vz:0,air:false,rope:0,ropeT:0,ropeOut:null,ropeAt:null,ropeCd:0,zip:0,zipT:0,zipDir:0,zipS:0,zipAt:null,zipCd:0,ch:0,live:true,alive:true,hp:100,wedged:0,fallTop:y,fallY:y});u.seq=seq++;s.command(u,{t:'in',seq:seq++,r:u.look||0,p:0,f:0,s:0});}
 function cmd(s,u,m){s.command(u,{t:'in',seq:seq++,r:u.look,p:0,f:0,s:0,...m});s.step(DT);}
 function stepIn(s,u,m,n){for(let i=0;i<n;i++){if(!u.alive)break;s.command(u,{t:'in',seq:seq++,r:u.look,p:0,f:0,s:0,...m});s.step(DT);}}
 function record(map,kind,name,where,ok,detail,extra={}){rows.push({map,kind,name,where,ok,detail,...extra});if(!ok)fails.push(`${map} ${kind} ${name}: ${detail}`);}
@@ -116,9 +116,9 @@ function testZip(key,w,z,idx,zi){
  }catch(e){record(key,'zipline',name,`${fmt(z.ax)},${fmt(z.az)} ↔ ${fmt(z.bx)},${fmt(z.bz)}`,false,e.message.split('\n')[0]);}
 }
 
-function walkAcross(s,u,w,d,F,fromSide,dur){
- // place 1.3 m from the slab on side `fromSide`, then walk straight across toward the other side
- const sx=d.x+F.vx*fromSide*1.3,sz=d.z+F.vz*fromSide*1.3;let gy=w.ground(sx,sz,d.y+2);if(Math.abs(gy-d.y)>0.7)gy=d.y;
+function walkAcross(s,u,w,d,F,fromSide,dur,lane=0){
+ // place 1.3 m from the slab on side `fromSide` (lane = metres along the width axis), then walk straight across
+ const sx=d.x+F.vx*fromSide*1.3+F.ux*lane,sz=d.z+F.vz*fromSide*1.3+F.uz*lane;let gy=w.ground(sx,sz,d.y+2);if(Math.abs(gy-d.y)>0.7)gy=d.y;
  put(s,u,sx,gy,sz);u.look=Math.atan2(F.vx*fromSide,F.vz*fromSide); // forward = -sin(look),-cos(look) = -fromSide*v
  let crossed=0,minProj=Infinity,maxProj=-Infinity;const n=Math.round(dur/DT);
  for(let i=0;i<n&&u.alive;i++){s.command(u,{t:'in',seq:seq++,r:u.look,p:0,f:1,s:0});s.step(DT);const pr=(u.x-d.x)*F.vx+(u.z-d.z)*F.vz;minProj=Math.min(minProj,pr);maxProj=Math.max(maxProj,pr);}
@@ -145,7 +145,7 @@ function testDoor(key,w,d){
  const id=d.id,name=d.name||id,where=`${fmt(d.x)},${fmt(d.z)} y ${fmt(d.y)} (${d.kind})`;
  try{
   const i=Doors.list(key).indexOf(d),F=Doors.frame(d);
-  const {s,a}=fresh(w,key),st=s.doorState;
+  const {s,a}=fresh(w,key),st=s.doorState,home=[a.x,a.y,a.z];
   if(d.kind==='panel'||d.kind==='break'){
    const before=st[i].hp;assert(before>0,'no hp');
    const r=shootPlayer(s,a,w,d,d.h*.5,-1);
@@ -190,25 +190,28 @@ function testDoor(key,w,d){
    Doors.setOpen(key,st,id,false);s.step(DT);
    assert(s.world.blocked(d.x,d.z,.45,d.y+.9,1.8),'closed rotating door does not block at rest');
    const wc=walkAcross(s,a,w,d,F,1,1.5);assert(wc.endProj>0.2,'player passed a closed rotating door');
-   // Use starts the 10 s rotation; mid-turn (o≈0.5) the gap is passable
+   // Use starts the 10 s rotation; step back to spawn (out of the panel's sweep) so the turn is not held
    const gx=d.x+F.vx*1.1,gz=d.z+F.vz*1.1;let gy=w.ground(gx,gz,d.y+1.5);if(Math.abs(gy-d.y)>0.8)gy=d.y;put(s,a,gx,gy,gz);
    assert(s.command(a,{t:'door',id}),'Use near rotating door rejected');
+   put(s,a,home[0],home[1],home[2]);
    let mid=false;for(let n=0;n<230;n++){s.step(DT);if(st[i].o>.42&&st[i].o<.58){mid=true;break;}}
    assert(mid,'rotation never reached the passable middle (o '+fmt(st[i].o)+')');
    assert(!s.world.blocked(d.x,d.z,.45,d.y+.9,1.8),'mid-turn gap still blocks');
    // use now while moving must be rejected (cannot re-activate mid-turn)
-   put(s,a,d.x+F.vx*1.1,w.ground(d.x+F.vx*1.1,d.z+F.vz*1.1,d.y+1.5),d.z+F.vz*1.1);
+   put(s,a,gx,gy,gz);
    assert(!s.command(a,{t:'door',id}),'Use re-activated a rotating door mid-turn');
    const wo=walkAcross(s,a,w,d,F,1,.8);assert(wo.endProj<-0.6,'player could not cross the rotating door gap (proj '+fmt(wo.endProj)+')');
+   put(s,a,home[0],home[1],home[2]);
    // finish the turn at rest: closed again at 180°
    for(let n=0;n<200;n++)s.step(DT);
    assert(st[i].o>.97&&!Doors.isOpen(d,st[i]),'rotating door did not finish closed at rest (o '+fmt(st[i].o)+')');
    assert(s.world.blocked(d.x,d.z,.45,d.y+.9,1.8),'rotating door at rest does not block');
    // Use again turns it back; passable mid-way (official: reversible, 10 s)
-   put(s,a,d.x+F.vx*1.1,w.ground(d.x+F.vx*1.1,d.z+F.vz*1.1,d.y+1.5),d.z+F.vz*1.1);s.step(DT);
+   put(s,a,gx,gy,gz);s.step(DT);
    assert(s.command(a,{t:'door',id}),'Use to turn it back rejected');
+   put(s,a,home[0],home[1],home[2]);
    let mid2=false;for(let n=0;n<230;n++){s.step(DT);if(st[i].o>.42&&st[i].o<.58){mid2=true;break;}}
-   assert(mid2&&!Doors.isOpen(d,st[i])===false,'return turn not passable mid-way');
+   assert(mid2&&!s.world.blocked(d.x,d.z,.45,d.y+.9,1.8),'return turn not passable mid-way');
    record(key,'door',name,where,true,`Use rotated door 10 s: blocked closed (player stopped at ${fmt(wc.endProj)} m), passable mid-turn (crossed to ${fmt(wo.endProj)} m), closed at 180°, turned back mid-turn`,{metric:'blocked→passable mid-turn→closed→back'});
    return;
   }
@@ -231,8 +234,11 @@ function testDoor(key,w,d){
    assert(!s.world.blocked(d.x,d.z,.45,d.y+.9,1.8),'open auto door still blocks');
    // player walks through while open (from the opening side)
    const wo=walkAcross(s,a,w,d,F,openSide,1.4);assert(wo.endProj*openSide<-0.6,'player could not cross the open auto door (proj '+fmt(wo.endProj)+')');
+   // a two-sided automatic door (Breeze Mid Hall) also opens for a unit on its other side
+   if(!d.side){put(s,a,ox,og,oz);for(let n=0;n<30&&!Doors.isOpen(d,st[i]);n++)s.step(DT);assert(Doors.isOpen(d,st[i]),'two-sided auto door did not open from side 1');put(s,a,home[0],home[1],home[2]);for(let n=0;n<120&&st[i].o>.03;n++)s.step(DT);
+    put(s,a,tx,tg,tz);let opened2=false;for(let n=0;n<30;n++){s.step(DT);if(Doors.isOpen(d,st[i])){opened2=true;break;}}assert(opened2,'two-sided auto door did not open from side '+otherSide);}
    // leave: closes after its delay, blocks again
-   put(s,a,d.x+F.vx*(d.kind==='auto'?8:8),d.y+2,d.z+F.vz*8);s.step(DT);
+   put(s,a,home[0],home[1],home[2]);s.step(DT);
    let closed=false;for(let n=0;n<120;n++){s.step(DT);if(!Doors.isOpen(d,st[i])&&st[i].o<.03){closed=true;break;}}
    assert(closed,'auto door did not close after the unit left (o '+fmt(st[i].o)+')');
    assert(s.world.blocked(d.x,d.z,.45,d.y+.9,1.8),'auto door closed but does not block');

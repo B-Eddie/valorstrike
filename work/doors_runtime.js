@@ -3,21 +3,29 @@
 // mirrors the host / server state, animates auto + operated doors, blocks movement through nmBlocked and shots through
 // xSbShotD, and turns USE (F) near an operated door into a toggle on the host / server. Offline / host: the local tick
 // drives the state (bots press switches / break doors through XDoors.assist); online client: the snapshot's `dr` rows do.
+// Door meshes are rewritten only while a door moves (the panel pose uses the same offsets as XDoors.box: rotate turns
+// the mesh about its centre, toggle rises by d.h, auto slides by d.w + T/2), the tick uses reused scratch arrays (no
+// per-frame allocation), open / close play one-shot audio cues (no looping source, no lights, no shadows, no new shaders).
 // This block runs inside the game scope: nmBlocked, xSbShotD, shoot, mpSend, mpCliSnap, mpHost5 and fSpawn are that
 // scope's function bindings, so the hooks reassign the bindings themselves (window.nmBlocked = ... was never called).
 (function(){
- const XD={key:'',group:null,st:null,meshes:[],last:0,shotHit:false,hooks:0};
+ const XD={key:'',group:null,st:null,meshes:[],last:0,shotHit:false,hooks:0,units:[],bots:[],warm:0};
  window.XDOOR=XD;
  function auth(){try{return !(typeof MP!=='undefined'&&MP&&MP.on&&MP.role==='client');}catch(e){return true;}}
  function active(){try{return typeof NM!=='undefined'&&NM.current&&mode==='five'&&FV&&FV.map===NM.current.key?NM.current:null;}catch(e){return null;}}
  function dispose(){
   if(XD.group){try{XD.group.parent&&XD.group.parent.remove(XD.group);XD.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}catch(e){}}
-  XD.group=null;XD.meshes=[];XD.st=null;
+  XD.group=null;XD.meshes=[];XD.st=null;if(XD.units)XD.units.length=0;if(XD.bots)XD.bots.length=0;
+ }
+ function doorSnd(m,dir){
+  try{const A=window.xGameAudio;if(!A||!A.play)return;const k=(dir>0?'scifi/doorOpen_':'scifi/doorClose_')+(m.idx%3<10?'00':'0')+(m.idx%3);const d=m.d;
+   A.play(k,'ui',{position:{x:d.x,y:d.y+d.h/2,z:d.z},gain:dir>0?.6:.5});}catch(e){}
  }
  function ensure(C){
   if(!C)return null;const X=window.XDoors;if(!X||!X.has(C.key)){if(XD.key!==C.key)dispose();XD.key=C.key;return null;}
   if(XD.key===C.key&&XD.group&&XD.group.parent===C.M.g&&XD.st)return XD;
   dispose();XD.key=C.key;XD.st=X.newState(C.key);
+  if(!XD.warm){XD.warm=1;try{const A=window.xGameAudio;if(A&&A.warm)for(let k=0;k<3;k++){A.warm('scifi/doorOpen_00'+k);A.warm('scifi/doorClose_00'+k);}}catch(e){}}
   const g=new THREE.Group();g.name='doors-'+C.key;C.M.g.add(g);XD.group=g;
   const L=X.list(C.key);
   for(let i=0;i<L.length;i++){const d=L[i];
@@ -31,7 +39,7 @@
     const postMat=new THREE.MeshLambertMaterial({color:0x3f444a});
     for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.16,d.h+.12,.24),postMat);p.position.set(s*d.w/2,(d.h+.12)/2,0);frame.add(p);}}
    g.add(frame);
-   XD.meshes.push({d,frame,mesh});
+   XD.meshes.push({d,frame,mesh,idx:i,po:null,lastDir:0,atEnd:true,dead:false});
   }
   // the map's door annex (floor / wall of a passage the port left open to the void; vendor/doors.cjs ANNEX): the same triangles the collision has
   try{const A=X.annex(C.key),G=A&&X.annexGeometry(C.key);if(G){const mk=(wall)=>{const pos=[],n=G.indices.length/3;for(let t=0;t<n;t++){const a=[0,1,2].map(k=>G.indices[t*3+k]),P=a.map(i=>[G.positions[i*3],G.positions[i*3+1],G.positions[i*3+2]]),
@@ -44,26 +52,39 @@
  }
  function xDoorPaint(){
   const st=XD.st;if(!st)return;
+  const X=window.XDoors,T=X&&Number.isFinite(X.T)?X.T:.3;
   for(let i=0;i<XD.meshes.length;i++){const m=XD.meshes[i],d=m.d,s=st[i];if(!s)continue;
    const dead=!!d.hp&&s.hp<=0;
-   m.mesh.visible=!dead;if(dead)continue;
-   if(d.kind==='rotate')m.mesh.rotation.y=s.o*Math.PI;           // turns 180 degrees about its centre
-   else if(d.kind==='toggle')m.mesh.position.y=d.h/2+s.o*d.h*.98; // shutter rises into the lintel
-   else if(d.kind==='auto')m.mesh.position.x=s.o*(d.w+.12);        // slides along +u, as XDoors.box
+   if(dead!==m.dead){m.dead=dead;m.mesh.visible=!dead;}
+   if(dead)continue;
+   const o=Number.isFinite(s.o)?s.o:0;
+   if(o===m.po)continue;
+   if(d.kind==='rotate')m.mesh.rotation.y=-o*Math.PI;           // turns with XDoors.box (a + o*PI)
+   else if(d.kind==='toggle')m.mesh.position.y=d.h/2+o*d.h;     // shutter rises into the lintel by d.h
+   else if(d.kind==='auto')m.mesh.position.x=o*(d.w+T*.5);      // slides along +u, as XDoors.box
+   if(m.po!==null&&m.po!==undefined){
+    let dir=0;
+    if(o>m.po){if(m.lastDir!==1||m.atEnd)dir=1;m.lastDir=1;m.atEnd=false;}
+    else if(o<m.po){if(m.lastDir!==-1||m.atEnd)dir=-1;m.lastDir=-1;m.atEnd=false;}
+    if(o<=1e-5||o>=1-1e-5)m.atEnd=true;
+    if(dir)doorSnd(m,dir);
+   }
+   m.po=o;
   }
  }
- function units(){
-  const U=[];
-  try{if(player&&player.hp>0)U.push({x:player.x,y:player.y,z:player.z});}catch(e){}
-  try{for(const a of allies)if(a&&a.alive!==false&&a.hp!==0)U.push({x:a.g.position.x,y:a.g.position.y,z:a.g.position.z,bot:1,ref:a});}catch(e){}
-  try{for(const b of bots)if(b&&b.alive)U.push({x:b.g.position.x,y:b.g.position.y,z:b.g.position.z,bot:1,ref:b});}catch(e){}
-  return U;
+ function fillUnits(){
+  const U=XD.units,B=XD.bots;U.length=0;B.length=0;let n=0;
+  const put=(x,y,z,bot,ref)=>{let s=U[n];if(!s)s=U[n]={x:0,y:0,z:0,bot:0,ref:null};s.x=x;s.y=y;s.z=z;s.bot=bot;s.ref=ref;n++;if(bot)B.push(s);};
+  try{if(player&&player.hp>0&&Number.isFinite(player.x)&&Number.isFinite(player.z))put(player.x,player.y,player.z,0,null);}catch(e){}
+  try{for(const a of allies)if(a&&a.alive!==false&&a.hp!==0&&a.g&&a.g.position&&Number.isFinite(a.g.position.x)&&Number.isFinite(a.g.position.z))put(a.g.position.x,a.g.position.y,a.g.position.z,1,a);}catch(e){}
+  try{for(const b of bots)if(b&&b.alive&&b.g&&b.g.position&&Number.isFinite(b.g.position.x)&&Number.isFinite(b.g.position.z))put(b.g.position.x,b.g.position.y,b.g.position.z,1,b);}catch(e){}
+  U.length=n;
  }
  function xDoorTick(){
   const C=active();if(!C)return;const X=window.XDoors;if(!X)return;
   ensure(C);
   const now=performance.now(),dt=XD.last?Math.min(.05,(now-XD.last)/1000):.016;XD.last=now;
-  if(XD.st&&auth()&&running){const U=units();X.step(C.key,XD.st,U,dt);X.assist(C.key,XD.st,U.filter(u=>u.bot),dt);}
+  if(XD.st&&auth()&&running){fillUnits();X.step(C.key,XD.st,XD.units,dt);X.assist(C.key,XD.st,XD.bots,dt);}
   xDoorPaint();
  }
  window.xDoorTick=xDoorTick;
@@ -107,7 +128,7 @@
    return host0.apply(this,arguments);
   };window.mpHost5=mpHost5;XD.hooks++;}
  // a new round restores doors (shutters open, auto / rotating doors closed, destructible doors full HP)
- if(typeof fSpawn==='function'){const sp0=fSpawn;fSpawn=function(){const C=active();if(C&&XD.st&&auth()){try{window.XDoors.reset(C.key,XD.st);xDoorPaint();}catch(e){}}return sp0.apply(this,arguments);};window.fSpawn=fSpawn;XD.hooks++;}
+ if(typeof fSpawn==='function'){const sp0=fSpawn;fSpawn=function(){const C=active();if(C&&XD.st&&auth()){try{window.XDoors.reset(C.key,XD.st);for(const m of XD.meshes){m.po=null;m.lastDir=0;m.atEnd=true;}xDoorPaint();}catch(e){}}return sp0.apply(this,arguments);};window.fSpawn=fSpawn;XD.hooks++;}
  // USE near an operated door
  addEventListener('keydown',e=>{
   if(e.code!=='KeyF'||e.repeat)return;
