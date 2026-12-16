@@ -15920,7 +15920,7 @@ function mpCliStart5(m) {
     FV.atk = m.team === 0 ? !!m.atk : !m.atk; FV.pri = m.ld && xWOwn(m.ld[0]) ? m.ld[0] : null; FV.sec = m.ld && xWOwn(m.ld[1]) ? m.ld[1] : "Classic"; FV.cr = m.me | 0;
     mpCliRS(Object.assign({ me: m.me }, m.rs)); if (self) mpCliRound5(self);
     try { xHud(); updHud(); } catch (e) {}
-    mpUI(); say("Online Unrated · " + (MP.pub ? "public match" : "room " + MP.code), 2200);
+    mpUI(); say((MP.gm === "swift" ? "Online Swiftplay" : MP.gm === "sr" ? "Online Spike Rush" : MP.gm === "rep" ? "Online Replication" : "Online Unrated") + " · " + (MP.pub ? "public match" : "room " + MP.code), 2200);
   }, (late) => { if (MP.role === "client") mpLost(late ? "Loading the match took too long, so it was cancelled. Rejoin the room to try again; closing other tabs or apps can speed up loading." : "The match couldn't start."); });
 }
 function mpCliRound5(e) { // round start: own unit back at spawn with this round's loadout
@@ -15938,7 +15938,9 @@ function mpCliLoad(ld, a, rg) {
   if (p !== FV.pri) { keep("pri", FV.pri); if (p) { bEquip(p, "pri"); back("pri", p); } else { FV.pri = null; if (rw === "pri") swapW("pis"); slots.pri = {}; } }
   if (a != null) { player.armor = a; player.rgn = rg != null && rg >= 0 ? rg : undefined; }
 }
+function mpApplyAb(a) { if (!a) return; for (const k of ["c", "q", "e"]) if (typeof a[k] === "number") J[k] = a[k]; if (typeof a.ult === "number") J.ult = a.ult; }
 function mpCliRS(r) {
+  if (r.ab) mpApplyAb(r.ab);
   if (typeof r.b === "number") FV.buy = r.b; if (typeof r.tl === "number") timeLeft = r.tl;
   if (Array.isArray(r.bl) && FV.buy > 0) try { mpSetBL(r.bl); } catch (e) {} // buy phase: the server's refundable purchases, so a reconnect mid-buy keeps its cards sellable
   const t0 = MP.team === 0; if (r.sc) { FV.you = t0 ? r.sc[0] : r.sc[1]; FV.them = t0 ? r.sc[1] : r.sc[0]; }
@@ -15986,13 +15988,13 @@ function mpSetBL(bl) { // this round's purchases the server would refund (its lo
       const L = bLog(), key = JSON.stringify(bl); if (L.xK === key && L.length === L.xN) return; L.length = 0; L.xK = key; /* rs repeats it every tick in the buy phase: rebuilt only when it changed or the page's log was reset (a reconnect) */ for (const n of bl) { if (typeof n !== "string") continue; if (n.indexOf("ab:") === 0) { L.push({ n, ab: n.slice(3), p: 0 }); continue; } const it = bItem(n); if (!it) continue; L.push(it[2] ? { n, p: 0, a: it[2] } : { n, p: 0, sl: bSide(n) ? "pis" : "pri" }); } L.xN = L.length; }
 function mpCli5(m) { // client 5v5 messages; true when handled
   if (m.t === "rs") { if (MP.st === "game") mpCliRS(m); return true; }
-  if (m.t === "bo") { if (MP.st !== "game") return true; FV.cr = m.cr | 0; mpCliLoad(m.ld, m.a, m.rg); if (m.ab) { for (const k of ["c", "q"]) if (typeof m.ab[k] === "number") J[k] = m.ab[k]; }
+  if (m.t === "bo") { if (MP.st !== "game") return true; FV.cr = m.cr | 0; mpCliLoad(m.ld, m.a, m.rg); if (m.ab) mpApplyAb(m.ab);
     if (Array.isArray(m.bl)) mpSetBL(m.bl);
     if (m.ok) try { blip(m.n && m.n.indexOf("ab:") === 0 ? 700 : 700, 0.08, "triangle", 0.15); } catch (e) {}
     try { onSkin(); updHud(); if (FV.menu) { buyRender.h = null; buyRender(); } xHud(); } catch (e) {} return true; }
   if (m.t === "abn") { if (/^[cqe]$/.test(m.k)) J[m.k] = 0; return true; }
   if (m.t === "rd") { if (MP.st !== "game") return true;
-    mpRdArm(m.ld); FV.cr = m.cr | 0; FV.buy = m.b || 0; FV.atk = MP.team === 0 ? !!m.atk : !m.atk;
+    mpRdArm(m.ld); if (m.ab) mpApplyAb(m.ab); FV.cr = m.cr | 0; FV.buy = m.b || 0; FV.atk = MP.team === 0 ? !!m.atk : !m.atk;
     running = true; try { clock.getDelta(); } catch (e) {} try { $("feed").innerHTML = ""; $("defuse").style.display = "none"; $("xBan").style.display = "none"; } catch (e) {}
     try { jRound(false); } catch (e) {} try { SFX.buy(); } catch (e) {} updHud(); return true; }
   if (m.t === "re") { if (MP.st !== "game") return true;
@@ -16001,17 +16003,18 @@ function mpCli5(m) { // client 5v5 messages; true when handled
     const tx = String(m.tx || "").replace(new RegExp("\\b" + MP.name.replace(/[.\-]/g, "\\$&") + "\\b", "g"), "You");
     try { xRes(w, tx, !!m.o, FV.you > FV.them, m.ti || undefined); if (!m.o && FV.you + FV.them < 24) xCue(FV.you, FV.them, 12, FIVE_WIN); } catch (e) {} try { xHud(); } catch (e) {} return true; }
   if (m.t === "end") { if (MP.st !== "game") return true; MP.st = "post"; MP.cl = false; running = false;
-    const won = FV.you > FV.them; setTimeout(() => { if (MP.st !== "post" || MP.role !== "client") return;
+    const won = FV.you > FV.them, draw = FV.you === FV.them; setTimeout(() => { if (MP.st !== "post" || MP.role !== "client") return;
       try { if (won) stats.w++; showStats(); if (document.pointerLockElement) document.exitPointerLock(); SFX.fanfare(won); } catch (e) {}
-      $("resTitle").textContent = won ? "Victory" : "Defeat"; $("resTitle").style.color = won ? "#5fffb0" : "#ff4655";
-      $("resText").textContent = "Online Unrated · You " + FV.you + " · " + FV.them; $("againBtn").textContent = typeof NET !== "undefined" && NET.socket ? "Leave room" : "Back to room"; $("result").style.display = "flex"; }, 2200);
+      const gm = MP.gm || "five", label = gm === "swift" ? "Online Swiftplay" : gm === "sr" ? "Online Spike Rush" : gm === "rep" ? "Online Replication" : "Online Unrated";
+      $("resTitle").textContent = draw ? "DRAW" : won ? "Victory" : "Defeat"; $("resTitle").style.color = draw ? "#f2f4f7" : won ? "#5fffb0" : "#ff4655";
+      $("resText").textContent = label + " · You " + FV.you + " · " + FV.them; $("againBtn").textContent = typeof NET !== "undefined" && NET.socket ? "Leave room" : "Back to room"; $("result").style.display = "flex"; }, 2200);
     mpUI(); return true; }
   return false;
 }
-{ const b0 = fBuy; fBuy = function (n) { if (!mp5C()) return b0.apply(this, arguments); if (!(FV.buy > 0) || !n) return; mpSend(MP.hc, { t: "buy", n: String(n) }); }; }
-{ const s0 = fSell; fSell = function (n) { if (!mp5C()) return s0.apply(this, arguments); if (!n || !(FV.buy > 0)) return false; mpSend(MP.hc, { t: "sell", n: String(n) }); return true; }; }
+{ const b0 = fBuy; fBuy = function (n) { if (!mp5C()) return b0.apply(this, arguments); if (MP.gm === "sr" || !(FV.buy > 0) || !n) return; mpSend(MP.hc, { t: "buy", n: String(n) }); }; }
+{ const s0 = fSell; fSell = function (n) { if (!mp5C()) return s0.apply(this, arguments); if (MP.gm === "sr" || !n || !(FV.buy > 0)) return false; mpSend(MP.hc, { t: "sell", n: String(n) }); return true; }; }
 { const r0 = fReq; fReq = function () { if (mp5C()) return false; return r0.apply(this, arguments); }; }
-{ const j0 = jBuy; jBuy = function (k) { if (!mp5C()) return j0.apply(this, arguments); if (FV.buy > 0) mpSend(MP.hc, { t: "buy", n: "ab:" + k }); }; }
+{ const j0 = jBuy; jBuy = function (k) { if (!mp5C()) return j0.apply(this, arguments); if (MP.gm !== "sr" && FV.buy > 0) mpSend(MP.hc, { t: "buy", n: "ab:" + k }); }; }
 // ---- online abilities: a client's cast goes to the host (agent, slot, eye, aim, time); the host checks the charge, spawns the effect in its own
 // world with the same fx entities as the kits (smokes block bot sight, flashes blind, mollies / shock bolts hurt, heals heal, recon reveals) and
 // relays a cast event; every other peer spawns it as a visual (o.nd: no damage, the host owns it). Host and bot casts are relayed the same way. ----
@@ -29267,6 +29270,7 @@ const nmStart0=mpCliStart;mpCliStart=function(m){if(m&&m.diff){MP.diff=m.diff;S.
  if(m&&m.mode==='esc')m=Object.assign({},m,{mode:'tdm'});const r=nmStart0.call(this,m);nmGmHud();return r;};
 const nmRS0=mpCliRS;mpCliRS=function(rs){try{if(rs&&MP.gm&&rs.gm===MP.gm)nmVarHud(rs);}catch(e){}return nmRS0.apply(this,arguments);};
 const nmMenu0=dmMenu;dmMenu=function(on){if(on&&MP.cl&&MP.gm==='esc'&&MP.st==='game'){say('No buy menu in Escalation',900);return;}return nmMenu0.apply(this,arguments);};
+{const bm0=buyMenu;buyMenu=function(on){if(on&&MP.cl&&NET.socket&&MP.gm==='sr'&&MP.st==='game'){try{say('No buy menu in Spike Rush',900);}catch(e){}return;}return bm0.apply(this,arguments);};}
 const nmReset0=mpReset;mpReset=function(){if(MP.repPrev){J.pick=MP.repPrev;MP.repPrev=null;}MP.gm=null;nmGmClear();return nmReset0.apply(this,arguments);};
 // HUD line under the score bar for the new modes, and the Spike Rush power orbs.
 function nmHudEl(){let el=document.getElementById('xGmHud');if(!el){el=document.body.appendChild(document.createElement('div'));el.id='xGmHud';el.setAttribute('role','status');el.style.cssText='pointer-events:none;position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:60;padding:3px 10px;background:rgba(15,25,35,.72);color:#ece8e1;font:600 12px var(--sans,sans-serif);letter-spacing:.12em;white-space:nowrap;display:none';}return el;}
@@ -29637,7 +29641,7 @@ function nmEndLeave(){
 }
 function nmEndScreen(m){
  if(!(m&&m.t==='end'&&NET.socket))return;
- MP.sum=m.sum||null;nmEndLeave();nmEndLabels();
+ MP.sum=m.solo?null:(m.sum||null);nmEndLeave();nmEndLabels();
  try{if(MP.sum)nmEndRender(MP.sum);}catch(e){xE(e);}
  // the 5v5 handler writes its own labels 2.2 s after `end` (mpCli5): the cards and the labels go back on top of it
  setTimeout(()=>{try{if(MP.sum)nmEndRender(MP.sum);}catch(e){}nmEndLabels();nmEndLeave();},2400);
@@ -29656,6 +29660,25 @@ function nmEndScreen(m){
  if(MP.on&&MP.st==='post'){const w=mpEl('xOnWait');if(w)w.textContent='Match over \u00b7 Play Again starts a new match with the same players';
   const st=mpEl('xOnStart');if(st)st.hidden=!NET.host;}
 }catch(e){}};}
+// Solo rooms (Surf / Aim Training / Range): the server's end frame carries the solo result; the page shows its own screen.
+{const e0=mpCliMsg;mpCliMsg=function(m){if(m&&m.t==='end'&&m.solo)MP.soloEnd=m.solo;return e0.apply(this,arguments);};}
+{const e0=dmEnd;dmEnd=function(){
+ if(!(MP.cl&&NET.socket&&['surf','aim','range'].includes(MP.gm)&&MP.soloEnd))return e0.apply(this,arguments);
+ if(!running)return;running=false;fireHeld=false;if(DM.menu)dmMenu(false);FV.menu=false;
+ const S=MP.soloEnd,mode=MP.gm,t=+S.time||0,sc=+S.score||0,fin=!!S.finished;
+ if(DM.ts)DM.ts.style.display='none';if(DM.lb)DM.lb.style.display='none';DM.over=null;
+ if(document.pointerLockElement)document.exitPointerLock();
+ try{SFX.fanfare(mode!=='surf'||fin);}catch(e){}
+ const title=mode==='surf'?(fin?'Finish':'Time Up'):'Time';
+ $('resTitle').textContent=title;$('resTitle').style.color=(mode!=='surf'||fin)?'#5fffb0':'#ff4655';
+ let txt;
+ if(mode==='surf')txt='Surf · '+(fin?'finish':'time up')+' · '+t.toFixed(2)+' s';
+ else if(mode==='aim')txt='Aim Training · Score '+sc+' · '+t.toFixed(1)+' s';
+ else txt='Range · Score '+sc+' · '+t.toFixed(1)+' s';
+ $('resText').textContent=txt;$('againBtn').textContent='Play Again';$('result').style.display='flex';
+ if(window.xCareerRec)try{xCareerRec({result:'draw',mode:mode,map:mode==='surf'?'Surf':mode==='aim'?'Aim Training':'Range',score:mode==='surf'?t.toFixed(2)+' s':'Score '+sc,kills:0,deaths:0});}catch(e){}
+};}
+{const r0=mpReset;mpReset=function(){MP.soloEnd=null;return r0.apply(this,arguments);};}
 // ---- END TRUSTED ONLINE SERVER ----
 
 // ---- WEAPON GRIP ----

@@ -557,6 +557,7 @@ const nmStart0=mpCliStart;mpCliStart=function(m){MP.gm=m&&typeof m.gm==='string'
  if(m&&m.mode==='esc')m=Object.assign({},m,{mode:'tdm'});const r=nmStart0.call(this,m);nmGmHud();return r;};
 const nmRS0=mpCliRS;mpCliRS=function(rs){try{if(rs&&MP.gm&&rs.gm===MP.gm)nmVarHud(rs);}catch(e){}return nmRS0.apply(this,arguments);};
 const nmMenu0=dmMenu;dmMenu=function(on){if(on&&MP.cl&&MP.gm==='esc'&&MP.st==='game'){say('No buy menu in Escalation',900);return;}return nmMenu0.apply(this,arguments);};
+{const bm0=buyMenu;buyMenu=function(on){if(on&&MP.cl&&NET.socket&&MP.gm==='sr'&&MP.st==='game'){try{say('No buy menu in Spike Rush',900);}catch(e){}return;}return bm0.apply(this,arguments);};}
 const nmReset0=mpReset;mpReset=function(){if(MP.repPrev){J.pick=MP.repPrev;MP.repPrev=null;}MP.gm=null;nmGmClear();return nmReset0.apply(this,arguments);};
 // HUD line under the score bar for the new modes, and the Spike Rush power orbs.
 function nmHudEl(){let el=document.getElementById('xGmHud');if(!el){el=document.body.appendChild(document.createElement('div'));el.id='xGmHud';el.setAttribute('role','status');el.style.cssText='pointer-events:none;position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:60;padding:3px 10px;background:rgba(15,25,35,.72);color:#ece8e1;font:600 12px var(--sans,sans-serif);letter-spacing:.12em;white-space:nowrap;display:none';}return el;}
@@ -927,7 +928,7 @@ function nmEndLeave(){
 }
 function nmEndScreen(m){
  if(!(m&&m.t==='end'&&NET.socket))return;
- MP.sum=m.sum||null;nmEndLeave();nmEndLabels();
+ MP.sum=m.solo?null:(m.sum||null);nmEndLeave();nmEndLabels();
  try{if(MP.sum)nmEndRender(MP.sum);}catch(e){xE(e);}
  // the 5v5 handler writes its own labels 2.2 s after `end` (mpCli5): the cards and the labels go back on top of it
  setTimeout(()=>{try{if(MP.sum)nmEndRender(MP.sum);}catch(e){}nmEndLabels();nmEndLeave();},2400);
@@ -946,4 +947,23 @@ function nmEndScreen(m){
  if(MP.on&&MP.st==='post'){const w=mpEl('xOnWait');if(w)w.textContent='Match over \u00b7 Play Again starts a new match with the same players';
   const st=mpEl('xOnStart');if(st)st.hidden=!NET.host;}
 }catch(e){}};}
+// Solo rooms (Surf / Aim Training / Range): the server's end frame carries the solo result; the page shows its own screen.
+{const e0=mpCliMsg;mpCliMsg=function(m){if(m&&m.t==='end'&&m.solo)MP.soloEnd=m.solo;return e0.apply(this,arguments);};}
+{const e0=dmEnd;dmEnd=function(){
+ if(!(MP.cl&&NET.socket&&['surf','aim','range'].includes(MP.gm)&&MP.soloEnd))return e0.apply(this,arguments);
+ if(!running)return;running=false;fireHeld=false;if(DM.menu)dmMenu(false);FV.menu=false;
+ const S=MP.soloEnd,mode=MP.gm,t=+S.time||0,sc=+S.score||0,fin=!!S.finished;
+ if(DM.ts)DM.ts.style.display='none';if(DM.lb)DM.lb.style.display='none';DM.over=null;
+ if(document.pointerLockElement)document.exitPointerLock();
+ try{SFX.fanfare(mode!=='surf'||fin);}catch(e){}
+ const title=mode==='surf'?(fin?'Finish':'Time Up'):'Time';
+ $('resTitle').textContent=title;$('resTitle').style.color=(mode!=='surf'||fin)?'#5fffb0':'#ff4655';
+ let txt;
+ if(mode==='surf')txt='Surf · '+(fin?'finish':'time up')+' · '+t.toFixed(2)+' s';
+ else if(mode==='aim')txt='Aim Training · Score '+sc+' · '+t.toFixed(1)+' s';
+ else txt='Range · Score '+sc+' · '+t.toFixed(1)+' s';
+ $('resText').textContent=txt;$('againBtn').textContent='Play Again';$('result').style.display='flex';
+ if(window.xCareerRec)try{xCareerRec({result:'draw',mode:mode,map:mode==='surf'?'Surf':mode==='aim'?'Aim Training':'Range',score:mode==='surf'?t.toFixed(2)+' s':'Score '+sc,kills:0,deaths:0});}catch(e){}
+};}
+{const r0=mpReset;mpReset=function(){MP.soloEnd=null;return r0.apply(this,arguments);};}
 // ---- END TRUSTED ONLINE SERVER ----
