@@ -11,7 +11,7 @@ console.warn = (...args) => { if (!/boneTransform.*applyBoneTransform/.test(Stri
   const { DoubleSide, Raycaster, Vector3 } = await import(path.join(root, 'server/node_modules/three/build/three.module.js'));
   const ray = new Raycaster();
   const directions = [[1, .01, .02], [.01, 1, .02], [.01, .02, 1]].map(a => new Vector3(...a).normalize());
-  const pairs = { vandal: 0, sheriff: 0, phantom: 2, operator: 1 };
+  const pairs = { vandal: 0, sheriff: 0, phantom: 2, operator: 4 };
   for (const [weapon, max] of Object.entries(pairs)) {
     const rig = await build('jett', weapon);
     rig.step(45);

@@ -30,7 +30,7 @@ console.warn=((w)=>(...a)=>{if(!/boneTransform/.test(String(a[0])))w(...a);})(co
   floor=(x)=>left(x)?0.3:0;R.X.air=true;settle();assert(Math.abs(v('L_Foot').y-L0)<2e-3,agent+' no planting in the air');R.X.air=false;
   floor=(x)=>left(x)?0.2:0;settle();const a=v('L_Foot').y;for(let i=0;i<60;i++)R.step(1,0);assert(Math.abs(v('L_Foot').y-a)<1e-4,agent+' stable over frames');
   // grip still holds after the body drop
-  const m=G.measure(R);assert(m.right<0.04&&m.left<0.05,agent+' grip survives foot planting');
+  const m=G.measure(R);assert(m.right<0.04&&(m.side?m.cup<0.10:m.left<0.05),agent+' grip survives foot planting');
   // Hold the authored pose while advancing presentation time at different refresh rates.
   floor=()=>-.2;
   for(const fps of [20,60,120]){

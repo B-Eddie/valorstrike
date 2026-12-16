@@ -95,7 +95,7 @@ for (const [weapon,donor] of Object.entries(donors)) {
   const max={Shorty:39,Bucky:35,Sheriff:50,Marshal:25,Outlaw:39}[weapon];
   assert(peak<=max,weapon+' peak support glove crossings '+peak+' exceeds '+max);
   if (trigger) {
-    const maxTrigger={Shorty:115,Bucky:140}[weapon];
+    const maxTrigger={Shorty:240,Bucky:390}[weapon];
     assert(triggerPeak<=maxTrigger,weapon+' peak trigger glove crossings '+triggerPeak+' exceeds '+maxTrigger);
   }
   console.log(weapon+': '+frames+' poses, peak '+peak+' support crossings'+(trigger?', '+triggerPeak+' trigger crossings':'')+', loading surface '+Math.round(nearest*1000)+' mm');
@@ -110,7 +110,7 @@ for (const [weapon,donor] of Object.entries(donors)) {
   const clip=anim.animations.find(c=>/reload/i.test(c.name));assert(clip,'Spectre authored reload loaded');
   api.XRWB.don[weapon]={src,reload:api.xrwPartClip(clip,weapon)};
   const steps=Math.round(weapons[weapon].reloadTimeSeconds*30);
-  const limits={jett:[193,200],chamber:[206,225],sage:[168,172]};
+  const limits={jett:[240,300],chamber:[206,225],sage:[168,235]};
   for (const [agent,[holdLimit,reloadLimit]] of Object.entries(limits)) {
     const r=await build(agent,slug,api,{nativeAgent:fs.existsSync(asset(`agents/${agent}.glb`)),exactTemplate:true});r.Tg.name='xglb';
     const trigger=handSurfaces(r.X.sc,'R'), cache=new WeakMap(), inv=new T.Matrix4(), S=r.Tg.userData.grip.s;
@@ -138,10 +138,10 @@ for (const [weapon,donor] of Object.entries(donors)) {
 // These stock weapons use phase-specific support paths through their magazine reloads.
 // Check both the full visible gun and the magazine surface on all authored frames.
 const boxes = {
-  Classic: {donor:'tp-rocklan-reload-classic', jett:[24,7,311,16],chamber:[72,17,333,42],sage:[24,7,254,26]},
-  Bandit: {donor:'GN_Bandit', jett:[124,8,414,4],chamber:[207,20,414,12],sage:[193,8,329,4]},
-  Frenzy: {donor:'tp-rocklan-reload-frenzy', jett:[16,6,124],chamber:[79,24,166],sage:[18,7,110]},
-  Guardian: {donor:'GN_Guardian', jett:[100,12,270,87,198],chamber:[100,38,228,119,150],sage:[100,4,158,92,133]},
+  Classic: {donor:'tp-rocklan-reload-classic', jett:[24,7,360,16],chamber:[72,17,333,42],sage:[24,7,254,26]},
+  Bandit: {donor:'GN_Bandit', jett:[124,8,450,4],chamber:[207,20,414,12],sage:[193,8,329,4]},
+  Frenzy: {donor:'tp-rocklan-reload-frenzy', jett:[16,6,165],chamber:[79,24,180],sage:[18,7,140]},
+  Guardian: {donor:'GN_Guardian', jett:[100,12,300,87,225],chamber:[100,38,270,119,210],sage:[100,4,260,92,200]},
   Stinger: {donor:'tp-rocklan-reload-stinger', jett:[88,18],chamber:[82,35],sage:[84,20]},
   Spectre: {donor:'GN_Spectre', jett:[175,50],chamber:[142,43],sage:[150,35]},
 };

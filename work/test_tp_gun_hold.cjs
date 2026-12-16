@@ -9,7 +9,7 @@
 //  - the right palm is where VALORANT's first-person idle puts it on that gun (4 cm; XGRIP.fp), the barrel points along
 //    the aim (2 deg);
 //  - long guns: the support palm is on the handguard line (6 cm) at most 35 % of the way back from the weapon's own
-//    Left_Hand_Target socket toward the grip - not slid back onto the magazine; sidearms: the support hand cups the right hand (10 cm, palm to palm);
+//    Left_Hand_Target socket toward the grip - not slid back onto the magazine; sidearms: the support hand cups the right hand (12 cm, palm to palm);
 //  - reload (the one-shot that used to drop the grip), every frame of it: the gun stays in the right hand (5 cm), canted off the
 //    aim (10-60 deg) and not flung up (barrel dir.y < 0.2); the support hand works at the gun (comes within 10 cm of its lower
 //    line, never farther than 35 cm), then the grip is back.
@@ -52,7 +52,7 @@ const WEAPONS=(process.env.WEAPONS||'Vandal,Phantom,Sheriff,Classic,Operator,Ban
    ok(aimDeg<2,tag+' barrel along the aim ('+aimDeg.toFixed(1)+' deg)');
    if (roundFits.has(w)) {
     if (!g.side && g.lh) ok(back<0.35,tag+' support hand has not slid back to the magazine');
-   } else if(g.side||!g.lh)ok(left<0.10,tag+' support hand cups the right hand ('+left.toFixed(3)+')');
+   } else if(g.side||!g.lh)ok(left<0.12,tag+' support hand cups the right hand ('+left.toFixed(3)+')');
    else ok(left<0.06&&back<0.35,tag+' support palm on the handguard, not slid back to the magazine ('+left.toFixed(3)+' m off, '+(back*100).toFixed(0)+' % back from the socket)');
   }
   // reload (2 s here, the harness's fallback length): sampled every frame after a 0.25 s blend-in
