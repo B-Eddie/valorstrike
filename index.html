@@ -22486,7 +22486,7 @@ function nmTexStats(img){try{if(!img||!(img.width>0))return null;const n=16,c=do
 // work/build_map_texstats.cjs VERIFY=1).
 var NM_TEXSTATS={on:true,code:'4460d675e319d8f2',hit:0,miss:0};
 function nmTexUriMark(gl){const P=gl&&gl.parser,J=P&&P.json,A=P&&P.associations;if(!gl||!gl.scene||!J||!Array.isArray(J.textures)||!Array.isArray(J.images)||!A||typeof A.get!=='function')return 0;let n=0;gl.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material||[])){const t=m&&m.map;if(!t||t.userData.nmUri)continue;const a=A.get(t),td=a&&Number.isInteger(a.textures)?J.textures[a.textures]:null,im=td&&Number.isInteger(td.source)?J.images[td.source]:null;if(im&&typeof im.uri==='string'){t.userData.nmUri=im.uri.split('/').pop();n++;}}});return n;}
-function nmTexTableFetch(base){if(typeof fetch!=='function'||!NM_TEXSTATS.on)return Promise.resolve(null);return fetch(base+'texstats.json').then(r=>r.ok?r.json():null).then(t=>t&&t.code===NM_TEXSTATS.code&&t.t&&typeof t.t==='object'?t:null).catch(()=>null);}
+function nmTexTableFetch(base){if(typeof fetch!=='function'||!NM_TEXSTATS.on)return Promise.resolve(null);try{/* the table is a build artifact only some maps ship (VSV lists tracked files): do not request a missing texstats.json (404) */const m=/\/maps\/([a-z0-9_-]+)\//i.exec(String(base)),v=m&&typeof VSV!=='undefined'&&VSV.models&&VSV.models.valorant&&VSV.models.valorant.maps&&VSV.models.valorant.maps[m[1]];if(v&&!Object.prototype.hasOwnProperty.call(v,'texstats.json'))return Promise.resolve(null);}catch(e){}return fetch(base+'texstats.json').then(r=>r.ok?r.json():null).then(t=>t&&t.code===NM_TEXSTATS.code&&t.t&&typeof t.t==='object'?t:null).catch(()=>null);}
 function nmTexStatsOf(tex,T){const img=tex&&tex.image;if(!img)return null;const f=T&&T.t&&tex.userData&&tex.userData.nmUri,e=f&&NM_TEXSTATS.on&&Object.prototype.hasOwnProperty.call(T.t,f)?T.t[f]:null;if(Array.isArray(e)&&e.length===11&&e[0]===img.width&&e[1]===img.height){NM_TEXSTATS.hit++;return {minAlpha:e[4],white:e[5],cut:e[6],lum:e[7],alpha:e[8],am:e[9],lin:e[10]};}if(T)NM_TEXSTATS.miss++;return nmTexStats(img);}
 // groundblend: floor overlays exported OPAQUE although their alpha is their shape (puddles, tyre tracks, street paint,
 // blood cards, masked floor wires; 'overlay' in work/validation/map/ground-materials.json) drew as solid quads on the
@@ -44737,6 +44737,30 @@ function vtxEvolution(p, seconds, opts) { try {
 /* result: one tall ghost headline, tinted */
 #result{background:radial-gradient(90% 80% at 50% 40%,rgba(52,170,140,.55),rgba(10,22,32,.96) 75%)!important}
 #result h2{font-size:clamp(72px,17vw,230px)!important;line-height:.85;letter-spacing:.02em;color:#c8f5e6;text-shadow:0 0 60px rgba(127,224,195,.35)}
+/* end screen on desktop heights under 1000px (e.g. 1280x720): the big headline and full scoreboard clipped the title and the buttons offscreen */
+@media (max-height:1000px){
+  #result{gap:10px;padding:14px 16px;overflow-y:auto}
+  #result h2{font-size:clamp(40px,11vh,96px)!important}
+  #result p{font-size:15px}
+  #result .row{margin-top:4px}
+  #result .row .play,#result .row .ghost{padding:10px 26px;font-size:18px}
+  #xResB .x-sbbar{margin-bottom:4px}
+  #xResB .x-sbbar b{font-size:34px}
+  .x-mvps{gap:8px}
+  .x-mvp{min-width:0;padding:8px 14px;gap:10px}
+  .x-mvp .x-ag{width:38px;height:38px;font-size:20px}
+  .x-mvp small{font-size:10px}
+  .x-mvp b{font-size:18px}
+  .x-mvp span{font-size:12px}
+  #xResB .x-endt{margin:4px auto}
+  #xResB .x-endt .h{padding:4px 8px;font-size:11px}
+  #xResB .x-endt .h b{font-size:16px}
+  #xResB .x-endt th{padding:2px 4px;font-size:9px}
+  #xResB .x-endt td{padding:2px 4px;font-size:12px}
+  #xResB .x-endt td.p .x-ag{width:22px;height:22px;font-size:12px}
+  #xResB .x-endr{margin-top:4px}
+  #xResB .x-endr i{min-width:18px;height:18px;font-size:9px}
+}
 /* lobby, desktop: nav order HOME  AGENTS  [PLAY]  CAREER  COLLECTION  STORE  SETTINGS, PLAY a slab hanging from the bar centre */
 @media(min-width:821px) and (min-height:501px){
 #lobby>#kaLobbyShade{background:radial-gradient(90% 70% at 62% 30%,rgba(28,74,85,.15),rgba(10,22,32,.5)),linear-gradient(90deg,rgba(10,22,32,.9) 0%,rgba(10,22,32,.55) 30%,rgba(10,22,32,.05) 62%,rgba(10,22,32,.45) 100%),linear-gradient(0deg,rgba(10,22,32,.9) 0%,rgba(10,22,32,0) 44%)!important}
