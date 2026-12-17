@@ -148,9 +148,15 @@ export function stageNode(sim,u,g,find){
  let L=0;for(let k=1;k<p.length;k++)L+=Math.hypot(N[p[k]][0]-N[p[k-1]][0],N[p[k]][2]-N[p[k-1]][2]);
  const back=g.back||0,want=g.from==='atk'?Math.min(L,L*g.frac+back):Math.max(0,L*g.frac-back);let d=0,k=1;for(;k<p.length;k++){d+=Math.hypot(N[p[k]][0]-N[p[k-1]][0],N[p[k]][2]-N[p[k-1]][2]);if(d>=want)break;}
  let i=p[Math.min(k,p.length-1)];
- // a little spread so two bots on the same stage do not stand on one node: kept off the teammates' stage spots
+ // Stage spots: on 3-site maps (Haven / Lotus) the B and C paths share a spawn corridor, so keep teammates at least
+ // 7 m apart (6 m clump radius + margin), sliding along the bot's own path when the planned fraction stacks them.
+ // 2-site maps keep the original small node spread.
  const taken=[];for(const v of sim.units){if(v===u||v.team!==u.team||!v.plan||v.plan.round!==u.plan.round)continue;for(const h of v.plan.stages||[])if(h.node>=0)taken.push(N[h.node]);}
- const q=BotRoutes.spot(W.nav,N[i],taken,u.plan.rand,{rMin:0,rMax:2,gap:2.5,ok:j=>!W.allowed||W.allowed.has(j)});if(q>=0)i=q;
+ if(Object.keys(W.map.sites).length>=3){
+  const far=j=>{const o=N[j];return !taken.length||taken.every(t=>Math.hypot(o[0]-t[0],o[2]-t[2])>=7);};
+  if(!far(i)){let bi=i,bo=Infinity;const k0=Math.min(k,p.length-1);for(let j=0;j<p.length;j++){if(!far(p[j])||(W.allowed&&!W.allowed.has(p[j])))continue;const o=Math.abs(j-k0);if(o<bo){bo=o;bi=p[j];}}i=bi;}
+  const q=BotRoutes.spot(W.nav,N[i],taken,u.plan.rand,{rMin:0,rMax:2,gap:7,ok:j=>!W.allowed||W.allowed.has(j)});if(q>=0&&far(q))i=q;
+ }else{const q=BotRoutes.spot(W.nav,N[i],taken,u.plan.rand,{rMin:0,rMax:2,gap:2.5,ok:j=>!W.allowed||W.allowed.has(j)});if(q>=0)i=q;}
  return g.node=i;
 }
 // A stage's target point: a site, or 'mid' = the map's middle (BotBrain.midPoint, snapped to a playable nav node; cached).
