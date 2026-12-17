@@ -41,4 +41,40 @@ assert(sync.length > 200, 'xHudFullSync present');
 for (const s of ['now - H.ft >= 500', 'H.fps !== fps', 'H.plN !== nm', 'H.plAg !== ag', 'H.wn !== w', 'BUY_SIL', 'H.ultOn !== on', 'H.ultAg !== ag || H.ultN !== ultN', 'abIco(ag, 3)', 'xTagK(player) < 0.99', 'sgSlow(player) < 0.99', 'BC.pst > now', 'H.slow !== slow', 'se.classList.toggle("on", slow)', 'bd.classList.toggle("x-obs-on", obsOn)', 'bd.classList.toggle("x-ld-on", ldOn)'])
   assert(sync.includes(s), 'xHudFullSync missing: ' + s);
 assert(/try \{ xHudFullSync\(\); \} catch \(e\) \{\}/.test(html), 'xHud calls the sync hook');
+// bottom HUD reference pass (Eddie crop 2026-12-17): trapezoid plates + teal ready fill + X diamond pips + ticks + angular health/ammo lines
+const ref = css.slice(css.indexOf('/* Bottom HUD reference pass'));
+assert(ref.length > 1000, 'bottom HUD reference pass present at the end of xHudFull');
+for (const s of [
+  '#game #xAb{--slot-w:86px;--slot-h:104px;--slot-gap:16px;',
+  'background-size:16px 1px,16px 1px,16px 1px!important;background-position:left 86px top 36px,left 188px top 36px,left 290px top 36px!important',
+  '#game #xAb .x-as{width:var(--slot-w)!important;height:var(--slot-h)!important;',
+  'opacity:1!important;-webkit-backdrop-filter:none!important',
+  '#game #xAb .x-as::before{', 'clip-path:polygon(evenodd,0 0,100% 0,85% 100%,15% 100%,0 0,1.5px 1.5px,',
+  'background:rgba(244,240,232,.95)!important',
+  '#game #xAb .x-as:not(.off)::before{background:#dcfff6!important;filter:drop-shadow(0 0 9px rgba(95,231,201,.75))',
+  '#game #xAb .x-as>i{', 'clip-path:polygon(0 0,100% 0,85% 100%,15% 100%)!important',
+  'linear-gradient(180deg,rgba(232,228,220,.84),rgba(186,182,174,.72))!important',
+  '#game #xAb .x-as.off>i{background:linear-gradient(180deg,rgba(232,228,220,.84),rgba(186,182,174,.72))!important}',
+  '#game #xAb .x-as:not(.off)>i{background:conic-gradient(rgba(6,18,18,.22) calc(var(--p,0) * 1turn),transparent 0),#63e7ca!important}',
+  '#game #xAb .x-as::after{', 'bottom:var(--ul-b)!important;width:var(--ul-w)!important;height:2px!important',
+  '#game #xAb .x-as:not(.off)::after{background:#a9fff0!important;box-shadow:0 0 6px rgba(95,231,201,.85)!important}',
+  '#game #xAb .x-as b{', 'color:#fff!important;opacity:.96!important',
+  '#game #xAb .x-as>em{display:none!important}', '#game #xAb .x-as .x-pp{display:none!important}',
+  '#game #xAb #xPips{', 'bottom:var(--pip-b)!important;margin:0!important;', 'opacity:1!important;pointer-events:none;z-index:3}',
+  '#game #xAb #jX .x-pip{width:6px!important;height:6px!important;min-width:6px;margin:0!important;',
+  'transform:rotate(45deg)!important;border-radius:0!important;border:1px solid #162426!important;background:#4d6063!important',
+  '#game #xAb #jX .x-pip.on{background:#61f0d5!important;border-color:#c4fff4!important',
+  '#game #xAb #jX:not(.rdy) .x-ai{opacity:.36!important',
+  '#game #xAb.x-ab[data-ag="Chamber"] #jQ em{display:block!important;top:calc(var(--xi-top) + var(--xi-size) - 1px)!important',
+  '#game .x-bl::before{', 'M0 100L100 0', 'left 183px bottom 67px / calc(100% - 183px) 1.5px no-repeat',
+  '#game .x-brs::before{', 'M0 0L100 100', 'right 175px bottom 67px / calc(100% - 175px) 1.5px no-repeat',
+  '#game .x-brs .x-br #xMag::before{display:none!important}',
+  '#game .x-brs .x-br #xRs::after{content:"";display:inline-block!important;width:14px!important;height:16px!important',
+  '@media (max-width:820px){', '--slot-w:42px;--slot-h:70px;--slot-gap:3px;', '--pip-b:34px;',
+  '#game #xAb #jX .x-pip{width:4px!important;height:4px!important;min-width:4px}',
+  '#game #xAb #xPips{gap:1px!important}',
+  '#game .x-brs .x-br #xRs::after{width:10px!important;height:12px!important;margin-left:3px!important}'
+]) assert(ref.includes(s), 'bottom HUD reference rule missing: ' + s);
+assert(ref.indexOf('#game #xAb .x-as>i{') > 0 && ref.indexOf('#game #xAb .x-as>i{') < ref.indexOf('#game #xAb .x-as:not(.off)>i{'), 'plate fill targets direct child i only (never the X pips)');
+assert(ref.indexOf('#game #xAb #jX .x-pip{') > 0 && ref.indexOf('#game #xAb #jX .x-pip{') < ref.indexOf('#game #xAb #jX .x-pip.on{'), 'X pips idle dark grey before charged teal');
 console.log('HUD full pass: xHudFull after xHudValorant, top bar / map + meta / feed / rosters / vitals + nameplate / ability bar + ult emblem + slow status / weapon panel + ammo + credits + replay hint; old ids kept; change-only sync hook');
