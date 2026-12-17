@@ -885,7 +885,9 @@ const P2G = (() => {
   function regrowTick(dt) { if (!(typeof RS !== "undefined" && RS && RS.rg) || typeof allies === "undefined") return; for (const a of allies) { if (!a.alive || a.hp >= 100 || Math.hypot(a.g.position.x - player.x, a.g.position.z - player.z) >= 18) continue; if (Math.random() < dt * 12) { const q = Math.random() * 6.283, d = 0.4 + Math.random() * 0.4; emit(true, a.g.position.x + Math.cos(q) * d, a.g.position.y + 0.1 + Math.random() * 1.3, a.g.position.z + Math.sin(q) * d, 0, 0.8 + Math.random() * 0.8, 0, 0.9 + Math.random() * 0.4, 0.3, 0.08, 0.72, 1, 0.4, 0.95, 0, 0.2); } } }
   function healTick(dt) { try { regrowTick(dt); } catch (e) {} const h = J.hl; if (!h || h.tg !== player || !(player.hp > 0) || player.hp >= (h.cap || 100)) return; const c = HT[J.pick] || [0.62, 1, 0.62]; hacc += dt * 18; while (hacc >= 1) { hacc--; const a = Math.random() * 6.283, d = 0.5 + Math.random() * 0.6; emit(true, player.x + Math.cos(a) * d, (player.y || 0) + 0.1 + Math.random() * 1.2, player.z + Math.sin(a) * d, 0, 0.8 + Math.random() * 0.8, 0, 0.9 + Math.random() * 0.4, 0.14, 0.04, c[0], c[1], c[2], 0.85, 0, 0.2); } }
   function clear() { G.length = 0; for (const key in S) { const p = S[key]; p.age.fill(9); p.sz.fill(0); p.live = 0; p.pts.visible = false; p.g.attributes.aSz.needsUpdate = true; } }
-  return { emit, burst, gas, rig, tick, clear };
+  function mark() { return G.slice(); }
+  function prune(keep) { const k = new Set(keep); for (let i = G.length - 1; i >= 0; i--) if (!k.has(G[i])) G.splice(i, 1); }
+  return { emit, burst, gas, rig, tick, clear, mark, prune };
 })();
 { const t0 = jTick; jTick = function (dt) { t0(dt); try { P2G.tick(dt); } catch (e) { xE(e); } }; }
 { const sb = sgxBarrierWall; /* Sage Barrier Orb build-up: ground dust kicked up along the 10 m line as the four slabs rise (by eye from the Barrier Orb showcase: pale dust, ~1 s): 20 puffs #a89f88, alpha .3, 0.8 -> 2.2 m, rise 0.6 m/s, 1.1 s; 10 bright jade motes (additive #bfeaff) */

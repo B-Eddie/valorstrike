@@ -85,6 +85,7 @@ function xfwMats(set) { const s = set || new Set(); scene.traverse((o) => { if (
 // warm: xWarmLazy's list (the caller adds / compiles / removes it); returns the number of casts made. Runs inside xNoRng (the
 // effects' own Math.random draws must not move the match's seeded stream: bot decisions stay identical).
 function xFxWarm(warm) { let n = 0; const before = new Set(scene.children), mats0 = xfwMats(), hs = [], extra = [], ags = xfwAgents();
+  const p2g0 = typeof P2G !== "undefined" && P2G.mark ? P2G.mark() : null; // warm casts create P2G rigs/gases; drop those after warm
   const sv0 = typeof svxC !== "undefined" && svxC.anim ? svxC.anim.length : -1;
   const jf0 = typeof J !== "undefined" && J && Array.isArray(J.fx) ? new Set(J.fx) : null; // Sova's sparks (svxPart) go to the shared J.fx lane
   // Phoenix's Curveball pop is shared: xCbRing (an enemy bot's Curveball-type flash, enPop / jPop) plays phxCurvePop for any
@@ -108,7 +109,8 @@ function xFxWarm(warm) { let n = 0; const before = new Set(scene.children), mats
     // and the J.fx entries the warm casts added (10 Sova sparks per warm: online they outlived the round reset into the buy phase)
     if (jf0 && Array.isArray(J.fx) && J.fx.length) J.fx = J.fx.filter((f) => { if (jf0.has(f)) return true; try { jRel(f.m); } catch (e) {} return false; });
     for (const g of extra) { try { scene.remove(g); g.geometry.dispose(); } catch (e) {} }
-    for (const m of rv) { try { if (m.parent) m.parent.remove(m); } catch (e) {} } }); };
+    for (const m of rv) { try { if (m.parent) m.parent.remove(m); } catch (e) {} }
+    if (p2g0 && typeof P2G !== "undefined" && P2G.prune) { try { P2G.prune(p2g0); } catch (e) {} } }); };
   XFWP.push(end);
   (typeof queueMicrotask === "function" ? queueMicrotask : (f) => Promise.resolve().then(f))(end);
   return n; }
