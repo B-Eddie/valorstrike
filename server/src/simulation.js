@@ -266,7 +266,7 @@ summary(){const rt=(this.roundHist&&this.roundHist.length)||this.round||1,S=this
  // Reloading out of a fight like a player (bots-human-2, BotBrain.reloadCall = the page's offline bots' xbAmTick): after its
  // kill, when low behind cover, or topping up in a lull, at its own pace - never with an enemy in sight (not called then).
  // Was: only an empty magazine reloaded, so a bot took the rounds its last spray left into the next fight and reloaded there.
- botTopUp(u,P){if(u.human||u.reloadAt||!u.alive||u.loading||u.utilShot||this.time-(u.shotAt??-1e9)<1.5)return false;/* not while it shoots at something (enemy utility, a moment ago) */const g=gunOf(u);if(!g||u.weapon==='Knife'||g.abilityOnly||!(g.magazineSize>0)||!(u.ammo<g.magazineSize))return false;
+ botTopUp(u,P){if(u.human||u.reloadAt||!u.alive||u.loading||u.utilShot)return false;/* not while it shoots enemy utility (u.utilShot; spike.js shootUtility) */const g=gunOf(u);if(!g||u.weapon==='Knife'||g.abilityOnly||!(g.magazineSize>0)||!(u.ammo<g.magazineSize))return false;
   const why=BotBrain.reloadCall({mag:u.ammo,full:g.magazineSize,quiet:this.time-(u.seenFoeAt??-1e9),killed:u.killAt!=null&&u.killAt>(u.topUpAt??-1e9)&&this.time-u.killAt<8,j:BotBrain.reloadPace(P.brain)});
   if(!why||why==='empty')return false;/* empty: the fight's own reload (bot) */u.topUpAt=this.time;return this.command(u,{t:'reload'});}
  // Hops (bots-human-2, BotBrain.hop): now and then on a clear straight (steerPoint's u.ahead), running, on the ground, with no
