@@ -5,7 +5,7 @@
 // typed-array pools per effect layer; particles are driven by the shared clock uniform, so
 // per-frame work is a clock write, optional fixed emit callback and one distance check.
 // visuals use camera-facing smoke/fire cards, additive arcs/sparks/glows and ground light cards.
-var dfxU = { value: 0 }, dfxLive = [], dfxTexInfo = {}, dfxMatCache = {}, dfxMatUsers = {};
+var dfxU = { value: 0 }, dfxLive = [], dfxTexInfo = {}, dfxMatCache = {}, dfxMatUsers = {}, dfxPhTex = null;
 var dfxTDEF = {
   vapor1: { f: "vapor1.png", gx: 1, gy: 1, frames: 1 }, vapor2: { f: "vapor2.png", gx: 1, gy: 1, frames: 1 },
   vapor3: { f: "vapor3.png", gx: 1, gy: 1, frames: 1 }, vapor4: { f: "vapor4.png", gx: 1, gy: 1, frames: 1 },
@@ -22,7 +22,8 @@ function dfxOnTex(name, t) { const us = dfxMatUsers[name]; if (!us) return; for 
 function dfxTexGet(name) {
   let e = dfxTexInfo[name]; if (e) return e;
   const def = dfxTDEF[name] || dfxTDEF.vapor2; e = { def: def, tex: null, ready: false }; dfxTexInfo[name] = e;
-  const d = new Uint8Array([255, 255, 255, 190]), ph = new THREE.DataTexture(d, 1, 1, THREE.RGBAFormat); ph.needsUpdate = true; e.tex = ph;
+  if (!dfxPhTex) { const d = new Uint8Array([255, 255, 255, 190]); dfxPhTex = new THREE.DataTexture(d, 1, 1, THREE.RGBAFormat); dfxPhTex.needsUpdate = true; }
+  e.tex = dfxPhTex;
   try {
     if (typeof document !== "undefined" && typeof THREE.TextureLoader === "function") {
       new THREE.TextureLoader().load("assets/fx/duelist/" + def.f, function (t) {

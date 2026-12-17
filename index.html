@@ -14009,6 +14009,7 @@ function xWarmLazy() { return xNoRng(() => { const warm = []; try {
   try { const g = ryLeerGet(); g.scale.setScalar(1); warm.push(g); } catch (e) {} // bug 5: Reyna's Leer eye (pooled; free again once the caller removes it) - its additive / pupil programs were linked by the first cast mid-round
   try { for (const w in XRP) { const g = XRP[w].mag; if (g) g.traverse((o) => { if (!o.isMesh || !o.material) return; const m = new THREE.Mesh(o.geometry, xDropMat(o.material)); m.frustumCulled = false; m.raycast = () => {}; warm.push(m); }); } } catch (e) {} // reload magazine drops (xDrop): their pooled transparent clones
   if (typeof xBlob !== "undefined" && xBlob.mat && xBlob.mat.map && renderer.initTexture) renderer.initTexture(xBlob.mat.map); // its program is the shared basic+map one; only the texture was new
+  try { if (typeof dfxPhTex !== "undefined" && dfxPhTex && renderer.initTexture) renderer.initTexture(dfxPhTex); } catch (e) {} // one shared duelist placeholder (all dfx names until their PNG loads): uploaded here, not on the first effect of each kind
   if (typeof muzzle !== "undefined" && muzzle.material.map && renderer.initTexture) (renderer.initTexture(muzzle.material.map), ["pistol", "smg", "rifle", "shotgun", "sniper"].forEach((k) => renderer.initTexture(XMZ[k].t))); // first-person muzzle flash: uploaded on the first shot otherwise
   for (const m of warm) scene.add(m); } catch (e) {} return warm; }); }
 // drawcalls spikes: upload every texture the warm-up scene holds (hidden effect / ability parts included), so none is first
@@ -20241,7 +20242,7 @@ window.xJumpLinks = XJL;
 // typed-array pools per effect layer; particles are driven by the shared clock uniform, so
 // per-frame work is a clock write, optional fixed emit callback and one distance check.
 // visuals use camera-facing smoke/fire cards, additive arcs/sparks/glows and ground light cards.
-var dfxU = { value: 0 }, dfxLive = [], dfxTexInfo = {}, dfxMatCache = {}, dfxMatUsers = {};
+var dfxU = { value: 0 }, dfxLive = [], dfxTexInfo = {}, dfxMatCache = {}, dfxMatUsers = {}, dfxPhTex = null;
 var dfxTDEF = {
   vapor1: { f: "vapor1.png", gx: 1, gy: 1, frames: 1 }, vapor2: { f: "vapor2.png", gx: 1, gy: 1, frames: 1 },
   vapor3: { f: "vapor3.png", gx: 1, gy: 1, frames: 1 }, vapor4: { f: "vapor4.png", gx: 1, gy: 1, frames: 1 },
@@ -20260,7 +20261,8 @@ function dfxOnTex(name, t) { const us = dfxMatUsers[name]; if (us) for (let i = 
 function dfxTexGet(name) {
   let e = dfxTexInfo[name]; if (e) return e;
   const def = dfxTDEF[name] || dfxTDEF.vapor2; e = { def: def, tex: null, ready: false }; dfxTexInfo[name] = e;
-  const d = new Uint8Array([255, 255, 255, 190]), ph = new THREE.DataTexture(d, 1, 1, THREE.RGBAFormat); ph.needsUpdate = true; e.tex = ph;
+  if (!dfxPhTex) { const d = new Uint8Array([255, 255, 255, 190]); dfxPhTex = new THREE.DataTexture(d, 1, 1, THREE.RGBAFormat); dfxPhTex.needsUpdate = true; }
+  e.tex = dfxPhTex;
   try {
     if (typeof document !== "undefined" && typeof THREE.TextureLoader === "function") {
       new THREE.TextureLoader().load("assets/fx/duelist/" + def.f, function (t) {
