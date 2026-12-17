@@ -37,7 +37,7 @@ assert(R.findIndex(r=>r===sp)>R.findIndex(r=>!r.media&&r.sel==='.x-sp'),'short .
 // Cascade: no later unconditional rule with the same selector may override a property the short rule sets.
 for(const r of short){for(const sel of r.sel.split(',').map(s=>s.trim())){if(!/^#(pre|xAg)/.test(sel))continue;
  const props=r.body.split(';').map(d=>d.split(':')[0].trim()).filter(Boolean);
- for(const later of R.filter(x=>x.pos>r.pos&&!x.media&&x.sel.split(',').map(s=>s.trim()).includes(sel)))for(const p of props)assert(decl(later,p)==null,`${sel}{${p}} short-screen rule is overridden by a later base rule`);}}
+ for(const later of R.filter(x=>x.pos>r.pos&&!x.media&&x.sel.split(',').map(s=>s.trim()).includes(sel)))for(const p of props)assert(decl(later,p)==null||decl(later,p)===decl(r,p),`${sel}{${p}} short-screen rule is overridden by a later base rule`);}}
 // (c) DM/TDM leaderboard at 640x360 (browser-found): base top:180px + 173 px tall covered the credits/weapon/ammo block whose top is
 // 96 px above the bottom; the short rule sits it above that block (bottom >= 100px, top auto) and compacts it so 5 rows fit.
 {const lb=R.find(r=>r.media&&/max-height:\s*480px/.test(r.media)&&r.sel.trim()==='.x-dmlb');assert(lb,'.x-dmlb short-screen rule missing');
@@ -50,13 +50,14 @@ for(const r of short){for(const sel of r.sel.split(',').map(s=>s.trim())){if(!/^
  const s820=sub('@media(max-width:820px)and(orientation:landscape)')[0],s700=sub('@media(max-width:700px)and(orientation:landscape)')[0];
  assert(s820&&s700,'#xSub short-landscape rules missing');
  assert.equal(decl(s820,'white-space'),'nowrap');assert.equal(decl(s820,'overflow'),'hidden');assert.equal(decl(s820,'text-overflow'),'ellipsis');
- const px=(r,sel,p)=>parseFloat(decl(R.filter(x=>x.sel.trim()===sel&&(r===null?!x.media:x.media&&x.media.replace(/\s/g,'')===r)).pop(),p));
+ const scaled=v=>{const m=v&&v.match(/^calc\((\d+(?:\.\d+)?)px \* var\(--mm-s,1\)\)$/);return m?+m[1]:parseFloat(v);};
+ const px=(r,sel,p)=>{const v=decl(R.filter(x=>x.sel.trim()===sel&&(r===null?!x.media:x.media&&x.media.replace(/\s/g,'')===r)).pop(),p);return p==='left'||p==='width'?scaled(v):parseFloat(v);};
  const mm={base:px(null,'#xMap','left')+px(null,'#xMap','width')+2,narrow:px('@media(max-width:700px)','#xMap','left')+px('@media(max-width:700px)','#xMap','width')+2};
  const off=r=>{const m=decl(r,'max-width').match(/^calc\(100vw - (\d+)px\)$/);assert(m,'max-width must be calc(100vw - Npx)');return +m[1]/2;};
  assert(off(s820)>=mm.base+8,`701-820 px: subtitle left edge ${off(s820)} px must clear the ${mm.base} px minimap + 8`);
  assert(off(s700)>=mm.narrow+8,`<=700 px: subtitle left edge ${off(s700)} px must clear the ${mm.narrow} px minimap + 8`);
  assert(R.indexOf(s820)>R.findIndex(r=>r.media&&/max-width:820px\)$/.test(r.media)&&r.sel.trim()==='#game #xSub')&&R.indexOf(s700)>R.indexOf(s820),'subtitle bounds must follow the 820 px rule and the 700 px band must follow the 820 px band');
- const coarse=R.filter(r=>r.media&&/pointer:\s*coarse/.test(r.media)&&r.sel.trim()==='#xMap').pop();if(coarse)assert(off(s700)>=parseFloat(decl(coarse,'left'))+parseFloat(decl(coarse,'width'))+2+8,'touch minimap');
+ const coarse=R.filter(r=>r.media&&/pointer:\s*coarse/.test(r.media)&&r.sel.trim()==='#xMap').pop();if(coarse)assert(off(s700)>=scaled(decl(coarse,'left'))+scaled(decl(coarse,'width'))+2+8,'touch minimap');
  for(const later of R.filter(x=>x.pos>s700.pos&&x.sel.trim()==='#game #xSub'&&!(x.media&&/max-width:480px/.test(x.media))))assert(decl(later,'max-width')==null&&decl(later,'white-space')==null,'later #xSub rule overrides the subtitle bounds');}
 // (e) Kill feed vs subtitle at 640x360-class landscape (fine pointer): the feed column (right:8px) and #xSub both started at
 // top:48px, so a stacked feed row wider than the subtitle's side margin ran across it. In each landscape band the feed's top

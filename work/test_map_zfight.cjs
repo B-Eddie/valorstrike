@@ -17,7 +17,9 @@ for(const k of ['ascent','bind','haven','split','lotus','breeze']){assert(data[k
 // was the last seam pair (map-notes, z-fighting).
 assert.deepEqual(data.haven.o[4],['Puddle_2_M0_MI'],'Haven puddle on its own level 5');assert(data.split.o[4].includes('Metal_M5_KingdomMetalTrimConstruction_MI')&&!data.split.o[2].includes('Metal_M5_KingdomMetalTrimConstruction_MI'),'Split trim on level 5');
 const fnSrc=src.slice(src.indexOf('function nmZFixApply('),src.indexOf('\n',src.indexOf('function nmZFixApply(')));
-const api=new Function('THREE','NM_ZFIX',src.match(/^var NM_ZBIAS=.*;$/m)[0]+'\n'+fnSrc+'\nreturn nmZFixApply;');
+const doorSrc=src.slice(src.indexOf('function nmDoorCutApply('),src.indexOf('\n',src.indexOf('function nmDoorCutApply(')));
+const Doors=require(path.join(root,'vendor/doors.cjs'));
+const api=new Function('THREE','NM_ZFIX','DOORS','var window={XDoors:DOORS};\n'+src.match(/^var NM_ZBIAS=.*;$/m)[0]+'\n'+fnSrc+'\n'+doorSrc+'\nreturn nmZFixApply;');
 const fix={t:{o:[['Trim_A'],['Trim_B']],d:{Wall_A:[1,3]}}},apply=api(THREE,fix);
 const mesh=(name,tris,opts={})=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(tris*9),3));g.setIndex(new THREE.BufferAttribute(Uint32Array.from({length:tris*3},(_,i)=>i),1));const m=new THREE.MeshLambertMaterial({name});Object.assign(m,opts.mat||{});if(opts.decal)m.userData.decal='decal';return new THREE.Mesh(opts.geo||g,m);};
 const scene=new THREE.Group(),a=mesh('Trim_A',2),b=mesh('Trim_B',2),w=mesh('Wall_A',5),w2=mesh('Wall_A',5,{geo:w.geometry}),dec=mesh('Trim_A',2,{decal:true,mat:{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}}),other=mesh('Other',2);
@@ -30,7 +32,7 @@ assert(!other.material.polygonOffset,'unlisted material untouched');assert(dec.m
 assert.deepEqual([...w.geometry.index.array],[0,1,2,6,7,8,12,13,14],'duplicate triangles 1 and 3 dropped');assert.equal(w2.geometry,w.geometry,'shared geometry cut once');
 assert.equal(api(THREE,fix)(new THREE.Group(),'nomap'),0,'maps without a fix: no-op');
 // wiring
-for(const s of [src,html]){assert(s.includes('const t0=nmNow();nmPrepareScene(gl.scene);nmZFixApply(gl.scene,key);'),'load applies the fix after prepare');assert(s.includes('return false;}nmPrepareScene(gl.scene);nmZFixApply(gl.scene,key);'),'rehydrate applies the fix after prepare');
+for(const s of [src,html]){assert(/nmPrepareScene\(gl\.scene\);[^\n]*nmZFixApply\(gl\.scene,key\);[^\n]*const (?:mapOpt|opt)=/.test(s),'load applies the fix after prepare');assert(s.includes('return false;}nmPrepareScene(gl.scene);nmZFixApply(gl.scene,key);'),'rehydrate applies the fix after prepare');
  assert(s.includes('camera.far=500;camera.near=NM_NEAR;camera.updateProjectionMatrix();')&&s.includes('else if(camera.near!==.05){camera.near=.05;camera.updateProjectionMatrix();}'),'native near plane raised and restored');}
 assert(/var NM_NEAR=\.1;/.test(src),'native near plane 0.1 m');
 console.log('map z-fight: fix data for 6 maps ('+Object.values(data).reduce((s,f)=>s+f.o.flat().length,0)+' layered materials, '+Object.values(data).reduce((s,f)=>s+Object.values(f.d).reduce((a,l)=>a+l.length,0),0)+' duplicate faces), apply semantics, wiring, near plane');

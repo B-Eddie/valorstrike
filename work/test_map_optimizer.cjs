@@ -17,7 +17,7 @@ const THREE=require(require.resolve('three',{paths:[path.join(root,'server')]}))
 const pick=n=>{const i=src.indexOf('function '+n+'(');assert(i>=0,n+' missing');return src.slice(i,src.indexOf('\n',i));};
 const block=n=>{let i=src.indexOf('async function '+n+'(');if(i<0)i=src.indexOf('function '+n+'(');let j=src.indexOf('\nfunction ',i+1),k=src.indexOf('\nasync function ',i+1);if(k>0&&k<j)j=k;return src.slice(i,j);};
 for(const s of [src,html]){
- assert(/const t0=nmNow\(\);nmPrepareScene\(gl\.scene\);nmZFixApply\(gl\.scene,key\);const mapOpt=nmOptimizeScene\(gl\.scene\);[^\n]*const mem=await nmBudget\(gl\.scene,nmTexCap\(\)\);/.test(s),'loader does not optimize between prepare/z-fix and budget');
+ assert(/const t0=nmNow\(\);nmPrepareScene\(gl\.scene\);[^\n]*nmZFixApply\(gl\.scene,key\);[^\n]*const mapOpt=mob\?await nmMobileOptimize\(gl\.scene,[^\n]*\):nmOptimizeScene\(gl\.scene\);[^\n]*const mem=await nmBudget\(gl\.scene,nmTexCap\(\)\);/.test(s),'loader does not optimize between prepare/z-fix and budget');
  assert(s.includes('nmPrepareScene(gl.scene);nmZFixApply(gl.scene,key);const opt=nmOptimizeScene(gl.scene);const mem=await nmBudget(gl.scene,nmTexCap());'),'rehydrate does not optimize');
  assert(/var NM_OPT=\{ratio:(0?\.\d+),minPiece:\d+\};/.test(s)&&+s.match(/var NM_OPT=\{ratio:(0?\.\d+)/)[1]<=.9,'NM_OPT ratio must stay <= 0.9');
  assert(s.includes("scene.onBeforeRender=function(r,s,cam){try{const C=NM.current;if(C&&C.M.g.visible){nmCull(C,cam);nmRuns(C,cam);}}"),"cull hook missing");}

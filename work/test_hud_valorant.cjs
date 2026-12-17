@@ -31,7 +31,7 @@ assert(/const KF_WB = '<svg class="kf__wb"/.test(html)&&/\(wb \? KF_WB : ""\) \+
 assert(/#game #feed \.kf--k>\.kf__n:first-child::before,#game #feed \.kf--k>\.kf__n:nth-child\(3\)::after\{content:attr\(data-a\)/.test(css)&&/#game #feed \.kf--k\.kf--mine\{box-shadow:inset 0 0 0 2px #f2dc8b/.test(css),'kill feed styles');
 console.log('HUD v2: kill feed portraits, skull headshot, wallbang mark, own-kill outline');
 // round banners: Valorant wording (ROUND WIN / ROUND LOSS, ceremonies) in the title face on a dark centre band; ace gold
-assert(/annc\(win \? "ROUND WIN" : "ROUND LOSS"/.test(html),'Valorant banner wording');
+assert(/xA\(win \? "ROUND WIN" : "ROUND LOSS"/.test(html),'Valorant banner wording');
 assert(/\.x-ann\.rnd \.x-ant,\.x-ann\.big \.x-ant\{position:relative;padding:4px 48px;background:linear-gradient/.test(css)&&/\.x-ann\.ace\{color:#f2dc8b\}/.test(css),'banner styles');
 console.log('HUD v2: round banners');
 // online: the server kill event's 6th field (wallbang) reaches the kill feed for every killer

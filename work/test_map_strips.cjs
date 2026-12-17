@@ -12,7 +12,8 @@
 //  - nmRuns, many cameras: the ranges drawn cover exactly the visible chunks' triangles (frustum + nmCull distance),
 //    one range per run of consecutive visible chunks, nothing hidden drawn, nothing visible dropped
 //  - one multi proxy per strip: never casts shadows, own frustum test off, visible iff it has runs; ranges are
-//    ascending, in bounds, and never mergeable (a missed merge would be two draws where one suffices)
+//    in bounds and never mergeable (a missed merge would be two draws where one suffices; front-to-back strips draw
+//    ranges nearest first, so their byte offsets are not ascending)
 //  - blended (transparent) chunks keep their own mesh (draw order); a strip chunk keeps no copy of the index
 //  - wiring: the render hook runs nmCull then nmRuns; the generated page carries it
 // RUNTIME=<file> runs it against another runtime (red on fd0793f: no strips).
@@ -27,10 +28,11 @@ assert(NM_STRIP.on&&NM_STRIP.span>0&&NM_STRIP.span<=30,'strips off or pieces wid
 for(const s of [src,html])assert(s.includes('if(C&&C.M.g.visible){nmCull(C,cam);nmRuns(C,cam);}'),'render hook does not run nmCull then nmRuns');
 assert(html.includes('function nmRuns(')&&html.includes('var NM_STRIP={'),'generated page lacks the strips (run work/install_valorant.py)');
 const NAMES=['nmDetailDistance','nmChunkPlan','nmSpanOver','nmMatKey','nmCull','nmSphere','nmCentroids','nmGather','nmOffset','nmCopy3','nmCopy2','nmCopyN','nmSmallDist','nmDetailSplit','nmOptLast','nmOptRelease','nmOptimizeScene','nmStrips','nmStripBuild','nmStripChunk','nmRuns','nmPvsBits','nmPvsKey'];
+const FTB=src.match(/^var NM_FTB=.*$/m)[0];
 const NM_OPT={ratio:1,minPiece:2000};// synthetic scene: few source meshes
-const api=new Function('THREE','NM_OPT','NM_SMALL','NM_STRIP','nmQuality','var NM_RF=null;var NM_PVS={on:true,cell:4};\n'+NAMES.map(fn).join('\n')+'\nreturn {'+NAMES.join(',')+',NM_PVS};')(THREE,NM_OPT,NM_SMALL,NM_STRIP,()=>'high');
+const api=new Function('THREE','NM_OPT','NM_SMALL','NM_STRIP','nmQuality','var NM_RF=null;var NM_PVS={on:true,cell:4};\n'+FTB+'\n'+NAMES.map(fn).join('\n')+'\nreturn {'+NAMES.join(',')+',NM_PVS,NM_FTB};')(THREE,NM_OPT,NM_SMALL,NM_STRIP,()=>'high');
 // the page passes span only on the texture-array path (WebGL2); this scene runs the plain path, so pass it the same way
-api.nmOptimizeScene=new Function('THREE','NM_OPT','NM_SMALL','NM_STRIP','nmQuality','var NM_RF=null;var NM_PVS={on:true,cell:4};\n'+NAMES.map(fn).join('\n').replace('nmChunkPlan(items,arr?','nmChunkPlan(items,true?').replace('{total:NM_ARR.chunks,smallPiece:NM_ARR.smallPiece}','{}')+'\nreturn nmOptimizeScene;')(THREE,NM_OPT,NM_SMALL,NM_STRIP,()=>'high');
+api.nmOptimizeScene=new Function('THREE','NM_OPT','NM_SMALL','NM_STRIP','nmQuality','var NM_RF=null;var NM_PVS={on:true,cell:4};\n'+FTB+'\n'+NAMES.map(fn).join('\n').replace('nmChunkPlan(items,arr?','nmChunkPlan(items,true?').replace('{total:NM_ARR.chunks,smallPiece:NM_ARR.smallPiece}','{}')+'\nreturn nmOptimizeScene;')(THREE,NM_OPT,NM_SMALL,NM_STRIP,()=>'high');
 let seed=9;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 const mat=(name,extra={})=>new THREE.MeshLambertMaterial(Object.assign({name,map:new THREE.Texture(),side:THREE.DoubleSide},extra));
 function mesh(name,m,n,sx,sz,cx=0,cz=0){const P=[],N=[],U=[],I=[];for(let t=0;t<n;t++){const x=cx+(R()-.5)*sx,z=cz+(R()-.5)*sz,y=R()*8;for(let k=0;k<3;k++){P.push(x+R()*.8,y+R()*.8,z+R()*.8);N.push(0,1,0);U.push(R(),R());I.push(t*3+k);}}
@@ -62,19 +64,22 @@ const drawn=(cam,extra)=>{scene.updateMatrixWorld(true);const C=Object.assign({s
  scene.traverse(o=>{if(!o.isMesh||!o.visible)return;const g=o.geometry;if(o.frustumCulled!==false){if(!g.boundingSphere)g.computeBoundingSphere();sp.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);if(!fr.intersectsSphere(sp))return;}
   if(o.userData.nmMulti){const M=o.userData.nmMulti;assert(M.count>0,'multi proxy visible with no runs');assert(M.starts.length>=o.userData.nmMultiCountMax||M.starts.length>=M.count,'range arrays undersized');
    const bpe=(strips.find(x=>x.geometry===g)||{}).idxB||(g.index.array&&g.index.array.BYTES_PER_ELEMENT);assert(bpe===2||bpe===4,'strip index element size unknown: ranges are byte offsets and cannot be read');
-   for(let i=0;i<M.count;i++){const s=M.starts[i]/bpe,c=M.counts[i];assert(Number.isInteger(s),'range start not on an element boundary');assert(s>=0&&s+c<=g.index.count,'range out of bounds');if(i)assert(s>=out[out.length-1].e,'ranges not ascending');assert(!(i&&out[out.length-1].e===s),'two consecutive ranges are mergeable: a missed merge costs a draw');out.push({o,s,e:s+c});}
+   for(let i=0;i<M.count;i++){const s=M.starts[i]/bpe,c=M.counts[i];assert(Number.isInteger(s),'range start not on an element boundary');assert(s>=0&&s+c<=g.index.count,'range out of bounds');assert(!(i&&out[out.length-1].e===s),'two consecutive ranges are mergeable: a missed merge costs a draw');out.push({o,s,e:s+c});}
    return;}
   out.push({o,s:0,e:g.index.count});});return out;};
 const tris=list=>{const m=new Map();for(const {o,s,e} of list){const g=o.geometry,P=g.attributes.position.array,U=g.attributes.uv.array,I=g.index.array;for(let t=s;t<e;t+=3){const k=o.material.name+'|'+[0,1,2].map(j=>key(P,U,I[t+j])).join('|');m.set(k,(m.get(k)||0)+1);}}return m;};
+const cdist=(c,cam)=>{const u=c.userData.nmChunk;return Math.hypot(u.c.x-cam.position.x,u.c.y-cam.position.y,u.c.z-cam.position.z)-u.r;};
+const rangeRuns=(vis,cam)=>{const v=vis.slice();if(v.length>1&&api.NM_FTB.on)v.sort((a,b)=>cdist(a,cam)-cdist(b,cam));const out=[];for(const c of v){const last=out[out.length-1];if(last&&last.e===c.s)last.e+=c.n;else out.push({s:c.s,e:c.s+c.n});}return out;};
 {const cam=new THREE.OrthographicCamera(-500,500,500,-500,-1000,1000);cam.position.set(0,50,0);cam.lookAt(0,0,0);cam.updateMatrixWorld(true);const got=tris(drawn(cam));
  assert.equal(got.size,want.size,'distinct triangles drawn with everything in view');for(const [k,n] of want)assert.equal(got.get(k),n,'triangle drawn '+(got.get(k)||0)+'x, want '+n);
- for(const st of strips)assert.equal(st.runs,1,'everything visible: one draw per strip');}
+ for(const st of strips)assert.equal(st.runs,rangeRuns(st.chunks.filter(c=>c.visible),cam).length,'draw count != runs in '+(api.NM_FTB.on?'front-to-back':'spatial')+' order');
+ const ftbOn=api.NM_FTB.on;api.NM_FTB.on=false;const gotSpatial=tris(drawn(cam));assert.equal(gotSpatial.size,want.size,'spatial order: distinct triangles drawn with everything in view');for(const st of strips)assert.equal(st.runs,1,'spatial order: everything visible is one draw per strip');api.NM_FTB.on=ftbOn;}
 // many cameras: proxies draw exactly the visible chunks, one proxy per run
 {let views=0,culled=0,runs=0,chunkN=0;const sp=new THREE.Sphere();for(let k=0;k<60;k++){const cam=new THREE.PerspectiveCamera(60+R()*40,16/9,.1,500);cam.position.set((R()-.5)*160,1.6,(R()-.5)*120);cam.rotation.set((R()-.5)*.6,R()*Math.PI*2,0,'YXZ');cam.updateMatrixWorld(true);
   const list=drawn(cam),fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));views++;
-  for(const st of strips){const exp=new Set();let rr=0,prev=false;for(const c of st.chunks){const u=c.userData.nmChunk;sp.center.copy(u.c);sp.radius=u.r;const vis=c.visible&&fr.intersectsSphere(sp);if(vis){for(let t=c.s;t<c.s+c.n;t+=3)exp.add(t);if(!prev)rr++;chunkN++;}else culled++;prev=vis;}
+  for(const st of strips){const exp=new Set(),vis=[];for(const c of st.chunks){const u=c.userData.nmChunk;sp.center.copy(u.c);sp.radius=u.r;const v=c.visible&&fr.intersectsSphere(sp);if(v){vis.push(c);for(let t=c.s;t<c.s+c.n;t+=3)exp.add(t);chunkN++;}else culled++;}
    const mine=list.filter(d=>d.o.geometry===st.geometry),got=new Set();for(const d of mine)for(let t=d.s;t<d.e;t+=3){assert(!got.has(t),'a triangle drawn twice');got.add(t);}
-   assert.equal(mine.length,rr,'one range per run of consecutive visible chunks');assert.equal(got.size,exp.size,'drawn triangles != visible chunks');for(const t of exp)assert(got.has(t),'a visible chunk was not drawn');runs+=rr;}}
+   const expR=rangeRuns(vis,cam);assert.deepEqual(mine.map(d=>[d.s,d.e]),expR.map(r=>[r.s,r.e]),'ranges != runs of visible chunks in '+(api.NM_FTB.on?'front-to-back':'spatial')+' order');assert.equal(got.size,exp.size,'drawn triangles != visible chunks');for(const t of exp)assert(got.has(t),'a visible chunk was not drawn');runs+=expR.length;}}
  assert(culled>0,'no chunk ever culled: the test scene does not exercise culling');
  console.log('nmRuns:',views,'views, avg',(runs/views).toFixed(1),'draws for',(chunkN/views).toFixed(1),'visible strip chunks,',(culled/views).toFixed(1),'culled');}
 // PVS (nmPvsBits in nmRuns): a camera inside a cell that has a bitset draws exactly (frustum-visible chunks AND set bits); no pvs, switched off,

@@ -1,6 +1,6 @@
 // Map selection regression (user report 2026-10-25: "it keeps going to Ascent even if I don't choose that").
 // The real page (index.html in audit.js's fake DOM, see work/page_harness.cjs) is driven through the lobby's own controls:
-// every one of the six maps is chosen on the queue panel's map tiles and launched in every offline map mode through every
+// every one of the eleven maps is chosen on the queue panel's map tiles and launched in every offline map mode through every
 // lobby path, and the match must be built on that map (FV.map, the map group MAPS.five points at and the only visible map
 // group). Paths:
 //   card  - the queue tab's own mode card (Deathmatch / Team Deathmatch / Spike Rush / Escalation / 5v5 vs bots). This was
@@ -12,12 +12,12 @@
 // (localStorage vs.map); a queue pick never leaks into a later start; the online map select mirrors the lobby choice.
 // The native-map wrapper (work/native_maps_runtime.js nmWrap, stripped from the audit page) is checked in a vm: the map it
 // downloads (nmEnsure key) is the one the start builds, Retake stays Ascent, Random is restored after the draw.
-//   node work/test_map_select.cjs            all six maps x every mode x every path
+//   node work/test_map_select.cjs            all eleven maps x every mode x every path
 //   QUICK=1 node work/test_map_select.cjs    one path per mode/map pair (each map still in every mode)
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const {boot,lsStore}=require('./page_harness.cjs');
 const selFix=H=>{const s=H.doc.getElementById('xOnMap');Object.defineProperty(s,'value',{configurable:true,get(){return this._value!=null?this._value:'ascent';},set(v){this._value=String(v);}});};// audit.js's fake DOM reads a <select>'s value from its attribute; give it a real one (the page sets it through .value)
-const MAPS=['ascent','bind','haven','split','lotus','breeze'],QUICK=!!process.env.QUICK,VERBOSE=!!process.env.VERBOSE;
+const MAPS=['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'],QUICK=!!process.env.QUICK,VERBOSE=!!process.env.VERBOSE;
 const fails=[];const fail=s=>{fails.push(s);if(VERBOSE)console.log('FAIL',s);};
 // ---- 1. native wrapper (vm) ----
 {const src=fs.readFileSync(__dirname+'/native_maps_runtime.js','utf8'),a=src.indexOf('function nmLaunch('),b=src.indexOf('startFive=nmWrap(startFive)',a);assert(a>0&&b>a,'nmLaunch / nmWrap moved');
@@ -31,7 +31,7 @@ const fails=[];const fail=s=>{fails.push(s);if(VERBOSE)console.log('FAIL',s);};
  })().then(page).catch(e=>{console.error(e);process.exit(1);});}
 // ---- 2. the page ----
 async function page(){
- const t0=Date.now(),H=boot({real3:true,seed:3}),xe=H.xe;selFix(H);const errs0=H.errors.length,x0=H.xErrCalls.length;
+ const t0=Date.now(),H=boot({real3:true,seed:3,native:true}),xe=H.xe;selFix(H);const errs0=H.errors.length,x0=H.xErrCalls.length;
  const adv=async ms=>{for(let t=0;t<ms;t+=50){H.advance(Math.min(50,ms-t));await new Promise(r=>setImmediate(r));}};
  const through=async()=>{for(let t=0;t<20000;t+=100){if(xe('running')&&!xe('!!window.xLdOn')&&!H.shown('pre')&&!H.shown('xAg'))return true;
   if(H.shown('pre'))H.$('preGo').click();else if(H.shown('xAg')){const tiles=H.doc.querySelectorAll('#xAg .x-ag').filter(b=>!b.disabled);if(tiles.length)tiles[0].click();await adv(20);H.$('xAgL').click();}
@@ -48,7 +48,7 @@ async function page(){
   for(const [i,t] of Object.keys(CARD).entries())if(!QUICK||(i+mi)%2===0)runs.push(['card '+t,m,async()=>{tab(t);tile(m);H.$(CARD[t]).click();}]);
   for(const [i,t] of START.entries())if(!QUICK||(i+mi)%2===1||t==='swift')runs.push(['start '+t,m,async()=>{tab(t);tile(m);H.$('xqPlay').click();}]);
   // pre-match picker: the lobby tile says something else; the picker wins and becomes the lobby choice
-  if(!QUICK||mi%2===0)runs.push(['pre-match picker',m,async()=>{tile(MAPS[(mi+3)%6]);H.$('pm5v5').click();await adv(50);q('#xMp button[data-m="'+m+'"]').click();if(xe('window.xQMap')!==m)fail('pre-match picker '+m+': lobby choice not updated ('+xe('window.xQMap')+')');}]);}
+  if(!QUICK||mi%2===0)runs.push(['pre-match picker',m,async()=>{tile(MAPS[(mi+3)%MAPS.length]);H.$('pm5v5').click();await adv(50);q('#xMp button[data-m="'+m+'"]').click();if(xe('window.xQMap')!==m)fail('pre-match picker '+m+': lobby choice not updated ('+xe('window.xQMap')+')');}]);}
  let n=0;for(const [what,m,go] of runs){n++;H.setPhase(what+' '+m);await launch(what+' '+m,m,go);await toLobby();}
  // Play again keeps the map (DM card on Haven, then the results screen's Play again)
  H.setPhase('play again');tab('dm');tile('haven');await launch('play again first','haven',async()=>H.$('dmBtn').click());xe('timeLeft=Math.min(timeLeft,0.05);true');
@@ -65,9 +65,9 @@ async function page(){
  // Remembered on this device
  if(H.win.__ls.getItem('vs.map')!=='bind')fail('lobby choice not saved: '+H.win.__ls.getItem('vs.map'));
  const errors=H.errors.slice(errs0),xerr=H.xErrCalls.slice(x0);if(errors.length||xerr.length)fail('page exceptions: '+JSON.stringify({errors:errors.slice(0,4),xerr:xerr.slice(0,4)}).slice(0,1500));
- H.setPhase('reload');const H2=boot({real3:true,seed:4,ls:lsStore([['vs.map','breeze']])}),x2=H2.xe;selFix(H2);
+ H.setPhase('reload');const H2=boot({real3:true,seed:4,ls:lsStore([['vs.map','breeze']]),native:true}),x2=H2.xe;selFix(H2);
  if(x2('FV.pick')!=='breeze')fail('reload: FV.pick '+x2('FV.pick'));if(x2('window.xQMap')!=='breeze'||H2.doc.querySelector('#xQueue .x-qmap[data-map="breeze"]').getAttribute('aria-pressed')!=='true'||H2.$('xOnMap').value!=='breeze')fail('reload: saved choice not restored ('+x2('window.xQMap')+', select '+H2.$('xOnMap').value+')');
  H2.$('dmBtn').click();for(let t=0;t<20000&&!(x2('running')&&!x2('!!window.xLdOn'));t+=100){H2.advance(100);await new Promise(r=>setImmediate(r));}if(x2('FV.map')!=='breeze')fail('reload: DM card played '+x2('FV.map'));
  if(fails.length){console.error(fails.slice(0,30).join('\n'));process.exit(1);}
- console.log(`Map selection: ${n} launches (${QUICK?'one path per mode/map':'every path'}): all six maps in Deathmatch, TDM, Spike Rush, Escalation, 5v5 Unrated and Swiftplay from the queue mode cards and START, and the 5v5 pre-match picker build the chosen map; Play again keeps it; Random draws a map; no queue pick leaks; the online map select mirrors and sets the lobby choice, saved across a reload; native wrapper loads the built map, Retake stays Ascent, Random restored (${((Date.now()-t0)/1000).toFixed(0)} s)`);
+ console.log(`Map selection: ${n} launches (${QUICK?'one path per mode/map':'every path'}): all eleven maps in Deathmatch, TDM, Spike Rush, Escalation, 5v5 Unrated and Swiftplay from the queue mode cards and START, and the 5v5 pre-match picker build the chosen map; Play again keeps it; Random draws a map; no queue pick leaks; the online map select mirrors and sets the lobby choice, saved across a reload; native wrapper loads the built map, Retake stays Ascent, Random restored (${((Date.now()-t0)/1000).toFixed(0)} s)`);
  process.exit(0);}
