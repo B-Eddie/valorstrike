@@ -73,7 +73,16 @@ var XDARK = { max: 80, min: 1, rate: 20, tap: 0.2, def: 30, lift: 1.7 }; // = se
 function xDarkInit(q) { const o = pEye(), d = jAim(); ray.set(o, d); ray.far = XDARK.max; const h = ray.intersectObjects(solids)[0]; q.md = Math.max(XDARK.min, Math.min(XDARK.max, h ? h.distance - 0.5 : XDARK.def)); } // starts at the wall under the crosshair
 function xDarkPt(md) { const o = pEye(), d = jAim(), p = o.addScaledVector(d, md); let g = NaN; try { g = groundAt(p.x, p.z, 0.2, p.y); } catch (e) {} if (!Number.isFinite(g) || g > p.y) g = Math.min(p.y, player.y || 0); return { x: p.x, y: g + XDARK.lift, z: p.z, f: g }; } // sunk to the floor below the marker
 let xDarkMesh = null;
-function xDarkMake() { if (!xDarkMesh) { xDarkMesh = new THREE.Mesh(new THREE.SphereGeometry(XSMR.Omen, 18, 12), new THREE.MeshBasicMaterial({ color: 0x5ab4ff, wireframe: true, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false })); xDarkMesh.renderOrder = 998; xDarkMesh.raycast = () => {}; xDarkMesh.geometry.userData.shared = true; /* one cached marker, kept on purpose */ } return xDarkMesh; }
+function xDarkMake() { if (!xDarkMesh) {
+  /* Dark Cover held preview (finding 6): a soft translucent purple dome with a floor ring under it, not the old cyan wireframe ball. One cached mesh, depthTest off (seen through walls). */
+  const mat = new THREE.MeshBasicMaterial({ color: 0x7a5cff, transparent: true, opacity: 0.2, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
+  xDarkMesh = new THREE.Mesh(new THREE.SphereGeometry(XSMR.Omen, 24, 16), mat); xDarkMesh.renderOrder = 998; xDarkMesh.raycast = () => {}; xDarkMesh.geometry.userData.shared = true; /* one cached marker, kept on purpose */
+  try {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48), new THREE.MeshBasicMaterial({ color: 0xa48cff, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = -(typeof XDARK !== "undefined" && XDARK.lift ? XDARK.lift : 1.7); ring.scale.setScalar(XSMR.Omen * 0.98); ring.renderOrder = 998; ring.raycast = () => {};
+    xDarkMesh.add(ring); xDarkMesh.userData.kids = [ring];
+  } catch (e) {}
+} return xDarkMesh; }
 // combat lane: the Dark Cover marker is built before the loading gate's precompile and drawn in its warm-up (xWarmLazy list: added
 // for the warm draw, removed after), so Omen's first E links no program mid-fight (its wireframe transparent basic program was
 // linked on the first hold: test_ability_first_cast_warm). Built only when the player is Omen (the only one who holds it).

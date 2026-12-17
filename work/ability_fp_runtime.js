@@ -12,6 +12,9 @@
 // Archetype clip sets: eq / idle / cast (FIRE) / alt (ALT FIRE), the hand that holds the item, the release fraction of
 // each cast clip (peak palm speed measured on the clips, work/qa/abilfx/NOTES.md) and the idle play rate.
 var XAF_SET = {
+  // Neutral first-person cast (no authored clip for this agent / ability): a procedural gesture built from the agent's OWN FP arm
+  // bones in xAfNeutral (rest pose -> hands ready in front -> push out -> back). Never another agent's clip. Finding 1/2.
+  neutral: { eq: "XAF_Neutral_Equip", idle: "XAF_Neutral_Idle", cast: "XAF_Neutral_Cast", hand: "R", rel: 0.42 },
   nade: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Core_Grenade_OverhandThrow", alt: "FP_Killjoy_S0_4_Swarm_UnderhandThrow", hand: "R", rel: 0.13, arel: 0.14 },
   paint: { eq: "FP_Clay_S0_4_Equip", idle: "FP_Clay_S0_4_Idle", cast: "FP_Core_Grenade_OverhandThrow", alt: "FP_Core_Grenade_UnderhandThrow", hand: "R", rel: 0.13, arel: 0.05 },
   flick: { eq: "FP_Guide_S0_E_Hawk_Equip", idle: "FP_Guide_S0_E_Hawk_EquipIdle", cast: "FP_Guide_S0_E_Hawk_Cast", hand: "L", rel: 0.14 },
@@ -33,12 +36,24 @@ var XAF_SET = {
   blaze: { eq: "FP_Phoenix_S0_Q_Wall_Equip", idle: "FP_Phoenix_S0_Q_Wall_Idle", cast: "FP_Phoenix_S0_Q_Wall_Fire", hand: "L", rel: 0.03 },
   firebomb: { eq: "FP_Phoenix_S0_4_FireBomb_Equip", idle: "FP_Phoenix_S0_4_FireBomb_Idle", cast: "FP_Core_Grenade_OverhandThrow", alt: "FP_Core_Grenade_UnderhandThrow", hand: "R", rel: 0.13, arel: 0.14 },
   curveball: { eq: "FP_Phoenix_S0_E_FlashBang_Equip", idle: "FP_Phoenix_S0_E_FlashBang_Idle", cast: "FP_Phoenix_S0_E_FlashBang_ThrowRight", alt: "FP_Phoenix_S0_E_FlashBang_ThrowLeft", hand: "R", rel: 0.18, arel: 0.2 },
-  // Sage (fp-rocklan-sage; Thorne): Barrier pushed out two-handed (orb right), Slow Orb tossed with the left,
-  // Heal self-cast (ally variant as ALT), Resurrection pushes out at the end of the activate.
-  barrier: { eq: "FP_Gumshoe_S0_E_Equip", idle: "FP_Gumshoe_S0_E_Loop", cast: "FP_Gumshoe_S0_E_Fire", hand: "R", rel: 0.09 },
-  sloworb: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Core_Grenade_OverhandThrow", hand: "R", rel: 0.13 },
-  heal: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Guide_S0_Q_Wolf_Cast", hand: "R", rel: 0.11 },
-  resurrect: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Guide_S0_Q_Wolf_Cast", hand: "R", rel: 0.11 },
+  // Sage (fp-rocklan-sage; Thorne): her OWN authored sets - Barrier cast, Slow Orb toss, Heal self-cast (ally as ALT), Resurrection.
+  barrier: { eq: "FP_Thorne_S0_E_Equip", idle: "FP_Thorne_S0_E_Idle", cast: "FP_Thorne_S0_E_Wall_Cast", hand: "R", rel: 0.3 },
+  sloworb: { eq: "FP_Thorne_S0_4_SlowGrenade_Equip", idle: "FP_Thorne_S0_4_SlowGrenade_Idle", cast: "FP_Thorne_S0_4_SlowGrenade_Activate", hand: "R", rel: 0.3 },
+  heal: { eq: "FP_Thorne_S0_Q_Equip", idle: "FP_Thorne_S0_Q_Idle", cast: "FP_Thorne_S0_Q_Self_Cast", alt: "FP_Thorne_S0_Q_Ally_Cast", hand: "R", rel: 0.4 },
+  resurrect: { eq: "FP_Thorne_S0_X_Resurrect_Equip", idle: "FP_Thorne_S0_X_Resurrect_Idle", cast: "FP_Thorne_S0_X_Resurrect_Activate", hand: "R", rel: 0.6 },
+  // KAY/O (kayo-fp own clips): FRAG/ment set, ZERO/point knife set. Flashpoint / NULL/cmd have no own clip: neutral on his own rig.
+  kayofrag: { eq: "FP_Grenadier_S0_4_Equip", idle: "FP_Grenadier_S0_4_Idle", cast: "FP_Grenadier_S0_4_Cast", alt: "FP_Grenadier_S0_4_Cast_UH", hand: "R", rel: 0.2, arel: 0.2 },
+  kayoknife: { eq: "FP_Grenadier_S0_E_Knife_Equip", idle: "FP_Grenadier_S0_E_Knife_Idle", cast: "FP_Grenadier_S0_E_Knife_Cast", hand: "R", rel: 0.15 },
+  // Deadlock (deadlock-fp own clips): GravNet toss, Sonic Sensor, Barrier Mesh, Annihilation.
+  dlgnet: { eq: "FP_Cable_S0_4_NetToss_Equip", idle: "FP_Cable_S0_4_NetToss_IdlePose", cast: "FP_Cable_S0_4_NetToss_OverhandThrow", alt: "FP_Cable_S0_4_NetToss_UnderHandThrow", hand: "R", rel: 0.2, arel: 0.2 },
+  dlsensor: { eq: "FP_Cable_S0_Q_SoundSensor_Equip", idle: "FP_Cable_S0_Q_SoundSensor_Idle", cast: "FP_Cable_S0_Q_SoundSensor_Throw", hand: "R", rel: 0.25 },
+  dlbarrier: { eq: "FP_Cable_S0_E_CableJam_Equip", idle: "FP_Cable_S0_E_CableJam_Idle", cast: "FP_Cable_S0_E_CableJam_Throw", hand: "R", rel: 0.3 },
+  dlanni: { eq: "FP_Cable_S0_X_Ultimate_Equip", idle: "FP_Cable_S0_X_Ultimate_Idle", cast: "FP_Cable_S0_X_Ultimate_Fire", hand: "R", rel: 0.5 },
+  // Viper (viper-fp own clips): Snake Bite set and Poison Cloud cast. Toxic Screen / Viper's Pit: neutral on her own rig.
+  vipersnake: { eq: "FP_Pandemic_S0_4_Grenade_Equip", idle: "FP_Pandemic_S0_4_Grenade_Idle3", cast: "FP_Core_Grenade_OverhandThrow", alt: "FP_Core_Grenade_UnderhandThrow", hand: "R", rel: 0.13, arel: 0.14 },
+  vipercloud: { eq: "FP_Pandemic_S0_Q_Equip_New_Cosmetic", idle: "FP_Pandemic_S0_Q_Equip_Idle_Cosmetic", cast: "FP_Pandemic_S0_Q_Fire", hand: "R", rel: 0.3 },
+  // Phoenix Run It Back: his own authored equip pose (the block below adds the full first-person layer).
+  phxrebirth: { eq: "FP_Phoenix_S0_X_Equip", idle: "FP_Phoenix_S0_X_Equip", cast: "FP_Phoenix_S0_X_Equip", hand: "R", rel: 0.4 },
   // Reyna (fp-rocklan-reyna; Vampire): Leer cast with the left hand; Devour / Dismiss / Empress are instant activates.
   leer: { eq: "FP_Vampire_S0_4_Equip", idle: "FP_Vampire_S0_4_Idle", cast: "FP_Vampire_S0_4_Cast", hand: "L", rel: 0.12 },
   devour: { cast: "FP_Vampire_S0_Q_Activate", hand: "L", rel: 0.05 },
@@ -104,44 +119,66 @@ var XAF_SET = {
 // Per agent, per key (c q e x): archetype set + held item. prop: native glb (slug) held at its bone (WeaponMaster of the
 // set's hand unless the glb's own FP bone is given) scaled to sz metres; orb: an energy orb in the palm (agent VFX colour).
 var XAF_K = {
-  Jett: { c: { s: "smoke", orb: 0xd8f4ff }, q: { s: "gaunt", orb: 0xd8f4ff }, e: { s: "dash", orb: 0xd8f4ff } },
-  Phoenix: { c: { s: "blaze", orb: 0xff7a1a }, q: { s: "firebomb", orb: 0xfff1b0 }, e: { s: "curveball", orb: 0xff7a1a }, x: { s: "flick", orb: 0xff7a1a } },
+  Jett: { c: { s: "smoke", orb: 0xd8f4ff }, q: { s: "neutral", orb: 0xd8f4ff }, e: { s: "dash", orb: 0xd8f4ff } },
+  Phoenix: { c: { s: "blaze", orb: 0xff7a1a }, q: { s: "firebomb", orb: 0xfff1b0 }, e: { s: "curveball", orb: 0xff7a1a }, x: { s: "phxrebirth", orb: 0xff7a1a } },
   Sova: { c: { s: "gaunt", prop: "owl-drone", sz: 0.22, bone: "Gauntlet_Socket" }, q: { s: "bowA", prop: "shock-dart", sz: 0.32, bolt: 1 }, e: { s: "bowA", prop: "recon-bolt", sz: 0.32, bolt: 1 }, x: { s: "bowX", orb: 0x4fc3ff } },
   Sage: { c: { s: "barrier", orb: 0x5fe6c8 }, q: { s: "sloworb", orb: 0x5fe6c8 }, e: { s: "heal", orb: 0x8dffd8 }, x: { s: "resurrect", orb: 0x8dffd8 } },
   Reyna: { c: { s: "leer", orb: 0xb05cff }, q: { s: "devour", orb: 0xb05cff }, e: { s: "dismiss", orb: 0xb05cff }, x: { s: "empress", orb: 0xb05cff } },
   Omen: { c: { s: "shrouded", orb: 0x6a4cff }, q: { s: "paranoia", orb: 0x6a4cff }, e: { s: "darkcover", orb: 0x6a4cff }, x: { s: "shadows", orb: 0x6a4cff } },
   Killjoy: { c: { s: "nade", prop: "nanoswarm", sz: 0.11 }, q: { s: "alarmbot", prop: "alarmbot", sz: 0.16 }, e: { s: "turret", prop: "turret", sz: 0.2 }, x: { s: "bomb", prop: "lockdown", sz: 0.24 } },
-  Raze: { c: { s: "boom", prop: "boom-bot", sz: 0.22 }, q: { s: "satchel", prop: "blast-pack", sz: 0.12 }, e: { s: "paint", prop: "paintshell", sz: 0.13 }, x: { s: "flick", orb: 0xff8a1f } },
+  Raze: { c: { s: "boom", prop: "boom-bot", sz: 0.22 }, q: { s: "satchel", prop: "blast-pack", sz: 0.12 }, e: { s: "paint", prop: "paintshell", sz: 0.13 }, x: { s: "neutral", orb: 0xff8a1f } },
   Skye: { c: { s: "regrowth", orb: 0x8aff5a }, q: { s: "wolf", orb: 0x8aff5a }, e: { s: "flick", orb: 0xc8ff8a }, x: { s: "seekers", orb: 0x8aff5a } },
   Breach: { c: { s: "aftershock", orb: 0xff8a3a }, q: { s: "flashpoint", orb: 0xffd36a }, e: { s: "faultline", orb: 0xff8a3a }, x: { s: "rollingthunder", orb: 0xff8a3a } },
   Cypher: { c: { s: "place", prop: "trapwire", sz: 0.12 }, q: { s: "cybercage", prop: "cyber-cage", sz: 0.12 }, e: { s: "spycam", prop: "spycam", sz: 0.12 }, x: { s: "neuraltheft", prop: "neural-theft", sz: 0.3 } },
-  Chamber: { c: { s: "trade", prop: "chamber-cards", coff: [0.52, 0.0025] }, q: { s: "flick", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", coff: [0, 0.6025] }, e2: { s: "rdvtp", prop: "chamber-cards", coff: [0, 0] }, x: { s: "flick", orb: 0xd8b04a } },
+  Chamber: { c: { s: "trade", prop: "chamber-cards", coff: [0.52, 0.0025] }, q: { s: "neutral", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", coff: [0, 0.6025] }, e2: { s: "rdvtp", prop: "chamber-cards", coff: [0, 0] }, x: { s: "neutral", orb: 0xd8b04a } },
   Astra: { c: { s: "gravwell", orb: 0xb26bff }, q: { s: "novapulse", orb: 0xb26bff }, e: { s: "nebula", orb: 0xb26bff }, x: { s: "cosmicdivide", orb: 0xb26bff } },
   Brimstone: { c: { s: "stimbeacon", prop: "stim-beacon", sz: 0.3 }, q: { s: "incendiary", orb: 0xff5a1f }, e: { s: "skysmoke", orb: 0xff8c42 }, x: { s: "orbitalstrike", orb: 0xff5a1f } },
   Gekko: { c: { s: "moshpit", orb: 0xb8f53d }, q: { s: "wingman", orb: 0xb8f53d }, e: { s: "dizzy", orb: 0xd4ff6a }, x: { s: "thrash", prop: "baby-thrash", sz: 0.42 } }, // ult: the baby Thrash held in hand (gekko-fp.json HeldItem for the ult clips)
-  Yoru: { c: { s: "flick", orb: 0x4f7cff }, q: { s: "nade", orb: 0x4f7cff }, e: { s: "gatecrash", orb: 0x4f7cff }, x: { s: "drift", prop: "dimensional-drift", sz: 0.25, off: [0, 0.04, 0.05], em: 0x3f6cff } },
-  // No FP donor exists for these agents in the Rocklan pack (KayO's folder ships only revive / downed clips; Fade,
-  // Harbor, Neon and Viper have no First Person folder at all) - explicit archetype entries so they never fall back
-  // to another agent's authored clips.
-  "KAY/O": { c: { s: "nade", orb: 0x6ad4ff }, q: { s: "flick", prop: "flashdrive", sz: 0.17 }, e: { s: "nade", prop: "zeropoint", sz: 0.35 }, x: { s: "flick", orb: 0x6ad4ff } },
-  Fade: { c: { s: "place", orb: 0x7fe0d4 }, q: { s: "nade", orb: 0x7fe0d4 }, e: { s: "nade", orb: 0x7fe0d4 }, x: { s: "flick", orb: 0x7fe0d4 } },
-  Harbor: { c: { s: "nade", orb: 0x4fc3ff }, q: { s: "flick", orb: 0x4fc3ff }, e: { s: "flick", orb: 0x4fc3ff }, x: { s: "flick", orb: 0x4fc3ff } },
-  Neon: { c: { s: "flick", orb: 0x7df9ff }, q: { s: "nade", orb: 0x7df9ff }, e: { s: "flick", orb: 0x7df9ff }, x: { s: "flick", orb: 0x7df9ff } },
-  Viper: { c: { s: "nade", prop: "snake-bite", sz: 0.19 }, q: { s: "nade", prop: "poison-cloud", sz: 0.17 }, e: { s: "flick", prop: "toxic-screen", sz: 0.28 }, x: { s: "flick", orb: 0x86e04f } },
-  // Newer agents without an FP donor in the pack: archetype per ability gesture (throw = nade, set down = place, hand cast / instant = flick),
-  // so none of them plays Jett's smoke / gauntlet / dash clips (Hush's Displacement used to play Jett's dash).
-  Clove: { c: { s: "flick", orb: 0xd96bff }, q: { s: "nade", orb: 0xd96bff }, e: { s: "flick", orb: 0xd96bff }, x: { s: "flick", orb: 0xd96bff } },
-  Deadlock: { c: { s: "nade", orb: 0x9fb4c8 }, q: { s: "place", orb: 0x9fb4c8 }, e: { s: "nade", orb: 0x9fb4c8 }, x: { s: "flick", orb: 0x9fb4c8 } },
-  Iso: { c: { s: "flick", orb: 0x8a6bff }, q: { s: "nade", orb: 0x8a6bff }, e: { s: "flick", orb: 0x8a6bff }, x: { s: "flick", orb: 0x8a6bff } },
-  Miks: { c: { s: "nade", orb: 0xff7ad9 }, q: { s: "flick", orb: 0xff7ad9 }, e: { s: "nade", orb: 0xff7ad9 }, x: { s: "nade", orb: 0xff7ad9 } },
-  Tejo: { c: { s: "nade", orb: 0xffc04a }, q: { s: "nade", orb: 0xffc04a }, e: { s: "flick", orb: 0xffc04a }, x: { s: "flick", orb: 0xffc04a } },
-  Veto: { c: { s: "place", orb: 0x6fe0b0 }, q: { s: "nade", orb: 0x6fe0b0 }, e: { s: "place", orb: 0x6fe0b0 }, x: { s: "flick", orb: 0x6fe0b0 } },
-  Vyse: { c: { s: "place", orb: 0xc9a6ff }, q: { s: "place", orb: 0xc9a6ff }, e: { s: "nade", orb: 0xc9a6ff }, x: { s: "flick", orb: 0xc9a6ff } },
-  Waylay: { c: { s: "nade", orb: 0xffe066 }, q: { s: "flick", orb: 0xffe066 }, e: { s: "place", orb: 0xffe066 }, x: { s: "flick", orb: 0xffe066 } },
-  Hush: { c: { s: "flick", orb: 0xff4fd8 }, q: { s: "nade", orb: 0xfff2c8 }, e: { s: "nade", orb: 0xe82ac8 }, x: { s: "flick", orb: 0xff4fd8 } },
+  Yoru: { c: { s: "neutral", orb: 0x4f7cff }, q: { s: "neutral", orb: 0x4f7cff }, e: { s: "gatecrash", orb: 0x4f7cff }, x: { s: "drift", prop: "dimensional-drift", sz: 0.25, off: [0, 0.04, 0.05], em: 0x3f6cff } },
+  // Agents with own clips in their <agent>-fp.glb (KAY/O, Deadlock, Viper) play those; the 11 agents with no own ability clip use the
+  // neutral procedural cast on their own arms (never another agent's character clip).
+  "KAY/O": { c: { s: "kayofrag", orb: 0x6ad4ff }, q: { s: "kayoknife", prop: "flashdrive", sz: 0.17 }, e: { s: "neutral", prop: "zeropoint", sz: 0.35 }, x: { s: "neutral", orb: 0x6ad4ff } },
+  Fade: { c: { s: "neutral", orb: 0x7fe0d4 }, q: { s: "neutral", orb: 0x7fe0d4 }, e: { s: "neutral", orb: 0x7fe0d4 }, x: { s: "neutral", orb: 0x7fe0d4 } },
+  Harbor: { c: { s: "neutral", orb: 0x4fc3ff }, q: { s: "neutral", orb: 0x4fc3ff }, e: { s: "neutral", orb: 0x4fc3ff }, x: { s: "neutral", orb: 0x4fc3ff } },
+  Neon: { c: { s: "neutral", orb: 0x7df9ff }, q: { s: "neutral", orb: 0x7df9ff }, e: { s: "neutral", orb: 0x7df9ff }, x: { s: "neutral", orb: 0x7df9ff } },
+  Viper: { c: { s: "vipersnake", prop: "snake-bite", sz: 0.19 }, q: { s: "vipercloud", prop: "poison-cloud", sz: 0.17 }, e: { s: "neutral", prop: "toxic-screen", sz: 0.28 }, x: { s: "neutral", orb: 0x86e04f } },
+  Clove: { c: { s: "neutral", orb: 0xd96bff }, q: { s: "neutral", orb: 0xd96bff }, e: { s: "neutral", orb: 0xd96bff }, x: { s: "neutral", orb: 0xd96bff } },
+  Deadlock: { c: { s: "dlgnet", orb: 0x9fb4c8 }, q: { s: "dlsensor", orb: 0x9fb4c8 }, e: { s: "dlbarrier", orb: 0x9fb4c8 }, x: { s: "dlanni", orb: 0x9fb4c8 } },
+  Iso: { c: { s: "neutral", orb: 0x8a6bff }, q: { s: "neutral", orb: 0x8a6bff }, e: { s: "neutral", orb: 0x8a6bff }, x: { s: "neutral", orb: 0x8a6bff } },
+  Miks: { c: { s: "neutral", orb: 0xff7ad9 }, q: { s: "neutral", orb: 0xff7ad9 }, e: { s: "neutral", orb: 0xff7ad9 }, x: { s: "neutral", orb: 0xff7ad9 } },
+  Tejo: { c: { s: "neutral", orb: 0xffc04a }, q: { s: "neutral", orb: 0xffc04a }, e: { s: "neutral", orb: 0xffc04a }, x: { s: "neutral", orb: 0xffc04a } },
+  Veto: { c: { s: "neutral", orb: 0x6fe0b0 }, q: { s: "neutral", orb: 0x6fe0b0 }, e: { s: "neutral", orb: 0x6fe0b0 }, x: { s: "neutral", orb: 0x6fe0b0 } },
+  Vyse: { c: { s: "neutral", orb: 0xc9a6ff }, q: { s: "neutral", orb: 0xc9a6ff }, e: { s: "neutral", orb: 0xc9a6ff }, x: { s: "neutral", orb: 0xc9a6ff } },
+  Waylay: { c: { s: "neutral", orb: 0xffe066 }, q: { s: "neutral", orb: 0xffe066 }, e: { s: "neutral", orb: 0xffe066 }, x: { s: "neutral", orb: 0xffe066 } },
+  Hush: { c: { s: "neutral", orb: 0xff4fd8 }, q: { s: "neutral", orb: 0xfff2c8 }, e: { s: "neutral", orb: 0xe82ac8 }, x: { s: "neutral", orb: 0xff4fd8 } },
 };
 var XAF = { rig: {}, cur: null, on: false, t: 0, mode: "", err: null, last: null };
 function xAfSpec(ag, k) { const a = XAF_K[ag] || XAF_K.Jett, s = a[k] || a.c; return s; }
+// Neutral first-person cast gesture (finding 1/2): no authored clip exists for this agent / ability. Built once per rig from the
+// agent's OWN FP arm bones (the glb rest pose + a small shoulder / elbow rotation solved once so the hands rise into view at
+// chest height and push forward for a cast). It replaces every borrowed other-agent clip; no other character's animation plays.
+var XAF_NB = { S: { R: [-1.19, -0.90, -1.11], L: [-1.06, -1.12, -0.94] }, E: { R: [0.21, 0.42, 0.11], L: [0.05, 0.54, 0] } };
+var XAF_NCAST = { S: { R: [-1.06, -1.67, -0.94], L: [-1.06, -0.39, -0.94] }, E: { R: [0.18, 0.54, -0.09], L: [0.46, -0.20, 0] } };
+function xAfNeutral(R) {
+  try {
+    const bones = {}, base = {}; let ok = true;
+    for (const s of ["L", "R"]) for (const [k, nm] of [["S", "Shoulder"], ["E", "Elbow"]]) { const b = R.sc.getObjectByName(s + "_" + nm); if (!b) { ok = false; continue; } bones[s + k] = b; base[s + k] = b.quaternion.clone(); }
+    if (!ok) return;
+    const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const qAt = (s, k, a) => base[s + k].clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(a[0], a[1], a[2], "XYZ")));
+    const ready = (s, k, f) => { const a = k === "S" ? XAF_NB.S[s] : XAF_NB.E[s]; return f === undefined || f === 1 ? a : mix([0, 0, 0], a, f); };
+    const cast = (s, k, f) => { const a = k === "S" ? XAF_NB.S[s] : XAF_NB.E[s], b = k === "S" ? XAF_NCAST.S[s] : XAF_NCAST.E[s]; return mix(a, b, f); };
+    const mk = (name, dur, keys) => {
+      const times = [], val = {}; for (const s of ["L", "R"]) for (const k of ["S", "E"]) val[s + k] = [];
+      for (const [u, fn] of keys) { times.push(u * dur); for (const s of ["L", "R"]) for (const k of ["S", "E"]) qAt(s, k, fn(s, k)).toArray(val[s + k], val[s + k].length); }
+      const tracks = []; for (const s of ["L", "R"]) for (const k of ["S", "E"]) tracks.push(new THREE.QuaternionKeyframeTrack(bones[s + k].name + ".quaternion", times, val[s + k]));
+      R.clips[name] = new THREE.AnimationClip(name, dur, tracks);
+    };
+    mk("XAF_Neutral_Equip", 0.8, [[0, (s, k) => ready(s, k, 0)], [0.55, (s, k) => ready(s, k, 1.06)], [1, (s, k) => ready(s, k, 1)]]);
+    mk("XAF_Neutral_Idle", 2.4, [[0, (s, k) => k === "S" ? mix(XAF_NB.S[s], [0, 0, 0], 0.03) : ready(s, k, 1)], [0.5, (s, k) => k === "S" ? mix(XAF_NB.S[s], [0, 0, 0], -0.04) : ready(s, k, 1.03)], [1, (s, k) => k === "S" ? mix(XAF_NB.S[s], [0, 0, 0], 0.03) : ready(s, k, 1)]]);
+    mk("XAF_Neutral_Cast", 1, [[0, (s, k) => ready(s, k, 1)], [0.2, (s, k) => ready(s, k, 0.86)], [0.42, (s, k) => cast(s, k, 1)], [0.7, (s, k) => cast(s, k, 0.3)], [1, (s, k) => ready(s, k, 1)]]);
+  } catch (e) {}
+}
 function xAfLoad(ag) { // the agent's native FP arms + the shared ability clips -> one cached ability rig per agent
   if (XAF.rig[ag]) return XAF.rig[ag];
   const slug = ag.toLowerCase().replace(/[^a-z0-9]/g, ""); // file stem: "KAY/O" is kayo-fp.glb, not kay/o-fp.glb
@@ -155,6 +192,7 @@ function xAfLoad(ag) { // the agent's native FP arms + the shared ability clips 
     const R = { ag, root, sc, am, clips, ac: {}, props: {}, sock: {}, cur: "", rcur: "", rock: !!rock, rockNames };
     const cam = sc.getObjectByName("Camera"); am.update(0); sc.updateMatrixWorld(true);
     const pos = cam ? cam.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.67, 0); root.position.copy(pos).negate();
+    xAfNeutral(R);
     root.visible = false; return R;
   });
   XAF.rig[ag] = P; P.then((R) => { XAF.rig[ag] = R; xAfWarm(R); }, (e) => { XAF.err = String(e); XAF.rig[ag] = { failed: String(e) }; });
@@ -169,7 +207,7 @@ function xAfLoad(ag) { // the agent's native FP arms + the shared ability clips 
 function xAfWarm(R) {
   if (!R || !R.root || R.warm || typeof renderer === "undefined" || !renderer || !renderer.compileAsync || typeof scene === "undefined" || typeof camera === "undefined") return;
   R.warm = 1; const nr = typeof xNoRng === "function" ? xNoRng : (f) => f(); let fin = null; R.warmP = new Promise((r) => { fin = r; }); // the loading gate waits on this (capped there)
-  nr(() => { try { for (const k of ["c", "q", "e", "x"]) { const sp = xAfSpec(R.ag, k); xAfProp(R, sp, XAF_SET[sp.s] || XAF_SET.nade); }
+  nr(() => { try { for (const k of ["c", "q", "e", "x"]) { const sp = xAfSpec(R.ag, k); xAfProp(R, sp, XAF_SET[sp.s] || XAF_SET.neutral); }
     if (R.bow) xAfBow(R, false); for (const k in R.props) R.props[k].g.visible = false;
     for (const k in XAF_GUN) if (XAF_GUN[k].ag === R.ag) { const M = xAfGunModel(R, k); M.g.visible = false; if (M.k && M.k.length && !M.wd) { M.wd = []; for (let i = 0; i < M.k.length; i++) { const g = xAfWind(i); M.wd.push(g); M.g.add(g); } } } } catch (e) {} });
   const dv = xAfDevs(R);
@@ -663,7 +701,7 @@ function xAfTick(dt) {
   xAfHideGun(); // Valorant swaps straight from the gun to the ability arms: the gun is never drawn while an ability is out
   if (gk) return xAfGunTick(dt, gk, ag);
   if (XAF.cur && XAF.cur.guns) for (const x in XAF.cur.guns) { XAF.cur.guns[x].g.visible = false; if (XAF.cur.guns[x].l) XAF.cur.guns[x].l.visible = false; }
-  const k = ydPhase ? "x" : q ? q.k : XAF.qk || "c", sp = xAfSpec(ag, k), set = XAF_SET[sp.s] || XAF_SET.nade;
+  const k = ydPhase ? "x" : q ? q.k : XAF.qk || "c", sp = xAfSpec(ag, k), set = XAF_SET[sp.s] || XAF_SET.neutral;
   let P;
   if (ydPhase === "enter") P = { ph: "enter", clip: set.cast, u: Math.min(1, 1 - yd.driftWind / 0.4), item: false };
   else if (ydPhase === "active") P = { ph: "active", clip: "FP_Stealth_S0_X_Invis_Activate_Idle", u: -1, item: false };
@@ -683,8 +721,8 @@ function xAfTick(dt) {
       // The exported bow takes omit the camera track and use the donor's Z-up framing.
       // Correct that basis in camera space before sampling; do not move the other Sova sets.
       if (R.clips[cl]) { const sc = R.fs || 1; R.bowFrame = true; R.root.rotation.set(-Math.PI / 2, 0, 0); R.root.scale.set(sc, 1, sc); R.root.position.set(-1.66 * sc, (sp.s === "bowX" ? -0.28 : -0.25) * sc, -0.12); }
-      played = cl; if (!xAfPose(R, cl, uu)) { played = XAF_SET.nade[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, P.u < 0 ? idleU(played) : u); } } }
-  else if (!xAfPose(R, P.clip, u)) { played = XAF_SET.nade[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, u); } // requested clip not in the rig (e.g. the local-only Rocklan donor absent): archetype fallback
+      played = cl; if (!xAfPose(R, cl, uu)) { played = XAF_SET.neutral[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, P.u < 0 ? idleU(played) : u); } } }
+  else if (!xAfPose(R, P.clip, u)) { played = XAF_SET.neutral[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, u); } // requested clip not in the rig (e.g. the local-only Rocklan donor absent): archetype fallback
   const it = xAfProp(R, sp, set);
   it.g.visible = !!P.item && it.ok && (sp.prop !== "chamber-cards" || !!it.g.parent);
   if (it.g.visible && it.card) { xAfCardPose(it, played, u, sp.s, P.ph); xAfCardFingerFit(R, sp.s, P.ph, u); }

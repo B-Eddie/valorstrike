@@ -1194,6 +1194,8 @@ const a18Net = new Map(); // server effect id -> {m, kind}
 function a18NetMesh(kind, e) {
   const v = A18VIS[kind] || ["orb", 0xc0c8d0]; const [shape, col, op] = v; let m;
   if (kind === "cage") { m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.36, 10), new THREE.MeshLambertMaterial({ color: 0x5a6a6c, emissive: 0x3fd0c0, emissiveIntensity: .35 })); m.position.set(e.p[0], (e.p[1] || 0) + 1.4, e.p[2]); }
+    /* Viper's Pit (finding 4): the offline pit is the green two-tone gas dome grown to r, so the row draws the same smoke material at full radius. */
+  else if (kind === "pit") { m = jM(smokeGeo, xSmokeM("a18pit" + (a18NetMesh.np = (a18NetMesh.np || 0) + 1), 0x2a5a1a, 0x6ab23a)); m.material.opacity = 0.55; m.position.set(e.p[0], (e.p[1] || 0) + 1.7, e.p[2]); m.scale.setScalar(Math.max(0.4, (e.r || 9) / 4)); }
   else if (shape === "wall") { m = new THREE.Mesh(new THREE.BoxGeometry((e.r || 8) * 2, 3, .6), new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: op })); m.position.set(e.p[0], 1.5, e.p[2]); if (Number.isFinite(e.yaw)) m.rotation.y = -e.yaw; }
   else if (shape === "wave") { m = new THREE.Mesh(new THREE.BoxGeometry(e.r && e.r > 2 ? e.r * 2 : 8, 2.2, 1.2), new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: op })); m.position.set(e.p[0], 1.1, e.p[2]); }
   else if (shape === "ring") { m = jM(ringGeo, fireMat(col, op)); m.rotation.x = -Math.PI / 2; m.position.set(e.p[0], .06, e.p[2]); m.scale.setScalar(e.r || 4); }
@@ -1215,7 +1217,19 @@ function a18NetMesh(kind, e) {
     else if (kind === "sensor" || kind === "sensor2") { jxBind(m, dlxSonicSensor({ x: q.x, y: q.y, z: q.z }, Math.max(1, e.tl || 30)), 1); }
     else if (kind === "fire" && e.ag === "Brimstone" && typeof brxIncendiary === "function") h = brxIncendiary(q, e.r || 4.5, Math.max(1, e.tl || 7));
     else if (kind === "snake" && typeof a18AcidPool === "function") h = a18AcidPool(q.x, q.y, q.z, e.r || 4.2, Math.max(1, e.tl || 6), true);
-    else if (kind === "pull") { const ou = typeof units !== "undefined" && e.o != null ? units.get(e.o) : null, og = ou && ou.g && ou.g.position; if (og) jxBind(m, hushxDisplacement({ x: og.x, y: og.y + 1.4, z: og.z }, { x: q.x, y: q.y, z: q.z }, { delay: Math.max(0.1, e.tl || 1) }), 1); }
+        /* ---- finding 4: the 10 kinds that used the plain placeholder shapes now draw the pooled offline effect (close version for moving/row-bound ones) ---- */
+    else if (kind === "divide") { h = asxCosmicDivide({ x: q.x, y: q.y, z: q.z }, yw, e.r || 30, Math.max(1, e.tl || 21)); }
+    else if (kind === "tide") { h = hbxHighTide({ x: q.x, y: q.y, z: q.z }, Math.atan2(-dd.x, -dd.z), { life: Math.max(2, (e.tl || 7.5) + 1), width: 10 }); }
+    else if (kind === "reckon") { h = hbxReckoning({ x: q.x, y: q.y, z: q.z }, Math.atan2(-dd.x, -dd.z), (A18C.reckon && A18C.reckon.dist) || 34, { width: 21, speed: 8 }); }
+    else if (kind === "susp") { h = hushxSuspension(q, dd, { speed: 0, travelT: Math.max(0.2, e.tl || 2) }); }
+    else if (kind === "choke") { h = vtxChokehold({ x: q.x, y: q.y, z: q.z }, Math.max(1, e.tl || 30)); }
+    else if (kind === "dizzy") { h = gkxDizzy(q.x, (q.y || 0) + 1.2, q.z, yw); }
+    else if (kind === "sdrone") { if (typeof kadSdrone === "function") h = kadSdrone({ x: q.x, y: q.y, z: q.z }); }
+    else if (kind === "star") { const fxS = asxStar({ x: q.x, y: (e.p[1] || 0) + 1.4, z: q.z }); if (fxS) h = { end: function () { try { asxEnd({ fx: fxS }); } catch (er) {} } }; }
+    else if (kind === "gatefake") { h = yoxGatecrashFake({ x: q.x, y: q.y, z: q.z }, Math.max(1, e.tl || 30)); }
+    else if (kind === "tscreen") { /* finding 5: Vipers Toxic Screen (row p = wall centre, r = half length = 15): rebuild the caster grain-anchor 15 m back along the wall yaw and draw the offline emitter wall */
+      const L = a18ToxWall({ x: q.x + Math.sin(yw) * (e.r || 15), y: q.y, z: q.z + Math.cos(yw) * (e.r || 15) }, yw, 2 * (e.r || 15));
+      h = { end: function () { try { a18ToxEnd(L); } catch (er) {} } }; }    else if (kind === "pull") { const ou = typeof units !== "undefined" && e.o != null ? units.get(e.o) : null, og = ou && ou.g && ou.g.position; if (og) jxBind(m, hushxDisplacement({ x: og.x, y: og.y + 1.4, z: og.z }, { x: q.x, y: q.y, z: q.z }, { delay: Math.max(0.1, e.tl || 1) }), 1); }
     else if (kind === "seize") { jxBind(m, fdxSeizePool({ x: q.x, y: q.y, z: q.z }, e.r || 4, Math.max(1, e.tl || 5)), 1); }
     else if (kind === "mpulse") { jxBind(m, mkxMPulse({ x: q.x, y: q.y, z: q.z }, e.r || 5, Math.max(1, e.tl || 4)), 1); }
     else if (kind === "ceptor") { jxBind(m, vtxInterceptor({ x: q.x, y: q.y, z: q.z }, e.r || 4, Math.max(1, e.tl || 12)), 1); }
@@ -1228,8 +1242,8 @@ function a18NetMesh(kind, e) {
     else if (kind === "mosh") { jxBind(m, gkxMoshPool({ x: q.x, y: q.y, z: q.z }, e.r || 3.5, Math.max(1, e.tl || 3.6)), 1); }
     else if (kind === "gnet") { jxBind(m, dlxGravNet({ x: q.x, y: q.y, z: q.z }, e.r || 6, Math.max(1.2, e.tl || 8)), 1); }
     else if (kind === "cove") { jxBind(m, hbxCove({ x: q.x, y: q.y + 1.7, z: q.z }, e.r || 4.5, Math.max(1, e.tl || 10)), 0); }
-    if (h) jxBind(m, h, 1); } catch (er) {}
-  if (kind === "pit") { try { a18Petals(m); } catch (er) {} }
+    if (h) { jxBind(m, h, 1); if (kind === "tide" || kind === "susp" || kind === "sdrone" || kind === "dizzy") m.userData.jxm = h; } } catch (er) {}
+  if (kind === "pit") { try { a18Petals(m); a18VipFix(m); } catch (er) {} }
   scene.add(m); return m;
 }
 function a18NetFree(r, cleared) { if (r.kind === "neonr") return; /* Relay Bolt: the fx runs its own course (burst + scorch) */ if (r.kind === "agentseeker") { try { (r.ag === "Fade" ? fdxEnd : gkxEnd)(r.h); } catch (e) {} return; } if (r.kind === "skseekLocal") return; if (r.kind === "harmon0") return; if (r.kind === "harmon") { try { mkxEnd(r.h); } catch (e) {} return; } if (r.kind === "skpop") return; /* burst only on the server dn:1 signal, never on a drop */ if (r.kind === "skhawk") { try { if (r.jx) skxEnd(r.jx); } catch (e) {} return; } if (r.kind === "haunt0") return; if (r.kind === "anni0") return; if (r.kind === "anni") { try { dlxEnd(r.h); } catch (e) {} return; } if (r.kind === "fdhaunt") { try { if (r.h) fdxEnd(r.h); } catch (e) {} return; } /* the pop is driven only by the server dn flag, never by the drop */ if (r.kind === "skseek") { try { skxEnd(r.h); } catch (e) {} return; } if (r.kind === "yoxd" || r.kind === "yoxf") { try { yoxEnd(r.h); (r.kind === "yoxd" ? yoxFakeoutPop : yoxBlindsidePop)(r.p); } catch (e) {} return; } if (r.kind === "blazeNet") { if (r.w) r.w.t = 0; return; } if (r.kind === "acid") { a18AcidFree(r.ac); return; } if (r.kind === "phxhh") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "phxrib") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "salvo") { for (const m of r.ms) jRel(m); if (r.can) a18KFree(r.can); return; } if (r.kind === "kzeroNet" || r.kind === "kncmdNet") { const e = r.fx; if (e) { e.dead = 1; a18KFree(e.sph); a18KFree(e.knife); const i = (J.a18fx || []).indexOf(e); if (i >= 0) J.a18fx.splice(i, 1); } return; } if (r.kind === "armag") { a18ArmagFree(r.ag); return; } if (!r.m) return; if (r.kind === "duel") a18ArenaFree(r.m); else jRel(r.m); }
@@ -1287,7 +1301,8 @@ function a18NetSync(rows) {
       r.p = e.p.slice(); try { const o = r.h && r.h.fx && r.h.fx.objs && r.h.fx.objs[0]; if (o) { if (r.kind === "yoxd") { o.position.set(e.p[0], groundAt(e.p[0], e.p[2], 0.3, e.p[1] + 1) || 0, e.p[2]); if (e.d) o.rotation.y = Math.atan2(e.d[0], e.d[2]); } else o.position.set(e.p[0], (e.p[1] || 0) + 1, e.p[2]); } } catch (er) {} continue; }
     if (e && e.kind === "seeker" && (e.ag === "Skye" || e.ag === "Fade" || e.ag === "Gekko") && a18Net.has(e.id)) continue; if (e && e.kind === "haunt" && a18Net.has(e.id)) continue; if (e && e.kind === "blast" && (e.ag === "Clove" || e.ag === "Harbor" || e.ag === "Neon")) continue; if (e && e.kind === "anni" && a18Net.has(e.id)) continue; if (!e || !A18VIS[e.kind] || !Number.isFinite(e.id) || !Array.isArray(e.p) || e.p.length !== 3) continue; seen.add(e.id);
     let r = a18Net.get(e.id); if (!r) { r = { m: a18NetMesh(e.kind, e), kind: e.kind }; a18Net.set(e.id, r); }
-    else if (r.m) { const k = A18VIS[e.kind][0]; if (k === "orb" || k === "wave" || k === "dev" || k === "star") r.m.position.set(e.p[0], k === "orb" ? (e.p[1] || 0) + 1 : k === "star" ? (e.p[1] || 0) + 1.4 : r.m.position.y === 1.1 ? 1.1 : (e.p[1] || 0) + .3, e.p[2]); else r.m.position.x = e.p[0], r.m.position.z = e.p[2]; if (Number.isFinite(e.yaw) && k === "wall") r.m.rotation.y = -e.yaw; } }
+    else if (r.m) { const k = A18VIS[e.kind][0]; if (k === "orb" || k === "wave" || k === "dev" || k === "star") r.m.position.set(e.p[0], k === "orb" ? (e.p[1] || 0) + 1 : k === "star" ? (e.p[1] || 0) + 1.4 : r.m.position.y === 1.1 ? 1.1 : (e.p[1] || 0) + .3, e.p[2]); else r.m.position.x = e.p[0], r.m.position.z = e.p[2]; if (Number.isFinite(e.yaw) && k === "wall") r.m.rotation.y = -e.yaw;
+      try { const jm = r.m.userData && r.m.userData.jxm; if (jm) { if (e.kind === "tide" && jm.setPos) { let gy = e.p[1] || 0; try { const g = groundAt(e.p[0], e.p[2], 0.3, gy + 1); if (Number.isFinite(g)) gy = g; } catch (er) {} jm.setPos({ x: e.p[0], y: gy, z: e.p[2] }); } else if (e.kind === "susp" && jm.pos) { jm.pos.set(e.p[0], e.p[1] != null ? e.p[1] : jm.pos.y, e.p[2]); } else if (e.kind === "sdrone" && jm.move) jm.move(e.p[0], e.p[1] || 0, e.p[2]); else if (e.kind === "dizzy" && jm.move) jm.move(e.p[0], (e.p[1] || 0) + 1.2, e.p[2]); } } catch (er) {} } }
   for (const [id, r] of a18Net) if (!seen.has(id)) { a18NetFree(r); a18Net.delete(id); }
 }
 // KAY/O suppression on the bots (wiki Suppress): a suppressed bot cannot cast or equip any ability while the timer runs.

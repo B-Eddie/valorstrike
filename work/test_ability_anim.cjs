@@ -69,7 +69,7 @@ const AGX=['Brimstone','Gekko','Yoru'];
   g('__own=true;__said.length=0;true');press('KeyC');ok(g('__said.length')===1&&g('__said[0]')==='own text','offline refusal with its own text: no second line');g('__own=false;true');}
  // ---- 3. third person on real rigs --------------------------------------------------------------------------------
  const {sim,T}=require('./tp_anim_sim.cjs'),grip=fs.readFileSync(path.join(__dirname,'grip_runtime.js'),'utf8');
- const gripFns="var XG_FINGERS=['Index','Middle','Ring','Pinky','Thumb'];"+grip.slice(grip.indexOf('function xgSetup('),grip.indexOf('function xgGrip('));
+ const gripFns=grip.slice(grip.indexOf('var XGRIP = '),grip.indexOf('const XG_FINGERS'))+"var XG_FINGERS=['Index','Middle','Ring','Pinky','Thumb'];"+grip.slice(grip.indexOf('function xgSetup('),grip.indexOf('function xgGrip('));
  async function tp(slug,withBlock){const S=await sim(slug),c=S.c;Object.assign(c,{XGRIP:c.XGRIP||{},window:c.window||{}});vm.runInContext(gripFns,c);
   if(withBlock)vm.runInContext(BLOCK,c);const {M,X,b}=S;M.gun=new T.Group();M.gun.add(new T.Mesh(new T.BoxGeometry(.05,.1,.5)));M.gun.visible=true;X.sc.getObjectByName('R_Hand').add(M.gun);M.valorant=1;
   b.xm=M;M.unit=b;

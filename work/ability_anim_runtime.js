@@ -25,16 +25,23 @@ var XABA = { n: 0, err: null, sent: null, ftsT: 0, fp: { on: false, t: 0, ph: ""
 // then open), bow (bow arm out, draw to the cheek, release), gaunt (fist punched forward).
 var XABA_TY = {
   Jett: { c: "throw", q: "buff", e: "buff" }, Phoenix: { c: "push2", q: "throw", e: "flick", x: "fists" }, Sova: { c: "gaunt", q: "bow", e: "bow", x: "bow" },
-  Sage: { c: "place", q: "throw", e: "cast", x: "cast" }, Reyna: { c: "flick", q: "cast", e: "buff", x: "buff" }, Omen: { c: "claw", q: "throw", e: "throw", x: "wrist" },
-  Killjoy: { c: "throw", q: "place", e: "place", x: "place" }, Raze: { c: "under", q: "throw", e: "throw", x: "cast" }, Skye: { c: "palm", q: "cast", e: "throw", x: "lift" },
-  Breach: { c: "gaunt", q: "gaunt", e: "gaunt", x: "gaunt" }, Cypher: { c: "place", q: "throw", e: "throw", x: "mind" }, Chamber: { c: "place", q: "cast", e: "place", x: "cast" },
-  // the wired a18 agents (0603915): Brimstone tosses the Stim Beacon and works the bracer for the smokes / strike,
+  Sage: { c: "place", q: "throw", e: "cast", x: "channel" }, Reyna: { c: "flick", q: "cast", e: "buff", x: "lift" }, Omen: { c: "claw", q: "throw", e: "throw", x: "wrist" },
+  Killjoy: { c: "throw", q: "place", e: "place", x: "place" }, Raze: { c: "under", q: "throw", e: "throw", x: "shoulder" }, Skye: { c: "palm", q: "cast", e: "throw", x: "lift" },
+  Breach: { c: "gaunt", q: "gaunt", e: "slam", x: "slam" }, Cypher: { c: "place", q: "throw", e: "throw", x: "mind" }, Chamber: { c: "place", q: "cast", e: "place", x: "palm" },
+  // the 14 agents that used to fall back to the generic throw / cast (finding 3): every key now has its own typed style
+  Astra: { c: "cast", q: "cast", e: "cast", x: "lift" }, "KAY/O": { c: "throw", q: "throw", e: "flick", x: "slam" },
+  Fade: { c: "cast", q: "throw", e: "throw", x: "cast" }, Harbor: { c: "throw", q: "cast", e: "cast", x: "raise" },
+  Neon: { c: "push2", q: "throw", e: "buff", x: "palm" }, Viper: { c: "cast", q: "throw", e: "cast", x: "lift" },
+  Clove: { c: "buff", q: "throw", e: "throw", x: "lift" }, Deadlock: { c: "cast", q: "place", e: "cast", x: "lift" },
+  Iso: { c: "push2", q: "throw", e: "buff", x: "palm" }, Miks: { c: "cast", q: "buff", e: "throw", x: "lift" },
+  Tejo: { c: "throw", q: "throw", e: "throw", x: "wrist" }, Veto: { c: "buff", q: "place", e: "buff", x: "lift" },
+  Vyse: { c: "place", q: "cast", e: "throw", x: "slam" }, Waylay: { c: "throw", q: "flick", e: "palm", x: "raise" },
+  // the wired a18 agents: Brimstone tosses the Stim Beacon and works the bracer for the smokes / strike,
   // Gekko throws Mosh Pit and Dizzy and releases Wingman / Thrash from his hands, Yoru sends the decoy and the
   // Gatecrash tether and flicks Blindside underhand (the drift mask is its own cast)
-  Brimstone: { c: "throw", q: "throw", e: "cast", x: "cast" }, Gekko: { c: "throw", q: "cast", e: "throw", x: "cast" }, Yoru: { c: "cast", q: "under", e: "throw", x: "mask" },
-  // Hush: Flow is instant with no equip and only deploys an anchor (XABA_NONE), the three others are thrown / launched
-  // (wiki Hush: Flashbulb is an overhand throw, Displacement throws dice, Suspension launches a guided missile forward).
-  Hush: { c: "throw", q: "throw", e: "throw", x: "cast" },
+  Brimstone: { c: "throw", q: "throw", e: "wrist", x: "wrist" }, Gekko: { c: "throw", q: "cast", e: "throw", x: "raise" }, Yoru: { c: "cast", q: "under", e: "throw", x: "mask" },
+  // Hush: Flow is a quick dash (buff), the three others are thrown / launched (Flashbulb overhand, Displacement throw, Suspension cast)
+  Hush: { c: "buff", q: "throw", e: "throw", x: "lift" },
 };
 // Key poses per style: u (0..1 of T s) -> right / left hand offsets from that shoulder in the agent frame (+x the agent's left,
 // +y up, +z forward; m at the 1.92 m rig), torso twist (rad about up, + turns the chest left) and lean (rad, + forward),
@@ -47,14 +54,14 @@ var XABA_ST = {
   flick: { T: 0.7, K: [[0, XABA_REST], [0.26, { R: [0.12, -0.14, 0.3], L: [0.06, -0.42, 0.16], tw: 0.2 }], [0.46, { R: [-0.24, 0.0, 0.48], L: [0.06, -0.42, 0.16], tw: -0.22 }], [0.74, { R: [-0.12, -0.2, 0.36] }], [1, XABA_REST]] },
   place: { T: 1.0, K: [[0, XABA_REST], [0.3, { R: [-0.02, -0.68, 0.42], L: [0.08, -0.6, 0.26], le: 0.55 }], [0.62, { R: [-0.02, -0.72, 0.46], L: [0.08, -0.6, 0.26], le: 0.58 }], [0.85, { R: [-0.04, -0.5, 0.3], le: 0.2 }], [1, XABA_REST]] },
   buff: { T: 0.8, K: [[0, XABA_REST], [0.3, { R: [0.13, -0.2, 0.26], L: [-0.13, -0.2, 0.26], le: -0.05 }], [0.52, { R: [-0.26, -0.06, 0.36], L: [0.26, -0.06, 0.36], le: -0.1 }], [0.78, { R: [-0.1, -0.3, 0.26], L: [0.1, -0.3, 0.26] }], [1, XABA_REST]] },
-  bow: { T: 1.0, K: [[0, XABA_REST], [0.2, { R: [0.18, -0.06, 0.48], L: [0.02, -0.02, 0.58], tw: -0.1 }], [0.55, { R: [0.12, 0.1, 0.1], L: [0.02, 0.0, 0.6], tw: -0.25, pR: [-1, 0.3, -0.5] }], [0.66, { R: [-0.1, 0.06, -0.02], L: [0.02, 0.0, 0.6], tw: -0.25, pR: [-1, 0.3, -0.5] }], [0.86, { R: [-0.06, -0.3, 0.2], L: [0.05, -0.3, 0.3] }], [1, XABA_REST]] },
+  bow: { T: 1.0, K: [[0, XABA_REST], [0.2, { R: [0.18, -0.06, 0.48], L: [0.02, -0.02, 0.68], tw: -0.1 }], [0.55, { R: [0.12, 0.1, 0.1], L: [0.02, 0.06, 0.74], tw: -0.25, pR: [-1, 0.3, -0.5] }], [0.66, { R: [-0.1, 0.06, -0.02], L: [0.02, 0.06, 0.74], tw: -0.25, pR: [-1, 0.3, -0.5] }], [0.86, { R: [-0.06, -0.3, 0.2], L: [0.05, -0.3, 0.3] }], [1, XABA_REST]] },
   gaunt: { T: 0.8, K: [[0, XABA_REST], [0.26, { R: [-0.06, -0.2, 0.04], L: [0.08, -0.42, 0.16], tw: -0.2 }], [0.44, { R: [0.02, -0.05, 0.6], L: [0.08, -0.44, 0.14], tw: 0.16, le: 0.1 }], [0.72, { R: [-0.02, -0.14, 0.46] }], [1, XABA_REST]] },
 };
 var XABA_FADE = { in: 0.08, out: 0.16, gun: 0.25 };
 // Abilities that Valorant casts with NO hand / arm animation, so third person must show none either (the gun stays in the
 // hand and the generic one-shot is cancelled): Jett Tailwind, whose first activation the wiki documents as castable "while
 // holding a gun or another ability" with no animation.
-var XABA_NONE = { Jett: "e", Neon: "e", Waylay: "qe", Hush: "c" };
+var XABA_NONE = {}; // finding 3: every key is covered by a typed pose (Jett E, Neon E, Waylay Q/E, Hush C included)
 function xAbaType(ag, k) { if (!XABA.nopp && typeof XABA_PO !== "undefined") { const o = XABA_PO[ag]; if (o && o[k]) return o[k]; } const t = XABA_TY[ag]; return (t && t[k]) || (k === "x" ? "cast" : "throw"); }
 // ---- THIRD-PERSON CAST POSES, per agent / key (data table; kill switch ?notppose) ----
 // What OTHER players see (relayed cast: mpFx -> xEqTpGo -> xAbaTp; offline bots: xBUse / ult poll). XABA_PO overrides the broad
@@ -68,8 +75,9 @@ Object.assign(XABA_ST, {
   slam: { T: 1.1, h: "ff", K: [[0, XABA_REST], [0.3, { R: [0.06, 0.5, 0.1], L: [-0.06, 0.5, 0.1], tw: 0, le: -0.15 }], [0.5, { R: [0.02, -0.8, 0.5], L: [-0.02, -0.8, 0.5], le: 0.75 }], [0.8, { le: 0.6 }], [1, XABA_REST]] },
   palm: { T: 1.6, h: "o", K: [[0, XABA_REST], [0.25, { R: [0.08, -0.1, 0.3], L: [0.06, -0.44, 0.14], tw: 0.05 }], [0.4, { R: [0.02, 0.02, 0.62], tw: 0.1 }], [0.85, { R: [0.02, 0.02, 0.64] }], [1, XABA_REST]] },
   channel: { T: 1.8, h: "o", K: [[0, XABA_REST], [0.25, { R: [0.1, -0.1, 0.32], L: [-0.1, -0.1, 0.32] }], [0.45, { R: [0.14, 0.12, 0.5], L: [-0.14, 0.12, 0.5], le: -0.12 }], [0.85, { le: -0.1 }], [1, XABA_REST]] },
-  raise: { T: 1.3, h: "ff", K: [[0, XABA_REST], [0.3, { R: [0.12, 0.1, 0.25], L: [-0.12, 0.1, 0.25] }], [0.5, { R: [0.1, 0.62, 0.12], L: [-0.1, 0.62, 0.12], le: -0.2 }], [0.8, { le: -0.2 }], [1, XABA_REST]] },
-  lift: { T: 1.3, h: "o", K: [[0, XABA_REST], [0.3, { R: [0.12, 0.1, 0.25], L: [-0.12, 0.1, 0.25] }], [0.5, { R: [0.16, 0.58, 0.14], L: [-0.16, 0.58, 0.14], le: -0.18 }], [0.8, { le: -0.18 }], [1, XABA_REST]] },
+  // raise / lift (finding 3): hands come up in front of the chest and face with bent elbows - never straight overhead.
+  raise: { T: 1.3, h: "ff", K: [[0, XABA_REST], [0.3, { R: [-0.1, 0.0, 0.24], L: [0.1, 0.0, 0.24] }], [0.5, { R: [-0.13, 0.3, 0.3], L: [0.13, 0.27, 0.3], le: -0.08 }], [0.8, { le: -0.06 }], [1, XABA_REST]] },
+  lift: { T: 1.3, h: "o", K: [[0, XABA_REST], [0.3, { R: [-0.12, 0.0, 0.24], L: [0.12, 0.0, 0.24] }], [0.5, { R: [-0.16, 0.26, 0.32], L: [0.16, 0.24, 0.32], le: -0.06 }], [0.8, { le: -0.05 }], [1, XABA_REST]] },
   wrist: { T: 1.0, K: [[0, XABA_REST], [0.3, { R: [0.05, -0.08, 0.3], L: [-0.12, -0.05, 0.3] }], [0.7, { R: [0.05, -0.08, 0.3], L: [-0.12, -0.05, 0.3] }], [1, XABA_REST]] },
   shoulder: { T: 1.0, K: [[0, XABA_REST], [0.35, { R: [0.05, 0.2, 0.05], L: [-0.1, -0.05, 0.25], tw: 0.2 }], [0.7, { R: [0.05, 0.2, 0.05], L: [-0.1, -0.05, 0.25], tw: 0.2 }], [1, XABA_REST]] },
   // both hands pushed out in front, palms open: Phoenix Blaze (he holds the wall with both hands and steers it, wiki Blaze
@@ -92,7 +100,7 @@ Object.assign(XABA_ST, {
 });
 var XABA_PO = {
   Breach: { e: "slam", x: "slam", q: "gaunt" }, Neon: { c: "push2", q: "throw", e: "buff", x: "palm" }, Sage: { c: "place", e: "cast", x: "channel" },
-  Phoenix: { x: "raise" }, Reyna: { x: "lift" }, Omen: { x: "wrist" }, Astra: { c: "cast", q: "cast", e: "cast", x: "lift" }, Skye: { x: "lift" },
+  Reyna: { x: "lift" }, Omen: { x: "wrist" }, Astra: { c: "cast", q: "cast", e: "cast", x: "lift" }, Skye: { x: "lift" },
   Clove: { x: "lift" }, Harbor: { c: "throw", x: "raise" }, Miks: { x: "lift" }, Viper: { c: "cast", q: "throw", e: "cast", x: "lift" }, Waylay: { x: "raise" },
   Hush: { x: "lift" }, Iso: { c: "push2", q: "throw", e: "buff", x: "palm" }, Yoru: { x: "mask" }, Gekko: { x: "raise" }, Fade: { x: "cast" },
   "KAY/O": { x: "slam" }, Tejo: { x: "wrist" }, Deadlock: { c: "cast", q: "place", x: "lift" }, Veto: { c: "buff", q: "place", e: "buff", x: "lift" },
@@ -282,7 +290,7 @@ function sgrFlash() { try { let d = document.getElementById("xRevFx"); if (!d) {
     if (!c.m.parent || r.t > r.dur + 0.6) { SGR.rise.splice(i, 1); continue; }
     if (r.act) { xUbPre(c); r.X.mx.update(dt); xUbCarry(r.X); } else if (!c.ub) { const f = Math.max(0, 1 - r.t / r.dur); c.m.rotation.x = -1.48 * f * f; } } } catch (e) {} });
 // the standing model comes in with a jade burst; the corpse's record is dropped (sgRevive removes its model)
-{ const rv0 = sgRevive; sgRevive = function (a) { try { if (a && a.xm) { const i = SGR.rise.findIndex((r) => r.c === a.xm); if (i >= 0) SGR.rise.splice(i, 1); } if (a && a.g && sgrOn() && typeof sgxShardBurst === "function") sgxShardBurst({ x: a.g.position.x, y: (a.g.position.y || 0) + 0.9, z: a.g.position.z }, 20, 0x8dffd8, 1.4); } catch (e) {} return rv0.apply(this, arguments); }; }
+if (typeof sgRevive === "function") { const rv0 = sgRevive; sgRevive = function (a) { try { if (a && a.xm) { const i = SGR.rise.findIndex((r) => r.c === a.xm); if (i >= 0) SGR.rise.splice(i, 1); } if (a && a.g && sgrOn() && typeof sgxShardBurst === "function") sgxShardBurst({ x: a.g.position.x, y: (a.g.position.y || 0) + 0.9, z: a.g.position.z }, 20, 0x8dffd8, 1.4); } catch (e) {} return rv0.apply(this, arguments); }; }
 // first person: hold the Resurrect arms through the channel (idle clip = hand up with the orb), then drop them; the gun stays down and silent
 function sgrFpSus(dt) { const live = running && player && player.hp > 0 && typeof jOn === "function" && jOn() && J.pick === "Sage" && sgrOn();
   if (!live) { SGR.end = 0; return null; }
@@ -290,7 +298,7 @@ function sgrFpSus(dt) { const live = running && player && player.hp > 0 && typeo
   if (SGR.end > 0 && !J.eq) { SGR.end -= dt || 0; if (SGR.end <= 0) { SGR.end = 0; try { VM.sw = VM.swT = xReeqT("x", xEqWeap()); VM.ins = 0; } catch (e) {} return null; } return { k: "x", code: "KeyX", st: "rec", t: SGR.end, rec: 0.5, d0: 0.5, h: 0, bn: 0, alt: false }; }
   return null; }
 if (typeof xAfTick === "function") { const a1 = xAfTick; xAfTick = function (dt) { let s = null; try { s = sgrFpSus(dt); } catch (e) {} if (!s) return a1.apply(this, arguments); const q0 = J.eq; J.eq = s; try { return a1.apply(this, arguments); } finally { J.eq = q0; } }; }
-{ const s1 = shoot; shoot = function () { try { if (J.rz && J.pick === "Sage" && jOn() && sgrOn()) return; } catch (e) {} return s1.apply(this, arguments); }; }
+if (typeof shoot === "function") { const s1 = shoot; shoot = function () { try { if (J.rz && J.pick === "Sage" && jOn() && sgrOn()) return; } catch (e) {} return s1.apply(this, arguments); }; }
 // the revived player's own view: the camera rises off the floor while the flash fades
 try { const rr = renderer.render; renderer.render = function (s, c) { if (c === camera && SGR.rise.length) { const q = new THREE.Quaternion(); for (const r of SGR.rise) if (r.rg && r.c.m.parent) { const x = Math.min(1, r.t / r.dur), e = x * x * (3 - 2 * x); for (const [b, p0, q0] of r.rg) { b.position.lerpVectors(p0, b.position, e); q.copy(q0).slerp(b.quaternion, e); b.quaternion.copy(q); } r.c.m.updateMatrixWorld(true); } }
   if (SGR.rv > 0 && c === camera) { const k = SGR.rv / 1.6, e = k * k; c.position.y -= 0.9 * e; c.rotation.x += 0.6 * e; c.updateMatrixWorld(true); } return rr.apply(this, arguments); }; } catch (e) {}

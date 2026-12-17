@@ -5957,7 +5957,7 @@ const XSA = {
 // full body (plant, deaths), plus additive fire recoil + hit flinch. Rigs and clips come from the native Valorant kits (valorant_runtime.js).
 var XUB = { src: {}, ok: false }; // no stand-in body downloads
 // game state -> retargeted locomotion clip (strafe, backpedal, crouch depth and aim pitch are layered on top in code)
-const XUB_ST = { idle: "Idle_Loop", walk: "Walk_Loop", run: "Jog_Fwd_Loop", strafeL: "Walk_Loop", strafeR: "Walk_Loop", back: "Walk_Loop", crouch: "Crouch_Idle_Loop", crouchWalk: "Crouch_Fwd_Loop",
+const XUB_ST = { idle: "Idle_Loop", walk: "Walk_Loop", run: "Jog_Fwd_Loop", /* finding 8: locomotion.json has no side / back clips. strafeL / strafeR / back reuse the walk loop through xUbLoco + xUbAnim, which turns the hips up to 83 deg toward a strafe (torso counter-turns in xUbPost) and plays the backpedal stride in reverse */ strafeL: "Walk_Loop", strafeR: "Walk_Loop", back: "Walk_Loop", crouch: "Crouch_Idle_Loop", crouchWalk: "Crouch_Fwd_Loop",
   jump: "Jump_Start", fall: "Jump_Loop", land: "Jump_Land", aim: "Pistol_Aim_Neutral", fire: "Pistol_Shoot", reload: "Pistol_Reload", cast: "Spell_Simple_Shoot", throw: "OverhandThrow",
   hit: "Hit_Chest", hitHead: "Hit_Head", plant: "Fixing_Kneeling", defuse: "Fixing_Kneeling", knife: "Sword_Idle", death1: "Death01", death2: "Death02" };
 // base body (m / f) + hair meshes kept per agent (hair takes the agent's XAG.h colour); hooded / hatted agents get short or no hair
@@ -6034,7 +6034,7 @@ function xUbAnim(b, M, sp, dt) {
   // locomotion relative to facing: +f forward, +sd toward the agent's left (local +X)
   const ry = b.g.rotation.y, sy = Math.sin(ry), cy = Math.cos(ry), f = dx * sy + dz * cy, sd = dx * cy - dz * sy, mv = sp > 0.35;
   const back = mv && f < -0.25 * Math.hypot(f, sd);
-  const yawT = mv && !air ? Math.max(-1.25, Math.min(1.25, back ? Math.atan2(-sd, -f) : Math.atan2(sd, Math.max(1e-4, f)))) : 0; // strafe: hips turn toward the move, torso counter-turns
+  const yawT = mv && !air ? (back ? Math.max(-0.6, Math.min(0.6, Math.atan2(sd, Math.max(0.2, -f)) * 0.6)) : Math.max(-1.45, Math.min(1.45, Math.atan2(sd, Math.max(1e-4, f))))) : 0; // finding 8: there are no strafe / back clips, so the hips turn toward a strafe (up to 83 deg, torso counter-turns in xUbPost) and a backpedal keeps the aim with the stride reversed
   X.yaw += (yawT - X.yaw) * Math.min(1, dt * 8); X.pit = M.xap || 0; X.aim = M.xaim || null;
   const cw = X.cb * 0.62, L = xUbLoco(sp, cw, back, air), T = L.T; // crouch blend capped so the head drops ~0.45 m, matching the crouch head hitbox drop
   if (X.lo) { for (const n of XUB_LO) T[n] = 0; T[X.lo] = 1; }
@@ -11306,7 +11306,7 @@ function okTick(dt) {
   if (J.ftp && !alive) { J.ftp = false; MM.style.pointerEvents = ""; }
   if (J.pick === "Omen" && J.e < (J.oeM || 1)) { J.oe = (J.oe || 0) + dt; if (J.oe >= 40) { J.e++; J.oe = 0; say("Dark Cover charge ready", 700); } } // 40 s recharge, back up to the charges owned this round
   prune(J.par, (s) => {
-    const T = XPAR.range / XPAR.speed, t0 = s.t; s.t = Math.min(T, s.t + dt); const p = s.m.position, x0 = p.x, z0 = p.z, st = (s.t - t0) * XPAR.speed; p.x += s.fx * st; p.z += s.fz * st; s.m.material.opacity = 0.6 * Math.min(1, (T - s.t) / 0.3 + 0.01);
+    const T = XPAR.range / XPAR.speed, t0 = s.t; s.t = Math.min(T, s.t + dt); const p = s.m.position, x0 = p.x, z0 = p.z, st = (s.t - t0) * XPAR.speed; p.x += s.fx * st; p.z += s.fz * st; if (s.m.visible) s.m.material.opacity = 0.6 * Math.min(1, (T - s.t) / 0.3 + 0.01); // the carrier stays hidden (module bolt draws the orb); never rewrite the pooled fireMat opacity
     // every bot the orb passes within 4.3 m of (allies too: friendlyfire Yes), through walls, no facing check; once each, 2 s
     // (bots have no nearsight model: b.blind, as for Leer / Seekers)
     for (const b of bots.concat(typeof allies !== "undefined" ? allies : [])) { if (!b.alive || !b.g || s.hit.has(b)) continue; const q = b.g.position, k = st > 0 ? Math.max(0, Math.min(st, (q.x - x0) * s.fx + (q.z - z0) * s.fz)) : 0;
@@ -12335,7 +12335,9 @@ function xBSlowOrb(b, al, from, tx, tz) { const L = xBLand(from, tx, tz, XBRCH.s
 function xBShock(b, al, from, tx, tz) { const L = xBLand(from, tx, tz, XBRCH.shock), o = new THREE.Vector3(from.x, (from.y || 0) + 1.5, from.z), e = new THREE.Vector3(L.x, (from.y || 0) + 0.3, L.z);
   const a = { m: jBolt(0x7fd8ff, o, e), a: o, b: e, t: 0, dur: Math.max(0.05, o.distanceTo(e) / 45), kind: "shock", own: b, en: !al, loc: 1 }; J.arrows.push(a); feed("Sova ▸ Shock Bolt"); return a; }
 function xBParanoia(b, al, from, tx, tz) { const dx = tx - from.x, dz = tz - from.z, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l, m = new THREE.Mesh(parGeo, fireMat(0x2a1550, 0.6));
-  m.position.set(from.x + fx, (from.y || 0) + 1.3, from.z + fz); m.rotation.y = Math.atan2(-fx, -fz); scene.add(m); const s = { m, fx, fz, t: 0, hit: new Set([b]), own: b }; (J.par || (J.par = [])).push(s);
+  /* finding 7: the 5 x 2.4 x 1.2 box was drawn as a flat purple slab trail; it is now only the hit-scan carrier (never shown) and the module bolt is the look. */
+  m.position.set(from.x + fx, (from.y || 0) + 1.3, from.z + fz); m.rotation.y = Math.atan2(-fx, -fz); m.visible = false; scene.add(m); const s = { m, fx, fz, t: 0, hit: new Set([b]), own: b }; (J.par || (J.par = [])).push(s);
+  try { omxParanoiaBolt({ x: from.x, y: (from.y || 0) + 1.3, z: from.z }, new THREE.Vector3(fx, 0, fz), 0); } catch (er) {}
   try { SFX.ab("paranoia", m.position); } catch (er) {} feed("Omen ▸ Paranoia"); return s; }
 function xBCage(b, al, from, tx, tz) { const L = xBLand(from, tx, tz, XBRCH.smoke); enSmoke(L.x, L.z, al, MP_SMK.Cypher[1], groundAt(L.x, L.z, 0.2, (from.y || 0) + 1), XSMR.Cypher, true); feed("Cypher ▸ Cyber Cage"); return L; }
 function xBTrail(b, al, from, tx, tz) { const L = xBLand(from, tx, tz, XBRCH.drone), e = new RV(L.x, (from.y || 0) + 0.8, L.z), by = b.name; let n = 0, bt = null, bd = XTB.br;
@@ -16748,7 +16750,7 @@ function mpFault(q) { // a relayed Fault Line quake (online): the local player c
   a18FaultVis(q.x, q.z, q.fx, q.fz, N, Math.round(q.L), XFAULT.width / 2);
 }
 const MP_ULTC = { Jett: [0xbfe6ff, 3], Phoenix: [0xff7a1a, 3], Sova: [0x4cc3ff, 3], Sage: [0x5fe0b0, 3], Reyna: [0xc75cff, 3], Omen: [0x6a4cff, 3], Killjoy: [0xffd23a, 3.4], Raze: [0xff9a2a, 3], Skye: [0x7be07b, 3], Breach: [0xff8a2a, 3.4], Cypher: [0xe8e8e8, 3], Chamber: [0xffc83a, 3], Astra: [0xb98cff, 3.4], Brimstone: [0xff7a2a, 3.4], Clove: [0xff7ad0, 3], Harbor: [0x3fd0e0, 3], Miks: [0xff4fd0, 3], Viper: [0x6bff3a, 3.4], Hush: [0xd7b8ff, 3], Iso: [0xa070ff, 3], Neon: [0x4a6bff, 2.6], Waylay: [0xff6fd8, 3], Yoru: [0x3a5cff, 3], Fade: [0x6a4a9a, 3], Gekko: [0xa6ff3a, 3], "KAY/O": [0x66a0ff, 3.4], Tejo: [0xff9a3a, 3.4], Deadlock: [0x7ab8ff, 3], Veto: [0x9ad0ff, 3], Vyse: [0xb05cff, 3] }; // remote ultimate ring colour / radius per agent (third person; ?notppose = the old team-coloured ring)
-const MP_ROWFX = { Skye: "qex", Fade: "cex", Gekko: "cq", Deadlock: "cqex", Miks: "cx", Phoenix: "cq", Raze: "c" }; // abilities drawn from server rows by the module renderers (rows verified in server tests); Miks Waveform keeps its generic occluder smoke, Harmonize has no relayed visual
+const MP_ROWFX = { Jett: "c", Phoenix: "cq", Sova: "ce", Sage: "c", Omen: "e", Killjoy: "cqe", Raze: "cq", Neon: "cq", Skye: "cqex", Breach: "x", Cypher: "cqe", Chamber: "ce", Astra: "cqex", Brimstone: "cqex", Clove: "qe", Harbor: "cqex", Miks: "cqex", Viper: "cqex", Hush: "qex", Iso: "cqx", Gekko: "cqex", "KAY/O": "cex", Tejo: "cex", Fade: "cqex", Deadlock: "cqex", Veto: "cqex", Vyse: "cqex", Waylay: "cqex", Yoru: "cqex" }; // finding 9: every trusted-server remote cast whose online look comes from its server rows (a18NetSync / netSyncSmokes / device + barrier rows) skips the generic relay copy. Kept out on purpose: Omen q (mpFx draws the module bolt itself), self-only casts with no row, Sova q / KAY/O q / Tejo q, Phoenix e and Chamber q (rows without a module look)
 function mpFx(u, ag, k, o, d, auth, p, quiet) { // u: caster unit, o/d: eye + aim, p: exact target (bot casts), auth: host world (damage / heal / daze)
   const i = "cqex".indexOf(k); if (i < 0 || !u || !u.g) return; if (!Object.hasOwn(KITS, ag)) ag = "Jett";
   if (!auth && typeof NET !== "undefined" && NET && NET.socket && MP_ROWFX[ag] && MP_ROWFX[ag].includes(k)) { if (!quiet) { try { feed(ag + " \u25b8 " + (KITS[ag].n["cqex".indexOf(k)] || "Ability")); } catch (e) {} } return; } /* trusted-server remote cast of an ability whose module look comes from its server row (a18NetSync / netSync*): the generic relayed copy (ring / orb / puff) would double it. P2P relays have no server rows, so they keep the generic copy. */
@@ -27680,7 +27682,16 @@ var XDARK = { max: 80, min: 1, rate: 20, tap: 0.2, def: 30, lift: 1.7 }; // = se
 function xDarkInit(q) { const o = pEye(), d = jAim(); ray.set(o, d); ray.far = XDARK.max; const h = ray.intersectObjects(solids)[0]; q.md = Math.max(XDARK.min, Math.min(XDARK.max, h ? h.distance - 0.5 : XDARK.def)); } // starts at the wall under the crosshair
 function xDarkPt(md) { const o = pEye(), d = jAim(), p = o.addScaledVector(d, md); let g = NaN; try { g = groundAt(p.x, p.z, 0.2, p.y); } catch (e) {} if (!Number.isFinite(g) || g > p.y) g = Math.min(p.y, player.y || 0); return { x: p.x, y: g + XDARK.lift, z: p.z, f: g }; } // sunk to the floor below the marker
 let xDarkMesh = null;
-function xDarkMake() { if (!xDarkMesh) { xDarkMesh = new THREE.Mesh(new THREE.SphereGeometry(XSMR.Omen, 18, 12), new THREE.MeshBasicMaterial({ color: 0x5ab4ff, wireframe: true, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false })); xDarkMesh.renderOrder = 998; xDarkMesh.raycast = () => {}; xDarkMesh.geometry.userData.shared = true; /* one cached marker, kept on purpose */ } return xDarkMesh; }
+function xDarkMake() { if (!xDarkMesh) {
+  /* Dark Cover held preview (finding 6): a soft translucent purple dome with a floor ring under it, not the old cyan wireframe ball. One cached mesh, depthTest off (seen through walls). */
+  const mat = new THREE.MeshBasicMaterial({ color: 0x7a5cff, transparent: true, opacity: 0.2, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
+  xDarkMesh = new THREE.Mesh(new THREE.SphereGeometry(XSMR.Omen, 24, 16), mat); xDarkMesh.renderOrder = 998; xDarkMesh.raycast = () => {}; xDarkMesh.geometry.userData.shared = true; /* one cached marker, kept on purpose */
+  try {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48), new THREE.MeshBasicMaterial({ color: 0xa48cff, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = -(typeof XDARK !== "undefined" && XDARK.lift ? XDARK.lift : 1.7); ring.scale.setScalar(XSMR.Omen * 0.98); ring.renderOrder = 998; ring.raycast = () => {};
+    xDarkMesh.add(ring); xDarkMesh.userData.kids = [ring];
+  } catch (e) {}
+} return xDarkMesh; }
 // combat lane: the Dark Cover marker is built before the loading gate's precompile and drawn in its warm-up (xWarmLazy list: added
 // for the warm draw, removed after), so Omen's first E links no program mid-fight (its wireframe transparent basic program was
 // linked on the first hold: test_ability_first_cast_warm). Built only when the player is Omen (the only one who holds it).
@@ -27826,6 +27837,9 @@ function xEqTpGo(u, ag, k) {
 // Archetype clip sets: eq / idle / cast (FIRE) / alt (ALT FIRE), the hand that holds the item, the release fraction of
 // each cast clip (peak palm speed measured on the clips, work/qa/abilfx/NOTES.md) and the idle play rate.
 var XAF_SET = {
+  // Neutral first-person cast (no authored clip for this agent / ability): a procedural gesture built from the agent's OWN FP arm
+  // bones in xAfNeutral (rest pose -> hands ready in front -> push out -> back). Never another agent's clip. Finding 1/2.
+  neutral: { eq: "XAF_Neutral_Equip", idle: "XAF_Neutral_Idle", cast: "XAF_Neutral_Cast", hand: "R", rel: 0.42 },
   nade: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Core_Grenade_OverhandThrow", alt: "FP_Killjoy_S0_4_Swarm_UnderhandThrow", hand: "R", rel: 0.13, arel: 0.14 },
   paint: { eq: "FP_Clay_S0_4_Equip", idle: "FP_Clay_S0_4_Idle", cast: "FP_Core_Grenade_OverhandThrow", alt: "FP_Core_Grenade_UnderhandThrow", hand: "R", rel: 0.13, arel: 0.05 },
   flick: { eq: "FP_Guide_S0_E_Hawk_Equip", idle: "FP_Guide_S0_E_Hawk_EquipIdle", cast: "FP_Guide_S0_E_Hawk_Cast", hand: "L", rel: 0.14 },
@@ -27847,12 +27861,24 @@ var XAF_SET = {
   blaze: { eq: "FP_Phoenix_S0_Q_Wall_Equip", idle: "FP_Phoenix_S0_Q_Wall_Idle", cast: "FP_Phoenix_S0_Q_Wall_Fire", hand: "L", rel: 0.03 },
   firebomb: { eq: "FP_Phoenix_S0_4_FireBomb_Equip", idle: "FP_Phoenix_S0_4_FireBomb_Idle", cast: "FP_Core_Grenade_OverhandThrow", alt: "FP_Core_Grenade_UnderhandThrow", hand: "R", rel: 0.13, arel: 0.14 },
   curveball: { eq: "FP_Phoenix_S0_E_FlashBang_Equip", idle: "FP_Phoenix_S0_E_FlashBang_Idle", cast: "FP_Phoenix_S0_E_FlashBang_ThrowRight", alt: "FP_Phoenix_S0_E_FlashBang_ThrowLeft", hand: "R", rel: 0.18, arel: 0.2 },
-  // Sage (fp-rocklan-sage; Thorne): Barrier pushed out two-handed (orb right), Slow Orb tossed with the left,
-  // Heal self-cast (ally variant as ALT), Resurrection pushes out at the end of the activate.
-  barrier: { eq: "FP_Gumshoe_S0_E_Equip", idle: "FP_Gumshoe_S0_E_Loop", cast: "FP_Gumshoe_S0_E_Fire", hand: "R", rel: 0.09 },
-  sloworb: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Core_Grenade_OverhandThrow", hand: "R", rel: 0.13 },
-  heal: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Guide_S0_Q_Wolf_Cast", hand: "R", rel: 0.11 },
-  resurrect: { eq: "FP_Killjoy_S0_4_Grenade_Equip", idle: "FP_Killjoy_S0_4_Swarm_Idle", cast: "FP_Guide_S0_Q_Wolf_Cast", hand: "R", rel: 0.11 },
+  // Sage (fp-rocklan-sage; Thorne): her OWN authored sets - Barrier cast, Slow Orb toss, Heal self-cast (ally as ALT), Resurrection.
+  barrier: { eq: "FP_Thorne_S0_E_Equip", idle: "FP_Thorne_S0_E_Idle", cast: "FP_Thorne_S0_E_Wall_Cast", hand: "R", rel: 0.3 },
+  sloworb: { eq: "FP_Thorne_S0_4_SlowGrenade_Equip", idle: "FP_Thorne_S0_4_SlowGrenade_Idle", cast: "FP_Thorne_S0_4_SlowGrenade_Activate", hand: "R", rel: 0.3 },
+  heal: { eq: "FP_Thorne_S0_Q_Equip", idle: "FP_Thorne_S0_Q_Idle", cast: "FP_Thorne_S0_Q_Self_Cast", alt: "FP_Thorne_S0_Q_Ally_Cast", hand: "R", rel: 0.4 },
+  resurrect: { eq: "FP_Thorne_S0_X_Resurrect_Equip", idle: "FP_Thorne_S0_X_Resurrect_Idle", cast: "FP_Thorne_S0_X_Resurrect_Activate", hand: "R", rel: 0.6 },
+  // KAY/O (kayo-fp own clips): FRAG/ment set, ZERO/point knife set. Flashpoint / NULL/cmd have no own clip: neutral on his own rig.
+  kayofrag: { eq: "FP_Grenadier_S0_4_Equip", idle: "FP_Grenadier_S0_4_Idle", cast: "FP_Grenadier_S0_4_Cast", alt: "FP_Grenadier_S0_4_Cast_UH", hand: "R", rel: 0.2, arel: 0.2 },
+  kayoknife: { eq: "FP_Grenadier_S0_E_Knife_Equip", idle: "FP_Grenadier_S0_E_Knife_Idle", cast: "FP_Grenadier_S0_E_Knife_Cast", hand: "R", rel: 0.15 },
+  // Deadlock (deadlock-fp own clips): GravNet toss, Sonic Sensor, Barrier Mesh, Annihilation.
+  dlgnet: { eq: "FP_Cable_S0_4_NetToss_Equip", idle: "FP_Cable_S0_4_NetToss_IdlePose", cast: "FP_Cable_S0_4_NetToss_OverhandThrow", alt: "FP_Cable_S0_4_NetToss_UnderHandThrow", hand: "R", rel: 0.2, arel: 0.2 },
+  dlsensor: { eq: "FP_Cable_S0_Q_SoundSensor_Equip", idle: "FP_Cable_S0_Q_SoundSensor_Idle", cast: "FP_Cable_S0_Q_SoundSensor_Throw", hand: "R", rel: 0.25 },
+  dlbarrier: { eq: "FP_Cable_S0_E_CableJam_Equip", idle: "FP_Cable_S0_E_CableJam_Idle", cast: "FP_Cable_S0_E_CableJam_Throw", hand: "R", rel: 0.3 },
+  dlanni: { eq: "FP_Cable_S0_X_Ultimate_Equip", idle: "FP_Cable_S0_X_Ultimate_Idle", cast: "FP_Cable_S0_X_Ultimate_Fire", hand: "R", rel: 0.5 },
+  // Viper (viper-fp own clips): Snake Bite set and Poison Cloud cast. Toxic Screen / Viper's Pit: neutral on her own rig.
+  vipersnake: { eq: "FP_Pandemic_S0_4_Grenade_Equip", idle: "FP_Pandemic_S0_4_Grenade_Idle3", cast: "FP_Core_Grenade_OverhandThrow", alt: "FP_Core_Grenade_UnderhandThrow", hand: "R", rel: 0.13, arel: 0.14 },
+  vipercloud: { eq: "FP_Pandemic_S0_Q_Equip_New_Cosmetic", idle: "FP_Pandemic_S0_Q_Equip_Idle_Cosmetic", cast: "FP_Pandemic_S0_Q_Fire", hand: "R", rel: 0.3 },
+  // Phoenix Run It Back: his own authored equip pose (the block below adds the full first-person layer).
+  phxrebirth: { eq: "FP_Phoenix_S0_X_Equip", idle: "FP_Phoenix_S0_X_Equip", cast: "FP_Phoenix_S0_X_Equip", hand: "R", rel: 0.4 },
   // Reyna (fp-rocklan-reyna; Vampire): Leer cast with the left hand; Devour / Dismiss / Empress are instant activates.
   leer: { eq: "FP_Vampire_S0_4_Equip", idle: "FP_Vampire_S0_4_Idle", cast: "FP_Vampire_S0_4_Cast", hand: "L", rel: 0.12 },
   devour: { cast: "FP_Vampire_S0_Q_Activate", hand: "L", rel: 0.05 },
@@ -27918,44 +27944,66 @@ var XAF_SET = {
 // Per agent, per key (c q e x): archetype set + held item. prop: native glb (slug) held at its bone (WeaponMaster of the
 // set's hand unless the glb's own FP bone is given) scaled to sz metres; orb: an energy orb in the palm (agent VFX colour).
 var XAF_K = {
-  Jett: { c: { s: "smoke", orb: 0xd8f4ff }, q: { s: "gaunt", orb: 0xd8f4ff }, e: { s: "dash", orb: 0xd8f4ff } },
-  Phoenix: { c: { s: "blaze", orb: 0xff7a1a }, q: { s: "firebomb", orb: 0xfff1b0 }, e: { s: "curveball", orb: 0xff7a1a }, x: { s: "flick", orb: 0xff7a1a } },
+  Jett: { c: { s: "smoke", orb: 0xd8f4ff }, q: { s: "neutral", orb: 0xd8f4ff }, e: { s: "dash", orb: 0xd8f4ff } },
+  Phoenix: { c: { s: "blaze", orb: 0xff7a1a }, q: { s: "firebomb", orb: 0xfff1b0 }, e: { s: "curveball", orb: 0xff7a1a }, x: { s: "phxrebirth", orb: 0xff7a1a } },
   Sova: { c: { s: "gaunt", prop: "owl-drone", sz: 0.22, bone: "Gauntlet_Socket" }, q: { s: "bowA", prop: "shock-dart", sz: 0.32, bolt: 1 }, e: { s: "bowA", prop: "recon-bolt", sz: 0.32, bolt: 1 }, x: { s: "bowX", orb: 0x4fc3ff } },
   Sage: { c: { s: "barrier", orb: 0x5fe6c8 }, q: { s: "sloworb", orb: 0x5fe6c8 }, e: { s: "heal", orb: 0x8dffd8 }, x: { s: "resurrect", orb: 0x8dffd8 } },
   Reyna: { c: { s: "leer", orb: 0xb05cff }, q: { s: "devour", orb: 0xb05cff }, e: { s: "dismiss", orb: 0xb05cff }, x: { s: "empress", orb: 0xb05cff } },
   Omen: { c: { s: "shrouded", orb: 0x6a4cff }, q: { s: "paranoia", orb: 0x6a4cff }, e: { s: "darkcover", orb: 0x6a4cff }, x: { s: "shadows", orb: 0x6a4cff } },
   Killjoy: { c: { s: "nade", prop: "nanoswarm", sz: 0.11 }, q: { s: "alarmbot", prop: "alarmbot", sz: 0.16 }, e: { s: "turret", prop: "turret", sz: 0.2 }, x: { s: "bomb", prop: "lockdown", sz: 0.24 } },
-  Raze: { c: { s: "boom", prop: "boom-bot", sz: 0.22 }, q: { s: "satchel", prop: "blast-pack", sz: 0.12 }, e: { s: "paint", prop: "paintshell", sz: 0.13 }, x: { s: "flick", orb: 0xff8a1f } },
+  Raze: { c: { s: "boom", prop: "boom-bot", sz: 0.22 }, q: { s: "satchel", prop: "blast-pack", sz: 0.12 }, e: { s: "paint", prop: "paintshell", sz: 0.13 }, x: { s: "neutral", orb: 0xff8a1f } },
   Skye: { c: { s: "regrowth", orb: 0x8aff5a }, q: { s: "wolf", orb: 0x8aff5a }, e: { s: "flick", orb: 0xc8ff8a }, x: { s: "seekers", orb: 0x8aff5a } },
   Breach: { c: { s: "aftershock", orb: 0xff8a3a }, q: { s: "flashpoint", orb: 0xffd36a }, e: { s: "faultline", orb: 0xff8a3a }, x: { s: "rollingthunder", orb: 0xff8a3a } },
   Cypher: { c: { s: "place", prop: "trapwire", sz: 0.12 }, q: { s: "cybercage", prop: "cyber-cage", sz: 0.12 }, e: { s: "spycam", prop: "spycam", sz: 0.12 }, x: { s: "neuraltheft", prop: "neural-theft", sz: 0.3 } },
-  Chamber: { c: { s: "trade", prop: "chamber-cards", coff: [0.52, 0.0025] }, q: { s: "flick", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", coff: [0, 0.6025] }, e2: { s: "rdvtp", prop: "chamber-cards", coff: [0, 0] }, x: { s: "flick", orb: 0xd8b04a } },
+  Chamber: { c: { s: "trade", prop: "chamber-cards", coff: [0.52, 0.0025] }, q: { s: "neutral", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", coff: [0, 0.6025] }, e2: { s: "rdvtp", prop: "chamber-cards", coff: [0, 0] }, x: { s: "neutral", orb: 0xd8b04a } },
   Astra: { c: { s: "gravwell", orb: 0xb26bff }, q: { s: "novapulse", orb: 0xb26bff }, e: { s: "nebula", orb: 0xb26bff }, x: { s: "cosmicdivide", orb: 0xb26bff } },
   Brimstone: { c: { s: "stimbeacon", prop: "stim-beacon", sz: 0.3 }, q: { s: "incendiary", orb: 0xff5a1f }, e: { s: "skysmoke", orb: 0xff8c42 }, x: { s: "orbitalstrike", orb: 0xff5a1f } },
   Gekko: { c: { s: "moshpit", orb: 0xb8f53d }, q: { s: "wingman", orb: 0xb8f53d }, e: { s: "dizzy", orb: 0xd4ff6a }, x: { s: "thrash", prop: "baby-thrash", sz: 0.42 } }, // ult: the baby Thrash held in hand (gekko-fp.json HeldItem for the ult clips)
-  Yoru: { c: { s: "flick", orb: 0x4f7cff }, q: { s: "nade", orb: 0x4f7cff }, e: { s: "gatecrash", orb: 0x4f7cff }, x: { s: "drift", prop: "dimensional-drift", sz: 0.25, off: [0, 0.04, 0.05], em: 0x3f6cff } },
-  // No FP donor exists for these agents in the Rocklan pack (KayO's folder ships only revive / downed clips; Fade,
-  // Harbor, Neon and Viper have no First Person folder at all) - explicit archetype entries so they never fall back
-  // to another agent's authored clips.
-  "KAY/O": { c: { s: "nade", orb: 0x6ad4ff }, q: { s: "flick", prop: "flashdrive", sz: 0.17 }, e: { s: "nade", prop: "zeropoint", sz: 0.35 }, x: { s: "flick", orb: 0x6ad4ff } },
-  Fade: { c: { s: "place", orb: 0x7fe0d4 }, q: { s: "nade", orb: 0x7fe0d4 }, e: { s: "nade", orb: 0x7fe0d4 }, x: { s: "flick", orb: 0x7fe0d4 } },
-  Harbor: { c: { s: "nade", orb: 0x4fc3ff }, q: { s: "flick", orb: 0x4fc3ff }, e: { s: "flick", orb: 0x4fc3ff }, x: { s: "flick", orb: 0x4fc3ff } },
-  Neon: { c: { s: "flick", orb: 0x7df9ff }, q: { s: "nade", orb: 0x7df9ff }, e: { s: "flick", orb: 0x7df9ff }, x: { s: "flick", orb: 0x7df9ff } },
-  Viper: { c: { s: "nade", prop: "snake-bite", sz: 0.19 }, q: { s: "nade", prop: "poison-cloud", sz: 0.17 }, e: { s: "flick", prop: "toxic-screen", sz: 0.28 }, x: { s: "flick", orb: 0x86e04f } },
-  // Newer agents without an FP donor in the pack: archetype per ability gesture (throw = nade, set down = place, hand cast / instant = flick),
-  // so none of them plays Jett's smoke / gauntlet / dash clips (Hush's Displacement used to play Jett's dash).
-  Clove: { c: { s: "flick", orb: 0xd96bff }, q: { s: "nade", orb: 0xd96bff }, e: { s: "flick", orb: 0xd96bff }, x: { s: "flick", orb: 0xd96bff } },
-  Deadlock: { c: { s: "nade", orb: 0x9fb4c8 }, q: { s: "place", orb: 0x9fb4c8 }, e: { s: "nade", orb: 0x9fb4c8 }, x: { s: "flick", orb: 0x9fb4c8 } },
-  Iso: { c: { s: "flick", orb: 0x8a6bff }, q: { s: "nade", orb: 0x8a6bff }, e: { s: "flick", orb: 0x8a6bff }, x: { s: "flick", orb: 0x8a6bff } },
-  Miks: { c: { s: "nade", orb: 0xff7ad9 }, q: { s: "flick", orb: 0xff7ad9 }, e: { s: "nade", orb: 0xff7ad9 }, x: { s: "nade", orb: 0xff7ad9 } },
-  Tejo: { c: { s: "nade", orb: 0xffc04a }, q: { s: "nade", orb: 0xffc04a }, e: { s: "flick", orb: 0xffc04a }, x: { s: "flick", orb: 0xffc04a } },
-  Veto: { c: { s: "place", orb: 0x6fe0b0 }, q: { s: "nade", orb: 0x6fe0b0 }, e: { s: "place", orb: 0x6fe0b0 }, x: { s: "flick", orb: 0x6fe0b0 } },
-  Vyse: { c: { s: "place", orb: 0xc9a6ff }, q: { s: "place", orb: 0xc9a6ff }, e: { s: "nade", orb: 0xc9a6ff }, x: { s: "flick", orb: 0xc9a6ff } },
-  Waylay: { c: { s: "nade", orb: 0xffe066 }, q: { s: "flick", orb: 0xffe066 }, e: { s: "place", orb: 0xffe066 }, x: { s: "flick", orb: 0xffe066 } },
-  Hush: { c: { s: "flick", orb: 0xff4fd8 }, q: { s: "nade", orb: 0xfff2c8 }, e: { s: "nade", orb: 0xe82ac8 }, x: { s: "flick", orb: 0xff4fd8 } },
+  Yoru: { c: { s: "neutral", orb: 0x4f7cff }, q: { s: "neutral", orb: 0x4f7cff }, e: { s: "gatecrash", orb: 0x4f7cff }, x: { s: "drift", prop: "dimensional-drift", sz: 0.25, off: [0, 0.04, 0.05], em: 0x3f6cff } },
+  // Agents with own clips in their <agent>-fp.glb (KAY/O, Deadlock, Viper) play those; the 11 agents with no own ability clip use the
+  // neutral procedural cast on their own arms (never another agent's character clip).
+  "KAY/O": { c: { s: "kayofrag", orb: 0x6ad4ff }, q: { s: "kayoknife", prop: "flashdrive", sz: 0.17 }, e: { s: "neutral", prop: "zeropoint", sz: 0.35 }, x: { s: "neutral", orb: 0x6ad4ff } },
+  Fade: { c: { s: "neutral", orb: 0x7fe0d4 }, q: { s: "neutral", orb: 0x7fe0d4 }, e: { s: "neutral", orb: 0x7fe0d4 }, x: { s: "neutral", orb: 0x7fe0d4 } },
+  Harbor: { c: { s: "neutral", orb: 0x4fc3ff }, q: { s: "neutral", orb: 0x4fc3ff }, e: { s: "neutral", orb: 0x4fc3ff }, x: { s: "neutral", orb: 0x4fc3ff } },
+  Neon: { c: { s: "neutral", orb: 0x7df9ff }, q: { s: "neutral", orb: 0x7df9ff }, e: { s: "neutral", orb: 0x7df9ff }, x: { s: "neutral", orb: 0x7df9ff } },
+  Viper: { c: { s: "vipersnake", prop: "snake-bite", sz: 0.19 }, q: { s: "vipercloud", prop: "poison-cloud", sz: 0.17 }, e: { s: "neutral", prop: "toxic-screen", sz: 0.28 }, x: { s: "neutral", orb: 0x86e04f } },
+  Clove: { c: { s: "neutral", orb: 0xd96bff }, q: { s: "neutral", orb: 0xd96bff }, e: { s: "neutral", orb: 0xd96bff }, x: { s: "neutral", orb: 0xd96bff } },
+  Deadlock: { c: { s: "dlgnet", orb: 0x9fb4c8 }, q: { s: "dlsensor", orb: 0x9fb4c8 }, e: { s: "dlbarrier", orb: 0x9fb4c8 }, x: { s: "dlanni", orb: 0x9fb4c8 } },
+  Iso: { c: { s: "neutral", orb: 0x8a6bff }, q: { s: "neutral", orb: 0x8a6bff }, e: { s: "neutral", orb: 0x8a6bff }, x: { s: "neutral", orb: 0x8a6bff } },
+  Miks: { c: { s: "neutral", orb: 0xff7ad9 }, q: { s: "neutral", orb: 0xff7ad9 }, e: { s: "neutral", orb: 0xff7ad9 }, x: { s: "neutral", orb: 0xff7ad9 } },
+  Tejo: { c: { s: "neutral", orb: 0xffc04a }, q: { s: "neutral", orb: 0xffc04a }, e: { s: "neutral", orb: 0xffc04a }, x: { s: "neutral", orb: 0xffc04a } },
+  Veto: { c: { s: "neutral", orb: 0x6fe0b0 }, q: { s: "neutral", orb: 0x6fe0b0 }, e: { s: "neutral", orb: 0x6fe0b0 }, x: { s: "neutral", orb: 0x6fe0b0 } },
+  Vyse: { c: { s: "neutral", orb: 0xc9a6ff }, q: { s: "neutral", orb: 0xc9a6ff }, e: { s: "neutral", orb: 0xc9a6ff }, x: { s: "neutral", orb: 0xc9a6ff } },
+  Waylay: { c: { s: "neutral", orb: 0xffe066 }, q: { s: "neutral", orb: 0xffe066 }, e: { s: "neutral", orb: 0xffe066 }, x: { s: "neutral", orb: 0xffe066 } },
+  Hush: { c: { s: "neutral", orb: 0xff4fd8 }, q: { s: "neutral", orb: 0xfff2c8 }, e: { s: "neutral", orb: 0xe82ac8 }, x: { s: "neutral", orb: 0xff4fd8 } },
 };
 var XAF = { rig: {}, cur: null, on: false, t: 0, mode: "", err: null, last: null };
 function xAfSpec(ag, k) { const a = XAF_K[ag] || XAF_K.Jett, s = a[k] || a.c; return s; }
+// Neutral first-person cast gesture (finding 1/2): no authored clip exists for this agent / ability. Built once per rig from the
+// agent's OWN FP arm bones (the glb rest pose + a small shoulder / elbow rotation solved once so the hands rise into view at
+// chest height and push forward for a cast). It replaces every borrowed other-agent clip; no other character's animation plays.
+var XAF_NB = { S: { R: [-1.19, -0.90, -1.11], L: [-1.06, -1.12, -0.94] }, E: { R: [0.21, 0.42, 0.11], L: [0.05, 0.54, 0] } };
+var XAF_NCAST = { S: { R: [-1.06, -1.67, -0.94], L: [-1.06, -0.39, -0.94] }, E: { R: [0.18, 0.54, -0.09], L: [0.46, -0.20, 0] } };
+function xAfNeutral(R) {
+  try {
+    const bones = {}, base = {}; let ok = true;
+    for (const s of ["L", "R"]) for (const [k, nm] of [["S", "Shoulder"], ["E", "Elbow"]]) { const b = R.sc.getObjectByName(s + "_" + nm); if (!b) { ok = false; continue; } bones[s + k] = b; base[s + k] = b.quaternion.clone(); }
+    if (!ok) return;
+    const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const qAt = (s, k, a) => base[s + k].clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(a[0], a[1], a[2], "XYZ")));
+    const ready = (s, k, f) => { const a = k === "S" ? XAF_NB.S[s] : XAF_NB.E[s]; return f === undefined || f === 1 ? a : mix([0, 0, 0], a, f); };
+    const cast = (s, k, f) => { const a = k === "S" ? XAF_NB.S[s] : XAF_NB.E[s], b = k === "S" ? XAF_NCAST.S[s] : XAF_NCAST.E[s]; return mix(a, b, f); };
+    const mk = (name, dur, keys) => {
+      const times = [], val = {}; for (const s of ["L", "R"]) for (const k of ["S", "E"]) val[s + k] = [];
+      for (const [u, fn] of keys) { times.push(u * dur); for (const s of ["L", "R"]) for (const k of ["S", "E"]) qAt(s, k, fn(s, k)).toArray(val[s + k], val[s + k].length); }
+      const tracks = []; for (const s of ["L", "R"]) for (const k of ["S", "E"]) tracks.push(new THREE.QuaternionKeyframeTrack(bones[s + k].name + ".quaternion", times, val[s + k]));
+      R.clips[name] = new THREE.AnimationClip(name, dur, tracks);
+    };
+    mk("XAF_Neutral_Equip", 0.8, [[0, (s, k) => ready(s, k, 0)], [0.55, (s, k) => ready(s, k, 1.06)], [1, (s, k) => ready(s, k, 1)]]);
+    mk("XAF_Neutral_Idle", 2.4, [[0, (s, k) => k === "S" ? mix(XAF_NB.S[s], [0, 0, 0], 0.03) : ready(s, k, 1)], [0.5, (s, k) => k === "S" ? mix(XAF_NB.S[s], [0, 0, 0], -0.04) : ready(s, k, 1.03)], [1, (s, k) => k === "S" ? mix(XAF_NB.S[s], [0, 0, 0], 0.03) : ready(s, k, 1)]]);
+    mk("XAF_Neutral_Cast", 1, [[0, (s, k) => ready(s, k, 1)], [0.2, (s, k) => ready(s, k, 0.86)], [0.42, (s, k) => cast(s, k, 1)], [0.7, (s, k) => cast(s, k, 0.3)], [1, (s, k) => ready(s, k, 1)]]);
+  } catch (e) {}
+}
 function xAfLoad(ag) { // the agent's native FP arms + the shared ability clips -> one cached ability rig per agent
   if (XAF.rig[ag]) return XAF.rig[ag];
   const slug = ag.toLowerCase().replace(/[^a-z0-9]/g, ""); // file stem: "KAY/O" is kayo-fp.glb, not kay/o-fp.glb
@@ -27969,6 +28017,7 @@ function xAfLoad(ag) { // the agent's native FP arms + the shared ability clips 
     const R = { ag, root, sc, am, clips, ac: {}, props: {}, sock: {}, cur: "", rcur: "", rock: !!rock, rockNames };
     const cam = sc.getObjectByName("Camera"); am.update(0); sc.updateMatrixWorld(true);
     const pos = cam ? cam.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 1.67, 0); root.position.copy(pos).negate();
+    xAfNeutral(R);
     root.visible = false; return R;
   });
   XAF.rig[ag] = P; P.then((R) => { XAF.rig[ag] = R; xAfWarm(R); }, (e) => { XAF.err = String(e); XAF.rig[ag] = { failed: String(e) }; });
@@ -27983,7 +28032,7 @@ function xAfLoad(ag) { // the agent's native FP arms + the shared ability clips 
 function xAfWarm(R) {
   if (!R || !R.root || R.warm || typeof renderer === "undefined" || !renderer || !renderer.compileAsync || typeof scene === "undefined" || typeof camera === "undefined") return;
   R.warm = 1; const nr = typeof xNoRng === "function" ? xNoRng : (f) => f(); let fin = null; R.warmP = new Promise((r) => { fin = r; }); // the loading gate waits on this (capped there)
-  nr(() => { try { for (const k of ["c", "q", "e", "x"]) { const sp = xAfSpec(R.ag, k); xAfProp(R, sp, XAF_SET[sp.s] || XAF_SET.nade); }
+  nr(() => { try { for (const k of ["c", "q", "e", "x"]) { const sp = xAfSpec(R.ag, k); xAfProp(R, sp, XAF_SET[sp.s] || XAF_SET.neutral); }
     if (R.bow) xAfBow(R, false); for (const k in R.props) R.props[k].g.visible = false;
     for (const k in XAF_GUN) if (XAF_GUN[k].ag === R.ag) { const M = xAfGunModel(R, k); M.g.visible = false; if (M.k && M.k.length && !M.wd) { M.wd = []; for (let i = 0; i < M.k.length; i++) { const g = xAfWind(i); M.wd.push(g); M.g.add(g); } } } } catch (e) {} });
   const dv = xAfDevs(R);
@@ -28477,7 +28526,7 @@ function xAfTick(dt) {
   xAfHideGun(); // Valorant swaps straight from the gun to the ability arms: the gun is never drawn while an ability is out
   if (gk) return xAfGunTick(dt, gk, ag);
   if (XAF.cur && XAF.cur.guns) for (const x in XAF.cur.guns) { XAF.cur.guns[x].g.visible = false; if (XAF.cur.guns[x].l) XAF.cur.guns[x].l.visible = false; }
-  const k = ydPhase ? "x" : q ? q.k : XAF.qk || "c", sp = xAfSpec(ag, k), set = XAF_SET[sp.s] || XAF_SET.nade;
+  const k = ydPhase ? "x" : q ? q.k : XAF.qk || "c", sp = xAfSpec(ag, k), set = XAF_SET[sp.s] || XAF_SET.neutral;
   let P;
   if (ydPhase === "enter") P = { ph: "enter", clip: set.cast, u: Math.min(1, 1 - yd.driftWind / 0.4), item: false };
   else if (ydPhase === "active") P = { ph: "active", clip: "FP_Stealth_S0_X_Invis_Activate_Idle", u: -1, item: false };
@@ -28497,8 +28546,8 @@ function xAfTick(dt) {
       // The exported bow takes omit the camera track and use the donor's Z-up framing.
       // Correct that basis in camera space before sampling; do not move the other Sova sets.
       if (R.clips[cl]) { const sc = R.fs || 1; R.bowFrame = true; R.root.rotation.set(-Math.PI / 2, 0, 0); R.root.scale.set(sc, 1, sc); R.root.position.set(-1.66 * sc, (sp.s === "bowX" ? -0.28 : -0.25) * sc, -0.12); }
-      played = cl; if (!xAfPose(R, cl, uu)) { played = XAF_SET.nade[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, P.u < 0 ? idleU(played) : u); } } }
-  else if (!xAfPose(R, P.clip, u)) { played = XAF_SET.nade[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, u); } // requested clip not in the rig (e.g. the local-only Rocklan donor absent): archetype fallback
+      played = cl; if (!xAfPose(R, cl, uu)) { played = XAF_SET.neutral[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, P.u < 0 ? idleU(played) : u); } } }
+  else if (!xAfPose(R, P.clip, u)) { played = XAF_SET.neutral[P.ph === "equip" ? "eq" : P.ph === "hold" || P.ph === "idle" ? "idle" : "cast"]; xAfPose(R, played, u); } // requested clip not in the rig (e.g. the local-only Rocklan donor absent): archetype fallback
   const it = xAfProp(R, sp, set);
   it.g.visible = !!P.item && it.ok && (sp.prop !== "chamber-cards" || !!it.g.parent);
   if (it.g.visible && it.card) { xAfCardPose(it, played, u, sp.s, P.ph); xAfCardFingerFit(R, sp.s, P.ph, u); }
@@ -36427,16 +36476,23 @@ var XABA = { n: 0, err: null, sent: null, ftsT: 0, fp: { on: false, t: 0, ph: ""
 // then open), bow (bow arm out, draw to the cheek, release), gaunt (fist punched forward).
 var XABA_TY = {
   Jett: { c: "throw", q: "buff", e: "buff" }, Phoenix: { c: "push2", q: "throw", e: "flick", x: "fists" }, Sova: { c: "gaunt", q: "bow", e: "bow", x: "bow" },
-  Sage: { c: "place", q: "throw", e: "cast", x: "cast" }, Reyna: { c: "flick", q: "cast", e: "buff", x: "buff" }, Omen: { c: "claw", q: "throw", e: "throw", x: "wrist" },
-  Killjoy: { c: "throw", q: "place", e: "place", x: "place" }, Raze: { c: "under", q: "throw", e: "throw", x: "cast" }, Skye: { c: "palm", q: "cast", e: "throw", x: "lift" },
-  Breach: { c: "gaunt", q: "gaunt", e: "gaunt", x: "gaunt" }, Cypher: { c: "place", q: "throw", e: "throw", x: "mind" }, Chamber: { c: "place", q: "cast", e: "place", x: "cast" },
-  // the wired a18 agents (0603915): Brimstone tosses the Stim Beacon and works the bracer for the smokes / strike,
+  Sage: { c: "place", q: "throw", e: "cast", x: "channel" }, Reyna: { c: "flick", q: "cast", e: "buff", x: "lift" }, Omen: { c: "claw", q: "throw", e: "throw", x: "wrist" },
+  Killjoy: { c: "throw", q: "place", e: "place", x: "place" }, Raze: { c: "under", q: "throw", e: "throw", x: "shoulder" }, Skye: { c: "palm", q: "cast", e: "throw", x: "lift" },
+  Breach: { c: "gaunt", q: "gaunt", e: "slam", x: "slam" }, Cypher: { c: "place", q: "throw", e: "throw", x: "mind" }, Chamber: { c: "place", q: "cast", e: "place", x: "palm" },
+  // the 14 agents that used to fall back to the generic throw / cast (finding 3): every key now has its own typed style
+  Astra: { c: "cast", q: "cast", e: "cast", x: "lift" }, "KAY/O": { c: "throw", q: "throw", e: "flick", x: "slam" },
+  Fade: { c: "cast", q: "throw", e: "throw", x: "cast" }, Harbor: { c: "throw", q: "cast", e: "cast", x: "raise" },
+  Neon: { c: "push2", q: "throw", e: "buff", x: "palm" }, Viper: { c: "cast", q: "throw", e: "cast", x: "lift" },
+  Clove: { c: "buff", q: "throw", e: "throw", x: "lift" }, Deadlock: { c: "cast", q: "place", e: "cast", x: "lift" },
+  Iso: { c: "push2", q: "throw", e: "buff", x: "palm" }, Miks: { c: "cast", q: "buff", e: "throw", x: "lift" },
+  Tejo: { c: "throw", q: "throw", e: "throw", x: "wrist" }, Veto: { c: "buff", q: "place", e: "buff", x: "lift" },
+  Vyse: { c: "place", q: "cast", e: "throw", x: "slam" }, Waylay: { c: "throw", q: "flick", e: "palm", x: "raise" },
+  // the wired a18 agents: Brimstone tosses the Stim Beacon and works the bracer for the smokes / strike,
   // Gekko throws Mosh Pit and Dizzy and releases Wingman / Thrash from his hands, Yoru sends the decoy and the
   // Gatecrash tether and flicks Blindside underhand (the drift mask is its own cast)
-  Brimstone: { c: "throw", q: "throw", e: "cast", x: "cast" }, Gekko: { c: "throw", q: "cast", e: "throw", x: "cast" }, Yoru: { c: "cast", q: "under", e: "throw", x: "mask" },
-  // Hush: Flow is instant with no equip and only deploys an anchor (XABA_NONE), the three others are thrown / launched
-  // (wiki Hush: Flashbulb is an overhand throw, Displacement throws dice, Suspension launches a guided missile forward).
-  Hush: { c: "throw", q: "throw", e: "throw", x: "cast" },
+  Brimstone: { c: "throw", q: "throw", e: "wrist", x: "wrist" }, Gekko: { c: "throw", q: "cast", e: "throw", x: "raise" }, Yoru: { c: "cast", q: "under", e: "throw", x: "mask" },
+  // Hush: Flow is a quick dash (buff), the three others are thrown / launched (Flashbulb overhand, Displacement throw, Suspension cast)
+  Hush: { c: "buff", q: "throw", e: "throw", x: "lift" },
 };
 // Key poses per style: u (0..1 of T s) -> right / left hand offsets from that shoulder in the agent frame (+x the agent's left,
 // +y up, +z forward; m at the 1.92 m rig), torso twist (rad about up, + turns the chest left) and lean (rad, + forward),
@@ -36449,14 +36505,14 @@ var XABA_ST = {
   flick: { T: 0.7, K: [[0, XABA_REST], [0.26, { R: [0.12, -0.14, 0.3], L: [0.06, -0.42, 0.16], tw: 0.2 }], [0.46, { R: [-0.24, 0.0, 0.48], L: [0.06, -0.42, 0.16], tw: -0.22 }], [0.74, { R: [-0.12, -0.2, 0.36] }], [1, XABA_REST]] },
   place: { T: 1.0, K: [[0, XABA_REST], [0.3, { R: [-0.02, -0.68, 0.42], L: [0.08, -0.6, 0.26], le: 0.55 }], [0.62, { R: [-0.02, -0.72, 0.46], L: [0.08, -0.6, 0.26], le: 0.58 }], [0.85, { R: [-0.04, -0.5, 0.3], le: 0.2 }], [1, XABA_REST]] },
   buff: { T: 0.8, K: [[0, XABA_REST], [0.3, { R: [0.13, -0.2, 0.26], L: [-0.13, -0.2, 0.26], le: -0.05 }], [0.52, { R: [-0.26, -0.06, 0.36], L: [0.26, -0.06, 0.36], le: -0.1 }], [0.78, { R: [-0.1, -0.3, 0.26], L: [0.1, -0.3, 0.26] }], [1, XABA_REST]] },
-  bow: { T: 1.0, K: [[0, XABA_REST], [0.2, { R: [0.18, -0.06, 0.48], L: [0.02, -0.02, 0.58], tw: -0.1 }], [0.55, { R: [0.12, 0.1, 0.1], L: [0.02, 0.0, 0.6], tw: -0.25, pR: [-1, 0.3, -0.5] }], [0.66, { R: [-0.1, 0.06, -0.02], L: [0.02, 0.0, 0.6], tw: -0.25, pR: [-1, 0.3, -0.5] }], [0.86, { R: [-0.06, -0.3, 0.2], L: [0.05, -0.3, 0.3] }], [1, XABA_REST]] },
+  bow: { T: 1.0, K: [[0, XABA_REST], [0.2, { R: [0.18, -0.06, 0.48], L: [0.02, -0.02, 0.68], tw: -0.1 }], [0.55, { R: [0.12, 0.1, 0.1], L: [0.02, 0.06, 0.74], tw: -0.25, pR: [-1, 0.3, -0.5] }], [0.66, { R: [-0.1, 0.06, -0.02], L: [0.02, 0.06, 0.74], tw: -0.25, pR: [-1, 0.3, -0.5] }], [0.86, { R: [-0.06, -0.3, 0.2], L: [0.05, -0.3, 0.3] }], [1, XABA_REST]] },
   gaunt: { T: 0.8, K: [[0, XABA_REST], [0.26, { R: [-0.06, -0.2, 0.04], L: [0.08, -0.42, 0.16], tw: -0.2 }], [0.44, { R: [0.02, -0.05, 0.6], L: [0.08, -0.44, 0.14], tw: 0.16, le: 0.1 }], [0.72, { R: [-0.02, -0.14, 0.46] }], [1, XABA_REST]] },
 };
 var XABA_FADE = { in: 0.08, out: 0.16, gun: 0.25 };
 // Abilities that Valorant casts with NO hand / arm animation, so third person must show none either (the gun stays in the
 // hand and the generic one-shot is cancelled): Jett Tailwind, whose first activation the wiki documents as castable "while
 // holding a gun or another ability" with no animation.
-var XABA_NONE = { Jett: "e", Neon: "e", Waylay: "qe", Hush: "c" };
+var XABA_NONE = {}; // finding 3: every key is covered by a typed pose (Jett E, Neon E, Waylay Q/E, Hush C included)
 function xAbaType(ag, k) { if (!XABA.nopp && typeof XABA_PO !== "undefined") { const o = XABA_PO[ag]; if (o && o[k]) return o[k]; } const t = XABA_TY[ag]; return (t && t[k]) || (k === "x" ? "cast" : "throw"); }
 // ---- THIRD-PERSON CAST POSES, per agent / key (data table; kill switch ?notppose) ----
 // What OTHER players see (relayed cast: mpFx -> xEqTpGo -> xAbaTp; offline bots: xBUse / ult poll). XABA_PO overrides the broad
@@ -36470,8 +36526,9 @@ Object.assign(XABA_ST, {
   slam: { T: 1.1, h: "ff", K: [[0, XABA_REST], [0.3, { R: [0.06, 0.5, 0.1], L: [-0.06, 0.5, 0.1], tw: 0, le: -0.15 }], [0.5, { R: [0.02, -0.8, 0.5], L: [-0.02, -0.8, 0.5], le: 0.75 }], [0.8, { le: 0.6 }], [1, XABA_REST]] },
   palm: { T: 1.6, h: "o", K: [[0, XABA_REST], [0.25, { R: [0.08, -0.1, 0.3], L: [0.06, -0.44, 0.14], tw: 0.05 }], [0.4, { R: [0.02, 0.02, 0.62], tw: 0.1 }], [0.85, { R: [0.02, 0.02, 0.64] }], [1, XABA_REST]] },
   channel: { T: 1.8, h: "o", K: [[0, XABA_REST], [0.25, { R: [0.1, -0.1, 0.32], L: [-0.1, -0.1, 0.32] }], [0.45, { R: [0.14, 0.12, 0.5], L: [-0.14, 0.12, 0.5], le: -0.12 }], [0.85, { le: -0.1 }], [1, XABA_REST]] },
-  raise: { T: 1.3, h: "ff", K: [[0, XABA_REST], [0.3, { R: [0.12, 0.1, 0.25], L: [-0.12, 0.1, 0.25] }], [0.5, { R: [0.1, 0.62, 0.12], L: [-0.1, 0.62, 0.12], le: -0.2 }], [0.8, { le: -0.2 }], [1, XABA_REST]] },
-  lift: { T: 1.3, h: "o", K: [[0, XABA_REST], [0.3, { R: [0.12, 0.1, 0.25], L: [-0.12, 0.1, 0.25] }], [0.5, { R: [0.16, 0.58, 0.14], L: [-0.16, 0.58, 0.14], le: -0.18 }], [0.8, { le: -0.18 }], [1, XABA_REST]] },
+  // raise / lift (finding 3): hands come up in front of the chest and face with bent elbows - never straight overhead.
+  raise: { T: 1.3, h: "ff", K: [[0, XABA_REST], [0.3, { R: [-0.1, 0.0, 0.24], L: [0.1, 0.0, 0.24] }], [0.5, { R: [-0.13, 0.3, 0.3], L: [0.13, 0.27, 0.3], le: -0.08 }], [0.8, { le: -0.06 }], [1, XABA_REST]] },
+  lift: { T: 1.3, h: "o", K: [[0, XABA_REST], [0.3, { R: [-0.12, 0.0, 0.24], L: [0.12, 0.0, 0.24] }], [0.5, { R: [-0.16, 0.26, 0.32], L: [0.16, 0.24, 0.32], le: -0.06 }], [0.8, { le: -0.05 }], [1, XABA_REST]] },
   wrist: { T: 1.0, K: [[0, XABA_REST], [0.3, { R: [0.05, -0.08, 0.3], L: [-0.12, -0.05, 0.3] }], [0.7, { R: [0.05, -0.08, 0.3], L: [-0.12, -0.05, 0.3] }], [1, XABA_REST]] },
   shoulder: { T: 1.0, K: [[0, XABA_REST], [0.35, { R: [0.05, 0.2, 0.05], L: [-0.1, -0.05, 0.25], tw: 0.2 }], [0.7, { R: [0.05, 0.2, 0.05], L: [-0.1, -0.05, 0.25], tw: 0.2 }], [1, XABA_REST]] },
   // both hands pushed out in front, palms open: Phoenix Blaze (he holds the wall with both hands and steers it, wiki Blaze
@@ -36494,7 +36551,7 @@ Object.assign(XABA_ST, {
 });
 var XABA_PO = {
   Breach: { e: "slam", x: "slam", q: "gaunt" }, Neon: { c: "push2", q: "throw", e: "buff", x: "palm" }, Sage: { c: "place", e: "cast", x: "channel" },
-  Phoenix: { x: "raise" }, Reyna: { x: "lift" }, Omen: { x: "wrist" }, Astra: { c: "cast", q: "cast", e: "cast", x: "lift" }, Skye: { x: "lift" },
+  Reyna: { x: "lift" }, Omen: { x: "wrist" }, Astra: { c: "cast", q: "cast", e: "cast", x: "lift" }, Skye: { x: "lift" },
   Clove: { x: "lift" }, Harbor: { c: "throw", x: "raise" }, Miks: { x: "lift" }, Viper: { c: "cast", q: "throw", e: "cast", x: "lift" }, Waylay: { x: "raise" },
   Hush: { x: "lift" }, Iso: { c: "push2", q: "throw", e: "buff", x: "palm" }, Yoru: { x: "mask" }, Gekko: { x: "raise" }, Fade: { x: "cast" },
   "KAY/O": { x: "slam" }, Tejo: { x: "wrist" }, Deadlock: { c: "cast", q: "place", x: "lift" }, Veto: { c: "buff", q: "place", e: "buff", x: "lift" },
@@ -36684,7 +36741,7 @@ function sgrFlash() { try { let d = document.getElementById("xRevFx"); if (!d) {
     if (!c.m.parent || r.t > r.dur + 0.6) { SGR.rise.splice(i, 1); continue; }
     if (r.act) { xUbPre(c); r.X.mx.update(dt); xUbCarry(r.X); } else if (!c.ub) { const f = Math.max(0, 1 - r.t / r.dur); c.m.rotation.x = -1.48 * f * f; } } } catch (e) {} });
 // the standing model comes in with a jade burst; the corpse's record is dropped (sgRevive removes its model)
-{ const rv0 = sgRevive; sgRevive = function (a) { try { if (a && a.xm) { const i = SGR.rise.findIndex((r) => r.c === a.xm); if (i >= 0) SGR.rise.splice(i, 1); } if (a && a.g && sgrOn() && typeof sgxShardBurst === "function") sgxShardBurst({ x: a.g.position.x, y: (a.g.position.y || 0) + 0.9, z: a.g.position.z }, 20, 0x8dffd8, 1.4); } catch (e) {} return rv0.apply(this, arguments); }; }
+if (typeof sgRevive === "function") { const rv0 = sgRevive; sgRevive = function (a) { try { if (a && a.xm) { const i = SGR.rise.findIndex((r) => r.c === a.xm); if (i >= 0) SGR.rise.splice(i, 1); } if (a && a.g && sgrOn() && typeof sgxShardBurst === "function") sgxShardBurst({ x: a.g.position.x, y: (a.g.position.y || 0) + 0.9, z: a.g.position.z }, 20, 0x8dffd8, 1.4); } catch (e) {} return rv0.apply(this, arguments); }; }
 // first person: hold the Resurrect arms through the channel (idle clip = hand up with the orb), then drop them; the gun stays down and silent
 function sgrFpSus(dt) { const live = running && player && player.hp > 0 && typeof jOn === "function" && jOn() && J.pick === "Sage" && sgrOn();
   if (!live) { SGR.end = 0; return null; }
@@ -36692,7 +36749,7 @@ function sgrFpSus(dt) { const live = running && player && player.hp > 0 && typeo
   if (SGR.end > 0 && !J.eq) { SGR.end -= dt || 0; if (SGR.end <= 0) { SGR.end = 0; try { VM.sw = VM.swT = xReeqT("x", xEqWeap()); VM.ins = 0; } catch (e) {} return null; } return { k: "x", code: "KeyX", st: "rec", t: SGR.end, rec: 0.5, d0: 0.5, h: 0, bn: 0, alt: false }; }
   return null; }
 if (typeof xAfTick === "function") { const a1 = xAfTick; xAfTick = function (dt) { let s = null; try { s = sgrFpSus(dt); } catch (e) {} if (!s) return a1.apply(this, arguments); const q0 = J.eq; J.eq = s; try { return a1.apply(this, arguments); } finally { J.eq = q0; } }; }
-{ const s1 = shoot; shoot = function () { try { if (J.rz && J.pick === "Sage" && jOn() && sgrOn()) return; } catch (e) {} return s1.apply(this, arguments); }; }
+if (typeof shoot === "function") { const s1 = shoot; shoot = function () { try { if (J.rz && J.pick === "Sage" && jOn() && sgrOn()) return; } catch (e) {} return s1.apply(this, arguments); }; }
 // the revived player's own view: the camera rises off the floor while the flash fades
 try { const rr = renderer.render; renderer.render = function (s, c) { if (c === camera && SGR.rise.length) { const q = new THREE.Quaternion(); for (const r of SGR.rise) if (r.rg && r.c.m.parent) { const x = Math.min(1, r.t / r.dur), e = x * x * (3 - 2 * x); for (const [b, p0, q0] of r.rg) { b.position.lerpVectors(p0, b.position, e); q.copy(q0).slerp(b.quaternion, e); b.quaternion.copy(q); } r.c.m.updateMatrixWorld(true); } }
   if (SGR.rv > 0 && c === camera) { const k = SGR.rv / 1.6, e = k * k; c.position.y -= 0.9 * e; c.rotation.x += 0.6 * e; c.updateMatrixWorld(true); } return rr.apply(this, arguments); }; } catch (e) {}
@@ -38419,6 +38476,8 @@ const a18Net = new Map(); // server effect id -> {m, kind}
 function a18NetMesh(kind, e) {
   const v = A18VIS[kind] || ["orb", 0xc0c8d0]; const [shape, col, op] = v; let m;
   if (kind === "cage") { m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.36, 10), new THREE.MeshLambertMaterial({ color: 0x5a6a6c, emissive: 0x3fd0c0, emissiveIntensity: .35 })); m.position.set(e.p[0], (e.p[1] || 0) + 1.4, e.p[2]); }
+    /* Viper's Pit (finding 4): the offline pit is the green two-tone gas dome grown to r, so the row draws the same smoke material at full radius. */
+  else if (kind === "pit") { m = jM(smokeGeo, xSmokeM("a18pit" + (a18NetMesh.np = (a18NetMesh.np || 0) + 1), 0x2a5a1a, 0x6ab23a)); m.material.opacity = 0.55; m.position.set(e.p[0], (e.p[1] || 0) + 1.7, e.p[2]); m.scale.setScalar(Math.max(0.4, (e.r || 9) / 4)); }
   else if (shape === "wall") { m = new THREE.Mesh(new THREE.BoxGeometry((e.r || 8) * 2, 3, .6), new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: op })); m.position.set(e.p[0], 1.5, e.p[2]); if (Number.isFinite(e.yaw)) m.rotation.y = -e.yaw; }
   else if (shape === "wave") { m = new THREE.Mesh(new THREE.BoxGeometry(e.r && e.r > 2 ? e.r * 2 : 8, 2.2, 1.2), new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: op })); m.position.set(e.p[0], 1.1, e.p[2]); }
   else if (shape === "ring") { m = jM(ringGeo, fireMat(col, op)); m.rotation.x = -Math.PI / 2; m.position.set(e.p[0], .06, e.p[2]); m.scale.setScalar(e.r || 4); }
@@ -38440,7 +38499,19 @@ function a18NetMesh(kind, e) {
     else if (kind === "sensor" || kind === "sensor2") { jxBind(m, dlxSonicSensor({ x: q.x, y: q.y, z: q.z }, Math.max(1, e.tl || 30)), 1); }
     else if (kind === "fire" && e.ag === "Brimstone" && typeof brxIncendiary === "function") h = brxIncendiary(q, e.r || 4.5, Math.max(1, e.tl || 7));
     else if (kind === "snake" && typeof a18AcidPool === "function") h = a18AcidPool(q.x, q.y, q.z, e.r || 4.2, Math.max(1, e.tl || 6), true);
-    else if (kind === "pull") { const ou = typeof units !== "undefined" && e.o != null ? units.get(e.o) : null, og = ou && ou.g && ou.g.position; if (og) jxBind(m, hushxDisplacement({ x: og.x, y: og.y + 1.4, z: og.z }, { x: q.x, y: q.y, z: q.z }, { delay: Math.max(0.1, e.tl || 1) }), 1); }
+        /* ---- finding 4: the 10 kinds that used the plain placeholder shapes now draw the pooled offline effect (close version for moving/row-bound ones) ---- */
+    else if (kind === "divide") { h = asxCosmicDivide({ x: q.x, y: q.y, z: q.z }, yw, e.r || 30, Math.max(1, e.tl || 21)); }
+    else if (kind === "tide") { h = hbxHighTide({ x: q.x, y: q.y, z: q.z }, Math.atan2(-dd.x, -dd.z), { life: Math.max(2, (e.tl || 7.5) + 1), width: 10 }); }
+    else if (kind === "reckon") { h = hbxReckoning({ x: q.x, y: q.y, z: q.z }, Math.atan2(-dd.x, -dd.z), (A18C.reckon && A18C.reckon.dist) || 34, { width: 21, speed: 8 }); }
+    else if (kind === "susp") { h = hushxSuspension(q, dd, { speed: 0, travelT: Math.max(0.2, e.tl || 2) }); }
+    else if (kind === "choke") { h = vtxChokehold({ x: q.x, y: q.y, z: q.z }, Math.max(1, e.tl || 30)); }
+    else if (kind === "dizzy") { h = gkxDizzy(q.x, (q.y || 0) + 1.2, q.z, yw); }
+    else if (kind === "sdrone") { if (typeof kadSdrone === "function") h = kadSdrone({ x: q.x, y: q.y, z: q.z }); }
+    else if (kind === "star") { const fxS = asxStar({ x: q.x, y: (e.p[1] || 0) + 1.4, z: q.z }); if (fxS) h = { end: function () { try { asxEnd({ fx: fxS }); } catch (er) {} } }; }
+    else if (kind === "gatefake") { h = yoxGatecrashFake({ x: q.x, y: q.y, z: q.z }, Math.max(1, e.tl || 30)); }
+    else if (kind === "tscreen") { /* finding 5: Vipers Toxic Screen (row p = wall centre, r = half length = 15): rebuild the caster grain-anchor 15 m back along the wall yaw and draw the offline emitter wall */
+      const L = a18ToxWall({ x: q.x + Math.sin(yw) * (e.r || 15), y: q.y, z: q.z + Math.cos(yw) * (e.r || 15) }, yw, 2 * (e.r || 15));
+      h = { end: function () { try { a18ToxEnd(L); } catch (er) {} } }; }    else if (kind === "pull") { const ou = typeof units !== "undefined" && e.o != null ? units.get(e.o) : null, og = ou && ou.g && ou.g.position; if (og) jxBind(m, hushxDisplacement({ x: og.x, y: og.y + 1.4, z: og.z }, { x: q.x, y: q.y, z: q.z }, { delay: Math.max(0.1, e.tl || 1) }), 1); }
     else if (kind === "seize") { jxBind(m, fdxSeizePool({ x: q.x, y: q.y, z: q.z }, e.r || 4, Math.max(1, e.tl || 5)), 1); }
     else if (kind === "mpulse") { jxBind(m, mkxMPulse({ x: q.x, y: q.y, z: q.z }, e.r || 5, Math.max(1, e.tl || 4)), 1); }
     else if (kind === "ceptor") { jxBind(m, vtxInterceptor({ x: q.x, y: q.y, z: q.z }, e.r || 4, Math.max(1, e.tl || 12)), 1); }
@@ -38453,8 +38524,8 @@ function a18NetMesh(kind, e) {
     else if (kind === "mosh") { jxBind(m, gkxMoshPool({ x: q.x, y: q.y, z: q.z }, e.r || 3.5, Math.max(1, e.tl || 3.6)), 1); }
     else if (kind === "gnet") { jxBind(m, dlxGravNet({ x: q.x, y: q.y, z: q.z }, e.r || 6, Math.max(1.2, e.tl || 8)), 1); }
     else if (kind === "cove") { jxBind(m, hbxCove({ x: q.x, y: q.y + 1.7, z: q.z }, e.r || 4.5, Math.max(1, e.tl || 10)), 0); }
-    if (h) jxBind(m, h, 1); } catch (er) {}
-  if (kind === "pit") { try { a18Petals(m); } catch (er) {} }
+    if (h) { jxBind(m, h, 1); if (kind === "tide" || kind === "susp" || kind === "sdrone" || kind === "dizzy") m.userData.jxm = h; } } catch (er) {}
+  if (kind === "pit") { try { a18Petals(m); a18VipFix(m); } catch (er) {} }
   scene.add(m); return m;
 }
 function a18NetFree(r, cleared) { if (r.kind === "neonr") return; /* Relay Bolt: the fx runs its own course (burst + scorch) */ if (r.kind === "agentseeker") { try { (r.ag === "Fade" ? fdxEnd : gkxEnd)(r.h); } catch (e) {} return; } if (r.kind === "skseekLocal") return; if (r.kind === "harmon0") return; if (r.kind === "harmon") { try { mkxEnd(r.h); } catch (e) {} return; } if (r.kind === "skpop") return; /* burst only on the server dn:1 signal, never on a drop */ if (r.kind === "skhawk") { try { if (r.jx) skxEnd(r.jx); } catch (e) {} return; } if (r.kind === "haunt0") return; if (r.kind === "anni0") return; if (r.kind === "anni") { try { dlxEnd(r.h); } catch (e) {} return; } if (r.kind === "fdhaunt") { try { if (r.h) fdxEnd(r.h); } catch (e) {} return; } /* the pop is driven only by the server dn flag, never by the drop */ if (r.kind === "skseek") { try { skxEnd(r.h); } catch (e) {} return; } if (r.kind === "yoxd" || r.kind === "yoxf") { try { yoxEnd(r.h); (r.kind === "yoxd" ? yoxFakeoutPop : yoxBlindsidePop)(r.p); } catch (e) {} return; } if (r.kind === "blazeNet") { if (r.w) r.w.t = 0; return; } if (r.kind === "acid") { a18AcidFree(r.ac); return; } if (r.kind === "phxhh") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "phxrib") { try { if (r.h) phxEnd(r.h); } catch (e) {} return; } if (r.kind === "salvo") { for (const m of r.ms) jRel(m); if (r.can) a18KFree(r.can); return; } if (r.kind === "kzeroNet" || r.kind === "kncmdNet") { const e = r.fx; if (e) { e.dead = 1; a18KFree(e.sph); a18KFree(e.knife); const i = (J.a18fx || []).indexOf(e); if (i >= 0) J.a18fx.splice(i, 1); } return; } if (r.kind === "armag") { a18ArmagFree(r.ag); return; } if (!r.m) return; if (r.kind === "duel") a18ArenaFree(r.m); else jRel(r.m); }
@@ -38512,7 +38583,8 @@ function a18NetSync(rows) {
       r.p = e.p.slice(); try { const o = r.h && r.h.fx && r.h.fx.objs && r.h.fx.objs[0]; if (o) { if (r.kind === "yoxd") { o.position.set(e.p[0], groundAt(e.p[0], e.p[2], 0.3, e.p[1] + 1) || 0, e.p[2]); if (e.d) o.rotation.y = Math.atan2(e.d[0], e.d[2]); } else o.position.set(e.p[0], (e.p[1] || 0) + 1, e.p[2]); } } catch (er) {} continue; }
     if (e && e.kind === "seeker" && (e.ag === "Skye" || e.ag === "Fade" || e.ag === "Gekko") && a18Net.has(e.id)) continue; if (e && e.kind === "haunt" && a18Net.has(e.id)) continue; if (e && e.kind === "blast" && (e.ag === "Clove" || e.ag === "Harbor" || e.ag === "Neon")) continue; if (e && e.kind === "anni" && a18Net.has(e.id)) continue; if (!e || !A18VIS[e.kind] || !Number.isFinite(e.id) || !Array.isArray(e.p) || e.p.length !== 3) continue; seen.add(e.id);
     let r = a18Net.get(e.id); if (!r) { r = { m: a18NetMesh(e.kind, e), kind: e.kind }; a18Net.set(e.id, r); }
-    else if (r.m) { const k = A18VIS[e.kind][0]; if (k === "orb" || k === "wave" || k === "dev" || k === "star") r.m.position.set(e.p[0], k === "orb" ? (e.p[1] || 0) + 1 : k === "star" ? (e.p[1] || 0) + 1.4 : r.m.position.y === 1.1 ? 1.1 : (e.p[1] || 0) + .3, e.p[2]); else r.m.position.x = e.p[0], r.m.position.z = e.p[2]; if (Number.isFinite(e.yaw) && k === "wall") r.m.rotation.y = -e.yaw; } }
+    else if (r.m) { const k = A18VIS[e.kind][0]; if (k === "orb" || k === "wave" || k === "dev" || k === "star") r.m.position.set(e.p[0], k === "orb" ? (e.p[1] || 0) + 1 : k === "star" ? (e.p[1] || 0) + 1.4 : r.m.position.y === 1.1 ? 1.1 : (e.p[1] || 0) + .3, e.p[2]); else r.m.position.x = e.p[0], r.m.position.z = e.p[2]; if (Number.isFinite(e.yaw) && k === "wall") r.m.rotation.y = -e.yaw;
+      try { const jm = r.m.userData && r.m.userData.jxm; if (jm) { if (e.kind === "tide" && jm.setPos) { let gy = e.p[1] || 0; try { const g = groundAt(e.p[0], e.p[2], 0.3, gy + 1); if (Number.isFinite(g)) gy = g; } catch (er) {} jm.setPos({ x: e.p[0], y: gy, z: e.p[2] }); } else if (e.kind === "susp" && jm.pos) { jm.pos.set(e.p[0], e.p[1] != null ? e.p[1] : jm.pos.y, e.p[2]); } else if (e.kind === "sdrone" && jm.move) jm.move(e.p[0], e.p[1] || 0, e.p[2]); else if (e.kind === "dizzy" && jm.move) jm.move(e.p[0], (e.p[1] || 0) + 1.2, e.p[2]); } } catch (er) {} } }
   for (const [id, r] of a18Net) if (!seen.has(id)) { a18NetFree(r); a18Net.delete(id); }
 }
 // KAY/O suppression on the bots (wiki Suppress): a suppressed bot cannot cast or equip any ability while the timer runs.
