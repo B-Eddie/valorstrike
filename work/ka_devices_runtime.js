@@ -50,6 +50,21 @@ function kadDetach(rec) {
     if (rec.sceneAdd && rec.root.parent) rec.root.parent.remove(rec.root);
   } catch (e) {}
 }
+// Hook an fx end callback on both handle kinds in this page: dfx keeps its end callbacks in
+// doneFns (dfxDone runs them once, guarded by __dead); older vtx handles use fx.done. The
+// callback runs at most once and the wrapper still forwards to the previous fx.done.
+function kadOnDone(fx, fn) {
+  if (!fx) { try { fn(); } catch (e) {} return; }
+  if (fx.__dfx) {
+    (fx.doneFns || (fx.doneFns = [])).push(function () { try { fn(); } catch (e) {} });
+    return;
+  }
+  var d0 = typeof fx.done === "function" ? fx.done : null, ran = false;
+  fx.done = function () {
+    if (!ran) { ran = true; try { fn(); } catch (e) {} }
+    return d0 ? d0.apply(this, arguments) : undefined;
+  };
+}
 // Each async load owns its placeholder's kad flag until it settles; a stale resolve/reject
 // clears only the flag it set, never a newer device's flag or a missing placeholder.
 var KAD_REQ = typeof WeakMap === "function" ? new WeakMap() : null;
@@ -95,8 +110,7 @@ function kadCreature(h, slug, opts) {
           return t0.apply(this, arguments);
         };
       }
-      var d0 = h.fx.done;
-      h.fx.done = function () { kadDetach(rec); return d0.apply(this, arguments); };
+      kadOnDone(h.fx, function () { kadDetach(rec); });
     })
     .catch(function () { kadRelease(g, req); });
 }
@@ -128,8 +142,7 @@ function kadStatic(h, slug, opts) {
           return t0.apply(this, arguments);
         };
       }
-      var d0 = h.fx.done;
-      h.fx.done = function () { kadDetach(rec); return d0.apply(this, arguments); };
+      kadOnDone(h.fx, function () { kadDetach(rec); });
     })
     .catch(function () { kadRelease(obj, req); });
 }
@@ -162,7 +175,8 @@ var KAD_GLOB = { q: ["baby-wingman", 0.45], e: ["baby-dizzy", 0.4], c: ["mosh-pi
 function kadGlobule(k, h) {
   var cfg = KAD_GLOB[k];
   if (!cfg) return;
-  var spawn = function () {
+  var did = false, spawn = function () {
+    if (did) return; did = true;
     var p = h && h.fx && h.fx.objs && h.fx.objs[0] && h.fx.objs[0].position;
     if (!p) return;
     var gx = p.x, gy = p.y, gz = p.z;
@@ -173,21 +187,26 @@ function kadGlobule(k, h) {
         scene.add(root);
         var rec = { root: root, mix: kadMixer(root.children[0], gl.animations), sceneAdd: true, globule: k };
         KAD.live.push(rec);
-        var ttl = (typeof J !== "undefined" && J.a18gl && J.a18gl[k]) || (typeof A18C !== "undefined" && A18C.globule.reclaim) || 10;
+        var ttl = (typeof J !== "undefined" && J.a18gl && J.a18gl[k]) || (typeof A18C !== "undefined" && A18C.globule.reclaim) || 15;
         if (typeof vtxPush === "function") {
+          var gone = false;
           vtxPush({
             age: 0,
             ttl: Math.max(0.5, ttl),
             tick: function (dt) { try { if (rec.mix) rec.mix.mixer.update(dt); } catch (e) {} },
-            done: function () { kadDetach(rec); if (root.parent) root.parent.remove(root); },
+            done: function () {
+              if (gone) return; gone = true;
+              kadDetach(rec);
+              if (root.parent) root.parent.remove(root);
+            },
           });
         }
       })
       .catch(function () {});
   };
-  if (h && h.fx && typeof h.fx.done === "function") {
-    var d0 = h.fx.done;
-    h.fx.done = function () { var r = d0.apply(this, arguments); try { spawn(); } catch (e) {} return r; };
+  if (h && h.fx) {
+    if (h.fx.__dead) { try { spawn(); } catch (e) {} }
+    else kadOnDone(h.fx, spawn);
   } else spawn();
 }
 try { if (typeof a18Glob === "function") a18Glob = kadWrapFn(a18Glob, function (h, args) { kadGlobule(args[0], args[1]); }); } catch (e) {}
@@ -220,8 +239,7 @@ function kadBarrierMesh(h) {
         } catch (e) {}
         return r;
       };
-      var d0 = h.fx.done;
-      h.fx.done = function () { kadDetach(rec); if (root.parent) root.parent.remove(root); return d0.apply(this, arguments); };
+      kadOnDone(h.fx, function () { kadDetach(rec); if (root.parent) root.parent.remove(root); });
     })
     .catch(function () { kadRelease(orb, req); });
 }

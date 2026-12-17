@@ -14,7 +14,7 @@ const fails=[];const fail=s=>{fails.push(s);console.log('FAIL',s);};
  const wing=async()=>xe('!!window.KAD && KAD.live.length>=0 && true');
  // Wingman (q): creature cast -> model attach attempted; globule after creature ends
  xe('J.q=1;J.cd.q=0;J.a18gl={};true');
- xe('if(bots[0]){bots[0].hp=100;bots[0].alive=true;bots[0].g.position.set(player.x+6,player.y||0,player.z+6);}true');
+ xe('if(bots[0]){bots[0].hp=100;bots[0].alive=true;bots[0].g.position.set(player.x+6,player.y||0,player.z);}true');
  await tap('KeyQ',120);await adv(500);
  if(!xe('(J.a18gl||{}).q>0'))fail('wingman cast did not start reclaim timer');
  await adv(5500); // wing.life 5s
@@ -30,8 +30,8 @@ const fails=[];const fail=s=>{fails.push(s);console.log('FAIL',s);};
  await tap('KeyC',120);await adv(3600); // mosh.life 3s
  g=glob();
  if(!/c:true/.test(g))fail('no live mosh globule: '+g);
- // reclaim completes (reclaim 10s from each cast) -> globules removed
- await adv(9000);
+ // reclaim completes (A18C.globule.reclaim = 15s from each cast; server agents18 A18.globule.reclaim = 15) -> globules removed
+ await adv(14000);
  g=glob();
  if(g!=='')fail('globules not cleared after reclaim: '+g+' vtxLive='+xe('vtxLive.length')+' ages='+xe('JSON.stringify(vtxLive.map(f=>[f.age,f.ttl]))')+' a18gl='+xe('JSON.stringify(J.a18gl||{})'));
  if(!xe('J.q>=1&&J.e>=1&&J.c>=1'))fail('charges not reclaimed: '+xe('JSON.stringify([J.c,J.q,J.e])'));
