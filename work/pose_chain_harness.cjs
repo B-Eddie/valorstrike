@@ -24,7 +24,8 @@ async function runtime({edit=(n,s)=>s,floor=null,thisContext=false}={}){
  c.nmActive=()=>({bvh:{raycastFirst:(R)=>{const y=floorAt(R.origin.x,R.origin.z);return y<=R.origin.y?{point:{y},face:{normal:{y:1}}}:null;}}});
  const run=(code,o)=>thisContext?vm.runInThisContext(code,o):vm.runInContext(code,c,o);
  if(thisContext){for(const k in c)if(!(k in globalThis)||k==="camera")globalThis[k]=c[k];}else vm.createContext(c);
- const src='function xvStatic(){}function xGmTpl(){}function xGmSwap(){}function xvFind(){return null;}\n'+
+ const hx=cut(html,'const XHR = {','// the relay path');
+ const src='function xvStatic(){}function xGmTpl(){}function xGmSwap(){}function xvFind(){return null;}\n'+hx+'\n'+
   edit('core',cut(html,'var XUB =','// any weapon sound'))+'\n'+edit('sol',cut(html,'function xSolTick(','// agent root:'))+'\n'+
   cut(html,'function xvaClips(','function xvaParse(')+'\n'+edit('agent',cut(html,'function xvCull(','// #11: no stand-in'))+'\n'+
   edit('contact',cut(html,'{const pre=xUbPre,post=xUbPost;','// Native first-person'))+'\n'+

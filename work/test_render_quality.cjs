@@ -6,7 +6,7 @@ const pick=(a,b)=>{const i=s.indexOf(a);assert(i>=0,a);return s.slice(i,s.indexO
 const presets=vm.runInNewContext('('+pick('const xGQP = {','\n};').slice('const xGQP = '.length,-1)+')');
 assert.equal(presets.medium.res,'std','desktop default renders 1:1 CSS pixels (28 Nov 2026)');assert.equal(presets.high.res,'retina','HIGH keeps native');assert.equal(presets.medium.scale,'1');assert(presets.medium.prc>=2);assert.equal(presets.medium.aa,true);
 assert(+presets.low.scale>=1,'even the low preset renders at least 1:1');
-const media={coarse:false,fine:true};const c={matchMedia:q=>({matches:/any-pointer: fine/.test(q)?media.fine:/pointer: coarse/.test(q)?media.coarse:false}),window:{ontouchstart:null},devicePixelRatio:2,XS:null,xAdPR:Infinity};vm.createContext(c);
+const media={coarse:false,fine:true};const c={navigator:{userAgent:''},matchMedia:q=>({matches:/any-pointer: fine/.test(q)?media.fine:/pointer: coarse/.test(q)?media.coarse:false}),window:{ontouchstart:null},devicePixelRatio:2,XS:null,xAdPR:Infinity};vm.createContext(c);
 const low=pick('const xLowDev =','})();');vm.runInContext(low.replace('const xLowDev','var xLowDev'),c);assert.equal(c.xLowDev,false,'desktop/touch laptop uses the sharp preset');
 media.coarse=true;media.fine=false;vm.runInContext(low.replace('const xLowDev','var xLowDev'),c);assert.equal(c.xLowDev,true,'phones use the mobile preset');
 // Frame governor (695f989, Video: Dynamic resolution; default OFF since 22 Nov 2026 (no lower resolution unless the player opts in); Off in Video

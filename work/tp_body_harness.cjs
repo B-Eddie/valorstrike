@@ -8,7 +8,8 @@ async function runtime(){
  const SkeletonUtils=await import(pathToFileURL(path.join(base,'../examples/jsm/utils/SkeletonUtils.js')).href);
  const c=context({THREE:{...T,SkeletonUtils},XSOL:{mx:[]},XNR(){},xRimM(){},XGRIP:{}});
  const grip=fs.readFileSync(path.join(root,'work/grip_runtime.js'),'utf8');
- vm.runInContext(cut(html,'var XUB =','// Third-person locomotion')+cut(html,'function xUbW(','// any weapon sound')+
+ const hx=cut(html,'const XHR = {','// the relay path');
+ vm.runInContext(hx+'\n'+cut(html,'var XUB =','// Third-person locomotion')+cut(html,'function xUbW(','// any weapon sound')+
   cut(html,'function xvaClips(','function xvaParse(')+cut(html,'function xvCull(','// #11: no stand-in')+
   cut(html,'{const pre=xUbPre,post=xUbPost;', '// Native first-person')+
   cut(grip,'function xgWorldQ(','// Desired hand world rotation')+

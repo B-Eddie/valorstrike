@@ -9,7 +9,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),vm=r
 const audit=fs.readFileSync(path.join(__dirname,'audit.js'),'utf8'),boot=audit.slice(0,audit.indexOf('// ---------- audit ----------')).replace(/^"use strict";/,'');
 const log=console.log;console.log=()=>{};
 const H=new Function('require','__dirname','process','module',boot+'\nreturn {win,context,errors,xErrCalls,advance};')(require,__dirname,process,module);
-console.log=log;
+console.log=log;H.win.xASelOff=1;
 (async()=>{
  const xe=code=>vm.runInContext('__xe',H.context)(code);
  const {localCluster}=await import('../server/tools/local-cluster.mjs');
@@ -19,6 +19,7 @@ console.log=log;
   api.on('close',e=>{if(this.readyState===3)return;this.readyState=3;this.onclose&&this.onclose({code:e.code,reason:e.reason});});api.on('error',e=>{done();this.readyState=3;this.onclose&&this.onclose({code:1006,reason:String(e.message)});});}
   send(d){this.api.send(d);}close(){if(this.readyState===3)return;this.readyState=3;this.api.close();}}
  H.win.getComputedStyle=el=>{const st=(el&&el.style)||{},d=el&&el.id==='timer'?'none':st.display||(el&&el.hidden?'none':(el&&el.id==='result'?'none':'block'));return new Proxy({},{get:(t,k)=>k==='display'?d:k==='visibility'?(st.visibility||'visible'):k==='getPropertyValue'?(n=>st[n]||''):(st[k]||'')});};
+ xe('try{xFlags()}catch(e){}true'); // refresh cached screen visibility after the harness getComputedStyle
  WS.OPEN=1;H.win.WebSocket=WS;H.win.fetch=()=>Promise.reject(new TypeError('Failed to fetch'));
  xe('nmEnsure=function(){return Promise.resolve(null);};window.xvAgentsReady=xvAgentsReady=function(){return Promise.resolve([]);};xvPreloadAgents=function(){};true');
  // the audit THREE stub's clock never advances (getDelta 0), so the frame's game time (rt: the spectate card timer) would stay 0: real deltas from the page clock
@@ -36,7 +37,7 @@ console.log=log;
   await until(()=>xe('MP.st')==='room',8000,mode+' room');const code=xe('MP.code');xe('mpStart()');
   await until(()=>xe('MP.st')==='game'&&xe('NET.ready')&&xe('running'),30000,mode+' match start');
   const sim=cluster.room(code).sim;if(mode==='five'){sim.buy=0.2;await until(()=>xe('FV.buy')<=0,8000,'buy phase over');}
-  for(const u of sim.units)if(!u.human)u.frozen=true;
+  for(const u of sim.units)if(!u.human){u.frozen=true;u.input={};u.pendingFire=false;u.reloadAt=0;}sim.think=()=>false; // harness freeze: bots stay put and hold fire (u.frozen is no longer read by the server)
   const me=sim.units.find(u=>u.human),foes=sim.units.filter(u=>u!==me&&(mode==='dm'||u.team!==me.team)),mates=mode==='dm'?[]:sim.units.filter(u=>u!==me&&u.team===me.team),killer=foes[1]||foes[0];
   if(mode==='five'&&me.team===sim.atk)Object.assign(sim.spike,{st:'plant',site:'A',x:me.x,y:me.y,z:me.z,t:45,carrier:null,dt:0,pt:0});/* attackers wiped after a plant: the round goes on */
   const last=mode==='five'?mates[0]:null;
