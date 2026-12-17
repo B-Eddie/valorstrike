@@ -23559,11 +23559,33 @@ function xvaMerge(root, probes) {
     base.geometry = g; for (let i = 1; i < list.length; i++) list[i].removeFromParent(); }
   return probes.map((p) => { const m = moved[p.mesh]; return m ? { mesh: m.mesh, indices: p.indices.map((i) => i + m.off) } : p; });
 }
+// Tejo's waistband row below Spine2 carried 35% Spine3 weight (Spine3 is 14 cm above it in bind
+// pose), so the strafe pelvis yaw stretched its 4.2 cm seam edge to 11.2 cm. Move Spine3/Spine4
+// weight on vertices below Spine2's bind height to Spine2 once at kit build; no per-frame work.
+function xvWaistFix(sc) {
+  sc.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const sk = o.skeleton, g = o.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    if (!sk || !sk.boneInverses || !pos || !si || !sw || pos.isInterleavedBufferAttribute || si.isInterleavedBufferAttribute || sw.isInterleavedBufferAttribute) return;
+    const bi = (n) => sk.bones.findIndex((b) => b.name === n), s2 = bi('Spine2'), s3 = bi('Spine3'), s4 = bi('Spine4');
+    if (s2 < 0 || s3 < 0 || s4 < 0 || !sk.boneInverses[s2]) return;
+    const lim = new THREE.Matrix4().copy(sk.boneInverses[s2]).invert().elements[13], v = new THREE.Vector3(), ix = si.array, w = sw.array;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix); if (v.y >= lim) continue;
+      let moved = 0, slot = -1, dst = -1;
+      for (let k = 0; k < 4; k++) { const b = ix[i * 4 + k], wt = w[i * 4 + k]; if (b === s3 || b === s4) { if (wt) { moved += wt; if (slot < 0) slot = k; w[i * 4 + k] = 0; } } else if (b === s2) dst = k; }
+      if (!moved) continue;
+      if (dst >= 0) w[i * 4 + dst] += moved; else { w[i * 4 + slot] = moved; ix[i * 4 + slot] = s2; }
+    }
+    si.needsUpdate = sw.needsUpdate = true;
+  });
+}
 function xvaKit(gl, L, slug) {
   const C = {}, Lo = {}, U = {}, A = {}, up = /^(Spine[234]|Neck|Head|[LR]_(Clavicle|Shoulder|Elbow|Hand|Thumb|Index|Middle|Ring|Pinky))/;
   xvaClips(L, slug, gl.scene).forEach((c) => { c.uuid=THREE.MathUtils.generateUUID(); C[c.name] = c; Lo[c.name] = new THREE.AnimationClip(c.name + '_L', c.duration, c.tracks.filter((t) => !up.test(t.name))); U[c.name] = new THREE.AnimationClip(c.name + '_U', c.duration, c.tracks.filter((t) => up.test(t.name))); });
   ['Pistol_Shoot','Hit_Chest','Hit_Head'].forEach((n) => { A[n] = THREE.AnimationUtils.makeClipAdditive(U[n].clone()); });
   const S = L.h.agents[slug], probes = xvaMerge(gl.scene, S.contactProbes || []);
+  if (slug === 'tejo') xvWaistFix(gl.scene);
   return { gl, slug, C, L: Lo, U, A, contactProbes: probes, contactLift: S.contactLift ? { times: S.contactLift.times, values: S.contactLift.values } : undefined };
 }
 function xvaParse(buf) { return new Promise((res, rej) => new THREE.GLTFLoader().parse(buf, XVA.dir, res, rej)); }
