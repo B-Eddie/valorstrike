@@ -5,6 +5,56 @@
 var NM = { current:null, pending:null, ticket:0, enabled:true, progress:null, routeCache:new Map(), banCache:new Map(), unMk:undefined, csrMk:undefined, banNMk:undefined, aaPending:undefined, loaded:undefined, kick:undefined, bufSeq:undefined, bufFreed:undefined, optReleased:undefined, texMissing:undefined }; // every field the runtime sets later is declared here (undefined until set: same reads), so NM keeps one shape and nav code optimised against it never deopts (wrong map) when a lazy field appears; nmPath's route caches (<= 1200 / 200 routes of ~0.3-1 KB, oldest out first), both emptied on a map change
 {try{if(typeof window!=='undefined'&&typeof nmTexCap==='function')window.__vsSmallTex=nmTexCap()>0;}catch(e){}}/* phones / capped tiers: vsAssetUrl maps map textures/ to the pre-shrunk textures-m/ copies (256 px, VSV-listed), so the WebKit <img> path never decodes the full-size map textures */
 function nmActive(){return typeof NM!=='undefined'&&NM&&NM.current&&MAPS[mode]===NM.current.M&&solids===NM.current.M.solids?NM.current:null;}
+// Playable footprint for the skyline split: a 1 m bitmap of every walkable nav node dilated by NM_SKY_R metres (nav bounds plus its concave gaps and corners). The old rectangle over nav min/max kept outside structures sitting in the corners (Breeze's far ship/buildings, Ascent's far slabs); the nav footprint keeps the playable floor, walls and roofs around it and drops skyline beyond it.
+var NM_SKY_R=12;
+function nmSkyFoot(C){
+ const b=C.bounds,x0=b.x1,z0=b.z1,w=Math.max(1,Math.ceil(b.x2-x0)+1),h=Math.max(1,Math.ceil(b.z2-z0)+1),R=NM_SKY_R,R2=R*R,g=new Uint8Array(w*h),N=C.nav&&C.nav.nodes,P=C.playable;
+ if(N){for(let i=0;i<N.length;i++){if(P&&!P[i])continue;const p=N[i],cx=Math.floor(p[0]-x0),cz=Math.floor(p[2]-z0);if(cx<0||cz<0||cx>=w||cz>=h)continue;for(let dz=-R;dz<=R;dz++){const zz=cz+dz;if(zz<0||zz>=h)continue;const row=zz*w,dzz=dz*dz;for(let dx=-R;dx<=R;dx++){if(dx*dx+dzz>R2)continue;const xx=cx+dx;if(xx>=0&&xx<w)g[row+xx]=1;}}}}
+ return {x0,z0,w,h,g};
+}
+function nmSkyIn(f,x,z){const ix=Math.floor(x-f.x0),iz=Math.floor(z-f.z0);return ix>=0&&iz>=0&&ix<f.w&&iz<f.h&&f.g[iz*f.w+ix]===1;}
+// Split one indexed triangle range by the playable footprint: triangles with any vertex inside the footprint stay first, the rest move after them (stable order inside each group). Returns the kept index count; no extra persistent memory (in-place).
+function nmSkyTrim(pos,idx,foot,e){
+ const n=idx.length;if(!pos||!idx||!n)return n;
+ const id=!e||(e[0]===1&&e[1]===0&&e[2]===0&&e[3]===0&&e[4]===0&&e[5]===1&&e[6]===0&&e[7]===0&&e[8]===0&&e[9]===0&&e[10]===1&&e[11]===0&&e[12]===0&&e[13]===0&&e[14]===0);
+ const keep=new Uint8Array(n/3|0);let kc=0;
+ for(let k=0,t=0;k+2<n;k+=3,t++){
+  let inn=false;
+  for(let j=0;j<3;j++){
+   const vi=idx[k+j]*3,ox=pos[vi],oy=pos[vi+1],oz=pos[vi+2];
+   const x=id?ox:e[0]*ox+e[4]*oy+e[8]*oz+e[12],z=id?oz:e[2]*ox+e[6]*oy+e[10]*oz+e[14];
+   if(nmSkyIn(foot,x,z)){inn=true;break;}
+  }
+  if(inn){keep[t]=1;kc+=3;}
+ }
+ if(kc===0||kc===n)return kc;
+ const tmp=idx.slice();let w=0;
+ for(let k=0,t=0;k+2<n;k+=3,t++)if(keep[t]){idx[w++]=tmp[k];idx[w++]=tmp[k+1];idx[w++]=tmp[k+2];}
+ for(let k=0,t=0;k+2<n;k+=3,t++)if(!keep[t]){idx[w++]=tmp[k];idx[w++]=tmp[k+1];idx[w++]=tmp[k+2];}
+ return kc;
+}
+// Skyline and far decor (Video > xSky, stored in XS.sky / vs.vid): OFF hides every remaining native-map piece outside the playable footprint (vista rocks, skyline, far buildings, floating decor). ON keeps the permanent outside-AABB cull and the visible skyline unchanged.
+function nmSkyOn(){try{return !(typeof XS!=='undefined'&&XS&&XS.sky===false);}catch(e){return true;}}
+function nmSkyApply(C){
+ try{
+  C=C||(typeof NM!=='undefined'&&NM&&NM.current);
+  if(!C||!C.scene)return;
+  const on=nmSkyOn(),L=C.scene.userData&&C.scene.userData.nmChunks;
+  if(L)for(const m of L){if(m.isNmStripChunk)continue;const u=m.userData&&m.userData.nmChunk;if(!u)continue;
+   if(m.geometry&&m.geometry.setDrawRange){const lim=on?Infinity:(u.skyN==null?Infinity:u.skyN);if(m.geometry.drawRange.count!==lim)m.geometry.setDrawRange(0,lim);}
+   if(u.out||(!on&&u.skyN===0))m.visible=false;else if(on&&u.far&&!u.maxDist&&!u.small)m.visible=true;}
+  C.scene.traverse(o=>{
+   if(!o.isMesh||o.userData.nmChunk||o.userData.nmMulti)return;
+   if(o.userData.nmSkyN!==undefined){
+    const keep=o.userData.nmSkyN;
+    if(o.geometry&&o.geometry.setDrawRange){const lim=on?Infinity:keep;if(o.geometry.drawRange.count!==lim)o.geometry.setDrawRange(0,lim);}
+    o.visible=o.userData.nmSkyVis!==false&&(on||keep>0);
+   }else if(o.userData.nmFar)o.visible=o.userData.nmSkyVis!==false&&on;
+  });
+  C.cullAt=null;
+ }catch(e){}
+}
+try{if(typeof xSkyApply==='function'&&!xSkyApply.nmWrapped){const skyApply0=xSkyApply;xSkyApply=function(){const r=skyApply0.apply(this,arguments);try{nmSkyApply();}catch(e){}return r;};xSkyApply.nmWrapped=true;}}catch(e){}
 function nmOverlay(name,error){let e=document.getElementById('nativeMapLoading');if(!e){e=document.createElement('div');e.id='nativeMapLoading';e.style.cssText='position:fixed;inset:0;z-index:500;background:#0f1923;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;color:#ece8e1;font:600 20px Arial;text-align:center';e.innerHTML='<span></span><small style="font-size:14px;font-weight:400;max-width:480px"></small>';document.body.append(e);}e.style.display=name?'flex':'none';if(name){e.firstChild.textContent=error?'Could not load '+name:'Loading '+name;e.querySelector('small').textContent=error?'Check your connection and choose the map again.': 'Preparing the map…';}if(error&&!e.querySelector('[data-back]')){const back=document.createElement('button');back.dataset.back='true';back.textContent='Back';back.style.cssText='padding:12px 30px;background:#ff4655;color:white;border:0;cursor:pointer';back.onclick=()=>{e.style.display='none';closeAll();$('lobby').style.display='flex';};e.append(back);}if(e.querySelector('[data-back]'))e.querySelector('[data-back]').hidden=!error;if(!e.querySelector('[data-cancel]')){const cancel=document.createElement('button');cancel.dataset.cancel='true';cancel.textContent='Cancel';cancel.style.cssText='padding:12px 30px;background:#263744;color:white;border:0;cursor:pointer';cancel.onclick=()=>{nmCancel();closeAll();$('lobby').style.display='flex';};e.append(cancel);}e.querySelector('[data-cancel]').hidden=!!error;NM.progress=e;}
 function nmFree(C){if(!C)return;scene.remove(C.M.g);const seen=new Set();C.M.g.traverse(o=>{if(o.geometry&&!seen.has(o.geometry)){seen.add(o.geometry);o.geometry.dispose();}for(const m of [].concat(o.material||[]))if(!seen.has(m)){seen.add(m);for(const k in m)if(m[k]&&m[k].isTexture&&!seen.has(m[k])){seen.add(m[k]);const image=m[k].source?.data||m[k].image;if(image&&typeof image.close==='function')image.close();m[k].dispose();}m.dispose();}});if(C.geometry){C.geometry.dispose();C.geometry.boundsTree=null;}C.M.g.clear();}
 async function nmCollision(key,signal){
@@ -48,9 +98,78 @@ async function nmEnsure(key){
   nmSiteGoals(C);
   // Only the original playable footprint defines navigation/minimap bounds; vista geometry is still rendered.
   const X=nav.nodes.filter((_,i)=>C.playable[i]).map(p=>p[0]),Z=nav.nodes.filter((_,i)=>C.playable[i]).map(p=>p[2]);C.bounds={x1:Math.min(...X)-3,x2:Math.max(...X)+3,z1:Math.min(...Z)-3,z2:Math.max(...Z)+3};
-  const b=C.bounds;M.boxes.push({x1:b.x1,x2:b.x2,z1:b.z1,z2:b.z1,h:0},{x1:b.x1,x2:b.x2,z1:b.z2,z2:b.z2,h:0});/* outside cull: hide whole map chunks whose bounds lie outside the playable footprint (distant buildings, floating rocks, decor outside the map); chunks touching the playable bounds and the skyline stay untouched */const nmOL=gl.scene.userData&&gl.scene.userData.nmChunks;if(nmOL)for(const nmOM of nmOL){const nmOU=nmOM.userData&&nmOM.userData.nmChunk;if(!nmOU||!nmOU.c||!(nmOU.r>=0))continue;let nmOA=nmOU.a;if(!nmOA){const nmOG=nmOM.geometry,nmOBB=nmOG&&!nmOM.isNmStripChunk&&nmOG.boundingBox;if(nmOBB){nmOA=nmOU.a=[nmOBB.min.x,nmOBB.min.z,nmOBB.max.x,nmOBB.max.z];}else{const nmOP=nmOG&&nmOG.attributes&&nmOG.attributes.position&&nmOG.attributes.position.array,nmOI=nmOG&&nmOG.index&&nmOG.index.array;if(nmOP&&nmOI){let nmOX0=1/0,nmOX1=-1/0,nmOZ0=1/0,nmOZ1=-1/0;for(let nmOK=0;nmOK<nmOI.length;nmOK++){const nmOV=nmOI[nmOK]*3,nmOX=nmOP[nmOV],nmOZ=nmOP[nmOV+2];if(nmOX<nmOX0)nmOX0=nmOX;if(nmOX>nmOX1)nmOX1=nmOX;if(nmOZ<nmOZ0)nmOZ0=nmOZ;if(nmOZ>nmOZ1)nmOZ1=nmOZ;}nmOA=nmOU.a=[nmOX0,nmOZ0,nmOX1,nmOZ1];}}}if(nmOA){nmOU.out=nmOA[2]<b.x1||nmOA[0]>b.x2||nmOA[3]<b.z1||nmOA[1]>b.z2;}else{const nmOQ=nmOU.c,nmOR=nmOU.r;nmOU.out=nmOQ.x+nmOR<b.x1||nmOQ.x-nmOR>b.x2||nmOQ.z+nmOR<b.z1||nmOQ.z-nmOR>b.z2;}}const nmOS=gl.scene.userData&&gl.scene.userData.nmStrips;if(nmOS)for(const nmOSt of nmOS){const nmOIX=nmOSt.geometry&&nmOSt.geometry.index,nmOIA=nmOIX&&nmOIX.array;if(!nmOIA)continue;let nmOW=0;for(const nmOC of nmOSt.chunks){if(nmOC.userData&&nmOC.userData.nmChunk&&nmOC.userData.nmChunk.out){nmOC.s=nmOW;continue;}const nmOCS=nmOC.s,nmOCN=nmOC.n;if(nmOW!==nmOCS)nmOIA.copyWithin(nmOW,nmOCS,nmOCS+nmOCN);nmOC.s=nmOW;nmOW+=nmOCN;}nmOIX.needsUpdate=true;}
+  const b=C.bounds,foot=C.skyFoot=nmSkyFoot(C);
+  M.boxes.push({x1:b.x1,x2:b.x2,z1:b.z1,z2:b.z1,h:0},{x1:b.x1,x2:b.x2,z1:b.z2,z2:b.z2,h:0});
+  /* outside cull + "Skyline and far decor" (Video > xSky): chunks whose bounds lie outside the playable footprint are hidden always (out). For every remaining chunk, its triangles are split inside/outside the footprint: triangles that touch the playable map stay, triangles wholly outside (vista rocks, skyline, far buildings, floating decor) are moved to the end and skipped while the option is OFF. ON draws the full chunk range (same set of geometry as before), OFF draws only the kept prefix (u.skyN / ch.userData.nmChunk.skyN), so nothing outside the footprint is drawn and the playable map keeps every triangle it had. */
+  const nmOL=gl.scene.userData&&gl.scene.userData.nmChunks;
+  if(nmOL){
+    for(const nmOM of nmOL){
+      const nmOU=nmOM.userData&&nmOM.userData.nmChunk;
+      if(!nmOU||!nmOU.c||!(nmOU.r>=0))continue;
+      if(nmOM.isNmStripChunk){
+        const nmOG=nmOM.geometry;
+        const nmOP=nmOG&&nmOG.attributes&&nmOG.attributes.position&&nmOG.attributes.position.array;
+        const nmOI=nmOG&&nmOG.index&&nmOG.index.array;
+        let nmOA=nmOU.a;
+        if(nmOP&&nmOI){
+          let nmOX0=Infinity,nmOX1=-Infinity,nmOZ0=Infinity,nmOZ1=-Infinity;
+          for(let nmOK=0;nmOK<nmOI.length;nmOK++){
+            const nmOV=nmOI[nmOK]*3,nmOX=nmOP[nmOV],nmOZ=nmOP[nmOV+2];
+            if(nmOX<nmOX0)nmOX0=nmOX;if(nmOX>nmOX1)nmOX1=nmOX;if(nmOZ<nmOZ0)nmOZ0=nmOZ;if(nmOZ>nmOZ1)nmOZ1=nmOZ;
+          }
+          if(nmOI.length)nmOA=nmOU.a=[nmOX0,nmOZ0,nmOX1,nmOZ1];
+        }
+        if(nmOA)nmOU.out=nmOA[2]<b.x1||nmOA[0]>b.x2||nmOA[3]<b.z1||nmOA[1]>b.z2;
+        else{const nmOQ=nmOU.c,nmOR=nmOU.r;nmOU.out=nmOQ.x+nmOR<b.x1||nmOQ.x-nmOR>b.x2||nmOQ.z+nmOR<b.z1||nmOQ.z-nmOR>b.z2;}
+        if(nmOU.out){nmOU.skyN=0;nmOU.far=true;}
+        else if(nmOP&&nmOI){const nmOKeep=nmSkyTrim(nmOP,nmOI,foot,null);nmOU.skyN=nmOKeep;nmOU.far=nmOKeep===0;}
+        else{nmOU.skyN=nmOI?nmOI.length:0;nmOU.far=false;}
+      }else{
+        const nmOG=nmOM.geometry;
+        let nmOA=nmOU.a;
+        const nmOBB=nmOG&&nmOG.boundingBox;
+        if(nmOBB)nmOA=nmOU.a=[nmOBB.min.x,nmOBB.min.z,nmOBB.max.x,nmOBB.max.z];
+        if(nmOA)nmOU.out=nmOA[2]<b.x1||nmOA[0]>b.x2||nmOA[3]<b.z1||nmOA[1]>b.z2;
+        else{const nmOQ=nmOU.c,nmOR=nmOU.r;nmOU.out=nmOQ.x+nmOR<b.x1||nmOQ.x-nmOR>b.x2||nmOQ.z+nmOR<b.z1||nmOQ.z-nmOR>b.z2;}
+        const nmOP=nmOG&&nmOG.attributes&&nmOG.attributes.position&&nmOG.attributes.position.array;
+        const nmOIX=nmOG&&nmOG.index;
+        const nmOFull=nmOIX&&nmOIX.count?nmOIX.count:0;
+        if(nmOU.out){nmOU.skyN=0;nmOU.far=true;}
+        else if(nmOP&&nmOIX&&nmOIX.array){
+          let nmOTr=nmOG.userData&&nmOG.userData.nmSkyTrim;
+          if(!nmOTr||nmOTr.pos!==nmOP){const nmOKeep=nmSkyTrim(nmOP,nmOIX.array,foot,null);nmOTr=nmOG.userData.nmSkyTrim={pos:nmOP,n:nmOKeep,full:nmOFull};if(nmOKeep!==nmOFull&&nmOFull){nmOIX.needsUpdate=true;}}
+          nmOU.skyN=nmOTr.n;nmOU.far=nmOTr.n===0;
+        }else{nmOU.skyN=nmOFull||Infinity;nmOU.far=false;}
+      }
+    }
+  }
+  /* Non-chunk meshes still in the map glTF (not fused into chunks): same footprint split, world space. Strip proxies (#multi) are not source meshes. */
+  gl.scene.traverse(o=>{
+    if(!o.isMesh||o.userData.nmChunk||o.userData.nmMulti)return;
+    const g=o.geometry,pa=g&&g.attributes&&g.attributes.position;
+    if(!pa||!pa.array)return;
+    if(o.userData.nmSkyVis===undefined)o.userData.nmSkyVis=o.visible!==false;
+    const ix=g.index;
+    if(ix&&ix.array){
+      let keep;
+      const tr=g.userData&&g.userData.nmSkyTrim;
+      if(tr&&tr.pos===pa.array)keep=tr.n;
+      else{keep=nmSkyTrim(pa.array,ix.array,foot,o.matrixWorld&&o.matrixWorld.elements);if(g.userData)g.userData.nmSkyTrim={pos:pa.array,n:keep};if(keep!==ix.array.length){ix.needsUpdate=true;}}
+      o.userData.nmSkyN=keep;o.userData.nmFar=keep===0;
+    }else{
+      const st=pa.itemSize||3,a=pa.array,e=o.matrixWorld&&o.matrixWorld.elements;
+      let inn=false;
+      for(let i=0;i<a.length;i+=st){
+        const ox=a[i],oy=a[i+1],oz=a[i+2];
+        const x=e?e[0]*ox+e[4]*oy+e[8]*oz+e[12]:ox,z=e?e[2]*ox+e[6]*oy+e[10]*oz+e[14]:oz;
+        if(nmSkyIn(foot,x,z)){inn=true;break;}
+      }
+      o.userData.nmSkyN=inn?Infinity:0;o.userData.nmFar=!inn;
+    }
+  });
+  const nmOS=gl.scene.userData&&gl.scene.userData.nmStrips;if(nmOS)for(const nmOSt of nmOS){const nmOIX=nmOSt.geometry&&nmOSt.geometry.index,nmOIA=nmOIX&&nmOIX.array;if(!nmOIA)continue;let nmOW=0;for(const nmOC of nmOSt.chunks){if(nmOC.userData&&nmOC.userData.nmChunk&&nmOC.userData.nmChunk.out){nmOC.s=nmOW;continue;}const nmOCS=nmOC.s,nmOCN=nmOC.n;if(nmOW!==nmOCS)nmOIA.copyWithin(nmOW,nmOCS,nmOCS+nmOCN);nmOC.s=nmOW;nmOW+=nmOCN;}nmOIX.needsUpdate=true;}
   if(NM.current){const old=NM.current;if(fsM.parent)fsM.parent.remove(fsM);if(spike.parent&&spike.parent===old.M.g)spike.parent.remove(spike);nmFree(old);for(const k in FMAP)if(FMAP[k]===old.M){const g=new THREE.Group();g.visible=false;FMAP[k]={g,solids:[],boxes:[],built:0};}}
-  committed=true;loadedScene=loadedGeometry=null;NM.current=C;try{nmVoidPanels(C,key);}catch(e){}NM.routeCache.clear();if(NM.banCache)NM.banCache.clear();try{for(const sp of nav.spawnNodes||[])for(const st of Object.values(nav.siteNodes||{}))nmPath(C,sp,st);}catch(e){} /* pre-warm routes + climb memo behind the loading overlay (measured up to 102ms cold on ascent under SwiftShader); the map list is the pre-warm set, loader/cache behavior unchanged */scene.add(root);NM.progress.querySelector('small').textContent='Uploading map textures…';try{if(window.xCrash)xCrash.stage('map-upload');}catch(e){}const t1=nmNow();await nmUpload(mem.textures,()=>ticket===NM.ticket);mem.uploadMs=Math.round(nmNow()-t1);if(ticket===NM.ticket)nmOverlay(null);return C;
+  committed=true;loadedScene=loadedGeometry=null;NM.current=C;try{nmVoidPanels(C,key);}catch(e){}NM.routeCache.clear();if(NM.banCache)NM.banCache.clear();try{for(const sp of nav.spawnNodes||[])for(const st of Object.values(nav.siteNodes||{}))nmPath(C,sp,st);}catch(e){} /* pre-warm routes + climb memo behind the loading overlay (measured up to 102ms cold on ascent under SwiftShader); the map list is the pre-warm set, loader/cache behavior unchanged */scene.add(root);try{nmSkyApply(C);}catch(e){}NM.progress.querySelector('small').textContent='Uploading map textures…';try{if(window.xCrash)xCrash.stage('map-upload');}catch(e){}const t1=nmNow();await nmUpload(mem.textures,()=>ticket===NM.ticket);mem.uploadMs=Math.round(nmNow()-t1);if(ticket===NM.ticket)nmOverlay(null);return C;
  })().catch(e=>{failed=true;controller.abort(e);if(!committed)release();if(ticket===NM.ticket)nmOverlay(key,true);console.error('Original map load failed',key,e);throw e;}).finally(()=>{clearTimeout(timeout);if(NM.pending&&NM.pending.ticket===ticket)NM.pending=null;if(window.xMapPrefetch&&xMapPrefetch.key===key)xMapPrefetch.stop();/* loaded, failed or cancelled: nothing of the prefetch is held past the load */});NM.pending={key,ticket,promise,controller};return promise;
 }
 // Decals and floaters (#lotus-white): the ports export every Decal_/Floater_ material as OPAQUE although
@@ -471,12 +590,12 @@ function nmPvsBits(C,cam){const P=C.pvs;if(!P||!NM_PVS.on)return null;const p=ca
 var NM_RF=null;
 function nmRuns(C,cam){const S=C&&C.scene&&C.scene.userData.nmStrips;if(!S||!S.length||!cam)return;const F=NM_RF||(NM_RF={f:new THREE.Frustum(),m:new THREE.Matrix4(),s:new THREE.Sphere()});
  F.m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);F.f.setFromProjectionMatrix(F.m);const sp=F.s;
- const pv=nmPvsBits(C,cam);F.sb=F.sb||[];F.sp=F.sp||[];F.si=F.si||[];let ns=0;for(const st of S){const M=st.proxies[0].userData.nmMulti;/* nmPackGeometry converts a strip's index to Uint16 when it has <= 65535 verts, and drops the CPU arrays after upload: cache the real index element size on the first frame while the array is still there, or the byte offsets below are wrong (x4 on a Uint16 strip draws other chunks' spans) */const B=st.idxB||(st.idxB=(st.proxies[0].geometry.index.array||[]).BYTES_PER_ELEMENT||0);if(!B){st.proxies[0].visible=false;continue;}const vis=NM_VIS,cp=cam.position;let nv=0;for(const ch of st.chunks){const q=ch.userData.nmChunk;if(q.out)continue;let v=ch.visible;if(v&&pv&&!(pv[ch.pvsId>>3]&(1<<(ch.pvsId&7))))v=false;if(v){sp.center.copy(q.c);sp.radius=q.r;v=F.f.intersectsSphere(sp);}
-   if(v){const dx=q.c.x-cp.x,dy=q.c.y-cp.y,dz=q.c.z-cp.z;ch.d=Math.sqrt(dx*dx+dy*dy+dz*dz)-q.r;vis[nv++]=ch;}}vis.length=nv;if(nv>1&&NM_FTB.on)vis.sort(nmByDist);let r=0,u=-1;for(let k=0;k<nv;k++){const ch=vis[k];if(u>=0&&M.starts[u]+M.counts[u]*B===ch.s*B)M.counts[u]+=ch.n;else{u=r++;M.starts[u]=ch.s*B;M.counts[u]=ch.n;}}
+ const pv=nmPvsBits(C,cam);F.sb=F.sb||[];F.sp=F.sp||[];F.si=F.si||[];let ns=0;const skyOn=typeof XS!=='undefined'&&XS?XS.sky!==false:true;for(const st of S){const M=st.proxies[0].userData.nmMulti;/* nmPackGeometry converts a strip's index to Uint16 when it has <= 65535 verts, and drops the CPU arrays after upload: cache the real index element size on the first frame while the array is still there, or the byte offsets below are wrong (x4 on a Uint16 strip draws other chunks' spans) */const B=st.idxB||(st.idxB=(st.proxies[0].geometry.index.array||[]).BYTES_PER_ELEMENT||0);if(!B){st.proxies[0].visible=false;continue;}const vis=NM_VIS,cp=cam.position;let nv=0;for(const ch of st.chunks){const q=ch.userData.nmChunk;if(q.out)continue;if(!skyOn&&!(q.skyN>0))continue;let v=ch.visible;if(v&&pv&&!(pv[ch.pvsId>>3]&(1<<(ch.pvsId&7))))v=false;if(v){sp.center.copy(q.c);sp.radius=q.r;v=F.f.intersectsSphere(sp);}
+   if(v){const dx=q.c.x-cp.x,dy=q.c.y-cp.y,dz=q.c.z-cp.z;ch.d=Math.sqrt(dx*dx+dy*dy+dz*dz)-q.r;vis[nv++]=ch;}}vis.length=nv;if(nv>1&&NM_FTB.on)vis.sort(nmByDist);let r=0,u=-1;for(let k=0;k<nv;k++){const ch=vis[k],cnt=skyOn?ch.n:ch.userData.nmChunk.skyN;if(u>=0&&M.starts[u]+M.counts[u]*B===ch.s*B)M.counts[u]+=cnt;else{u=r++;M.starts[u]=ch.s*B;M.counts[u]=cnt;}}
   const px=st.proxies[0];px.visible=r>0;M.count=r;st.runs=r;if(r>0&&NM_FTB.on){F.sb[ns]=vis[0].d;F.sp[ns]=px;F.si[ns]=ns;ns++;}}if(NM_FTB.on){if(ns>1){F.si.length=ns;F.si.sort(nmStripByD);}for(let k=0;k<ns;k++)F.sp[F.si[k]].renderOrder=-20000+k;}}
 // Per frame: one distance compare. Detail chunks (decals, foliage) are re-tested only after the camera has moved 2 m;
 // there is no other per-frame map work (three's own frustum culling does the rest).
-function nmCull(C,cam){const L=C&&C.scene&&C.scene.userData.nmChunks;if(!L||!cam)return;const p=cam.position,last=C.cullAt,sd=nmSmallDist();if(last&&last.sd===sd&&Math.abs(last.x-p.x)+Math.abs(last.y-p.y)+Math.abs(last.z-p.z)<2)return;C.cullAt={x:p.x,y:p.y,z:p.z,shown:0,sd};let shown=0;for(const m of L){const u=m.userData.nmChunk;if(u.out){m.visible=false;continue;}if(!u.maxDist&&!u.small){m.visible=true;shown++;continue;}const d=Math.hypot(u.c.x-p.x,u.c.y-p.y,u.c.z-p.z)-u.r;const v=(!u.maxDist||d<=u.maxDist)&&(!u.small||!sd||d<=sd);m.visible=v;if(v)shown++;}C.cullAt.shown=shown;}
+function nmCull(C,cam){const L=C&&C.scene&&C.scene.userData.nmChunks;if(!L||!cam)return;const p=cam.position,last=C.cullAt,sd=nmSmallDist();if(last&&last.sd===sd&&Math.abs(last.x-p.x)+Math.abs(last.y-p.y)+Math.abs(last.z-p.z)<2)return;C.cullAt={x:p.x,y:p.y,z:p.z,shown:0,sd};let shown=0,skyOn=typeof XS!=='undefined'&&XS?XS.sky!==false:true;for(const m of L){const u=m.userData.nmChunk;if(u.out||(!skyOn&&u.skyN===0)){m.visible=false;continue;}if(!u.maxDist&&!u.small){m.visible=true;shown++;if(m.geometry&&m.geometry.setDrawRange){const lim=skyOn?Infinity:u.skyN;if(m.geometry.drawRange.count!==lim)m.geometry.setDrawRange(0,lim);}continue;}const d=Math.hypot(u.c.x-p.x,u.c.y-p.y,u.c.z-p.z)-u.r;const v=(!u.maxDist||d<=u.maxDist)&&(!u.small||!sd||d<=sd);m.visible=v;if(v){shown++;if(m.geometry&&m.geometry.setDrawRange){const lim=skyOn?Infinity:u.skyN;if(m.geometry.drawRange.count!==lim)m.geometry.setDrawRange(0,lim);}}}C.cullAt.shown=shown;}
 if(typeof scene!=='undefined'&&scene){const prev=scene.onBeforeRender;scene.onBeforeRender=function(r,s,cam){try{const C=NM.current;if(C&&C.M.g.visible){nmCull(C,cam);nmRuns(C,cam);}}catch(e){}if(prev)return prev.apply(this,arguments);};}
 // Memory budget (#1/#12): a native-map match used ~5 GB across Chromium processes. The map scene was held three
 // times over: the GLTF typed arrays and decoded ImageBitmaps stayed in the page after upload, the GPU kept its own
