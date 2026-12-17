@@ -5126,6 +5126,7 @@ const xMD = (e) => {
   if (!document.pointerLockElement) { xPLock(); if (typeof XPL !== "undefined" && XPL.ok && !matchMedia("(pointer: coarse)").matches) { XPL.hide(); return; } drag = true; } // the click that takes the mouse back only locks it (no shot); drag look stays for a browser that never granted the lock
   if (mode === "aim") { if (e.button === 2) { if (aimW() === "Knife") aimFire(true); else xScopeT(); } else if (e.button === 0) { AM.fire = true; aimFire(); } return; }
   if (mode === "surf") { if (e.button === 0 && kSwing <= 0) { kSwing = 0.45; kick = 1; blip(520, 0.06, "triangle", 0.15); } return; }
+  if (jOn() && J.eq && !J.dr) { if (e.button === 0) { fireHeld = true; shoot(); return; } if (e.button === 2) { try { xScopeT(); } catch (er) {} return; } return; } // an ability in hand owns the clicks: FIRE casts it (never the gun or Headhunter / Tour De Force / Showstopper), ALT FIRE its alternate
   if (e.button === 2 && J.pick === "Neon" && typeof xNeonSlide === "function" && xNeonSlide()) return;
   if (e.button === 2 && mode !== "duel" && rw === "knife" && !xChSightGun() && !J.dr && !(jOn() && J.bs > 0)) return shoot(true);
   if (e.button === 2 && mode !== "duel" && !J.dr && jOn() && J.bs > 0 && rw === "knife") return jBurst(); // Blade Storm ALT FIRE: all remaining knives
@@ -11502,6 +11503,7 @@ function tbLeap() { // Trailblazer leap: concusses enemies near the landing spot
   d.t = Math.min(d.t, 0.4);
 }
 function rsFire() { // Showstopper rocket replaces the gun while held
+  if (J.eq) return false; // an ability in hand (equip / placement) owns the click
   if (!jOn() || J.pick !== "Raze" || !RS.ss || player.hp <= 0 || (mode === "five" && FV.buy > 0 && FV.menu)) return false;
   if (RS.ssd > 0) return true; // launcher still coming up (1.4 s equip, wiki windup)
   RS.ss = 0; kick = 1; blip(140, 0.5, "sawtooth", 0.25); RS.pj.push(rsObj("rocket", 0xff5a1a, 1.2, 35, 0)); return true;
@@ -11811,6 +11813,7 @@ function bcTmScan(T, cands, dt) { // T: { p, wu }; cands: [x, z, unit]; returns 
   if (!best) { T.wu = 0; return null; } T.wu = (T.wu || 0) + dt; return T.wu >= XTMK.windup ? best : null; }
 function bcField(q) { bcTdfField(q.x, q.z, q.y); } // Tour De Force kill field (XTDF)
 function bcFire() {
+  if (J.eq) return false; // an ability in hand (equip / placement) owns the click
   if (!jOn() || J.pick !== "Chamber" || !BC.eq || player.hp <= 0 || (mode === "five" && FV.buy > 0 && FV.menu)) return false;
   if (BC.cd > 0) return true; const sn = BC.eq === "sn";
   if (sn ? BC.td < 1 : J.q < 1) { BC.eq = ""; return false; }
@@ -15082,6 +15085,7 @@ html.xt-nocm .x-cmb{display:none!important}
       if (mode === "surf") { if (kSwing <= 0) { kSwing = 0.45; kick = 1; blip(520, 0.06, "triangle", 0.15); } return; }
       if (mode === "duel") return duelShoot();
       if (mode === "aim") { AM.fire = aimW() !== "Knife"; return aimFire(); } // Aim Training targets live outside bots: touch FIRE called shoot() and never hit anything
+      if (jOn() && J.eq && !J.dr) { fireHeld = true; shoot(); return; } // an ability in hand owns the click (no Headhunter / Tour De Force / Showstopper shot, no knife long-press)
       if (J.dr) return drDart();
       if (rsFire()) return;
       if (jOn() && J.bs > 0 && rw === "knife") return jThrow();
@@ -15101,7 +15105,7 @@ html.xt-nocm .x-cmb{display:none!important}
     if (k === "drills") return rgOpen("xRg");
     if (k === "ping") { kd("KeyZ"); return ku("KeyZ"); }
     if (k === "drop") { kd("KeyG"); return ku("KeyG"); }
-    if (k === "zoom") { if (mode === "aim" && aimW() === "Knife") return aimFire(true); if (mode !== "duel" && !J.dr && jOn() && J.bs > 0 && rw === "knife") return jBurst(); if (mode !== "duel" && !J.dr && rw === "knife" && !xChSightGun()) return shoot(true); if (mode === "duel" || !J.dr) xScopeT(); return; } // Blade Storm out: the scope button is ALT FIRE (all remaining knives), as right-click
+    if (k === "zoom") { if (mode === "aim" && aimW() === "Knife") return aimFire(true); if (jOn() && J.eq && !J.dr) return xScopeT(); if (mode !== "duel" && !J.dr && jOn() && J.bs > 0 && rw === "knife") return jBurst(); if (mode !== "duel" && !J.dr && rw === "knife" && !xChSightGun()) return shoot(true); if (mode === "duel" || !J.dr) xScopeT(); return; } // Blade Storm out: the scope button is ALT FIRE (all remaining knives), as right-click
     if (k === "swap") {
       if (mode === "duel") return setWeap(du.w === "op" ? "knife" : "op");
       if (mode === "surf" || player.hp <= 0) return;
@@ -26098,7 +26102,7 @@ const netOmenFts0=okFtsAt;okFtsAt=function(x,z){if(!(NET.socket&&MP.st==='game'&
 // Anchor placement/return have no local charge delta. Send intent before legacy optimistic movement.
 // Chamber Headhunter (Q) is the server's: each press takes one charge and swaps in a 1-round Sheriff (Q again puts it
 // away and refunds the round). The local overlay (BC.eq 'hp') only drew the HUD; online fire went to the held gun.
-const netAbilityKey0=jKey;jKey=function(code){if(NET.socket&&MP.st==='game'&&(MP.m5||NET.tab)&&(J.pick==='Reyna'&&['KeyC','KeyQ','KeyE','KeyX'].includes(code)||(J.pick==='Chamber'||J.pick==='Breach')&&code==='KeyE'||J.pick==='Chamber'&&code==='KeyQ'||J.pick==='Omen'&&code==='KeyC'||J.pick==='Jett'&&(code==='KeyQ'||code==='KeyE'||code==='KeyX')||J.pick==='Skye'&&code==='KeyC')){if(running&&player.hp>0&&!(FV.buy>0&&(FV.menu||!xBpOk(J.pick,code[3].toLowerCase())))/* buy phase: only the VALORANT setup abilities (XBPA = server BUY_PHASE) */){const m={t:'ab',k:code[3].toLowerCase()};if(J.pick==='Jett'&&code==='KeyE'&&netTwReady()){const d=jDashKeys();m.f=d.f;m.s=d.s;m.r=+d.r.toFixed(4);J.dash=jDash(d);NET.tw=null;NET.dashUntil=performance.now()+XPAR2.dashTime*1000+250;}/* Tailwind dash predicted at once (the server runs the same shared-motor dash from these keys / yaw) */if(J.pick==='Breach'&&code==='KeyE'&&typeof XABT!=='undefined'&&XABT.hold)m.pw=+XABT.hold.pw.toFixed(3);/* Fault Line HOLD FIRE charge */netSend(m);}return;}return netAbilityKey0.apply(this,arguments);};
+const netAbilityKey0=jKey;jKey=function(code){if(NET.socket&&MP.st==='game'&&(MP.m5||NET.tab)&&(J.pick==='Reyna'&&['KeyC','KeyQ','KeyE','KeyX'].includes(code)||(J.pick==='Chamber'||J.pick==='Breach')&&code==='KeyE'||J.pick==='Chamber'&&code==='KeyQ'||J.pick==='Omen'&&code==='KeyC'||J.pick==='Jett'&&(code==='KeyQ'||code==='KeyE'||code==='KeyX')||J.pick==='Skye'&&code==='KeyC')){if(running&&player.hp>0&&!(FV.buy>0&&(FV.menu||!xBpOk(J.pick,code[3].toLowerCase())))/* buy phase: only the VALORANT setup abilities (XBPA = server BUY_PHASE) */){const m={t:'ab',k:code[3].toLowerCase()};if(J.pick==='Jett'&&code==='KeyE'&&netTwReady()){const d=jDashKeys();m.f=d.f;m.s=d.s;m.r=+d.r.toFixed(4);J.dash=jDash(d);NET.tw=null;NET.dashUntil=performance.now()+XPAR2.dashTime*1000+250;}/* Tailwind dash predicted at once (the server runs the same shared-motor dash from these keys / yaw) */if(J.pick==='Breach'&&code==='KeyE'&&typeof XABT!=='undefined'&&XABT.hold)m.pw=+XABT.hold.pw.toFixed(3);/* Fault Line HOLD FIRE charge */netSend(m);NET.abSent=(NET.abSent|0)+1;}return;}return netAbilityKey0.apply(this,arguments);};
 function netChamberAnchor(A,time){if(J.pick!=='Chamber')return;J.cd.e=Math.max(0,(A.cool?.e||0)-time);const a=A.anchor;if(!Array.isArray(a)){if(BC.an){scene.remove(BC.an.m);BC.an=null;}return;}if(!BC.an){const m=new THREE.Mesh(ringGeo,fireMat(0xd8b04a,.8));m.rotation.x=-Math.PI/2;scene.add(m);BC.an={m};}BC.an.x=a[0];BC.an.y=a[1];BC.an.z=a[2];BC.an.m.position.set(a[0],a[1]+.06,a[2]);}
 // Online Showstopper: the launcher's 1.4 s equip and 10 s window run on the server's clock (status ssr = equip left, ssu =
 // window left). The page counted RS.ssd / RS.sst down by its clamped frame dt (<= 0.1 s), so on a ~1 frame/s page the local
@@ -26109,7 +26113,7 @@ function netShowstopperSync(st){if(typeof RS==='undefined')return;const now=perf
 // The rocket click goes through rsFire straight from the mouse / touch handlers (never shoot()), so online it sent no fire at
 // all: a click that launches the rocket locally is one pending fire pulse here.
 {const netRsFire0=rsFire;rsFire=function(){
- if(NET.socket&&MP.st==='game'&&J.pick==='Chamber'&&(BC.eq==='sn'||BC.eq==='hp')){
+ if(NET.socket&&MP.st==='game'&&J.pick==='Chamber'&&!J.eq&&(BC.eq==='sn'||BC.eq==='hp')){
    // Mouse and touch both reach rsFire before the base weapon. The server owns damage, ammo and the wind-up.
    const ready=BC.eq==='sn'?NET.tdfReadyAt&&performance.now()>=NET.tdfReadyAt&&BC.td>0:NET.hhReadyAt&&performance.now()>=NET.hhReadyAt;
    if(player.hp>0&&!netEquipWant&&ready&&!(FV.buy>0&&FV.menu)){
@@ -27776,14 +27780,14 @@ function xEqFire(alt) { // FIRE / ALT FIRE while an ability is out: true when th
   if (q.st === "ready") { q.st = "rel"; q.t = XABT.rel; q.alt = !!alt; } else if (q.st === "draw") q.buf = alt ? 2 : 1; return true;
 }
 function xEqCast(q) { // the throw leaves the hand: the kit's own cast (offline / host relay / trusted server) with ALT FIRE held for an alternate
-  const a0 = J.abAlt, m0 = typeof mpAltHeld !== "undefined" ? mpAltHeld : false, s0 = xCaSig(); J.abAlt = !!q.alt; try { if (q.alt) mpAltHeld = true; } catch (e) {}
+  const a0 = J.abAlt, m0 = typeof mpAltHeld !== "undefined" ? mpAltHeld : false, s0 = xCaSig(), ab0 = typeof NET !== "undefined" ? NET.abSent | 0 : 0; J.abAlt = !!q.alt; try { if (q.alt) mpAltHeld = true; } catch (e) {}
   const hk = xEqHold(q); XABT.bolt = hk === "bow" ? { pw: SovaBolt.power(q.h), b: SovaBolt.bounces(q.bn) } : null; // read by jArrow and the cast message (mpCastSelf)
   XABT.hold = hk === "fault" ? { pw: Math.max(0, Math.min(1, q.h / XFAULT.charge)) } : null; // Fault Line charge: read by bcKey, mpCastSelf and the server intent
   XABT.face = xRotKind(q) ? xRotFace(q) : null; // Turret facing / Barrier angle: read by kjKey / sgKey and mpCastSelf (m.fy / m.by)
   XABT.mark = hk === "mark" && Number.isFinite(q.md) ? { d: q.md, p: xDarkPt(q.md) } : null; // Dark Cover marker: read by okKey (offline smoke) and mpCastSelf (dist / p)
   XABT.casting = true; try { (XABT.castKey || xEqKey0)(q.code); } catch (e) { xE(e); } finally { XABT.casting = false; XABT.bolt = null; XABT.hold = null; XABT.mark = null; XABT.face = null; J.abAlt = a0; try { mpAltHeld = m0; } catch (e) {} }
   try { xCaEnd(); } catch (e) {} // the equip viewmodel plays the release; the old one-shot cast gesture would replay it
-  return xCaSig() !== s0 || !xEqMode(q.code); // false: the kit refused (no target / no room): Valorant keeps it in hand
+  return (typeof NET !== "undefined" && (NET.abSent | 0) !== ab0) || xCaSig() !== s0 || !xEqMode(q.code); // false: the kit refused (no target / no room): Valorant keeps it in hand
 }
 // Feedback plumbing shared with ABILITY ANIM (its cast pipeline: XABC / xAbcSay; installed later, called at run time): a press the
 // equip flow cannot take now says why, a kit refusing the release with only its no-blip says why, a press kept during the throw is
@@ -27816,7 +27820,7 @@ jKey = function (code) {
   if (J.eq && J.eq.code === code && J.eq.st !== "rec") { if (J.eq.st !== "rel" && J.eq.st !== "hold") J.eq = null; return true; } // same key again: put it away
   if (J.eq && J.eq.st === "rel") { J.eq.nx = code; return true; } // mid-throw: another ability key is kept and pressed again the moment the throw has left the hand (xEqTick); was dropped with no feedback
   if (J.eq && J.eq.st === "hold") { xEqBusy(code); return true; } // drawing the bow / holding: finish it first (now said; was a silent drop)
-  if (player && player.hp > 0 && xEqMode(code)) { J.eq = { k: code[3].toLowerCase(), code, st: "draw", t: xEqT(code[3].toLowerCase()), d0: xEqT(code[3].toLowerCase()), alt: false, buf: 0, h: 0, bn: 0 }; fireHeld = false; try { setScope(false); } catch (e) {} return true; }
+  if (player && player.hp > 0 && xEqMode(code)) { if (J.pick === "Chamber" && typeof BC !== "undefined" && BC.eq === "hp") BC.eq = ""; /* Rendezvous / Trademark put the Headhunter away: the placement owns the clicks */ J.eq = { k: code[3].toLowerCase(), code, st: "draw", t: xEqT(code[3].toLowerCase()), d0: xEqT(code[3].toLowerCase()), alt: false, buf: 0, h: 0, bn: 0 }; fireHeld = false; try { setScope(false); } catch (e) {} return true; }
   if (J.eq) J.eq = null; // a quick-cast / recast puts away whatever was out
   const ik = code[3].toLowerCase(), inst = (XAB_INST[J.pick] || "").includes(ik) && player && player.hp > 0, s0 = inst ? xInstSig(ik) : null, ready = inst ? xInstOnline(ik) : null, r = xEqKey0.apply(this, arguments);
   if (inst && (ready === true || (ready === null && xInstCast(ik, s0, xInstSig(ik))))) xInstGo(ik);
