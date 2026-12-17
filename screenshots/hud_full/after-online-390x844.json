@@ -1,0 +1,226 @@
+{
+ "size": "390x844",
+ "steps": [
+  [
+   "22.1",
+   "loaded",
+   "{\"three\":true,\"assets\":true}"
+  ],
+  [
+   "24.2",
+   "room",
+   "XRRK8P"
+  ],
+  [
+   "24.3",
+   "prestart",
+   "{\"st\":\"room\",\"msg\":\"Connected to game server\",\"ld\":false,\"ws\":true,\"ready\":false,\"host\":true}"
+  ],
+  [
+   "128.7",
+   "poststart",
+   "{\"st\":\"game\",\"msg\":\"Connected to game server\",\"ld\":false,\"ws\":true,\"ready\":true,\"running\":true,\"mode\":\"five\"}"
+  ],
+  [
+   "138.7",
+   "online buy",
+   {
+    "rects": {
+     "map": [
+      6,
+      66,
+      138,
+      198
+     ],
+     "top": [
+      47,
+      6,
+      343,
+      36
+     ],
+     "rno": [
+      130,
+      40,
+      260,
+      52
+     ],
+     "obs": [
+      0,
+      590,
+      390,
+      718
+     ],
+     "vitals": [
+      8,
+      792,
+      98,
+      836
+     ],
+     "abil": [
+      102,
+      766,
+      288,
+      834
+     ],
+     "ammo": [
+      306,
+      796,
+      382,
+      824
+     ],
+     "credits": [
+      342,
+      826,
+      382,
+      836
+     ]
+    },
+    "st": "{\"st\":\"game\",\"ready\":true,\"mode\":\"five\",\"i\":\"0:0\",\"buy\":118.5,\"cr\":800,\"hp\":100,\"arm\":0,\"wn\":\"Classic\",\"rno\":\"ROUND 1 · BUY PHASE\",\"obs\":true,\"ann\":\"BUY PHASEROUND 1 · ATTACKERS PRESS B TO BUY\"}"
+   }
+  ],
+  [
+   "144.9",
+   "shot",
+   "screenshots/hud_full/after-online-buy-390x844.jpg"
+  ],
+  [
+   "146.1",
+   "online action",
+   {
+    "rects": {
+     "map": [
+      6,
+      66,
+      138,
+      198
+     ],
+     "top": [
+      44,
+      6,
+      346,
+      36
+     ],
+     "rno": [
+      165,
+      40,
+      225,
+      52
+     ],
+     "vitals": [
+      8,
+      792,
+      98,
+      836
+     ],
+     "abil": [
+      102,
+      766,
+      288,
+      834
+     ],
+     "ammo": [
+      306,
+      796,
+      382,
+      824
+     ],
+     "credits": [
+      342,
+      826,
+      382,
+      836
+     ],
+     "feed": [
+      191,
+      58,
+      384,
+      105
+     ]
+    },
+    "st": "{\"st\":\"game\",\"ready\":true,\"mode\":\"five\",\"buy\":0,\"hp\":100,\"arm\":0,\"mag\":\"12\",\"rs\":\"36\",\"wn\":\"Classic\",\"rno\":\"ROUND 1\",\"feed\":[\"Bot OmenPhantomBot Raze\",\"YouVandalBot Sage\"]}"
+   }
+  ],
+  [
+   "149.5",
+   "shot",
+   "screenshots/hud_full/after-online-action-390x844.jpg"
+  ],
+  [
+   "149.5",
+   "server plant",
+   {
+    "x": -0.5,
+    "z": 50,
+    "site": "A"
+   }
+  ],
+  [
+   "150.5",
+   "online planted",
+   {
+    "rects": {
+     "map": [
+      6,
+      66,
+      138,
+      198
+     ],
+     "top": [
+      44,
+      6,
+      346,
+      36
+     ],
+     "rno": [
+      119,
+      40,
+      271,
+      52
+     ],
+     "vitals": [
+      8,
+      792,
+      98,
+      836
+     ],
+     "abil": [
+      102,
+      766,
+      288,
+      834
+     ],
+     "ammo": [
+      306,
+      796,
+      382,
+      824
+     ],
+     "credits": [
+      342,
+      826,
+      382,
+      836
+     ],
+     "feed": [
+      191,
+      58,
+      384,
+      105
+     ]
+    },
+    "st": "{\"sp\":\"plant\",\"tmSpk\":true,\"xSpOn\":true,\"rno\":\"ROUND 1 · SPIKE PLANTED\"}"
+   }
+  ],
+  [
+   "153.4",
+   "shot",
+   "screenshots/hud_full/after-online-planted-390x844.jpg"
+  ],
+  [
+   "153.4",
+   "errors",
+   []
+  ]
+ ],
+ "errors": []
+}

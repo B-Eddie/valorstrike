@@ -1,0 +1,184 @@
+{
+ "size": "1280x720",
+ "steps": [
+  [
+   "11.2",
+   "loaded",
+   "{\"three\":true,\"assets\":true}"
+  ],
+  [
+   "12.3",
+   "room",
+   "PJ8DSP"
+  ],
+  [
+   "12.4",
+   "prestart",
+   "{\"st\":\"room\",\"msg\":\"Connected to game server\",\"ld\":false,\"ws\":true,\"ready\":false,\"host\":true}"
+  ],
+  [
+   "73.3",
+   "poststart",
+   "{\"st\":\"game\",\"msg\":\"Connected to game server\",\"ld\":false,\"ws\":true,\"ready\":true,\"running\":true,\"mode\":\"five\"}"
+  ],
+  [
+   "74.3",
+   "online buy",
+   {
+    "rects": {
+     "map": [
+      12,
+      12,
+      172,
+      172
+     ],
+     "top": [
+      381,
+      6,
+      899,
+      42
+     ],
+     "rno": [
+      547,
+      54,
+      733,
+      71
+     ],
+     "obs": [
+      0,
+      281,
+      1280,
+      439
+     ],
+     "vitals": [
+      22,
+      646,
+      147,
+      702
+     ],
+     "abil": [
+      520,
+      642,
+      760,
+      706
+     ]
+    },
+    "st": "{\"st\":\"game\",\"ready\":true,\"mode\":\"five\",\"i\":\"0:0\",\"buy\":21.1,\"cr\":800,\"hp\":100,\"arm\":0,\"wn\":\"Classic\",\"rno\":\"ROUND 1 · BUY PHASE\",\"obs\":true,\"ann\":\"BUY PHASEROUND 1 · ATTACKERS PRESS B TO BUY\"}"
+   }
+  ],
+  [
+   "86.4",
+   "shot",
+   "/workspace/chats/73c40e47b11e90fae1f07e0f/screenshots/hud_full/before-online-buy-1280x720.jpg"
+  ],
+  [
+   "87.2",
+   "online action",
+   {
+    "rects": {
+     "map": [
+      12,
+      12,
+      172,
+      172
+     ],
+     "top": [
+      375,
+      6,
+      905,
+      42
+     ],
+     "rno": [
+      595,
+      54,
+      685,
+      71
+     ],
+     "vitals": [
+      22,
+      646,
+      147,
+      702
+     ],
+     "abil": [
+      520,
+      642,
+      760,
+      706
+     ],
+     "feed": [
+      1009,
+      62,
+      1264,
+      130
+     ]
+    },
+    "st": "{\"st\":\"game\",\"ready\":true,\"mode\":\"five\",\"buy\":0,\"hp\":100,\"arm\":0,\"mag\":\"12\",\"rs\":\"36\",\"wn\":\"Classic\",\"rno\":\"ROUND 1\",\"feed\":[\"Bot OmenPhantomBot Raze\",\"YouVandalBot Sage\"]}"
+   }
+  ],
+  [
+   "91.8",
+   "shot",
+   "/workspace/chats/73c40e47b11e90fae1f07e0f/screenshots/hud_full/before-online-action-1280x720.jpg"
+  ],
+  [
+   "91.8",
+   "server plant",
+   {
+    "x": -0.5,
+    "z": 50,
+    "site": "A"
+   }
+  ],
+  [
+   "92.8",
+   "online planted",
+   {
+    "rects": {
+     "map": [
+      12,
+      12,
+      172,
+      172
+     ],
+     "top": [
+      375,
+      6,
+      905,
+      42
+     ],
+     "rno": [
+      531,
+      54,
+      749,
+      71
+     ],
+     "vitals": [
+      22,
+      646,
+      147,
+      702
+     ],
+     "abil": [
+      520,
+      642,
+      760,
+      706
+     ]
+    },
+    "st": "{\"sp\":\"plant\",\"tmSpk\":true,\"xSpOn\":true,\"rno\":\"ROUND 1 · SPIKE PLANTED\"}"
+   }
+  ],
+  [
+   "98.8",
+   "shot",
+   "/workspace/chats/73c40e47b11e90fae1f07e0f/screenshots/hud_full/before-online-planted-1280x720.jpg"
+  ],
+  [
+   "98.8",
+   "errors",
+   []
+  ]
+ ],
+ "errors": []
+}

@@ -2770,6 +2770,326 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
 <script>(function(){var h=document.documentElement;try{if(localStorage.getItem("vs.portrait")==="1")h.classList.add("portrait-ok");}catch(e){}var b=document.getElementById("rotGo");if(b)b.onclick=function(){h.classList.add("portrait-ok");try{localStorage.setItem("vs.portrait", "1");}catch(e){}};})();</script>
 <div id="toast">Coming soon</div>
 <div id="xErr" role="alert" aria-live="assertive"></div>
+<style id="xHudFull">
+/* Full HUD pass (Eddie reference 2026-12-17): compact translucent panels, thin light lines, large map with map/FPS text,
+   top-centre score/timer block with portrait strips, corner vitals/ammo/credits, nameplate, ultimate emblem, status text,
+   weapon panel and replay hint. Behaviour stays in the existing HUD code; this block only restyles and adds change-only text. */
+#game{--ha:#3fe0c6;--he:var(--x-enemy,#ff4655)}
+#game.x-hideinv:not(.x-hidehud) .x-brs{display:flex!important}
+#game .x-brs{flex-direction:column!important;align-items:flex-end!important;gap:4px!important;pointer-events:none}
+#game .x-mapmeta{display:none;position:fixed;z-index:8;pointer-events:none;color:rgba(236,232,225,.95);font-family:var(--hf);font-weight:400;text-transform:none;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.9);line-height:1.2}
+#game.x-mm .x-mapmeta{display:block}
+#game .x-mapmeta b{display:block;font-weight:600;letter-spacing:.02em;color:#fff}
+#game .x-mapmeta span{display:inline;font-weight:400;opacity:.9;white-space:nowrap}
+#game .x-mapmeta .x-mp-l i{font-style:normal;opacity:.75}
+#game .x-mapmeta .x-mp-l em{font-style:normal;font-weight:600;color:#fff}
+#game .x-mapmeta .x-mp-g{margin-left:6px}
+#game #xMap{clip-path:none!important;background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;box-shadow:0 0 0 1px rgba(236,232,225,.10),0 0 18px 4px rgba(4,8,12,.55)!important}
+#game .x-plate{position:fixed;left:20px;bottom:80px;z-index:8;display:flex;align-items:center;gap:8px;pointer-events:none;color:#ece8e1;font-family:var(--hf);text-transform:none;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+#game .x-pla{width:44px;height:44px;flex:none;background:linear-gradient(160deg,#567c85,#24343d) center/cover no-repeat;border:1px solid rgba(236,232,225,.45);border-bottom:2px solid var(--ha);box-shadow:0 2px 8px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:700 18px/1 var(--hf);color:#fff}
+#game .x-plm{display:flex;align-items:center;gap:6px}
+#game .x-plm b{font:600 14px/1 var(--hf);letter-spacing:.02em;color:#fff}
+#game .x-pli{width:14px;height:14px;flex:none;display:inline-flex;align-items:center;justify-content:center;transform:rotate(45deg);background:rgba(63,224,198,.22);border:1px solid var(--ha);box-shadow:0 0 6px rgba(63,224,198,.35)}
+#game .x-pli::before{content:attr(data-a);transform:rotate(-45deg);font:700 8px/1 var(--hf);color:#fff}
+#game .x-ult{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#game .x-ult.on{display:flex}
+#game .x-ult-ring{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,rgba(167,92,255,.55),rgba(70,28,120,.85) 62%,rgba(20,10,34,.92));border:2px solid rgba(236,232,225,.88);box-shadow:0 0 18px rgba(167,92,255,.75),inset 0 0 14px rgba(167,92,255,.55);position:relative}
+#game .x-ult-ring::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(199,155,255,.45);box-shadow:0 0 10px rgba(167,92,255,.4)}
+#game .x-ult-i{width:34px;height:34px;display:block;filter:drop-shadow(0 0 4px rgba(255,255,255,.85))}
+#game .x-ult-i svg{width:100%;height:100%;display:block}
+#game .x-ult-pips{display:flex;gap:3px;align-items:center;justify-content:center}
+#game .x-ult-pips i{width:4px;height:4px;transform:rotate(45deg);background:rgba(236,232,225,.25);border:1px solid rgba(236,232,225,.35)}
+#game .x-ult-pips i.on{background:#d7b8ff;border-color:#fff;box-shadow:0 0 5px rgba(199,155,255,.9)}
+#game .x-st{position:fixed;left:calc(50% + 104px);top:auto!important;bottom:100px;transform:none!important;z-index:7;display:none;align-items:center;gap:6px;padding:4px 10px 4px 8px;background:rgba(10,16,22,.72);border-left:2px solid #b388ff;color:#ece8e1;font:600 10px/1 var(--hf);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+#game .x-st.on{display:flex}
+#game .x-st-i{width:14px;height:14px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2a5 5 0 1 0 4.6 7H15v2H8a7 7 0 1 1 6.3-10.1l-1.5 1.2A5 5 0 0 0 8 2z' fill='%23c79bff'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23c79bff'/%3E%3C/svg%3E") center/contain no-repeat}
+#game .x-replay{position:fixed;right:18px;bottom:128px;z-index:8;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 6px;background:rgba(10,16,22,.72);border:1px solid rgba(236,232,225,.16);color:#ece8e1;font:600 10px/1.2 var(--hf);letter-spacing:.02em;text-transform:none;text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none;white-space:nowrap}
+#game .x-top .x-tm.lo{color:var(--he)!important}
+/* loading screen covers the HUD: skip the drop-shadow filters while it is up (software renderers load much faster) */
+body.x-ld-on #xMap,body.x-ld-on #game .hud.x-top,body.x-ld-on #game .hud.x-bl,body.x-ld-on #game .hud.x-ab,body.x-ld-on #game .hud.x-br,body.x-ld-on #game .x-brs{filter:none!important}
+#game .x-replay kbd{display:inline-grid;place-items:center;width:18px;height:18px;background:#ece8e1;color:#0f1923;font:700 11px/1 var(--hf);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+#game .x-wpn{position:relative;width:118px;height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:rgba(10,16,22,.72);border:1px solid rgba(236,232,225,.18);box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:none}
+#game .x-wpn svg{width:86px;height:22px;display:block;fill:#ece8e1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+#game .x-wpn span{position:absolute;right:4px;bottom:2px;font:600 7px/1 var(--hf);letter-spacing:.08em;text-transform:uppercase;color:rgba(236,232,225,.65);text-shadow:0 1px 1px rgba(0,0,0,.8)}
+#game .x-br small{display:none!important}
+#game .x-br #xMag::before{content:"";display:inline-block;width:10px;height:18px;margin-right:6px;vertical-align:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 18'%3E%3Cpath d='M5 0l3 4v11H2V4z' fill='%23ece8e1'/%3E%3Cpath d='M2 15h6v3H2z' fill='%23ece8e1' opacity='.65'/%3E%3C/svg%3E") center/contain no-repeat}
+#game .x-br em{font-size:0!important;width:1px;height:22px;background:rgba(236,232,225,.55);transform:rotate(12deg);margin:0 6px;align-self:center;opacity:1!important}
+#game .x-br em::before{display:none!important}
+#game #xCr{display:block;background:none!important;border:0!important;box-shadow:none!important;height:auto;line-height:1;padding:0 2px;font:600 14px/1 var(--hf);letter-spacing:.04em;color:#ece8e1;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#game #xCr small{font-size:0}
+#game #xCr small::before{content:"";display:inline-block;width:11px;height:11px;margin-right:4px;vertical-align:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='3.2' fill='none' stroke='%23ece8e1' stroke-width='1.4'/%3E%3Cpath d='M1.5 1.5l2 2M10.5 1.5l-2 2M1.5 10.5l2-2M10.5 10.5l-2-2' stroke='%23ece8e1' stroke-width='1.4'/%3E%3C/svg%3E") center/contain no-repeat}
+#game #xCr b{color:#ece8e1}
+#game.x-fvdm .x-replay{display:none!important}
+/* online status chip (body child) and spike-carry prompt: keep clear of the new corners / ult emblem */
+#xMpHud.x-mphud{position:fixed!important;left:20px!important;top:auto!important;right:auto!important;bottom:134px!important;transform:none!important;z-index:9;padding:3px 8px!important;background:rgba(10,16,22,.68)!important;border:1px solid rgba(236,232,225,.14);color:#3fe0c6;font:600 9px/1.2 var(--hf)!important;letter-spacing:.12em!important;box-shadow:none!important;white-space:nowrap;pointer-events:none}
+body.x-obs-on #xMpHud.x-mphud{bottom:76px!important}
+body.x-obs-on #xPlate{display:none!important}
+body.x-obs-on #xReplay{display:none!important}
+#game #xSpkC{left:50%!important;top:auto!important;bottom:184px!important;transform:translateX(-50%)!important;font-size:11px!important;background:rgba(10,16,22,.72);padding:4px 8px;border:1px solid rgba(255,70,85,.4);z-index:7}
+
+@media (min-width:481px) and (pointer:fine){
+  /* top-centre: portrait strips, score plates, outlined hex timer and chevron notch */
+  #game .hud.x-top{left:50%!important;right:auto!important;transform:translateX(-50%)!important;top:8px!important;height:44px!important;gap:0!important;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+  #game .x-top .x-al,#game .x-top .x-en{height:44px!important;min-width:clamp(230px,24vw,320px)!important;padding:0 14px!important;gap:5px!important;background:linear-gradient(180deg,rgba(10,17,23,.9),rgba(10,17,23,.58))!important;border:0!important;border-top:2px solid var(--ha)!important;overflow:hidden}
+  #game .x-top .x-en{border-top-color:var(--he)!important}
+  #game .x-top .x-al{clip-path:polygon(10px 0,100% 0,100% 100%,0 100%)!important;justify-content:flex-end!important;padding-left:26px!important}
+  #game .x-top .x-en{clip-path:polygon(0 0,calc(100% - 10px) 0,100% 100%,0 100%)!important;justify-content:flex-start!important;padding-right:26px!important}
+  #game .x-top .x-al b,#game .x-top .x-en b{display:none!important}
+  #game .x-top .x-pp{gap:5px!important;align-items:center!important}
+  #game .x-top .x-pp i{width:30px!important;height:32px!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 1px 3px rgba(0,0,0,.45)!important}
+  #game .x-top .x-pp i::after{left:0!important;right:0!important;bottom:0!important;height:3px!important;background:var(--ha)!important}
+  #game .x-top .x-en .x-pp i::after{background:var(--he)!important}
+  #game .x-top .x-pp i.dead{filter:grayscale(1) brightness(.42)!important;opacity:.5!important}
+  #game .x-top .x-pp i.dead::after{background:rgba(236,232,225,.22)!important}
+  #game .x-top .x-pp i.ult::after{background:#fff4ac!important;box-shadow:0 0 4px #fff4ac!important}
+  #game .x-top .x-tm{display:flex;align-items:center;justify-content:center;height:44px!important;min-width:108px!important;padding:0 16px!important;font:700 26px/1 var(--hf)!important;letter-spacing:.01em!important;color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+  #game .x-top .x-tm::before{inset:0!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 44' preserveAspectRatio='none'%3E%3Cpath d='M10 1H98L107 13V31L98 43H10L1 31V13Z' fill='rgba(8,13,17,.92)' stroke='rgba(236,232,225,.8)' stroke-width='1.2'/%3E%3C/svg%3E") center/100% 100% no-repeat!important;clip-path:none!important}
+  #game .x-top .x-sc b{display:flex!important;align-items:center!important;justify-content:center!important;height:44px!important;min-width:42px!important;box-sizing:border-box;padding:0 6px!important;font:700 24px/1 var(--hf)!important;letter-spacing:0!important;color:#fff!important;background:rgba(10,17,23,.82)!important;clip-path:none!important;border-top:2px solid var(--ha)!important}
+  #game .x-top .x-sc b:last-child{border-top-color:var(--he)!important}
+  #game .x-top::after{display:block!important;content:""!important;position:absolute!important;left:50%!important;top:100%!important;width:34px!important;height:12px!important;margin:3px 0 0 -17px!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 12'%3E%3Cpath d='M2 1L17 10L32 1' fill='none' stroke='rgba(236,232,225,.7)' stroke-width='1.4'/%3E%3C/svg%3E") center/contain no-repeat!important;pointer-events:none}
+  #game .x-top.x-bpo::before{font-size:30px!important;margin-top:52px!important;padding:6px 28px 12px!important;letter-spacing:.08em!important}
+  #game .x-top.x-bpo::after{margin-top:96px!important;font-size:11px!important}
+  #game #xRNo{top:64px!important;font-size:9px!important;letter-spacing:.2em!important;padding:2px 10px 3px!important;background:rgba(8,13,17,.55)!important;color:rgba(236,232,225,.85)!important}
+
+  /* large map + map/FPS text */
+  #game .x-mapmeta{left:18px!important;top:10px!important;width:auto!important;max-width:360px!important;font-size:9px!important}
+  #game .x-mapmeta b{font-size:11px!important}
+  #game #xMap{left:14px!important;top:38px!important;width:236px!important;height:236px!important}
+
+  /* kill feed: stacked wide team plates */
+  #game .hud.x-fw{top:74px!important;right:14px!important;gap:6px!important}
+  #game #feed{gap:4px!important;font-size:12px!important;max-width:340px!important}
+  #game #feed .kf.kf--k{height:28px!important;min-width:280px!important;max-width:340px!important;box-shadow:0 1px 4px rgba(0,0,0,.35)!important}
+  #game #feed .kf--k .kf__n{font-size:12px!important;font-weight:600!important;padding:0 8px!important;gap:5px!important;min-height:28px!important}
+  #game #feed .kf--k>.kf__n:first-child::before,#game #feed .kf--k>.kf__n:nth-child(3)::after{width:24px!important;height:24px!important}
+  #game #feed .kf--k .kf__w{padding:0 8px!important;background:rgba(8,12,16,.82)!important}
+  #game #feed .kf--k .kf__w svg{width:42px!important;height:14px!important}
+  #game #feed .kf--k .kf__w .kf__hs,#game #feed .kf--k .kf__w .kf__wb{width:14px!important;height:14px!important}
+
+  /* buy-phase / spectate rosters: compact side loadout panels */
+  #xObs{top:auto!important;bottom:132px!important;padding:0 14px!important;align-items:flex-end!important}
+  #xObs.on{display:flex!important}
+  #xObs .x-obc{width:244px!important;gap:3px!important}
+  #xObs .x-obr{height:30px!important;gap:7px!important;padding:0 8px 0 4px!important;background:linear-gradient(90deg,rgba(10,16,22,.84),rgba(10,16,22,.46))!important;border-left:2px solid var(--ha)!important;border-bottom:1px solid rgba(236,232,225,.12)!important;border-radius:0!important}
+  #xObs .x-obc.en .x-obr{background:linear-gradient(270deg,rgba(10,16,22,.84),rgba(10,16,22,.46))!important;border-left:0!important;border-right:2px solid var(--he)!important}
+  #xObs .x-oba{width:26px!important;height:26px!important;border:1px solid rgba(255,255,255,.18)!important}
+  #xObs .x-obn{font-weight:700!important;font-size:11px!important;color:#fff!important}
+  #xObs .x-obw{opacity:.62!important;font-size:9px!important;letter-spacing:.06em!important}
+  #xObs .x-obcr{color:#ece8e1!important;font-size:10px!important}
+  #xObs .x-obh{height:2px!important;background:rgba(236,232,225,.16)!important}
+  #xObs .x-obh .hp{background:#ece8e1!important}
+  #xObs .x-obh .sh{background:var(--ha)!important}
+  #xObs .x-obu{display:flex!important;gap:2px!important;margin-top:2px!important}
+  #xObs .x-obu i{width:4px!important;height:4px!important}
+  #xObs .x-obu i.on{background:#ece8e1!important}
+  #xObs .x-obu.rdy i{background:#c79bff!important}
+
+  /* bottom-left vitals + nameplate */
+  #game .hud.x-bl{left:20px!important;right:auto!important;bottom:16px!important;transform:none!important;height:54px!important;min-width:0!important;padding:0 24px 8px 0!important;gap:6px!important;align-items:flex-end!important;justify-content:flex-start!important;background:none!important;border:0!important;overflow:visible!important;}
+  #game .x-bl #xArm{width:22px!important;height:26px!important;font-size:11px!important;font-weight:700!important;margin:0 0 4px 0!important}
+  #game .x-bl .x-hp{font:700 42px/.88 var(--hf)!important;letter-spacing:-.01em!important;color:#fff!important;text-shadow:0 2px 6px rgba(0,0,0,.65)}
+  #game .x-bl .x-hp.lo{color:#ff6b77!important}
+  #game .x-vb{left:0!important;right:24px!important;bottom:2px!important;gap:0!important;transform:skewX(-18deg);transform-origin:left bottom}
+  #game .x-vb i{height:3px!important;background:rgba(236,232,225,.22)!important}
+  #game .x-vb i+i{display:none!important}
+  #game .x-vb b{background:#ece8e1!important}
+  #game .x-bl::after{right:0!important;bottom:2px!important;width:18px!important;height:18px!important}
+  #game .x-plate{left:20px!important;bottom:80px!important}
+
+  /* bottom-centre abilities: larger X, full-width charged underlines, ultimate emblem + status */
+  #game .hud.x-ab{bottom:12px!important;padding:0!important;gap:4px!important;align-items:flex-end!important;}
+  #game .x-ab .x-as{width:62px!important;height:76px!important;padding-top:4px!important;position:relative!important}
+  #game .x-ab #jX{width:78px!important;height:84px!important}
+  #game .x-ab .x-as .x-ai{width:34px!important;height:34px!important;margin:0 auto!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.9))}
+  #game .x-ab #jX .x-ai{width:40px!important;height:40px!important}
+  #game .x-ab .x-as b{font:700 11px/1 var(--hf)!important;color:#ece8e1!important;opacity:.95!important;bottom:0!important;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+  #game .x-ab .x-as em{top:0!important;right:4px!important;font:600 10px/1 var(--hf)!important;color:#ece8e1!important;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+  #game .x-ab .x-as .x-pp{bottom:18px!important;gap:3px!important}
+  #game .x-ab .x-as .x-pp s{width:14px!important;height:4px!important;background:rgba(236,232,225,.22)!important}
+  #game .x-ab .x-as .x-pp s.on{background:var(--ha)!important;box-shadow:0 0 5px rgba(63,224,198,.55)!important}
+  #game .x-ab #xPips{bottom:20px!important;gap:3px!important}
+  #game .x-ab #jX .x-pip{width:5px!important;height:5px!important}
+  #game .x-ab .x-as::after{content:"";position:absolute;left:4px;right:4px;bottom:13px;height:2px;background:rgba(236,232,225,.16);pointer-events:none}
+  #game .x-ab .x-as:not(.off)::after{background:var(--ha);box-shadow:0 0 6px rgba(63,224,198,.55)}
+  #game .x-ab .x-as.off .x-ai{opacity:.42}
+  #game .x-ab #jX.rdy .x-ai{filter:drop-shadow(0 0 6px var(--ha)) drop-shadow(0 0 2px #fff)!important}
+  #game .x-ab #jX.rdy::after{background:var(--ha)!important}
+  #game .x-ab .x-as.x-eq,#game .x-ab #jX.x-eq{box-shadow:inset 0 0 0 2px rgba(255,255,255,.92)!important;background:rgba(255,255,255,.08)!important}
+  #game .x-ult{bottom:104px!important}
+  #game .x-st{left:calc(50% + 104px)!important;bottom:100px!important}
+
+  /* bottom-right: weapon panel, big ammo, credits, replay hint */
+  #game .x-brs{right:18px!important;bottom:14px!important;gap:4px!important}
+  #game .x-wpn{width:118px!important;height:34px!important}
+  #game .hud.x-br{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;height:auto!important;max-width:none!important;padding:0!important;justify-content:flex-end!important;align-content:flex-end!important;align-items:baseline!important;column-gap:4px!important;background:none!important;}
+  #game .x-br #xMag{font:700 42px/.86 var(--hf)!important;letter-spacing:-.01em!important;color:#ece8e1!important;text-shadow:0 2px 6px rgba(0,0,0,.65)}
+  #game .x-br .x-rs{font:600 20px/1 var(--hf)!important;opacity:.75!important;color:#ece8e1!important}
+  #game .x-br::before,#game .x-br::after{display:none!important}
+  #game #xCr{font:600 14px/1 var(--hf)!important;letter-spacing:.04em!important;color:#ece8e1!important}
+  #game .x-replay{right:18px!important;bottom:128px!important}
+}
+
+@media (max-width:820px){
+  #game .x-mapmeta{left:8px!important;top:38px!important;width:132px!important;max-width:132px!important;font-size:7px!important;line-height:1.15!important}
+  #game .x-mapmeta b{font-size:9px!important}
+  #game .x-mapmeta .x-mp-g{display:block;margin-left:0}
+  #game #xMap{left:6px!important;top:66px!important;width:132px!important;height:132px!important}
+  #game .hud.x-fw{top:58px!important;right:6px!important}
+  #game #feed{gap:3px!important;font-size:10px!important;max-width:calc(100vw - 150px)!important}
+  #game #feed .kf.kf--k{height:22px!important;min-width:0!important;max-width:100%!important}
+  #game #feed .kf--k .kf__n{font-size:10px!important;padding:0 5px!important;gap:4px!important;min-height:22px!important}
+  #game #feed .kf--k>.kf__n:first-child::before,#game #feed .kf--k>.kf__n:nth-child(3)::after{width:18px!important;height:18px!important}
+  #game #feed .kf--k .kf__w{padding:0 5px!important}
+  #game #feed .kf--k .kf__w svg{width:26px!important;height:9px!important}
+  #game #feed .kf--k .kf__w .kf__hs,#game #feed .kf--k .kf__w .kf__wb{width:11px!important;height:11px!important}
+  #game #feed .kf--k .kf__at{display:none!important}
+  #game #feed .kf--k .kf__n:has(.kf__at){display:flex!important;padding-top:0!important;padding-bottom:0!important}
+  #xObs{top:auto!important;bottom:126px!important;padding:0 6px!important;font-size:9px!important;align-items:flex-end!important}
+  #xObs.on{display:flex!important;top:auto!important;bottom:126px!important}
+  #xObs .x-obc{width:150px!important;gap:2px!important}
+  #xObs .x-obr{height:24px!important;gap:4px!important;padding:0 4px!important}
+  #xObs .x-oba{width:18px!important;height:18px!important}
+  #xObs .x-obn{font-size:9px!important;max-width:58px!important}
+  #xObs .x-obw{display:block!important;font-size:7px!important;opacity:.6!important;max-width:44px!important}
+  #xObs .x-obcr{font-size:8px!important}
+  #xObs .x-obh{height:2px!important}
+  #xObs .x-obu{display:flex!important;gap:1px!important;margin-top:1px!important}
+  #xObs .x-obu i{width:3px!important;height:3px!important}
+  #xObs .x-obm p{margin-bottom:1px!important;gap:3px!important}
+  #game .hud.x-bl{left:8px!important;right:auto!important;bottom:8px!important;transform:none!important;height:44px!important;min-width:0!important;padding:0 18px 6px 0!important;gap:4px!important;align-items:flex-end!important;justify-content:flex-start!important;background:none!important;border:0!important;overflow:visible!important}
+  #game .x-bl #xArm{width:17px!important;height:20px!important;font-size:9px!important;margin-bottom:3px!important}
+  #game .x-bl .x-hp{font-size:30px!important}
+  #game .x-vb{left:0!important;right:18px!important;bottom:1px!important;height:2px!important;transform:skewX(-18deg);transform-origin:left bottom}
+  #game .x-vb i{height:2px!important}
+  #game .x-bl::after{right:0!important;bottom:1px!important;width:14px!important;height:14px!important}
+  #game .x-plate{left:8px!important;bottom:58px!important;gap:5px!important}
+  #game .x-pla{width:32px!important;height:32px!important;font-size:12px!important}
+  #game .x-plm b{font-size:11px!important}
+  #game .x-pli{width:11px!important;height:11px!important}
+  #game .x-pli::before{font-size:6px!important}
+  #game .hud.x-ab{bottom:10px!important;padding:0!important;gap:0!important;align-items:flex-end!important}
+  #game .x-ab .x-as{width:44px!important;height:62px!important;padding-top:2px!important}
+  #game .x-ab #jX{width:54px!important;height:68px!important}
+  #game .x-ab .x-as .x-ai{width:23px!important;height:23px!important}
+  #game .x-ab #jX .x-ai{width:28px!important;height:28px!important}
+  #game .x-ab .x-as b{font-size:9px!important}
+  #game .x-ab .x-as em{font-size:8px!important;right:2px!important}
+  #game .x-ab .x-as .x-pp{bottom:14px!important;gap:2px!important}
+  #game .x-ab .x-as .x-pp s{width:10px!important;height:3px!important}
+  #game .x-ab #xPips{bottom:15px!important;gap:2px!important}
+  #game .x-ab #jX .x-pip{width:4px!important;height:4px!important}
+  #game .x-ab .x-as::after{left:3px;right:3px;bottom:10px;height:2px}
+  #game .x-ult{bottom:84px!important}
+  #game .x-ult-ring{width:44px!important;height:44px!important}
+  #game .x-ult-i{width:26px!important;height:26px!important}
+  #game .x-ult-pips i{width:3px!important;height:3px!important}
+  #game .x-st{left:auto!important;right:8px!important;bottom:82px!important;transform:none!important;font-size:8px!important;padding:3px 6px!important;gap:4px!important}
+  #game .x-st-i{width:11px!important;height:11px!important}
+  #game .x-brs{right:8px!important;bottom:8px!important;gap:2px!important}
+  #game .x-wpn{width:82px!important;height:24px!important}
+  #game .x-wpn svg{width:62px!important;height:16px!important}
+  #game .x-wpn span{font-size:6px!important;right:3px!important;bottom:1px!important}
+  #game .hud.x-br{height:auto!important;padding:0!important;column-gap:3px!important;max-width:none!important}
+  #game .x-br #xMag{font-size:28px!important}
+  #game .x-br #xMag::before{width:7px!important;height:13px!important;margin-right:3px!important}
+  #game .x-br .x-rs{font-size:14px!important}
+  #game .x-br em{height:15px!important;margin:0 3px!important}
+  #game #xCr{font-size:10px!important}
+  #game #xCr small::before{width:8px!important;height:8px!important;margin-right:3px!important}
+  #game .x-replay{display:none!important}
+  #xMpHud.x-mphud{left:8px!important;bottom:96px!important;font-size:8px!important;padding:2px 6px!important}
+  body.x-obs-on #xMpHud.x-mphud{bottom:98px!important}
+  #game #xSpkC{bottom:146px!important;font-size:9px!important}
+  body.x-obs-on #game #xSpkC{left:8px!important;top:206px!important;bottom:auto!important;transform:none!important;font-size:8px!important;padding:3px 6px!important}
+}
+
+@media (max-width:480px){
+  #game .hud.x-top{top:6px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;height:30px!important;gap:0!important;max-width:calc(100vw - 8px)!important;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  #game .x-top .x-al,#game .x-top .x-en{height:30px!important;min-width:0!important;padding:0 5px!important;gap:2px!important;background:linear-gradient(180deg,rgba(10,17,23,.9),rgba(10,17,23,.62))!important;border:0!important;border-top:2px solid var(--ha)!important;clip-path:none!important;overflow:hidden}
+  #game .x-top .x-en{border-top-color:var(--he)!important}
+  #game .x-top .x-al{justify-content:flex-end!important}
+  #game .x-top .x-en{justify-content:flex-start!important}
+  #game .x-top .x-al b,#game .x-top .x-en b{display:none!important}
+  #game .x-top .x-pp{display:flex!important;gap:2px!important;align-items:center!important}
+  #game .x-top .x-pp i{width:16px!important;height:20px!important;border:1px solid rgba(255,255,255,.14)!important}
+  #game .x-top .x-pp i::after{left:0!important;right:0!important;bottom:0!important;height:2px!important;background:var(--ha)!important}
+  #game .x-top .x-en .x-pp i::after{background:var(--he)!important}
+  #game .x-top .x-pp i.dead{filter:grayscale(1) brightness(.42)!important;opacity:.5!important}
+  #game .x-top .x-tm{display:flex!important;align-items:center!important;justify-content:center!important;height:30px!important;min-width:48px!important;padding:0 6px!important;font:700 16px/1 var(--hf)!important;letter-spacing:.01em!important;color:#fff!important}
+  #game .x-top .x-tm::before{inset:0!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 44' preserveAspectRatio='none'%3E%3Cpath d='M10 1H98L107 13V31L98 43H10L1 31V13Z' fill='rgba(8,13,17,.92)' stroke='rgba(236,232,225,.8)' stroke-width='1.2'/%3E%3C/svg%3E") center/100% 100% no-repeat!important;clip-path:none!important}
+  #game .x-top .x-sc b{display:flex!important;align-items:center!important;justify-content:center!important;height:30px!important;min-width:24px!important;padding:0 3px!important;font:700 16px/1 var(--hf)!important;color:#fff!important;background:rgba(10,17,23,.82)!important;clip-path:none!important;border-top:2px solid var(--ha)!important}
+  #game .x-top .x-sc b:last-child{border-top-color:var(--he)!important}
+  #game .x-top::after{display:block!important;content:""!important;position:absolute!important;left:50%!important;top:100%!important;width:24px!important;height:9px!important;margin:1px 0 0 -12px!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 12'%3E%3Cpath d='M2 1L17 10L32 1' fill='none' stroke='rgba(236,232,225,.7)' stroke-width='1.4'/%3E%3C/svg%3E") center/contain no-repeat!important;pointer-events:none}
+  #game #xRNo{top:40px!important;font-size:8px!important;letter-spacing:.16em!important;padding:2px 8px!important}
+  #game .x-top.x-bpo::before{font-size:22px!important;margin-top:34px!important;padding:4px 18px 8px!important}
+  #game .x-top.x-bpo::after{margin-top:68px!important;font-size:8px!important}
+}
+
+@media (min-width:481px) and (pointer:fine) and (max-height:560px){
+  #game .hud.x-top{top:4px!important;height:30px!important}
+  #game .x-top .x-al,#game .x-top .x-en{height:30px!important;min-width:clamp(150px,22vw,230px)!important;padding:0 8px!important;gap:3px!important}
+  #game .x-top .x-pp i{width:22px!important;height:22px!important}
+  #game .x-top .x-tm{height:30px!important;min-width:70px!important;font-size:18px!important}
+  #game .x-top .x-sc b{height:30px!important;min-width:28px!important;font-size:17px!important}
+  #game #xRNo{top:40px!important;font-size:8px!important}
+  #game .x-mapmeta{top:4px!important;font-size:7px!important}
+  #game .x-mapmeta b{font-size:9px!important}
+  #game #xMap{top:28px!important;width:150px!important;height:150px!important}
+  #game .hud.x-fw{top:46px!important}
+  #game #feed .kf.kf--k{height:22px!important;min-width:220px!important}
+  #game #feed .kf--k .kf__n{font-size:10px!important;min-height:22px!important;padding:0 5px!important}
+  #game #feed .kf--k>.kf__n:first-child::before,#game #feed .kf--k>.kf__n:nth-child(3)::after{width:18px!important;height:18px!important}
+  #xObs.on{display:none!important}
+  #game .hud.x-bl{left:10px!important;bottom:8px!important;height:40px!important;padding:0 18px 5px 0!important}
+  #game .x-bl .x-hp{font-size:28px!important}
+  #game .x-plate{left:10px!important;bottom:50px!important}
+  #game .x-pla{width:28px!important;height:28px!important;font-size:11px!important}
+  #game .x-plm b{font-size:10px!important}
+  #game .hud.x-ab{bottom:6px!important}
+  #game .x-ab .x-as{width:44px!important;height:54px!important}
+  #game .x-ab #jX{width:52px!important;height:58px!important}
+  #game .x-ab .x-as .x-ai{width:23px!important;height:23px!important}
+  #game .x-ab #jX .x-ai{width:27px!important;height:27px!important}
+  #game .x-ab .x-as b{font-size:9px!important}
+  #game .x-ab .x-as .x-pp{bottom:12px!important}
+  #game .x-ab .x-as .x-pp s{width:10px!important;height:3px!important}
+  #game .x-ab #xPips{bottom:13px!important}
+  #game .x-ab .x-as::after{bottom:8px}
+  #game .x-ult{bottom:68px!important}
+  #game .x-ult-ring{width:40px!important;height:40px!important}
+  #game .x-ult-i{width:24px!important;height:24px!important}
+  #game .x-st{bottom:64px!important;font-size:8px!important}
+  #game .x-replay{display:none!important}
+  #game .x-brs{right:10px!important;bottom:7px!important;gap:2px!important}
+  #game .x-wpn{width:82px!important;height:24px!important}
+  #game .x-wpn svg{width:60px!important;height:15px!important}
+  #game .x-br #xMag{font-size:28px!important}
+  #game .x-br .x-rs{font-size:14px!important}
+  #game #xCr{font-size:10px!important}
+}
+
+@media (pointer:coarse){
+  #game .x-replay{display:none!important}
+  #xMpHud.x-mphud{left:8px!important;bottom:96px!important;font-size:8px!important;padding:2px 6px!important}
+  body.x-obs-on #xMpHud.x-mphud{bottom:100px!important}
+  #game #xSpkC{bottom:146px!important;font-size:9px!important}
+  #game .x-ult{display:none!important}
+  #game .x-plate{left:8px!important;bottom:56px!important;gap:5px!important}
+  #game .x-pla{width:30px!important;height:30px!important;font-size:12px!important}
+  #game .x-plm b{font-size:10px!important}
+  #game .x-pli{width:10px!important;height:10px!important}
+  #game .x-st{left:auto!important;right:8px!important;bottom:76px!important;transform:none!important;font-size:8px!important}
+  #game .x-mapmeta{left:8px!important;top:36px!important;width:132px!important;max-width:132px!important;font-size:7px!important}
+  #game .x-mapmeta b{font-size:9px!important}
+  #game .x-mapmeta .x-mp-g{display:block;margin-left:0}
+  #game .x-brs{right:6px!important;bottom:6px!important;gap:2px!important}
+  #game .x-wpn{width:78px!important;height:22px!important}
+  #game .x-wpn svg{width:58px!important;height:14px!important}
+  #game .x-br #xMag{font-size:26px!important}
+  #game .x-br .x-rs{font-size:13px!important}
+  #game #xCr{font-size:10px!important}
+}
+</style>
 <div id="game">
   <div class="hud" id="scope"><i id="xScD" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#ff0000;width:2px;height:2px;opacity:.75"></i></div>
   <div class="hud" id="xAdsT"></div>
@@ -2803,6 +3123,7 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <div class="hud" id="xNs" aria-hidden="true"></div>
   <div class="hud" id="xSpkC" aria-label="You carry the Spike" style="display:none;position:fixed;left:50%;bottom:96px;transform:translateX(-50%);align-items:center;gap:6px;font:600 12px var(--sans);color:#ece8e1;pointer-events:none"><svg viewBox="0 0 40 34" width="18" height="16"><path d="M20 2l14 7v16l-14 7-14-7V9z" fill="#ff4655"/><circle cx="20" cy="17" r="4" fill="#1a0a0c"/></svg>SPIKE · G to drop</div>
   <canvas class="hud x-fr" id="xMap" width="320" height="320" aria-label="Minimap"></canvas>
+  <div class="hud x-fr x-mapmeta" id="xMapMeta"><b id="xMapLoc">Ascent Mid</b><span class="x-mp-l"><i>FPS del cliente:</i> <em id="xMapFps">60</em></span><span class="x-mp-g">Latencia de renderizado (GPU): 0.2ms</span></div>
   <div class="hud x-ban" id="xBan" aria-live="polite"></div>
   <div id="xSv" role="status" aria-live="polite"></div>
   <style>
@@ -2835,9 +3156,9 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
     @media (max-width:820px){.x-obs{top:max(232px,calc(50% - 70px));padding:0 8px;font-size:11px}.x-obc{width:148px;gap:2px}.x-obr{height:26px;gap:4px;padding:0 4px}.x-oba{width:18px;height:18px;font-size:11px}.x-obw,.x-obu{display:none}.x-obn{max-width:72px}.x-obm p{margin-bottom:2px}}
     @media (max-height:560px){.x-obs.on{display:none}}
     /* lane-ui4: the combat report (right:24px; top:38%, 300 px) sat on the enemy team column (right 12px, 240 / 224 / 148 px wide) while the side panels show: it moves to the column's left */
-    @media (min-height:561px){body:has(#xObs.on) .x-cbt{right:264px}}
-    @media (min-height:561px) and (max-width:1366px){body:has(#xObs.on) .x-cbt{right:248px}}
-    @media (min-height:561px) and (max-width:820px){body:has(#xObs.on) .x-cbt{right:168px;width:min(300px,calc(100vw - 336px))}}
+    @media (min-height:561px){body.x-obs-on .x-cbt{right:264px}}
+    @media (min-height:561px) and (max-width:1366px){body.x-obs-on .x-cbt{right:248px}}
+    @media (min-height:561px) and (max-width:820px){body.x-obs-on .x-cbt{right:168px;width:min(300px,calc(100vw - 336px))}}
     /* 2F round/highlight banner motion: VALORANT banners open with a line wipe from the centre (EST 0.38 s) with the title settling 1.1 -> 1, the sub line follows 0.15 s later. clip-path/transform/opacity only, once per banner. */
     /* ACE panel measured from ref/2f/gzvpAFBlPHs.webm 34.5-35.1 s (30 fps) + 36.5 s still: 380x95 px glass panel (pale olive ~rgba(196,196,140,.5), white corner ticks) centred at y 97-193 of 720, "ACE" white condensed ~56 px; a grey 380x22 "Me" strip below at y 203. Entry: two thin white lines (0-66 ms) open into the full panel (66-100 ms) with yellow-bright fill + pale-yellow glitchy text flashing for ~0.35 s, then fill relaxes and the text turns white at ~0.5 s; holds >= 3.4 s. */
     /* BUY PHASE panel measured from ref/2f/gzvpAFBlPHs.webm 0-0.5 s (20 fps): grey glass panel ~310x75 px centred ~y 100-175, white bold condensed "BUY PHASE" ~40 px, small spaced "PRESS [B] TO BUY" below, thin white edge lines with corner ticks; present for the whole first 0.5 s window. */
@@ -2875,8 +3196,13 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <div class="hud x-sh x-ss" id="xsS" style="background:rgba(15,25,35,.55);border:1px solid rgba(236,232,225,.14)"></div>
   <div class="hud x-sub" id="xSub">Retake · first to 4</div>
   <div class="hud x-bl x-fr"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/></svg><span id="xArm">0</span><span class="x-sep"></span><span class="x-hp" id="xHp">100</span><span class="x-vb" id="xVb" aria-hidden="true"><i><b id="xHpB"></b></i><i><b id="xArB"></b></i></span></div>
-  <div class="x-brs"><div class="hud x-fr" id="xCr"><small>Credits</small> <b id="xCrN">800</b></div>
-  <div class="hud x-br x-fr"><small id="xWn">Vandal</small><span id="xMag">25</span><em>|</em><span class="x-rs" id="xRs">75</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2h8l-1.5 20h-5z"/><path d="M8.7 7h6.6M9 11h6M9.3 15h5.4"/></svg></div></div>
+  <div class="x-brs"><div class="hud x-wpn" id="xWpn"><svg id="xWpnS" viewBox="0 0 64 20" aria-hidden="true"></svg><span id="xWpnN">Vandal</span></div>
+  <div class="hud x-br x-fr"><small id="xWn">Vandal</small><span id="xMag">25</span><em>|</em><span class="x-rs" id="xRs">75</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2h8l-1.5 20h-5z"/><path d="M8.7 7h6.6M9 11h6M9.3 15h5.4"/></svg></div>
+  <div class="hud x-fr" id="xCr"><small>Credits</small> <b id="xCrN">800</b></div></div>
+  <div class="hud x-replay" id="xReplay"><kbd>T</kbd><span>Mostrar interfaz de repetición</span></div>
+  <div class="hud x-plate" id="xPlate"><span class="x-pla" id="xPlateA"></span><div class="x-plm"><b id="xPlateN">You</b><i class="x-pli" id="xPlateI" aria-hidden="true"></i></div></div>
+  <div class="hud x-ult" id="xUlt" aria-hidden="true"><div class="x-ult-ring"><span class="x-ult-i" id="xUltI"></span></div><div class="x-ult-pips" id="xUltP"></div></div>
+  <div class="hud x-st" id="xSt" role="status"><i class="x-st-i" aria-hidden="true"></i><span id="xStT">RALENTIZADO</span></div>
   <script>/* HUD overhaul: thin health / armor bars mirror #xHp / #xArm text (read-only, writes only on change) */
   (function () { var hp = document.getElementById("xHp"), ar = document.getElementById("xArm"), hb = document.getElementById("xHpB"), ab = document.getElementById("xArB"), vb = document.getElementById("xVb"), lh = "", la = "";
     if (!hp || !ar || !hb || !ab) return;
@@ -13348,6 +13674,87 @@ function sbKill(by, victim, hs) { if (XTKILL) { if (SB[victim]) SB[victim].d++; 
 { const e0 = end; end = function (w, text) { try { const m = /^(.+?) defused the spike/i.exec(text || ""); const n = m ? m[1] : /defused/i.test(text || "") && w ? "You" : null; if (n && SB && SB[n]) SB[n].pd = (SB[n].pd || 0) + 1; } catch (e) {} return e0.apply(this, arguments); }; }
 const clk = (t) => { const s = Math.max(0, Math.ceil(t)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const setT = (id, v) => { const e = $(id); v = String(v); if (e.textContent !== v) e.textContent = v; };
+function xHudFullSync() {
+  const H = xHudFullSync, now = performance.now();
+  const bd = H.bd || (H.bd = document.body);
+  if (!H.obsEl) H.obsEl = $("xObs");
+  const obsOn = !!(H.obsEl && H.obsEl.classList.contains("on"));
+  if (H.obsOn !== obsOn) { H.obsOn = obsOn; bd.classList.toggle("x-obs-on", obsOn); }
+  const ldOn = !!window.xLdOn;
+  if (H.ldOn !== ldOn) { H.ldOn = ldOn; bd.classList.toggle("x-ld-on", ldOn); }
+  if (!H.ft) { H.ft = now; H.fc = 0; }
+  H.fc++;
+  if (now - H.ft >= 500) {
+    const dt = now - H.ft, fps = Math.max(1, Math.round(H.fc * 1000 / dt)); H.fc = 0; H.ft = now;
+    const fe = H.fpsEl || (H.fpsEl = $("xMapFps"));
+    if (fe && H.fps !== fps) { H.fps = fps; fe.textContent = fps; }
+    let loc = "Ascent";
+    try {
+      const mp = (typeof F_MAPN !== "undefined" && FV && F_MAPN[FV.map]) || "Ascent";
+      let c = "";
+      if (typeof xLoc === "function" && player && Number.isFinite(player.x) && Number.isFinite(player.z)) c = xLoc(player.x, player.z) || "";
+      loc = c && c !== mp ? mp + " " + c : mp;
+    } catch (e) {}
+    const le = H.locEl || (H.locEl = $("xMapLoc"));
+    if (le && H.loc !== loc) { H.loc = loc; le.textContent = loc; }
+  }
+  const ag = (typeof J !== "undefined" && J.pick) || "Jett";
+  const nm = (typeof MP !== "undefined" && MP && MP.on && MP.name) ? String(MP.name) : "You";
+  const pe = H.plEl || (H.plEl = $("xPlateN"));
+  if (pe && H.plN !== nm) { H.plN = nm; pe.textContent = nm; }
+  const pa = H.plA || (H.plA = $("xPlateA"));
+  if (pa && H.plAg !== ag) {
+    H.plAg = ag;
+    const src = typeof hudPortrait === "function" ? hudPortrait(ag) : "";
+    if (src) { pa.style.backgroundImage = "url(" + src + ")"; pa.textContent = ""; } else { pa.style.backgroundImage = ""; pa.textContent = String(ag)[0].toUpperCase(); }
+    pa.title = ag;
+  }
+  const pi = H.plI || (H.plI = $("xPlateI"));
+  if (pi && H.plIA !== ag) { H.plIA = ag; pi.dataset.a = String(ag)[0].toUpperCase(); pi.title = ag; }
+  const wnEl = H.wnEl || (H.wnEl = $("xWn"));
+  const w = wnEl && wnEl.textContent ? wnEl.textContent : "Vandal";
+  if (H.wn !== w) {
+    H.wn = w;
+    const wn = H.wnN || (H.wnN = $("xWpnN")); if (wn) wn.textContent = w;
+    const ws = H.wnS || (H.wnS = $("xWpnS"));
+    if (ws) {
+      let d = "";
+      try { d = (typeof BUY_SIL !== "undefined" && BUY_SIL[w]) || ""; } catch (e) {}
+      if (d) ws.innerHTML = '<path d="' + d + '"/>';
+      else if (/Knife|Blade/i.test(w)) ws.innerHTML = '<path d="M5 15l28-9 5 1-3 3-13 4-9 5H8z"/>';
+      else ws.innerHTML = '<path d="M4 12h30l6-4h16l4 4v4H4z"/>';
+    }
+  }
+  let ultReady = false, ultN = 0, ultC = 0;
+  try {
+    if (typeof jOn === "function" && jOn() && player && player.hp > 0) {
+      const u = K().u || 0; ultN = u; ultC = Math.min(J.ult || 0, u); ultReady = u > 0 && (J.ult || 0) >= u;
+    }
+  } catch (e) {}
+  const ue = H.ultEl || (H.ultEl = $("xUlt"));
+  if (ue) {
+    const on = ultReady && !(typeof XSPH !== "undefined" && XSPH && XSPH.on);
+    if (H.ultOn !== on) { H.ultOn = on; ue.classList.toggle("on", on); }
+    if (H.ultAg !== ag || H.ultN !== ultN) {
+      H.ultAg = ag; H.ultN = ultN; H.ultC = ultC;
+      const ui = H.ultI || (H.ultI = $("xUltI")); if (ui) ui.innerHTML = typeof abIco === "function" ? abIco(ag, 3) : "";
+      const up = H.ultP || (H.ultP = $("xUltP")); if (up) up.innerHTML = Array.from({ length: Math.max(0, ultN) }, (_, i) => '<i class="' + (i < ultC ? "on" : "") + '"></i>').join("");
+    } else if (H.ultC !== ultC) {
+      H.ultC = ultC; const up = H.ultP || (H.ultP = $("xUltP"));
+      if (up) for (let i = 0; i < up.children.length; i++) up.children[i].classList.toggle("on", i < ultC);
+    }
+  }
+  let slow = false;
+  try {
+    if (player && player.hp > 0) {
+      if (typeof xTagK === "function" && xTagK(player) < 0.99) slow = true;
+      if (typeof sgSlow === "function" && sgSlow(player) < 0.99) slow = true;
+      if (typeof BC !== "undefined" && BC && BC.pst > now) slow = true;
+    }
+  } catch (e) {}
+  const se = H.stEl || (H.stEl = $("xSt"));
+  if (se && H.slow !== slow) { H.slow = slow; se.classList.toggle("on", slow); }
+}
 function xHud() {
   if (mode === "surf") return;
   const duel = mode === "duel", me = duel ? du.wait <= 0 || player.hp > 0 : player.hp > 0;
@@ -13392,6 +13799,7 @@ function xHud() {
   let ce = ""; try { ce = J.pick === "Chamber" ? BC.eq : ""; } catch (e) {}
   if (ce === "hp" || ce === "sn") { setT("xWn", ce === "sn" ? "Tour De Force" : "Headhunter"); setT("xMag", ce === "sn" ? BC.td : J.q); setT("xRs", "—"); }
   if ($("xBoard").classList.contains("on")) { const t = performance.now(); if (!(t - (xHud.bt || 0) < 200)) { xHud.bt = t; board(); } } // per-frame perf: the open scoreboard rebuilt its whole table string every frame; 5 Hz is plenty
+  try { xHudFullSync(); } catch (e) {}
 }
 // Valorant-style scoreboard: score bar, two team tables, ACS = (damage + kills*50 + assists*25) / rounds, Econ = damage*1000 / credits spent
 function sbScore() { try { if (mode === "five") return [FV.you, FV.them, F_MAPN[FV.map] || "Ascent"]; if (mode === "duel") return [du.you, du.them, "Operator Duel"]; if (mode === "rifle") return [RF.you, RF.them, "Ascent"]; } catch (e) {} return [score.you, score.bots, "Ascent · B Site"]; }
