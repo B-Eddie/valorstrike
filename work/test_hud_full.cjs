@@ -1,9 +1,10 @@
 // Full HUD pass (Eddie reference 2026-12-17): static guards for the <style id="xHudFull"> layer, the HUD nodes, the
 // change-only sync hook and the 2026 real-client restyle pass (English-only HUD, minimap-only callout, bottom cluster).
-// Follow-up (Eddie desktop bottom-bar rebuild 2026-12-17): desktop-only @media block scales the four wide solid
-// trapezoid plates to ~half the width, large icons, 44-48 px-tall health/ammo digits, long ticked connector lines,
-// off-white ready / grey empty / mint-teal charged fills, diamond X pips just above the plate; phone stays compact.
-// Browser evidence: screenshots/hud_full/ (before = 185ccec, after = this pass, 1280x720 + 390x844, offline + online).
+// Follow-up (Eddie desktop bottom-bar rebuild 2026-12-17): desktop-only @media blocks scale the four wide flat
+// trapezoid plates to ~150x22 px at 1280x720, ~50 px white line icons, ~60 px tall light numerals (VS Hud 300),
+// long thin sloped connector lines with a small notch, glass-grey / teal active fills, small diamond X pips, labels below.
+// Final pass restores pass 2's thin-line style over pass 3's heavy numbers/icons without deleting earlier code.
+// Browser evidence: screenshots/hud_full/ (before = 456125e, after = this pass, 1280x720 + 390x844, offline + online).
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const i0 = html.indexOf('<style id="xHudValorant">'), i1 = html.indexOf('<style id="xHudFull">');
@@ -149,5 +150,34 @@ for (const s of [
 ]) assert(desk.includes(s), 'desktop bottom-bar rule missing: ' + s);
 assert(desk.indexOf('#game #xAb .x-as:not(.off)>i{') > 0 && desk.indexOf('#game #xAb .x-as:not(.off)>i{') < desk.indexOf('#game #xAb #jX.rdy>i,'), 'off-white ready fill precedes the teal charged-slot fill');
 assert(desk.indexOf('@media (min-width:821px){') < desk.indexOf('--hud-slot:clamp(108px'), 'wide desktop slot scale is inside the desktop-only media query (phone layout untouched)');
+// final desktop pass (Eddie pass-2 thin-line correction): 150x22 plates, 50 px thin icons, 60 px light numerals,
+// 1.5 px connectors with end notch, glass-grey / teal fills, small X pips, labels under plates; phone untouched.
+const finStart = css.indexOf('/* 2026-12 desktop bottom-bar final pass');
+assert(finStart > deskStart, 'final desktop bottom-bar pass appended after the pass 3 block');
+const fin = css.slice(finStart);
+assert(fin.length > 2500, 'final desktop bottom-bar pass present');
+for (const s of [
+  '@media (min-width:821px){',
+  '--hud-slot:clamp(120px,11.72vw,172px)', '--hud-gap:clamp(16px,1.55vw,24px)', '--hud-plate-h:clamp(18px,1.72vw,24px)',
+  '--hud-num:clamp(58px,5.65vw,76px)', '--hud-res:clamp(40px,4.06vw,56px)', '--hud-icon:clamp(44px,3.95vw,56px)',
+  'font-size:var(--hud-num)!important;font-weight:300!important;line-height:.84!important;font-family:"VS Hud","DIN","Arial Narrow",Arial,sans-serif!important',
+  'font-size:var(--hud-num)!important;font-weight:300!important;line-height:.84!important;font-family:"VS Hud","DIN","Arial Narrow",Arial,sans-serif!important;font-variant-numeric:tabular-nums!important;letter-spacing:.01em!important;color:#fff!important;opacity:1!important',
+  '#game .x-bl::before{content:""!important;', "M2 61H152L200 18H232L246 8", "stroke-width='1.5'",
+  '#game .x-brs::before{content:""!important;', "M2 8L16 18H52L104 61H208",
+  '#game #xAb .x-as::before{content:""!important;', "viewBox='0 0 150 22'", "d='M1 1H149L131 21H19Z'", "stroke-width='1.25'",
+  '#game #xAb .x-as>i{position:absolute!important;', 'clip-path:polygon(0 0,100% 0,87.6% 100%,12.4% 100%)!important',
+  'background:linear-gradient(180deg,rgba(248,246,240,.68) 0%,rgba(226,229,226,.58) 55%,rgba(194,201,201,.52) 100%)!important',
+  '#game #xAb .x-as:not(.off)>i{background:linear-gradient(180deg,#a6fbe9 0%,#6cefd5 50%,#34cfb3 100%)!important',
+  '#game #xAb #jX:not(.rdy)>i{',
+  '#game #xAb #jX.rdy>i,#game #xAb.x-ab[data-ag="Chamber"] #jQ:not(.off)>i{background:linear-gradient(180deg,#a6fbe9 0%,#6cefd5 50%,#34cfb3 100%)!important',
+  '#game #xAb .x-as .x-ai{position:absolute!important;', 'filter:drop-shadow(0 1px 2px rgba(0,0,0,.65))!important',
+  '#game #xAb #jX .x-pip{width:clamp(6px,.52vw,8px)!important;', '#game #xAb #jX .x-pip.on{background:#a8f8e6!important',
+  '#game #xAb.x-ab[data-ag="Chamber"] #jQ em{display:block!important;',
+  '#game .x-st{left:var(--hud-left)!important;', '#game .x-st.on{display:flex!important}'
+]) assert(fin.includes(s), 'final desktop bottom-bar rule missing: ' + s);
+assert(fin.indexOf('#game .x-bl .x-hp{') > 0 && fin.indexOf('#game .x-bl .x-hp{') < fin.indexOf('font-weight:300!important'), 'health numeral uses the light 300 weight');
+assert(fin.indexOf('#game #xAb .x-as::before{') > 0 && fin.indexOf('#game #xAb .x-as::before{') < fin.indexOf("d='M1 1H149L131 21H19Z'"), 'flat 150x22 trapezoid outline is defined in the final pass');
+assert(fin.indexOf('#game #xAb .x-as>i{') > 0 && fin.indexOf('#game #xAb .x-as>i{') < fin.indexOf('#game #xAb .x-as:not(.off)>i{'), 'translucent glass-grey plate fill precedes the teal active fill');
+assert(fin.indexOf('@media (min-width:821px){') > 0 && !fin.includes('max-width:820px') && !fin.includes('max-width:480px'), 'final bottom-bar pass is desktop-only (phone layout untouched)');
 assert(sync.includes('let slow = false;') && sync.includes('if (typeof xTagK === "function" && xTagK(player) < 0.99) slow = true;') && sync.includes('if (typeof sgSlow === "function" && sgSlow(player) < 0.99) slow = true;') && sync.includes('if (typeof BC !== "undefined" && BC && BC.pst > now) slow = true;'), 'SLOWED is derived only from live tag/orb slow sources (no forced spawn slow)');
-console.log('HUD full pass: English-only HUD; map/FPS/GPU line removed; minimap callout only; top bar / transparent minimap / inset bottom cluster / slim plates / teal fill / bullet marks / credits / SLOWED per 2026 refs; desktop wide solid-plate bottom bar (big icons/numbers, long ticked lines, off-white/grey/teal fills, X pips, Chamber Q badge); phone compact layout untouched; hidden weapon panel, nameplate, replay hint, ult ring, online chip; Chamber Q + X pips guarded');
+console.log('HUD full pass: English-only HUD; desktop bottom bar final pass (150x22 flat glass-grey/teal plates with thin white outline, 50 px thin white line icons, 60 px light VS Hud 300 health/ammo numerals, long 1.5 px sloped connectors with end notch, small diamond X pips, labels under plates, Chamber Q badge kept); phone compact layout untouched; SLOWED only from live slow sources; hidden weapon panel, nameplate, replay hint, ult ring, online chip');
