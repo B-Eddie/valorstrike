@@ -1,7 +1,8 @@
 // VALORANT defaults: ADS and Sniper Rifle Aim start on Toggle for a fresh profile, and old saves cannot force Hold.
 // Real right-button events through xMD: first click scopes in, next clicks cycle Operator / Chamber Tour De Force
 // 2.5x -> 5x, next click scopes out; Vandal ADS toggles in/out. A legacy vs.set with adsHold/sniperHold true loads
-// all other values but starts on Toggle; new saves write schema sv: 2 and keep an explicit Hold across a reload.
+// all other values but starts on Toggle; new saves write schema sv: 3 and keep an explicit Hold across a reload.
+// Pass 5 defaults also checked here: volume 100, Auto Re-enter Scope Off, HRTF Off, Show inventory Off.
 //   node work/test_default_aim_toggle.cjs
 const { boot, lsStore } = require("./page_harness.cjs");
 const assert = require("node:assert/strict");
@@ -40,7 +41,7 @@ const errs = (H, from) => JSON.stringify(H.errors.slice(from).map((e) => String(
   assertToggleUi(H);
   const expected = JSON.parse(xe(`JSON.stringify({
     adsHold: S.adsHold, sniperHold: S.sniperHold, autoRescope: S.autoRescope, opZoom: S.opZoom, togWalk: S.togWalk, togCrouch: S.togCrouch,
-    sens: S.sens, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: S.invMouse,
+    sens: S.sens, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: S.invMouse, vol: S.vol,
     sfx: S.sfx, voice: S.voice, allMus: S.allMus, agentMus: S.agentMus, videoMus: S.videoMus, muteBg: S.muteBg, hrtf: S.hrtf,
     sharpen: S.sharpen, outlines: S.outlines, vsync: S.vsync, mapNames: S.mapNames, leftHand: S.leftHand, invHoriz: S.invHoriz, netBuf: S.netBuf,
     corpses: S.corpses, blood: S.blood, tracers: S.tracers, showInv: S.showInv, hideHud: S.hideHud, teamXh: S.teamXh,
@@ -48,7 +49,7 @@ const errs = (H, from) => JSON.stringify(H.errors.slice(from).map((e) => String(
     miniRot: !!document.getElementById("xMiniRot").checked, miniCtr: !!document.getElementById("xMiniCtr").checked,
     xc: S.xc, xsd: S.xc.sd, xhd: S.xhd !== false
   })`));
-  assert.equal(expected.autoRescope, true, "Auto Re-enter Scope default On");
+  assert.equal(expected.autoRescope, false, "Auto Re-enter Scope default Off");
   assert.equal(expected.opZoom, "cycle", "Operator Zoom default Cycle");
   assert.equal(expected.togWalk, false, "Toggle Walk default off");
   assert.equal(expected.togCrouch, false, "Toggle Crouch default off");
@@ -57,13 +58,14 @@ const errs = (H, from) => JSON.stringify(H.errors.slice(from).map((e) => String(
   assert.equal(expected.adsSens, 1, "ADS sensitivity multiplier default 1");
   assert.equal(expected.invMouse, false, "invert mouse default off");
   assert.equal(expected.autoReload, false, "auto-reload default off");
+  assert.equal(expected.vol, 100, "Master volume default 100");
   assert.equal(expected.sfx, 100, "SFX volume default 100");
   assert.equal(expected.voice, 100, "voice-over volume default 100");
   assert.equal(expected.allMus, 100, "all music default 100");
   assert.equal(expected.agentMus, 40, "agent select music default 40");
   assert.equal(expected.videoMus, 40, "video music default 40");
   assert.equal(expected.muteBg, true, "mute music out of focus default on");
-  assert.equal(expected.hrtf, true, "HRTF default on");
+  assert.equal(expected.hrtf, false, "HRTF default off");
   assert.equal(expected.sharpen, false, "experimental sharpening default off");
   assert.equal(expected.outlines, true, "outlines default on");
   assert.equal(expected.vsync, false, "VSync default off");
@@ -74,7 +76,7 @@ const errs = (H, from) => JSON.stringify(H.errors.slice(from).map((e) => String(
   assert.equal(expected.corpses, true, "corpses default on");
   assert.equal(expected.blood, true, "blood default on");
   assert.equal(expected.tracers, true, "tracers default on");
-  assert.equal(expected.showInv, true, "show inventory default on");
+  assert.equal(expected.showInv, false, "show inventory default off");
   assert.equal(expected.hideHud, false, "hide HUD default off");
   assert.equal(expected.teamXh, false, "team-colour crosshair default off");
   assert.equal(expected.mmSize, 1, "minimap size default 1");
@@ -170,13 +172,14 @@ const errs = (H, from) => JSON.stringify(H.errors.slice(from).map((e) => String(
   assert.equal(H.errors.length, e0, "5v5 scope clicks: no page errors " + errs(H, e0));
 
   // 4. Legacy save with old Hold values: other saved settings load, ADS/sniper start on Toggle
-  const old = { sens: 1.37, vol: 42, sfx: 77, adsHold: true, sniperHold: true, autoRescope: true, opZoom: "cycle", agentMus: 33, videoMus: 22, hrtf: false, showInv: false, togCrouch: true };
+  const old = { sens: 1.37, vol: 42, sfx: 77, adsHold: true, sniperHold: true, autoRescope: true, opZoom: "cycle", agentMus: 33, videoMus: 22, hrtf: false, showInv: false, togCrouch: true }; // legacy non-default vol 42 kept; old default autoRescope On migrates Off
   const store = lsStore([["vs.set", JSON.stringify(old)]]);
   const Ho = boot({ ls: store });
   await advFor(Ho, 100);
-  const migrated = JSON.parse(Ho.xe('JSON.stringify({ adsHold: S.adsHold, sniperHold: S.sniperHold, sens: S.sens, vol: S.vol, sfx: S.sfx, agentMus: S.agentMus, videoMus: S.videoMus, hrtf: S.hrtf, showInv: S.showInv, togCrouch: S.togCrouch, hrtfUi: document.getElementById("xHrtf").checked, showInvUi: document.getElementById("xShowInv").checked })'));
+  const migrated = JSON.parse(Ho.xe('JSON.stringify({ adsHold: S.adsHold, sniperHold: S.sniperHold, autoRescope: S.autoRescope, sens: S.sens, vol: S.vol, sfx: S.sfx, agentMus: S.agentMus, videoMus: S.videoMus, hrtf: S.hrtf, showInv: S.showInv, togCrouch: S.togCrouch, hrtfUi: document.getElementById("xHrtf").checked, showInvUi: document.getElementById("xShowInv").checked, autoUi: document.querySelector("#xAutoRS button.on").dataset.v })'));
   assert.equal(migrated.adsHold, false, "legacy adsHold:true does not force Hold");
   assert.equal(migrated.sniperHold, false, "legacy sniperHold:true does not force Hold");
+  assert.equal(migrated.autoRescope, false, "legacy autoRescope:true migrates to Off"); assert.equal(migrated.autoUi, "0", "legacy Auto Re-enter Scope shows Off");
   assertToggleUi(Ho);
   assert.equal(migrated.sens, 1.37, "legacy sens preserved"); assert.equal(migrated.vol, 42, "legacy vol preserved"); assert.equal(migrated.sfx, 77, "legacy sfx preserved");
   assert.equal(migrated.agentMus, 33, "legacy agentMus preserved"); assert.equal(migrated.videoMus, 22, "legacy videoMus preserved");
@@ -187,7 +190,7 @@ const errs = (H, from) => JSON.stringify(H.errors.slice(from).map((e) => String(
   Ho.xe('document.querySelector("#xAimMode button[data-v=\'hold\']").click(); document.querySelector("#xSniperAim button[data-v=\'hold\']").click(); true');
   await advFor(Ho, 100);
   const saved = JSON.parse(store.getItem("vs.set"));
-  assert.equal(saved.sv, 2, "new save writes schema marker sv:2: " + JSON.stringify({ sv: saved.sv, adsHold: saved.adsHold, sniperHold: saved.sniperHold }));
+  assert.equal(saved.sv, 3, "new save writes schema marker sv:3: " + JSON.stringify({ sv: saved.sv, adsHold: saved.adsHold, sniperHold: saved.sniperHold }));
   assert.equal(saved.adsHold, true, "explicit Hold saved for ADS"); assert.equal(saved.sniperHold, true, "explicit Hold saved for sniper");
   assert.equal(saved.sens, 1.37, "new save keeps migrated settings");
   const Ho2 = boot({ ls: store });
@@ -206,8 +209,8 @@ const errs = (H, from) => JSON.stringify(H.errors.slice(from).map((e) => String(
   await advFor(Ho2, 100);
   assert.equal(Ho2.xe("S.adsHold"), false, "row reset returns ADS to Toggle default");
   const reset = JSON.parse(store.getItem("vs.set"));
-  assert.equal(reset.sv, 2); assert.equal(reset.adsHold, false, "row reset persists Toggle with sv:2");
+  assert.equal(reset.sv, 3); assert.equal(reset.adsHold, false, "row reset persists Toggle with sv:3");
 
-  console.log("default aim toggle: PASS (fresh Toggle defaults; Operator 2.5x -> 5x -> off; Tour De Force 2.5x -> 5x -> off; Vandal ADS on/off; legacy Hold saves migrate to Toggle while keeping other settings; explicit Hold saves sv:2 and reloads; row reset returns Toggle)");
+  console.log("default aim toggle: PASS (fresh Toggle defaults, volume 100, Auto Re-enter Scope Off, HRTF Off, Show inventory Off; Operator 2.5x -> 5x -> off; Tour De Force 2.5x -> 5x -> off; Vandal ADS on/off; legacy Hold/default saves migrate while keeping other settings; explicit Hold saves sv:3 and reloads; row reset returns Toggle)");
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

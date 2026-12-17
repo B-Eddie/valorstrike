@@ -146,8 +146,8 @@ const assert = require("node:assert/strict");
   assert.equal(xe("S.allMus"), 100, "row reset restores All music default");
   assert.equal(xe('document.querySelector("#sAllMus").value'), "100", "row reset restores All music slider");
   assert(resetRow("Show inventory"), "show inventory reset arrow clicked");
-  assert.equal(xe("S.showInv"), true, "row reset restores Show inventory default");
-  assert(xe('!document.getElementById("game").classList.contains("x-hideinv")'), "row reset clears inventory hide class");
+  assert.equal(xe("S.showInv"), false, "row reset restores Show inventory default Off");
+  assert(xe('document.getElementById("game").classList.contains("x-hideinv")'), "row reset keeps inventory hidden (Show inventory default Off)");
   assert(resetRow("Hide HUD in game"), "hide HUD reset arrow clicked");
   assert.equal(xe("S.hideHud"), false, "row reset restores Hide HUD default");
   assert(xe('!document.getElementById("game").classList.contains("x-hidehud")'), "row reset clears HUD hide class");
@@ -193,7 +193,7 @@ const assert = require("node:assert/strict");
 
   // keybind rows
   const kb = xe('({spike:XS.keys.spike,next:XS.keys.nextW,prev:XS.keys.prevW,zoom:XS.keys.zoomLvl,html:document.getElementById("xKb").innerHTML})');
-  assert.equal(kb.spike, "Digit4", "Equip Spike default 4"); assert.equal(kb.next, ""); assert.equal(kb.prev, ""); assert.equal(kb.zoom, "");
+  assert.equal(kb.spike, "Digit4", "Equip Spike default 4"); assert.equal(kb.next, "WheelUp", "Cycle Next Weapon default Wheel Up"); assert.equal(kb.prev, "WheelDown", "Cycle Previous Weapon default Wheel Down"); assert.equal(kb.zoom, "", "Toggle Zoom Level default unbound");
   assert(/Equip Spike/.test(kb.html) && /Cycle to Next Weapon/.test(kb.html) && /Toggle Zoom Level/.test(kb.html), "new keybind rows rendered");
 
   // persistence: vs.set saved the new fields

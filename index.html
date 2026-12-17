@@ -2637,7 +2637,7 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <div class="srow x-sr"><span class="st-l">Show Map Region Names</span><div class="seg" id="xMapNm"><button data-v="always" class="on">Always</button><button data-v="buy">Buy Phase</button><button data-v="never">Never</button></div></div>
   <div class="srow x-sr"><span class="st-l">First Person Handedness</span><div class="seg" id="xHand"><button data-v="right" class="on">Right</button><button data-v="left">Left</button></div></div>
   <div class="srow x-sr"><span class="st-l">Inventory Orientation</span><div class="seg" id="xInvO"><button data-v="v" class="on">Vertical</button><button data-v="h">Horizontal</button></div></div>
-  <div class="srow"><label for="xShowInv">Show inventory<br /><small class="st-n">Show the ammo and credits panel in game</small></label><input type="checkbox" id="xShowInv" role="switch" checked /></div>
+  <div class="srow"><label for="xShowInv">Show inventory<br /><small class="st-n">Show the ammo and credits panel in game</small></label><input type="checkbox" id="xShowInv" role="switch" /></div>
   <div class="srow"><label for="xHideHud">Hide HUD in game<br /><small class="st-n">Hide the in-game HUD. Pick this row again to show it.</small></label><input type="checkbox" id="xHideHud" role="switch" /></div>
   <div class="srow"><label for="xTeamXh">Use team colour for crosshair<br /><small class="st-n">Use your ally team colour for the crosshair</small></label><input type="checkbox" id="xTeamXh" role="switch" /></div>
   <div class="srow"><label for="xNetBuf">Network buffering display<br /><small class="st-n">Show the network buffering line in the FPS readout</small></label><input type="checkbox" id="xNetBuf" role="switch" /></div>
@@ -2652,7 +2652,7 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <p class="st-h">Aim</p>
   <div class="srow x-sr"><span class="st-l">Aim Down Sights (other weapons)</span><div class="seg" id="xAimMode"><button data-v="hold">Hold</button><button data-v="toggle" class="on">Toggle</button></div></div>
   <div class="srow x-sr"><span class="st-l">Sniper Rifle Aim</span><div class="seg" id="xSniperAim"><button data-v="hold">Hold</button><button data-v="toggle" class="on">Toggle</button></div></div>
-  <div class="srow x-sr"><span class="st-l">Auto Re-enter Scope<br /><small class="st-n">After a scoped shot, re-scope when the gun is ready while aim is held</small></span><div class="seg" id="xAutoRS"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Auto Re-enter Scope<br /><small class="st-n">After a scoped shot, re-scope when the gun is ready while aim is held</small></span><div class="seg" id="xAutoRS"><button data-v="1">On</button><button data-v="0" class="on">Off</button></div></div>
   <div class="srow x-sr"><span class="st-l">Operator Zoom<br /><small class="st-n">Cycle: aim again to change zoom level. Toggle: aim on or off; Toggle Zoom Level changes zoom</small></span><div class="seg" id="xOpZoom"><button data-v="cycle" class="on">Cycle</button><button data-v="toggle">Toggle</button></div></div>
   <p class="st-h">Movement</p>
   <div class="srow"><label for="xTogWalk">Toggle Walk<br /><small class="st-n">Press Walk once to walk, again to run</small></label><input type="checkbox" id="xTogWalk" role="switch" /></div>
@@ -2681,7 +2681,7 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <div class="x-xcs" id="xcSet"></div>
   </div>
   <div data-sp="v" id="xVid" role="tabpanel" aria-label="Video" hidden>
-  <div class="srow x-sr"><span class="st-l">Graphics quality <b id="vGQ">HIGH</b></span><div class="seg" id="xGQ"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high" class="on">High</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Graphics quality <b id="vGQ">MEDIUM</b></span><div class="seg" id="xGQ"><button data-v="low">Low</button><button data-v="medium" class="on">Medium</button><button data-v="high">High</button></div></div>
   <div class="srow x-sr"><span class="st-l">Limit FPS</span><div class="seg" id="xFpsL"><button data-v="auto">Auto</button><button data-v="0" class="on">Off</button><button data-v="60">60</button><button data-v="120">120</button><button data-v="144">144</button></div></div>
   <div class="srow x-sr"><span class="st-l">VSync</span><div class="seg" id="xVsync"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
   <div class="srow x-sr"><span class="st-l">Dynamic resolution</span><div class="seg" id="xGov"><button data-v="1">On</button><button data-v="0" class="on">Off</button></div></div>
@@ -2692,15 +2692,15 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <div class="srow x-sr"><span class="st-l">Anti-aliasing</span><div class="seg" id="xAA"><button data-v="1" class="on">On</button><button data-v="0">Off (faster on weak graphics)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Experimental sharpening<br /><small class="st-n">Adds contrast and colour to the game image (small GPU cost)</small></span><div class="seg" id="xSharp"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
   <div class="srow x-sr"><span class="st-l">Teammate and Spike outlines</span><div class="seg" id="xOutl"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
-  <div class="srow x-sr"><span class="st-l">Shadows</span><div class="seg" id="xShd"><button data-v="off" class="on">Off (coolest)</button><button data-v="map">Map only</button><button data-v="all">Everything (hotter)</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Shadows</span><div class="seg" id="xShd"><button data-v="off">Off (coolest)</button><button data-v="map" class="on">Map only</button><button data-v="all">Everything (hotter)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Skyline and far decor</span><div class="seg" id="xSky"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
   </div>
   <div data-sp="a" role="tabpanel" aria-label="Audio" hidden>
   <p class="st-h">Sounds</p>
-  <div class="st-sl"><div class="srow"><label for="sVol">Master volume</label><b id="vVol">70%</b></div><input type="range" id="sVol" min="0" max="100" step="1" value="70" /></div>
+  <div class="st-sl"><div class="srow"><label for="sVol">Master volume</label><b id="vVol">100%</b></div><input type="range" id="sVol" min="0" max="100" step="1" value="100" /></div>
   <div class="st-sl"><div class="srow"><label for="sSfx">Sound effects</label><b id="vSfx">100%</b></div><input type="range" id="sSfx" min="0" max="100" step="1" value="100" /></div>
   <div class="st-sl"><div class="srow"><label for="sVoice">Voice-over</label><b id="vVoice">100%</b></div><input type="range" id="sVoice" min="0" max="100" step="1" value="100" /></div>
-  <div class="srow"><label for="xHrtf">HRTF audio<br /><small class="st-n">Use head-related 3D audio for positional sounds</small></label><input type="checkbox" id="xHrtf" role="switch" checked /></div>
+  <div class="srow"><label for="xHrtf">HRTF audio<br /><small class="st-n">Use head-related 3D audio for positional sounds</small></label><input type="checkbox" id="xHrtf" role="switch" /></div>
   <p class="st-h">Music</p>
   <div class="st-sl"><div class="srow"><label for="sAllMus">All music</label><b id="vAllMus">100%</b></div><input type="range" id="sAllMus" min="0" max="100" step="1" value="100" /></div>
   <div class="st-sl"><div class="srow"><label for="sMus">Menu &amp; Lobby music</label><b id="vMus">40%</b></div><input type="range" id="sMus" min="0" max="100" step="1" value="40" /></div>
@@ -3148,9 +3148,9 @@ const toast = $("toast"); let tt;
 const say = (msg, ms) => { toast.textContent = msg; toast.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove("on"), ms || 1600); };
 document.querySelectorAll(".soon").forEach((b) => b.onclick = () => say("Coming soon"));
 // ---- settings, inventory, stats (in memory) ----
-const S = { sens: 0.4, vol: 70, sfx: 100, voice: 100, bright: 100, fps: false, xh: "#ffffff", diff: "normal", muted: false, weapon: "Vandal", hm: false, dn: false,
-  scopedSens: 1, adsSens: 1, invMouse: false, adsHold: false, sniperHold: false, autoRescope: true, togWalk: false, togCrouch: false, mmSize: 1, mmZoom: 1, mmCone: true, vsync: false, autoReload: false,
-  agentMus: 40, videoMus: 40, muteBg: true, mapNames: "always", leftHand: false, invHoriz: false, netBuf: false, corpses: true, blood: true, tracers: true, sharpen: false, outlines: true, opZoom: "cycle", adsSep: false, allMus: 100, hrtf: true, showInv: true, hideHud: false, teamXh: false }; // VALORANT parity: no auto-reload default, ADS and Sniper Rifle Aim default Toggle (adsHold / sniperHold false), aim assist removed (hidden row x-nv keeps legacy state) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
+const S = { sens: 0.4, vol: 100, sfx: 100, voice: 100, bright: 100, fps: false, xh: "#ffffff", diff: "normal", muted: false, weapon: "Vandal", hm: false, dn: false,
+  scopedSens: 1, adsSens: 1, invMouse: false, adsHold: false, sniperHold: false, autoRescope: false, togWalk: false, togCrouch: false, mmSize: 1, mmZoom: 1, mmCone: true, vsync: false, autoReload: false,
+  agentMus: 40, videoMus: 40, muteBg: true, mapNames: "always", leftHand: false, invHoriz: false, netBuf: false, corpses: true, blood: true, tracers: true, sharpen: false, outlines: true, opZoom: "cycle", adsSep: false, allMus: 100, hrtf: false, showInv: false, hideHud: false, teamXh: false }; // VALORANT parity pass 5: Master volume 100, Auto Re-enter Scope Off, HRTF Off, Show inventory Off, ADS and Sniper Rifle Aim default Toggle, no auto-reload default, aim assist removed (hidden row x-nv keeps legacy state) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
 let mode = "retake";
 // rate = shots/s, body/head/legs = damage 0-30 m, ff = [body, head, legs] past ffd m (ff2 past ffd2), rec = recoil. mag / rate / pel / damage
 // = models/valorant/weapon-calibration.js (= server weapons.json = valorant-api 13.08, floored; qa-36: was stale - Operator 0.75/s,
@@ -3796,9 +3796,18 @@ function xLobbyInit() {
   bind("settings persistence", () => { // sensitivity, touch aim, volume, brightness, FPS, difficulty and crosshair colour were in memory only: lost on every reload
     const K = "vs.set", mem = window.xSetMem || (window.xSetMem = { v: null });
     const save = () => setTimeout(save0, 0); // after the inputs' own handlers have updated S
-    const save0 = () => { const v = JSON.stringify({ sv: 2, sens: S.sens, tsens: S.tsens, vol: S.vol, sfx: S.sfx, voice: S.voice, bright: S.bright, fps: !!S.fps, diff: S.diff, xh: S.xh, hm: !!S.hm, dn: !!S.dn, xhd: S.xhd !== false, xc: S.xc, xcAds: S.xcAds, xct: xCTgt, adsSep: !!S.adsSep, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: !!S.invMouse, adsHold: S.adsHold !== false, sniperHold: S.sniperHold !== false, autoRescope: S.autoRescope !== false, togWalk: !!S.togWalk, togCrouch: !!S.togCrouch, mmSize: S.mmSize || 1, mmZoom: S.mmZoom || 1, mmCone: S.mmCone !== false, vsync: !!S.vsync, agentMus: S.agentMus, videoMus: S.videoMus, muteBg: S.muteBg !== false, mapNames: S.mapNames || "always", leftHand: !!S.leftHand, invHoriz: !!S.invHoriz, netBuf: !!S.netBuf, corpses: S.corpses !== false, blood: S.blood !== false, tracers: S.tracers !== false, sharpen: !!S.sharpen, outlines: S.outlines !== false, opZoom: S.opZoom || "cycle", allMus: S.allMus == null ? 100 : S.allMus, hrtf: S.hrtf !== false, showInv: S.showInv !== false, hideHud: !!S.hideHud, teamXh: !!S.teamXh }); mem.v = v; try { localStorage.setItem(K, v); } catch (e) {} };
+    const save0 = () => { const v = JSON.stringify({ sv: 3, sens: S.sens, tsens: S.tsens, vol: S.vol, sfx: S.sfx, voice: S.voice, bright: S.bright, fps: !!S.fps, diff: S.diff, xh: S.xh, hm: !!S.hm, dn: !!S.dn, xhd: S.xhd !== false, xc: S.xc, xcAds: S.xcAds, xct: xCTgt, adsSep: !!S.adsSep, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: !!S.invMouse, adsHold: S.adsHold !== false, sniperHold: S.sniperHold !== false, autoRescope: S.autoRescope !== false, togWalk: !!S.togWalk, togCrouch: !!S.togCrouch, mmSize: S.mmSize || 1, mmZoom: S.mmZoom || 1, mmCone: S.mmCone !== false, vsync: !!S.vsync, agentMus: S.agentMus, videoMus: S.videoMus, muteBg: S.muteBg !== false, mapNames: S.mapNames || "always", leftHand: !!S.leftHand, invHoriz: !!S.invHoriz, netBuf: !!S.netBuf, corpses: S.corpses !== false, blood: S.blood !== false, tracers: S.tracers !== false, sharpen: !!S.sharpen, outlines: S.outlines !== false, opZoom: S.opZoom || "cycle", allMus: S.allMus == null ? 100 : S.allMus, hrtf: S.hrtf !== false, showInv: S.showInv !== false, hideHud: !!S.hideHud, teamXh: !!S.teamXh }); mem.v = v; try { localStorage.setItem(K, v); } catch (e) {} };
     let o = null; try { o = JSON.parse(localStorage.getItem(K) || mem.v || "null"); } catch (e) { try { o = JSON.parse(mem.v || "null"); } catch (_) {} }
     if (o && typeof o === "object") {
+      // Pass 5 save schema (sv: 3): defaults changed for Master volume (70 -> 100), Auto Re-enter Scope (On -> Off),
+      // HRTF (On -> Off) and Show inventory (On -> Off). Older saves wrote those old defaults on every save, so those
+      // exact values migrate to the new defaults; any other saved value is the player's own and loads unchanged.
+      if (!(Number(o.sv) >= 3)) {
+        if (o.vol === 70 || o.vol === "70") delete o.vol;
+        if (o.autoRescope === true) delete o.autoRescope;
+        if (o.hrtf === true) delete o.hrtf;
+        if (o.showInv === true) delete o.showInv;
+      }
       // VALORANT parity settings (old saves have none of these keys: keep the defaults)
       if (typeof o.invMouse === "boolean") S.invMouse = o.invMouse;
       if (typeof o.togWalk === "boolean") S.togWalk = o.togWalk;
@@ -3840,6 +3849,7 @@ function xLobbyInit() {
       try { xcProfRender(-1); } catch (e) {}
       try { xParityApply(); } catch (e) {}
     }
+    try { xParityApply(); } catch (e) {} // apply fresh-profile defaults too (Show inventory off hides the inventory panel, HRTF off uses equalpower)
     ["sSens", "sTs", "sVol", "sBri", "sScoped", "sAds", "sSfx", "sVoice", "sMmSize", "sMmZoom", "sAgMus", "sVdMus", "sAllMus"].forEach((id) => { const el = $(id); if (el) { el.addEventListener("change", save); el.addEventListener("input", save); } });
     document.querySelectorAll(".seg").forEach((seg) => { if (["fps", "diff", "hm", "dn"].includes(seg.dataset.key) || ["xXhM", "xAimMode", "xSniperAim", "xAutoRS", "xVsync"].includes(seg.id)) seg.addEventListener("click", save); });
     ["input", "change"].forEach((t) => $("xcSet").addEventListener(t, save)); // crosshair options (rows are rebuilt by xcUI; the box stays)
@@ -14105,13 +14115,13 @@ const XS = { cap: "auto", res: "std", scale: "1", aa: xAA0, aim: "aim", shd: "of
 // ---- Keybinds: XS.keys maps logical action -> physical code; one capture-phase lookup at the keydown entry translates to the game's default codes ----
 const XKB = [["fwd", "Move forward", "KeyW"], ["back", "Move back", "KeyS"], ["left", "Move left", "KeyA"], ["right", "Move right", "KeyD"], ["walk", "Walk", "ShiftLeft"], ["crouch", "Crouch", "ControlLeft"], ["jump", "Jump", "Space"], ["use", "Use / Interact", "KeyF"], ["abC", "Ability C", "KeyC"], ["abQ", "Ability Q", "KeyQ"], ["abE", "Ability E", "KeyE"], ["abX", "Ultimate X", "KeyX"], ["reload", "Reload", "KeyR"], ["inspect", "Inspect", "KeyY"], ["drop", "Drop Spike", "KeyG"], ["ping", "Ping", "KeyZ"], ["comms", "Comms", "Period"], ["board", "Scoreboard", "Tab"], ["buy", "Buy menu", "KeyB"], ["pri", "Primary", "Digit1"], ["sec", "Secondary", "Digit2"], ["melee", "Melee", "Digit3"], ["spike", "Equip Spike", "Digit4"]];
 XKB.push(["spray", "Spray", "KeyT"]);
-XKB.push(["zoomLvl", "Toggle Zoom Level", "ZoomLvl", ""], ["nextW", "Cycle to Next Weapon", "CycleNext", ""], ["prevW", "Cycle to Previous Weapon", "CyclePrev", ""]);
+XKB.push(["zoomLvl", "Toggle Zoom Level", "ZoomLvl", ""], ["nextW", "Cycle to Next Weapon", "CycleNext", "WheelUp"], ["prevW", "Cycle to Previous Weapon", "CyclePrev", "WheelDown"]); // VALORANT defaults: Toggle Zoom Level unbound, Next/Previous Weapon on Mouse Wheel Up / Down
 // Secondary jump (VALORANT keeps a second Jump bind; bunny hoppers put it on the scroll wheel, since holding Space never re-jumps): sends the
 // same Space the game reads, unbound by default (4th field = default bind; the 3rd is still the code the game listens for).
 XKB.splice(XKB.findIndex((a) => a[0] === "jump") + 1, 0, ["jumpW", "Jump (alt)", "Space", ""]);
 const xKbDef = () => Object.fromEntries(XKB.map((a) => [a[0], a.length > 3 ? a[3] : a[2]]));
 XS.keys = xKbDef();
-try { let v = null; try { v = localStorage.getItem("vs.keys"); } catch (e) {} if (v == null) v = xAAMem.keys; if (v) { const o = JSON.parse(v); XKB.forEach((a) => { if (typeof o[a[0]] === "string") XS.keys[a[0]] = o[a[0]]; }); } } catch (e) {}
+try { let v = null; try { v = localStorage.getItem("vs.keys"); } catch (e) {} if (v == null) v = xAAMem.keys; if (v) { const o = JSON.parse(v); XKB.forEach((a) => { if (typeof o[a[0]] !== "string") return; if ((a[0] === "nextW" || a[0] === "prevW") && o[a[0]] === "") return; XS.keys[a[0]] = o[a[0]]; }); } } catch (e) {} // legacy vs.keys without schema: old unbound nextW/prevW "" keep the new WheelUp/WheelDown defaults
 let xKbRev = {}, xKbWait = null; const xKbDefSet = new Set(XKB.map((a) => a[2]));
 // capture listeners registered before the keymap layer below see the PHYSICAL key first: they must skip a trusted key the layer will
 // translate (remapped / unbound default) or swallow (a row waiting for a new key, e.g. Esc to cancel a rebind), or a rebound key keeps its old action

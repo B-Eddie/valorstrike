@@ -15,7 +15,7 @@ const X=c.S.xc,J=o=>JSON.parse(JSON.stringify(o));const D0=J(c.S.xc);
 assert(/const S = \{[^}]*xh: "#ffffff"/.test(s),'default crosshair colour white');
 // 1. Defaults = VALORANT's.
 assert.deepEqual(J({ol:X.ol,olo:X.olo,olt:X.olt,dot:X.dot,dto:X.dto,dt:X.dt,fade:X.fade}),{ol:true,olo:.5,olt:1,dot:false,dto:1,dt:2,fade:true});
-assert.deepEqual(J(X.inr),{on:true,op:.8,len:6,th:2,off:3,me:false,mm:1,fe:true,fm:1});assert.deepEqual(J(X.out),{on:true,op:.35,len:2,th:2,off:10,me:true,mm:1,fe:true,fm:1});assert.deepEqual(J(X.sd),{on:true,op:.75,th:1});
+assert.deepEqual(J(X.inr),{on:true,op:.8,len:6,th:2,off:3,me:false,mm:1,fe:true,fm:1});assert.deepEqual(J(X.out),{on:true,op:.35,len:2,th:2,off:10,me:true,mm:1,fe:true,fm:1});assert.deepEqual(J(X.sd),{on:true,op:.75,th:1,c:'#ff0000'});
 for(const k of ['Outline thickness','Center dot opacity','Fade crosshair with firing error','Inner movement error','Inner firing error multiplier','Outer movement error multiplier','Outer firing error','Sniper scope center dot','Sniper dot opacity'])assert(s.includes('["'+k+'"'),'settings row '+k);
 // 2. Line placement: the right arm of each set starts at cx + offset + its error (cx = 100 in the 2x canvas).
 const arms=()=>{const r=rects.filter(r=>r.c!=='#000'&&r.h===X.inr.th&&r.x>100);return J(r.map(q=>q.x-100).sort((a,b)=>a-b));};
