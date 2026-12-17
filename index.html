@@ -25171,7 +25171,7 @@ moveP=function(dt,run,hold){
  P.tagT=Math.max(0,(P.tagT||0)-dt);let speed=6.75*(kn?1:p.runSpeedMultiplier||.8)*(ads&&p.adsStats?p.adsStats.runSpeedMultiplier:1);const dis=J.dis>0;/* Reyna's Dismiss: 12 m/s top speed (wiki v8.11; server reyna.js DISMISS), intangible - no slow, no tag */if(dis)speed=12;else if(typeof sgSlow==='function')speed*=sgSlow(P);if(!dis)speed*=xHasteK();/* High Gear / Overdrive +35 %, other haste sources +10 % (wiki); online = the server's status, so prediction matches its motor */
  const native=typeof nmActive==='function'&&nmActive(),world={ground:(x,z,y)=>groundAt(x,z,.3,y),blocked:(x,z,r,y,h)=>(typeof tdmRoomBlock==='function'&&tdmRoomBlock(P,x,z,r,y))|| (native?sgBlk(x,z,r,y)||nmBlocked(native,x,z,r,y,h):blocked(x,z,r,y)),leash:native?(x,z,y,x0,z0)=>nmLeash(native,x,z,y,x0,z0):null,ceiling:native?(x,z,low,high)=>{const ray=moveP.cr||(moveP.cr=new THREE.Ray(new THREE.Vector3(),new THREE.Vector3(0,1,0)));ray.origin.set(x,low+.01,z);ray.direction.set(0,1,0);const hit=nmRayFirst(native.bvh,ray,THREE.DoubleSide);return !!hit&&hit.distance<high-low;}:null/* perf2: one scratch ray, allocation-free cast */,ropes:native&&native.ropes||null,ziplines:native&&native.ziplines||null};/* rope ascenders (shared motor ROPES; native_maps_runtime nmRopes) */
  const dsh=!!J.dash,bx0=P.x,bz0=P.z,sld=dsh&&J.dash.sl?J.dash:null;if(dsh){x=0;z=0;}if(sld&&typeof xSlideV==="function")xSlideV(sld);/* Neon slide: decelerating profile, crouched (xNeonSlide) *//* Jett Tailwind dash: movement keys are ignored while it runs (server the same) */
- const tap=!J.dr&&performance.now()-(VF.jumpTap||-1e9)<100;VF.jumpTap=0;/* a Space press released before this step (a quick tap, a rapid-trigger key, a low frame rate) still jumps: the motor sees the press now and the release next step */const result=VF.model.step(P,{x,z,jump:!!kk.Space||tap,glide:J.pick==='Jett'&&!!kk.Space,duck:!!(kk.ControlLeft||kk.ControlRight)||!!sld,walk:!!(kk.ShiftLeft||kk.ShiftRight),speed,tag:dis?1:xTagK(P),hold:!!hold||!!J.dr,use:!!kk.KeyF,f:(kk.KeyW?1:0)-(kk.KeyS?1:0),pitch:typeof pitch==='number'?pitch:0},dt,world);/* use / f / pitch: rope ascenders (Use grabs, W / S climb look-relative); the server reads the same from its input message (u, f, p) */
+ const tap=!J.dr&&performance.now()-(VF.jumpTap||-1e9)<100;VF.jumpTap=0;/* a Space press released before this step (a quick tap, a rapid-trigger key, a low frame rate) still jumps: the motor sees the press now and the release next step */const result=VF.model.step(P,{x,z,jump:!!kk.Space||tap,glide:J.pick==='Jett'&&!!kk.Space,duck:!!(kk.ControlLeft||kk.ControlRight)||!!sld,walk:!!(kk.ShiftLeft||kk.ShiftRight),speed,tag:dis?1:xTagK(P),hold:!!hold||!!J.dr,use:!!kk.KeyF,f:(kk.KeyW?1:0)-(kk.KeyS?1:0),pitch:typeof pitch==='number'?pitch:0,side:(kk.KeyD?1:0)-(kk.KeyA?1:0)},dt,world);/* use / f / side / pitch: rope ascenders (Use F grabs, a held movement key W / A / S / D climbs look-relative, releasing hangs, Shift walk is silent, Jump hops off); keys are the bound game codes (the keymap layer translates rebinds), and the server reads the same u, f, s, p, w, j from its input message */
  if(dsh&&!VF.model.dashStep(P,J.dash,dt,world)){J.dash=null;if(sld&&typeof xSlideEnd==="function")xSlideEnd(P,sld);}/* the slide's exit speed carries into the run */
  if(typeof xcPlayer==='function')xcPlayer(P,dt,world,bx0,bz0);/* character collision: the other living units are solid (shared motor bodies, as the server's step; CHARACTER COLLISION block) */
  if(result.landed){SFX.land();P.st=0;const fd=VF.model.fallDamage(result.drop);if(fd>0&&running&&mode!=='aim'&&mode!=='duel'&&!(typeof MP!=='undefined'&&MP.on)&&P.hp>0){P.hp=Math.max(0,P.hp-fd);try{updHud();}catch(e){}if(P.hp<=0)pDie('Fall','Fall');}} // fall damage: health only (shields ignored); online the server applies it
@@ -26198,7 +26198,7 @@ function netStepFlags(m){if(!NET.socket||!m||!Array.isArray(m.u))return;const al
 // than 15 m/s of real time (respawn / fog reappearance) is a teleport and banks nothing.
 let netStepT=0;function netSteps(){if(!(NET.socket&&MP.st==='game'&&running)){netStepT=0;return;}const now=performance.now(),dt=netStepT?Math.max(0,(now-netStepT)/1000):0;netStepT=now;const M=typeof window!=='undefined'&&window.ValorantFeel;if(!M||!M.footfall)return;
  for(const L of [bots,allies])for(const u of L){if(!u)continue;const q=u.g&&u.g.position;if(!u.alive||u.fog||!u.g||u.g.parent!==scene){u.fd=0;u.fsP=null;continue;}
-  const P=u.fsP,d=P?Math.hypot(q.x-P.x,q.z-P.z):0,mv=d>15*Math.max(dt,1/30)+.5?0:d;u.fsP={x:q.x,z:q.z};if(M.footfall(u,mv,Math.min(1,dt),!!u.loud)){try{SFX.step(q);}catch(err){}}}}/* walking / crouching (flag 0): the bank drains */
+  const P=u.fsP,d=P?Math.hypot(q.x-P.x,q.z-P.z)+(u.rope?Math.abs((q.y||0)-(P.y||0)):0):0,mv=d>15*Math.max(dt,1/30)+.5?0:d;u.fsP={x:q.x,y:q.y||0,z:q.z};if(M.footfall(u,mv,Math.min(1,dt),!!u.loud)){try{SFX.step(q);}catch(err){}}}}/* walking / crouching (flag 0): the bank drains; a rope climb moves vertically, so its distance is counted while on a rope (loud = no Shift walk) */
 if(typeof window!=='undefined')(window.XHK||(window.XHK=[])).push(netSteps);
 const netStep0=mpCliSnap;mpCliSnap=function(m){const r=netStep0.apply(this,arguments);netStepFlags(m);return r;};
 // Fog of war, casts (server fog.js fogCast): a cast from an enemy we can't see or hear comes without the caster's eye and
@@ -35919,10 +35919,12 @@ if(typeof xUbPost==='function'){const original=xUbPost;xUbPost=function(M){
 };}
 // ---- END ROCKLAN MOVEMENT ----
 // ---- ROPE ASCENDERS ----
-// VALORANT Split's rope ascenders on the page (wiki.playvalorant.com/en-us/Split: two Sewer -> A Lobby, one B Hell -> B Tower,
-// four in Vents; no other shipped map has ropes). The climb itself is the shared motor (vendor/valorant-feel.js = server
-// src/motor.cjs ROPES / ropeStep): the player's moveP passes world.ropes (feel_runtime.js), Use (F) grabs, W / S climb
-// look-relative, climbing past the top steps off, Jump pushes off, Use again lets go, guns fire with the rope spread. This block:
+// Rope ascenders on the page (Split's seven, plus Abyss, Breeze, Fracture, Icebox and Lotus: the shared motor ROPES). The climb
+// itself is the shared motor (vendor/valorant-feel.js = server src/motor.cjs ROPES / ropeStep), manual like real VALORANT: the
+// player's moveP passes world.ropes (feel_runtime.js); nothing attaches automatically, Use (F / the touch F button) grabs a rope
+// in reach; a held movement key (W / A / S / D) travels with W toward the crosshair (look up ascends, look down descends) and
+// S opposite; releasing the movement keys hangs in place; Walk (Shift / touch walk) is quiet; Jump hops off; climbing past the
+// top steps off; Use again lets go; guns fire with the rope spread. This block:
 //  - nmRopes (called by nmEnsure before nmConnected, as server world.js before its playable set and leash grid): C.ropes (the
 //    motor's ROPES[map]), the same nav links as the server (motor ropeLinks: lower <-> upper floor node of each rope, valid
 //    nodes) in C.ropeLinks and nav.adj, and the rope meshes: a cable from the lower floor to ~2.3 m above the upper floor (under
@@ -35935,7 +35937,8 @@ if(typeof xUbPost==='function'){const original=xUbPost;xUbPost=function(M){
 //    the server (one input message carries it, as fire pulses); an eased reconcile correction keeps the player on the rope;
 //  - the climb pose: a separate, last xUbPost wrapper (support hand on the rope, legs bent), undone in xUbPre; the
 //    third-person gait code is not touched;
-//  - "F  Grab rope" under the crosshair in reach of a rope ("F  Let go" while climbing); F there does not inspect the gun.
+//  - "<Use key>  Grab rope" under the crosshair in reach of a rope ("Let go" while attached, the player's bound Use key); Use
+//    there does not inspect the gun.
 var XRO = { off: 0.3, top: 2.3, err: 0, ray: null, useP: 0, el: null, geo: null, v0: [0, 0] };
 function xroVF() { return typeof window !== 'undefined' && window.ValorantFeel || null; }
 function xroRay(C, o, d, max) {
@@ -36092,6 +36095,7 @@ function xroNear() { const C = typeof nmActive === 'function' && nmActive(), VM_
   let el = XRO.el; const st = running && !paused && !(typeof FV !== 'undefined' && FV && FV.menu) ? xroNear() : 0;
   if (!st) { if (el && el.style.display !== 'none') el.style.display = 'none'; return; }
   if (!el) { el = XRO.el = document.createElement('div'); el.id = 'xroPrompt'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;top:calc(50% + 78px);transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;padding:6px 12px;background:rgba(15,25,35,.72);color:#ece8e1;font:600 14px/1 Arial,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap'; el.innerHTML = '<b style="display:inline-grid;place-items:center;min-width:22px;height:22px;border:1px solid #ece8e1;font-size:12px">F</b><span></span>'; document.body.append(el); }
+  try { const k = typeof xKbName === 'function' && typeof XS !== 'undefined' && XS.keys && XS.keys.use ? xKbName(XS.keys.use) : 'F'; if (el.firstChild && el.firstChild.textContent !== k) el.firstChild.textContent = k; } catch (e) {} // the player's bound Use key
   const text = st === 2 ? 'Let go' : st === 4 ? 'Ride zipline' : st === 5 ? 'Hold on' : 'Grab rope'; if (el.lastChild.textContent !== text) el.lastChild.textContent = text; if (el.style.display !== 'flex') el.style.display = 'flex';
 });
 addEventListener('keydown', (e) => { if (e.code !== 'KeyF' || e.repeat) return; try { if (xroNear() && typeof VM !== 'undefined' && VM.ins > 0) VM.ins = 0; } catch (er) {} }); // F at a rope is Use, not the weapon inspect

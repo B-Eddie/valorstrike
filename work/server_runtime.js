@@ -495,7 +495,7 @@ function netStepFlags(m){if(!NET.socket||!m||!Array.isArray(m.u))return;const al
 // than 15 m/s of real time (respawn / fog reappearance) is a teleport and banks nothing.
 let netStepT=0;function netSteps(){if(!(NET.socket&&MP.st==='game'&&running)){netStepT=0;return;}const now=performance.now(),dt=netStepT?Math.max(0,(now-netStepT)/1000):0;netStepT=now;const M=typeof window!=='undefined'&&window.ValorantFeel;if(!M||!M.footfall)return;
  for(const L of [bots,allies])for(const u of L){if(!u)continue;const q=u.g&&u.g.position;if(!u.alive||u.fog||!u.g||u.g.parent!==scene){u.fd=0;u.fsP=null;continue;}
-  const P=u.fsP,d=P?Math.hypot(q.x-P.x,q.z-P.z):0,mv=d>15*Math.max(dt,1/30)+.5?0:d;u.fsP={x:q.x,z:q.z};if(M.footfall(u,mv,Math.min(1,dt),!!u.loud)){try{SFX.step(q);}catch(err){}}}}/* walking / crouching (flag 0): the bank drains */
+  const P=u.fsP,d=P?Math.hypot(q.x-P.x,q.z-P.z)+(u.rope?Math.abs((q.y||0)-(P.y||0)):0):0,mv=d>15*Math.max(dt,1/30)+.5?0:d;u.fsP={x:q.x,y:q.y||0,z:q.z};if(M.footfall(u,mv,Math.min(1,dt),!!u.loud)){try{SFX.step(q);}catch(err){}}}}/* walking / crouching (flag 0): the bank drains; a rope climb moves vertically, so its distance is counted while on a rope (loud = no Shift walk) */
 if(typeof window!=='undefined')(window.XHK||(window.XHK=[])).push(netSteps);
 const netStep0=mpCliSnap;mpCliSnap=function(m){const r=netStep0.apply(this,arguments);netStepFlags(m);return r;};
 // Fog of war, casts (server fog.js fogCast): a cast from an enemy we can't see or hear comes without the caster's eye and

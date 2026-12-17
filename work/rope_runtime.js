@@ -1,8 +1,10 @@
 // ---- ROPE ASCENDERS ----
-// VALORANT Split's rope ascenders on the page (wiki.playvalorant.com/en-us/Split: two Sewer -> A Lobby, one B Hell -> B Tower,
-// four in Vents; no other shipped map has ropes). The climb itself is the shared motor (vendor/valorant-feel.js = server
-// src/motor.cjs ROPES / ropeStep): the player's moveP passes world.ropes (feel_runtime.js), Use (F) grabs, W / S climb
-// look-relative, climbing past the top steps off, Jump pushes off, Use again lets go, guns fire with the rope spread. This block:
+// Rope ascenders on the page (Split's seven, plus Abyss, Breeze, Fracture, Icebox and Lotus: the shared motor ROPES). The climb
+// itself is the shared motor (vendor/valorant-feel.js = server src/motor.cjs ROPES / ropeStep), manual like real VALORANT: the
+// player's moveP passes world.ropes (feel_runtime.js); nothing attaches automatically, Use (F / the touch F button) grabs a rope
+// in reach; a held movement key (W / A / S / D) travels with W toward the crosshair (look up ascends, look down descends) and
+// S opposite; releasing the movement keys hangs in place; Walk (Shift / touch walk) is quiet; Jump hops off; climbing past the
+// top steps off; Use again lets go; guns fire with the rope spread. This block:
 //  - nmRopes (called by nmEnsure before nmConnected, as server world.js before its playable set and leash grid): C.ropes (the
 //    motor's ROPES[map]), the same nav links as the server (motor ropeLinks: lower <-> upper floor node of each rope, valid
 //    nodes) in C.ropeLinks and nav.adj, and the rope meshes: a cable from the lower floor to ~2.3 m above the upper floor (under
@@ -15,7 +17,8 @@
 //    the server (one input message carries it, as fire pulses); an eased reconcile correction keeps the player on the rope;
 //  - the climb pose: a separate, last xUbPost wrapper (support hand on the rope, legs bent), undone in xUbPre; the
 //    third-person gait code is not touched;
-//  - "F  Grab rope" under the crosshair in reach of a rope ("F  Let go" while climbing); F there does not inspect the gun.
+//  - "<Use key>  Grab rope" under the crosshair in reach of a rope ("Let go" while attached, the player's bound Use key); Use
+//    there does not inspect the gun.
 var XRO = { off: 0.3, top: 2.3, err: 0, ray: null, useP: 0, el: null, geo: null, v0: [0, 0] };
 function xroVF() { return typeof window !== 'undefined' && window.ValorantFeel || null; }
 function xroRay(C, o, d, max) {
@@ -172,6 +175,7 @@ function xroNear() { const C = typeof nmActive === 'function' && nmActive(), VM_
   let el = XRO.el; const st = running && !paused && !(typeof FV !== 'undefined' && FV && FV.menu) ? xroNear() : 0;
   if (!st) { if (el && el.style.display !== 'none') el.style.display = 'none'; return; }
   if (!el) { el = XRO.el = document.createElement('div'); el.id = 'xroPrompt'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;top:calc(50% + 78px);transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:8px;padding:6px 12px;background:rgba(15,25,35,.72);color:#ece8e1;font:600 14px/1 Arial,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap'; el.innerHTML = '<b style="display:inline-grid;place-items:center;min-width:22px;height:22px;border:1px solid #ece8e1;font-size:12px">F</b><span></span>'; document.body.append(el); }
+  try { const k = typeof xKbName === 'function' && typeof XS !== 'undefined' && XS.keys && XS.keys.use ? xKbName(XS.keys.use) : 'F'; if (el.firstChild && el.firstChild.textContent !== k) el.firstChild.textContent = k; } catch (e) {} // the player's bound Use key
   const text = st === 2 ? 'Let go' : st === 4 ? 'Ride zipline' : st === 5 ? 'Hold on' : 'Grab rope'; if (el.lastChild.textContent !== text) el.lastChild.textContent = text; if (el.style.display !== 'flex') el.style.display = 'flex';
 });
 addEventListener('keydown', (e) => { if (e.code !== 'KeyF' || e.repeat) return; try { if (xroNear() && typeof VM !== 'undefined' && VM.ins > 0) VM.ins = 0; } catch (er) {} }); // F at a rope is Use, not the weapon inspect

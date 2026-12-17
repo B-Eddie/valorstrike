@@ -155,17 +155,20 @@ function slideFrom(P,world,rx,rz,height,bx,bz){const L=Math.hypot(rx,rz);if(L<1e
  for(let a=SLIDE_STEP;a<SLIDE_MAX-1e-9;a+=SLIDE_STEP){if(free(a,s)){hi=a;break;}lo=a;}
  for(let n=0;n<6;n++){const mid=(lo+hi)/2;if(free(mid,s))hi=mid;else lo=mid;}
  const d=dir(hi,s);let len=L*(1-f0)*Math.cos(hi);for(let n=0;n<5;n++,len/=2)if(ok(d[0]*len,d[1]*len))return [ox+d[0]*len,oz+d[1]*len,d[0],d[1],1];return f0>0?[ox,oz,ux,uz,0]:null;}
-// Rope ascenders (VALORANT Split; no other shipped map has ropes or ziplines: Icebox / Fracture are not in the game).
-// Seven ascenders per wiki.playvalorant.com/en-us/Split ("Two that allow players to get up from Sewer to A Lobby, One that
-// allows players to get up from B Hell to B Tower, Four that allow players to navigate through Vents"); spots from the wiki's
-// interactive map (Map:Split markers, fitted to this map's callouts, 0.8 m rms) snapped onto the collision mesh: each rope
-// hangs 0.5 m out from the upper floor's ledge face, near a side wall of the shaft as in the in-game screenshots.
+// Rope ascenders (Split, Abyss, Breeze, Fracture, Icebox and Lotus: ROPES below has every map's ropes).
+// Split's seven ascenders per wiki.playvalorant.com/en-us/Split ("Two that allow players to get up from Sewer to A Lobby, One
+// that allows players to get up from B Hell to B Tower, Four that allow players to navigate through Vents"); spots from the
+// wiki's interactive map (Map:Split markers, fitted to this map's callouts, 0.8 m rms) snapped onto the collision mesh: each
+// rope hangs 0.5 m out from the upper floor's ledge face, near a side wall of the shaft as in the in-game screenshots.
 // x, z: hang point (the climbing capsule's axis); y0 / y1: lower / upper floor; ex, ez: where the climber steps off at the top;
-// ty: height of that step-off move (clears the ledge lip). Behaviour (VALORANT): Use (F) near a rope attaches (also from the
-// ledge at the top, or mid-air); W / S climb look-relative (looking down past ~17 deg, W climbs down) at about Operator run
-// speed (dev Pearl Hogbash, 2020: "about the same speed as when running with an Operator"; walk held = walk speed), reached
-// almost at once; climbing past the top steps off onto the upper floor, reaching the floor at the bottom lets go; Jump pushes
-// off the rope, Use again lets go. Weapons fire on ropes with the rope spread (patch 6.11 / 12.09, see spread()).
+// ty: height of that step-off move (clears the ledge lip). Behaviour (VALORANT, manual like the real game): Use (F) near a
+// rope attaches (also from the ledge at the top, or mid-air); there is NO automatic attach, a unit walking into a rope stays
+// off it. On the rope, holding a movement key travels along it: W moves toward where the crosshair looks (look up ascends,
+// look down descends), S moves the opposite way, and A / D also travel toward the look; releasing every movement key stops
+// the climber and hangs in place. Climb speed is about Operator run speed (dev Pearl Hogbash, 2020: "about the same speed as
+// when running with an Operator"; Walk / Shift held = walk speed and silent). Climbing past the top steps off onto the upper
+// floor, reaching the floor at the bottom lets go; Jump hops off the rope at any point, Use again lets go. Weapons fire on
+// ropes with the rope spread (patch 6.11 / 12.09, see spread()).
 const ROPES={
  split:[
  {name:'B Hell - B Tower',x:-23.03,z:-8.9,y0:9,y1:13,ex:-21.1,ez:-8.9,ty:13.3},
@@ -208,34 +211,38 @@ const ZIPLINES={
  {name:'South-North one-way zipline',ax:2.5,az:16.25,ay:4.5,bx:-0.5,bz:-54.25,by:3.43,mode:'oneway',speed:12.5},
  {name:'North-South one-way zipline',ax:-7.25,az:-54.25,ay:3.55,bx:-4.25,bz:16.25,by:4.32,mode:'oneway',speed:12.5}]
 };
-// reach: Use grab distance from the rope (capsule axis); catch: walk-in catch distance; topCatch: walk-in catch at the upper step-off;
-// speed: 6.75 x Operator 0.76; accel: top speed in 0.1 s (patch 1.10: no sudden direction shifts); down: pitch under which W
-// climbs down; hold: time on the rope before Jump / Use / Use release may let go; cooldown: before the same unit can grab again;
+// reach: Use grab distance from the rope (capsule axis); catch / topCatch: legacy walk-in catch distances (no longer used:
+// ropes attach only with Use); speed: 6.75 x Operator 0.76; accel: top speed in 0.1 s (patch 1.10: no sudden direction
+// shifts); down: look-down pitch past which W / A / D travel down instead of up (crosshair direction; level climbs up);
+// hold: minimum time on the rope before Use again lets go (releasing Use never detaches; Jump hops off at any point); cooldown: before the same unit can grab again;
 // push: Jump-off speed away from the rope; exit: step-off duration; pull: smooth horizontal pull onto the rope axis (no snap).
 const ROPE_SG=new Set(['Shorty','Bucky','Judge']);
-const ROPE={reach:.9,catch:.9,topCatch:.55,speed:6.75*.76,accel:6.75*.76/.1,down:.3,hold:.2,cooldown:.35,push:3,exit:.2,pull:3.5};
+const ROPE={reach:.9,catch:.9,topCatch:.55,speed:6.75*.76,accel:6.75*.76/.1,down:.02,hold:.2,cooldown:.35,push:3,exit:.2,pull:3.5};
 function ropeFind(R,P){let best=-1,bd=Infinity;for(let k=0;k<R.length;k++){const r=R[k],d=Math.hypot(P.x-r.x,P.z-r.z),t=Math.hypot(P.x-r.ex,P.z-r.ez);
   let s=Infinity;if(d<=ROPE.reach&&P.y>=r.y0-.3&&P.y<=r.y1+.3)s=d;else if(t<=ROPE.reach+.4&&Math.abs(P.y-r.y1)<=.3)s=t;if(s<bd){bd=s;best=k;}}return best;}
-// Walk-in catch: a unit moving toward the rope inside its catch volume is pulled on without a Use press (no scan when idle).
+// Legacy walk-in catch helper (kept for callers of the old API; step() no longer calls it: ropes attach only with Use).
 function ropeCatch(R,P,input){const mx=input.x||0,mz=input.z||0,ml2=mx*mx+mz*mz;if(ml2<.0025)return -1;const catch2=ROPE.catch*ROPE.catch,top2=ROPE.topCatch*ROPE.topCatch;let best=-1,bd=Infinity;
  for(let k=0;k<R.length;k++){if(P.ropeSkip===k+1)continue;const r=R[k],dx=r.x-P.x,dz=r.z-P.z,d2=dx*dx+dz*dz;if(dx*mx+dz*mz<-.02*ml2)continue;
   if(d2<=catch2&&P.y>=r.y0-.3&&P.y<=r.y1+.3){if(d2<bd){bd=d2;best=k;}}
   else if(Math.abs(P.y-r.y1)<=.35){const ex=r.ex-P.x,ez=r.ez-P.z,t2=ex*ex+ez*ez;if(t2<=top2&&t2<bd){bd=t2;best=k;}}}return best;}
-// Climb direction -1..1: bots give input.climb; players give the forward axis (f, W = 1) and the camera pitch (+ up).
-function ropeClimb(input){if(input.climb!=null)return Math.max(-1,Math.min(1,+input.climb||0));const f=Math.max(-1,Math.min(1,+input.f||0));return (input.pitch||0)<-ROPE.down?-f:f;}
+// Climb direction -1..1: bots give input.climb; players give movement keys (f = W - S, side = D - A) and the camera pitch
+// (+ up). W moves toward where the crosshair looks (look up -> ascend, look down -> descend) and S is the opposite; A / D
+// are movement keys too and travel toward the look (a vertical rope has one axis); no movement key = 0 (hang in place).
+function ropeClimb(input){if(input.climb!=null)return Math.max(-1,Math.min(1,+input.climb||0));let f=Math.max(-1,Math.min(1,+input.f||0));const s=Math.max(-1,Math.min(1,+(input.side!=null?input.side:input.s||0)));if(!f&&s)f=1;if(!f)return 0;return (input.pitch||0)<-ROPE.down?-f:f;}
 function ropeLeave(P){P.ropeSkip=P.rope||0;P.rope=0;P.ropeT=0;P.ropeOut=null;P.ropeUse=false;P.ropeAt=null;P.ropeCd=ROPE.cooldown;}
-function ropeStep(P,input,dt,world,press){const r=world.ropes[P.rope-1];P.ropeT=(P.ropeT||0)+dt;P.ls=0;P.jumpBuffer=0;P.vx=P.vz=0;
+function ropeStep(P,input,dt,world,press,usePress){const r=world.ropes[P.rope-1];P.ropeT=(P.ropeT||0)+dt;P.ls=0;P.jumpBuffer=0;P.vx=P.vz=0;
  P.ch=approach(P.ch||0,0,C.crouchEye/C.crouchUp*dt);P.cr=false;P.wk=!!input.walk;const out={landed:false,jumped:false,speed:0,drop:0,rope:true};
  const done=()=>{const s=Math.abs(P.vy||0);P.mv=s>.1;P.sf=s/Math.max(.001,input.speed||1);P.speed=s;out.speed=s;P.fallTop=P.y;P.fallY=P.y;P.fallDrop=0;P.ropeAt=P.rope?[P.x,P.y,P.z]:null;return out;};
  if(P.ropeOut!=null){/* stepping off at the top: up to ty, then across onto the ledge (from the current offset, no snap) */P.ropeOut=Math.min(1,P.ropeOut+dt/ROPE.exit);const k=P.ropeOut,sx=P.ropeOX!=null?P.ropeOX:r.x,sz=P.ropeOZ!=null?P.ropeOZ:r.z;P.vy=0;P.x=sx+(r.ex-sx)*k;P.z=sz+(r.ez-sz)*k;P.y=r.ty;
   if(k>=1){ropeLeave(P);P.air=true;P.vy=0;P.takeoffSpeed=0;P.fallTop=P.y;}else P.air=false;return done();}
  let dx=r.x-P.x,dz=r.z-P.z,dl=Math.hypot(dx,dz);if(dl>1e-6){const mv=Math.min(dl,ROPE.pull*dt);P.x+=dx/dl*mv;P.z+=dz/dl*mv;}/* smooth pull onto the rope axis */
  P.air=false;
- if(press&&P.ropeT>=ROPE.hold){/* jump off: pushed away from the rope (along the move keys, else away from the ledge) */let jx=input.x||0,jz=input.z||0,l=Math.hypot(jx,jz);if(l<.1){jx=r.x-r.ex;jz=r.z-r.ez;l=Math.hypot(jx,jz)||1;}
+ if(press){/* Jump hops off the rope at any point: pushed away from the rope (along the move keys, else away from the ledge) */let jx=input.x||0,jz=input.z||0,l=Math.hypot(jx,jz);if(l<.1){jx=r.x-r.ex;jz=r.z-r.ez;l=Math.hypot(jx,jz)||1;}
   ropeLeave(P);P.vx=jx/l*ROPE.push;P.vz=jz/l*ROPE.push;P.vy=C.jumpSpeed;P.air=true;P.takeoffSpeed=ROPE.push;out.jumped=true;return done();}
- const use=!!input.use;if(use)P.ropeUse=true;
- if(P.ropeUse&&!use&&P.ropeT>=ROPE.hold){/* released Use: let go anywhere on the way */ropeLeave(P);P.vy=0;P.air=true;P.takeoffSpeed=0;P.fallTop=P.y;return done();}
- const c=use?ropeClimb(input):0,want=c*ROPE.speed*(input.walk?C.walk:1);P.vy=approach(P.vy||0,want,ROPE.accel*dt);let y=P.y+P.vy*dt;
+ if(usePress&&P.ropeT>=ROPE.hold){/* Use pressed again: let go where the climber hangs (no push) */ropeLeave(P);P.vy=0;P.air=true;P.takeoffSpeed=0;P.fallTop=P.y;return done();}
+ /* Releasing Use does nothing: the climber stays attached and hangs when no movement key is held. input.walk (Shift) is
+    walk speed and silent: the climb makes no footstep / rope sound cue while walk is held. */
+ const c=ropeClimb(input),want=c*ROPE.speed*(input.walk?C.walk:1);P.vy=c?approach(P.vy||0,want,ROPE.accel*dt):0;let y=P.y+P.vy*dt;/* no movement key: stop and hang in place */
  if(y>=r.y1){if(c>0&&!world.blocked(r.ex,r.ez,.4,r.ty,1.8)){P.y=r.y1;P.ropeOX=P.x;P.ropeOZ=P.z;P.ropeOut=0;P.vy=0;return done();}y=r.y1;if(P.vy>0)P.vy=0;}
  let floor=world.ground(r.x,r.z,Math.max(P.y,y)+.05);if(floor<r.y0-.6)floor=r.y0;/* over-void rope (Abyss Mid): the lower end hangs at y0, no floor to stand on */if(y<=floor){y=floor;if(P.vy<0)P.vy=0;if(c<0){P.y=y;ropeLeave(P);P.air=false;return done();}}
  P.y=y;return done();}
@@ -298,9 +305,10 @@ function step(P,input,dt,world){
  if(P.rope&&(!RS||!RS[P.rope-1]||!P.ropeAt||Math.abs(P.x-P.ropeAt[0])+Math.abs(P.y-P.ropeAt[1])+Math.abs(P.z-P.ropeAt[2])>1e-6))ropeLeave(P);
  if(RS){P.ropeCd=Math.max(0,(P.ropeCd||0)-dt0);
   if(P.ropeSkip&&!P.rope){const r=RS[P.ropeSkip-1];if(!r||((Math.hypot(P.x-r.x,P.z-r.z)>ROPE.catch+.35&&Math.hypot(P.x-r.ex,P.z-r.ez)>ROPE.topCatch+.35)||P.y<r.y0-.6||P.y>r.y1+.6))P.ropeSkip=0;}
-  if(!P.rope&&!(P.ropeCd>0)){let gk=-1;if(usePress)gk=ropeFind(RS,P);else if(input.x||input.z)gk=ropeCatch(RS,P,input);
-   if(gk>=0){const r=RS[gk];P.rope=gk+1;P.ropeT=0;P.ropeOut=null;P.ropeUse=false;P.vx=P.vz=P.vy=0;P.ropeAt=[P.x,P.y,P.z];}}
-  if(P.rope){P.jumpBuffer=0;const parts=Math.max(1,Math.ceil(dt0*128)),h=dt0/parts;let o=null,j=false;for(let k=0;k<parts&&P.rope;k++){o=ropeStep(P,input,h,world,press&&k===0);j=j||o.jumped;}if(o){o.jumped=j;if(!P.rope&&parts>1){/* let go mid-step: the rest of the step is ordinary movement */}return o;}}}
+  let attached=false;/* manual attach only: walking into a rope never grabs it (no walk-in catch) */
+  if(!P.rope&&!(P.ropeCd>0)&&usePress){const gk=ropeFind(RS,P);
+   if(gk>=0){const r=RS[gk];P.rope=gk+1;P.ropeT=0;P.ropeOut=null;P.ropeUse=false;P.vx=P.vz=P.vy=0;P.ropeAt=[P.x,P.y,P.z];attached=true;}}
+  if(P.rope){P.jumpBuffer=0;const parts=Math.max(1,Math.ceil(dt0*128)),h=dt0/parts;let o=null,j=false;for(let k=0;k<parts&&P.rope;k++){o=ropeStep(P,input,h,world,press&&k===0,usePress&&!attached&&k===0);j=j||o.jumped;}if(o){o.jumped=j;if(!P.rope&&parts>1){/* let go mid-step: the rest of the step is ordinary movement */}return o;}}}
  for(let k=0;k<parts;k++){
   const floor=world.ground(P.x,P.z,P.y),grounded=(P.vy||0)<=0&&(P.y<=floor+.025||supported(P,world,P.y,1.8-(P.ch||0)));
   P.ls=Math.max(0,(P.ls||0)-h);P.jumpBuffer=Math.max(0,(P.jumpBuffer||0)-h);P.duckFatigue=Math.max(0,(P.duckFatigue||0)-h*.55);

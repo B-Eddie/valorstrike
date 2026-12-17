@@ -1,5 +1,5 @@
 // Headless player-level check of every interactive map feature on all 11 maps.
-// Each rope: player at the rope presses Use (F), climbs up and slides back down; measured rise / drop.
+// Each rope: walking into the rope without Use does not attach; Use (F) grabs it, F released, W looking up climbs to the ledge, W looking down slides back down; measured rise / drop.
 // Each zipline: player mounts at an end (Use / auto-attach) and is carried to the far end; measured travel, time, speed.
 // Each door: player uses it or shoots it from the map; measured open/close state, blocking and player crossing.
 import fs from 'node:fs';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
@@ -24,21 +24,25 @@ function testRope(key,w,r,idx){
  try{
   // ---- climb up: Use at the lower end, hold W; optional jump-grab over void (Abyss Mid) starts at y0 too
   const {s,a}=fresh(w,key);
+  // no automatic attach: walk into the rope from 0.6 m away facing it, without Use
+  put(s,a,r.x+.6,r.y0+.02,r.z);a.look=Math.atan2(-(r.x-(r.x+.6)),-(r.z-r.z));s.step(DT);
+  for(let i=0;i<5;i++)cmd(s,a,{f:1});
+  assert.equal(a.rope,0,'auto-attached by walking into the rope without Use');
   put(s,a,r.x,r.y0+.02,r.z);s.step(DT);
   // place player one more time (first step may settle / fall slightly, over-void rope starts on its axis)
   put(s,a,r.x,r.y0+.02,r.z);
   cmd(s,a,{u:1});
   assert.equal(a.rope,idx+1,'Use did not grab the rope (rope='+a.rope+')');
   const yStart=a.y;let reachedTop=false,minY=a.y,maxY=a.y,steps=0;
-  while(steps++<260){ // up to 13 s
+  while(steps++<260){ // up to 13 s; F is released after the grab, W looking up does the climbing
    if(!a.alive)break;
-   if(a.rope){s.command(a,{t:'in',seq:seq++,r:a.look,p:0,f:1,s:0,u:1});s.step(DT);minY=Math.min(minY,a.y);maxY=Math.max(maxY,a.y);}
+   if(a.rope){s.command(a,{t:'in',seq:seq++,r:a.look,p:.3,f:1,s:0,u:0});s.step(DT);minY=Math.min(minY,a.y);maxY=Math.max(maxY,a.y);}
    else{cmd(s,a,{f:0});break;}
    if(!a.rope){reachedTop=Math.abs(a.y-r.y1)<.35&&Math.hypot(a.x-r.ex,a.z-r.ez)<.9;break;}
    if(a.y>=r.y1-.02){reachedTop=true;break;}
   }
   // finish the step-off if we stopped while still hanging at the top
-  if(a.rope&&reachedTop){for(let i=0;i<30&&a.rope;i++)cmd(s,a,{u:1,f:1});for(let i=0;i<10;i++)cmd(s,a,{f:0});}
+  if(a.rope&&reachedTop){for(let i=0;i<30&&a.rope;i++)cmd(s,a,{f:1,p:.3,u:0});for(let i=0;i<10;i++)cmd(s,a,{f:0});}
   if(!a.rope&&Math.hypot(a.x-r.ex,a.z-r.ez)<.9&&Math.abs(a.y-r.y1)<.5)reachedTop=true;
   const rise=a.y-yStart;
   assert(reachedTop,'climb did not reach the top ledge (y '+fmt(yStart)+' → '+fmt(a.y)+', ex '+fmt(a.x)+' ez '+fmt(a.z)+', rope '+a.rope+')');
@@ -50,10 +54,10 @@ function testRope(key,w,r,idx){
   put(s,a,r.ex,r.y1,r.ez);s.step(DT);s.step(DT);
   cmd(s,a,{u:1});
   let downOK=false,ropeY0=null,drop=0,downSteps=0;
-  if(a.rope){const yTop=a.y;cmd(s,a,{u:1,f:1,p:-.6});
-   while(downSteps++<220&&a.alive){ // up to 11 s, speed ~5.13 m/s
+  if(a.rope){const yTop=a.y;cmd(s,a,{u:0,f:1,p:-.6});
+   while(downSteps++<220&&a.alive){ // up to 11 s, speed ~5.13 m/s; F released, W looking down descends
     const wasRope=a.rope;
-    s.command(a,{t:'in',seq:seq++,r:a.look,p:-.6,f:1,s:0,u:1});s.step(DT);
+    s.command(a,{t:'in',seq:seq++,r:a.look,p:-.6,f:1,s:0,u:0});s.step(DT);
     drop=Math.max(drop,yTop-a.y);
     if(wasRope&&!a.rope&&a.y<=r.y0+.15){downOK=true;break;}
     if(!a.rope&&a.y<=r.y0+.15){downOK=true;break;}

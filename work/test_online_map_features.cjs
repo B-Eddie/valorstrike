@@ -50,11 +50,11 @@ const near=(a,b,eps=1e-6)=>Math.abs(a-b)<=eps;
  await until(()=>A.xe('MP.st')==='game'&&A.xe('NET.ready')&&B.xe('MP.st')==='game'&&B.xe('NET.ready'),90000,'start');
  await step(300);
  const R=cluster.room(code),S=R.sim,u=S.units.find(x=>x.human&&x.name==='A');
- const home=[u.x,u.y,u.z];
+ const home=[u.x,u.y,u.z];S.units.forEach(x=>{x.hp=1e9;x.armor=0;x.alive=true;});/* keep both teams up through the long feature run: no bot kill ends the round mid-test */
  const put=(x,y,z)=>{
-  Object.assign(u,{x,y,z,vx:0,vy:0,vz:0,rope:0,zip:0,ropeCd:0,zipCd:0,ropeAt:null,zipAt:null,ropeT:0,zipT:0,zipDir:0,zipS:0,ropeOut:null,ropeUse:false,useHeld:false,teleportAt:0});
+  Object.assign(u,{x,y,z,vx:0,vy:0,vz:0,hp:1e9,armor:0,alive:true,air:false,rope:0,zip:0,ropeCd:0,zipCd:0,ropeAt:null,zipAt:null,ropeT:0,zipT:0,zipDir:0,zipS:0,ropeOut:null,ropeUse:false,useHeld:false,teleportAt:0});
   u.input={};u.inputAt=0;
-  A.xe(`player.x=${x};player.y=${y};player.z=${z};player.vx=player.vz=player.vy=0;player.rope=0;player.zip=0;player.ropeCd=0;player.zipCd=0;player.ropeAt=null;player.zipAt=null;player.ropeT=0;player.zipT=0;player.zipDir=0;player.zipS=0;player.ropeOut=null;player.useHeld=false;keys.KeyF=false;keys.KeyW=false;keys.KeyS=false;true`);
+  A.xe(`player.hp=1e9;player.x=${x};player.y=${y};player.z=${z};player.vx=player.vz=player.vy=0;player.rope=0;player.zip=0;player.ropeCd=0;player.zipCd=0;player.ropeAt=null;player.zipAt=null;player.ropeT=0;player.zipT=0;player.zipDir=0;player.zipS=0;player.ropeOut=null;player.useHeld=false;keys.KeyF=false;keys.KeyW=false;keys.KeyS=false;keys.KeyA=false;keys.KeyD=false;keys.ShiftLeft=false;keys.Space=false;true`);
  };
  const both=(expr)=>[J(A,expr),J(B,expr)];
  const srvDoor=i=>({o:+S.doorState[i].o.toFixed(3),hp:S.doorState[i].hp});
@@ -152,17 +152,39 @@ const near=(a,b,eps=1e-6)=>Math.abs(a-b)<=eps;
  const ropes=Motor.ROPES[MAP]||[];
  if(ropes.length){
   for(const [n,H] of [['A',A],['B',B]]){const v=J(H,'({n:NM.current.ropes&&NM.current.ropes.length,g:!!(NM.current.ropeGroup&&NM.current.ropeGroup.children.length>0)})');ok(v.n===ropes.length,`${n} rope data ${v.n} != ${ropes.length}`);ok(v.g,`${n} rope meshes not built`);}
+  const loud=()=>{const r=S.rows().find(x=>x[0]===u.id);return r?r[23]:-1;};
   for(let i=0;i<ropes.length;i++){
    const r=ropes[i];
-   put(r.x,r.y0,r.z);
-   A.xe('keys.KeyF=true;keys.KeyW=true;true');
-   await step(250);
+   // Over-void ropes (Abyss Mid Catwalk): the lower end hangs in the air, so the player jumps to grab it; no standing settle.
+   const solid=Math.abs(S.world.ground(r.x,r.z,r.y0+.5)-r.y0)<.5;
+   // no automatic attach: step up to the rope from 0.6 m away, walking into it without Use (ropes with a floor at the foot)
+   let ox=null,oz=null;for(let k=0;k<12;k++){const x=r.x+Math.cos(k*Math.PI/6)*.6,z=r.z+Math.sin(k*Math.PI/6)*.6;if(!S.world.blocked(x,z,.4,r.y0,1.8)&&Math.abs(S.world.ground(x,z,r.y0+.5)-r.y0)<.5){ox=x;oz=z;break;}}
+   if(ox!=null){
+    put(ox,r.y0,oz);A.xe(`yaw=${Math.atan2(-(r.x-ox),-(r.z-oz))};pitch=0;keys.KeyW=true;true`);await step(150);
+    ok(u.rope===0,`rope ${r.name}: auto-attached walking into it without Use (rope ${u.rope})`);
+    A.xe('keys.KeyW=false;true');await step(100);
+   }
+   // settle on the rope foot (clear online correction) when the foot has a floor, then F attaches; F released; W looking up climbs
+   if(solid){put(r.x,r.y0,r.z);A.xe('keys.KeyF=false;true');await step(150);}
+   put(r.x,r.y0,r.z);A.xe('pitch=0;keys.KeyF=true;true');
+   if(!solid){/* over void: the page's F input must reach the server on its next tick, before the fall rescue returns the unit to its last floor */A.frameMs(50);await settle();await cluster.advance(50);A.frameMs(50);}
+   await step(200);
    ok(u.rope===i+1,`rope ${r.name}: server rope ${u.rope} != ${i+1}`);
-   ok(u.y>r.y0+.1,`rope ${r.name}: server did not climb (y ${u.y} from ${r.y0})`);
+   A.xe('keys.KeyF=false;keys.KeyW=true;pitch=.5;true');await step(350);
+   ok(u.y>r.y0+.1,`rope ${r.name}: server did not climb W look up (y ${u.y} from ${r.y0})`);
+   ok(loud()===1,`rope ${r.name}: climb without Shift is not loud (row [23] ${loud()})`);
    const a=J(A,'({rope:player.rope,y:player.y})');ok(a.rope===i+1,`rope ${r.name}: client A rope ${a.rope}`);ok(a.y>r.y0+.1,`rope ${r.name}: client A did not climb (y ${a.y})`);
    const b=J(B,'(()=>{const b=bots.find(b=>b.nid===0);return {rope:b.rope,y:b.g.position.y};})()');ok(b.rope===i+1,`rope ${r.name}: client B rope ${b.rope}`);ok(b.y>r.y0+.05,`rope ${r.name}: client B did not climb (y ${b.y})`);
-   A.xe('keys.KeyF=false;keys.KeyW=false;true');await step(250);
-   ok(u.rope===0,`rope ${r.name}: server still on rope ${u.rope}`);
+   // keys released: hangs in place on the rope
+   A.xe('keys.KeyW=false;true');await step(250);const hy=u.y;
+   ok(u.rope===i+1&&Math.abs(u.y-hy)<.01,`rope ${r.name}: does not hang when keys are released (rope ${u.rope}, y ${u.y} vs ${hy})`);
+   // Shift walk + W looking down descends silently, still attached
+   A.xe('keys.ShiftLeft=true;keys.KeyW=true;pitch=-.6;true');await step(300);A.xe('keys.KeyW=false;keys.ShiftLeft=false;true');await step(150);
+   ok(u.rope===i+1&&u.y<hy-.1,`rope ${r.name}: Shift + W look down did not descend (y ${u.y} from ${hy}, rope ${u.rope})`);
+   ok(loud()===0,`rope ${r.name}: Shift climb is not silent (row [23] ${loud()})`);
+   // Jump detaches at any point; both clients see it
+   A.xe('keys.Space=true;true');await step(150);A.xe('keys.Space=false;true');await step(300);
+   ok(u.rope===0,`rope ${r.name}: server still on rope ${u.rope} after Jump`);
    ok(J(A,'player.rope')===0,`rope ${r.name}: client A still on rope`);
    ok(J(B,'(()=>{const b=bots.find(b=>b.nid===0);return b.rope;})()')===0,`rope ${r.name}: client B still on rope`);
   }
