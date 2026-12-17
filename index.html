@@ -29314,8 +29314,10 @@ function xfwArg(n, extra) {
 }
 // an agents-18 lane entry (J.a18fx) made by a warm cast: its end() takes it out of the lane at once (never ticked) and
 // removes its meshes; the acid pool through its own free
-function xfwA18(E) { return { end() { try { const F = J.a18fx, i = F ? F.indexOf(E) : -1; if (i >= 0) F.splice(i, 1);
-  if (E.kind === "acidfx" && typeof a18AcidFree === "function") { if (!E.dead) a18AcidFree(E); } else for (const it of E.items || []) scene.remove(it.m); } catch (e) {} } }; }
+function xfwA18(E) { return { end() { try { const F = typeof J !== "undefined" && J ? J.a18fx : null, i = F ? F.indexOf(E) : -1; if (i >= 0) F.splice(i, 1); if (!E) return;
+  try { if (E.jx && typeof E.jx.end === "function") E.jx.end(); } catch (e) {}
+  try { if (E.kind === "armagchain" && typeof a18ArmagFree === "function") { a18ArmagFree(E.grp); E.grp = null; } else if (E.kind === "acidfx" && typeof a18AcidFree === "function") { if (!E.dead) a18AcidFree(E); } } catch (e) {}
+  for (const k in E) { const v = E[k]; try { if (v && v.isObject3D) { if (typeof jRel === "function") jRel(v); else if (v.parent) v.parent.remove(v); } else if (Array.isArray(v)) for (const it of v) if (it && it.m && it.m.isObject3D) { if (typeof jRel === "function") jRel(it.m); else if (it.m.parent) it.m.parent.remove(it.m); } } catch (e) {} } } catch (e) {} } }; }
 function xfwAgents() { const s = new Set(); try { if (typeof X_ALL_AG !== "undefined") for (const a of X_ALL_AG) s.add(a); } catch (e) {} try { if (J && J.pick) s.add(J.pick); } catch (e) {}
   try { for (const L of [bots, allies]) for (let i = 0; i < L.length; i++) { const a = L[i] && (L[i].agent || (typeof xAg === "function" && xAg(L[i]))); if (a) s.add(a); } } catch (e) {}
   try { if (typeof duelBot !== "undefined" && duelBot && duelBot.agent) s.add(duelBot.agent); } catch (e) {} return s; }
@@ -29341,13 +29343,14 @@ function xfwMats(set) { const s = set || new Set(); scene.traverse((o) => { if (
 function xFxWarm(warm) { let n = 0; const before = new Set(scene.children), mats0 = xfwMats(), hs = [], extra = [], ags = xfwAgents();
   const p2g0 = typeof P2G !== "undefined" && P2G.mark ? P2G.mark() : null; // warm casts create P2G rigs/gases; drop those after warm
   const sv0 = typeof svxC !== "undefined" && svxC.anim ? svxC.anim.length : -1;
-  const jf0 = typeof J !== "undefined" && J && Array.isArray(J.fx) ? new Set(J.fx) : null; // Sova's sparks (svxPart) go to the shared J.fx lane
+  const jf0 = typeof J !== "undefined" && J ? new Set(Array.isArray(J.fx) ? J.fx : []) : null; // Sova's sparks (svxPart) go to the shared J.fx lane
   const dfx0 = typeof dfxLive !== "undefined" && Array.isArray(dfxLive) ? new Set(dfxLive) : null;
-  const sm0 = typeof J !== "undefined" && J && Array.isArray(J.smokes) ? new Set(J.smokes) : null;
-  const zn0 = typeof J !== "undefined" && J && Array.isArray(J.zones) ? new Set(J.zones) : null;
-  const af0 = typeof J !== "undefined" && J && Array.isArray(J.a18fx) ? new Set(J.a18fx) : null;
+  const sm0 = typeof J !== "undefined" && J ? new Set(Array.isArray(J.smokes) ? J.smokes : []) : null;
+  const zn0 = typeof J !== "undefined" && J ? new Set(Array.isArray(J.zones) ? J.zones : []) : null;
+  const af0 = typeof J !== "undefined" && J ? new Set(Array.isArray(J.a18fx) ? J.a18fx : []) : null;
   const a180 = typeof J !== "undefined" && J && J.a18 ? Object.assign({}, J.a18) : null;
   const asm0 = typeof A18SM !== "undefined" && Array.isArray(A18SM) ? A18SM.slice() : null;
+  const sup0 = (() => { try { return [].concat(typeof bots !== "undefined" ? bots : [], typeof allies !== "undefined" ? allies : []).map((b) => b ? [b, b.supp] : null).filter(Boolean); } catch (e) { return []; } })();
   // Phoenix's Curveball pop is shared: xCbRing (an enemy bot's Curveball-type flash, enPop / jPop) plays phxCurvePop for any
   // agent, so it is warmed in every match (it linked 2 programs mid-match in a match without a Phoenix: bench Chamber).
   const T = XFW(), calls = [], cbOnly = !ags.has("Phoenix") && typeof phxCurvePop === "function";
@@ -29374,8 +29377,9 @@ function xFxWarm(warm) { let n = 0; const before = new Set(scene.children), mats
     if (dfx0 && typeof dfxLive !== "undefined" && Array.isArray(dfxLive)) for (let i = dfxLive.length - 1; i >= 0; i--) { const f = dfxLive[i]; if (!dfx0.has(f)) { try { dfxEnd({ fx: f }); } catch (e) {} } }
     if (sm0 && typeof J !== "undefined" && J && Array.isArray(J.smokes)) for (let i = J.smokes.length - 1; i >= 0; i--) if (!sm0.has(J.smokes[i])) J.smokes.splice(i, 1);
     if (zn0 && typeof J !== "undefined" && J && Array.isArray(J.zones)) for (let i = J.zones.length - 1; i >= 0; i--) if (!zn0.has(J.zones[i])) J.zones.splice(i, 1);
-    if (af0 && typeof J !== "undefined" && J && Array.isArray(J.a18fx)) for (let i = J.a18fx.length - 1; i >= 0; i--) if (!af0.has(J.a18fx[i])) J.a18fx.splice(i, 1);
-    if (a180 && typeof J !== "undefined" && J && J.a18) { for (const q in J.a18) if (!(q in a180)) delete J.a18[q]; Object.assign(J.a18, a180); }
+    if (af0 && typeof J !== "undefined" && J && Array.isArray(J.a18fx)) for (let i = J.a18fx.length - 1; i >= 0; i--) if (!af0.has(J.a18fx[i])) { try { xfwA18(J.a18fx[i]).end(); } catch (e) {} }
+    if (a180 && typeof J !== "undefined" && J && J.a18) { for (const q in J.a18) if (!(q in a180)) { const v = J.a18[q]; try { if (v && v.isObject3D) jRel(v); else if (v && v.m && v.m.isObject3D) jRel(v.m); } catch (e) {} delete J.a18[q]; } Object.assign(J.a18, a180); }
+    for (const [b, s] of sup0) { try { if (s === undefined) delete b.supp; else b.supp = s; } catch (e) {} }
     if (asm0 && typeof A18SM !== "undefined" && Array.isArray(A18SM)) { for (const q of A18SM) if (asm0.indexOf(q) < 0) { try { scene.remove(q.m); } catch (e) {} } A18SM.length = 0; for (const q of asm0) A18SM.push(q); }
     if (p2g0 && typeof P2G !== "undefined" && P2G.prune) { try { P2G.prune(p2g0); } catch (e) {} } }); };
   XFWP.push(end);
