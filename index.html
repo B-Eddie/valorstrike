@@ -14414,6 +14414,7 @@ function xWarmLazy() { return xNoRng(() => { const warm = []; try {
   if (typeof xBlob !== "undefined" && xBlob.mat && xBlob.mat.map && renderer.initTexture) renderer.initTexture(xBlob.mat.map); // its program is the shared basic+map one; only the texture was new
   try { if (typeof dfxPhTex !== "undefined" && dfxPhTex && renderer.initTexture) renderer.initTexture(dfxPhTex); } catch (e) {} // one shared duelist placeholder (all dfx names until their PNG loads): uploaded here, not on the first effect of each kind
   if (typeof muzzle !== "undefined" && muzzle.material.map && renderer.initTexture) (renderer.initTexture(muzzle.material.map), ["pistol", "smg", "rifle", "shotgun", "sniper"].forEach((k) => renderer.initTexture(XMZ[k].t))); // first-person muzzle flash: uploaded on the first shot otherwise
+  try { if (typeof xsaCasing === "function") warm.push(xsaCasing()); } catch (e) {} // planted Spike defuse casing (xsaCasing): its Lambert band would link its program on the first defuse otherwise
   for (const m of warm) scene.add(m); } catch (e) {} return warm; }); }
 // drawcalls spikes: upload every texture the warm-up scene holds (hidden effect / ability parts included), so none is first
 // uploaded on the frame it is first drawn; three skips a texture already at its current version
