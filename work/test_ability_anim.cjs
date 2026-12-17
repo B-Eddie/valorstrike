@@ -22,10 +22,11 @@ const root=path.join(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.
 const A0='// ---- ABILITY ANIM ----',B0='// ---- END ABILITY ANIM ----',a0=html.indexOf(A0),b0=html.indexOf(B0);
 let n=0;const fails=[];const ok=(c,m)=>{if(c)n++;else{fails.push(m);if(process.env.VERBOSE)console.log('FAIL',m);}};
 const AG=['Jett','Phoenix','Sova','Sage','Reyna','Omen','Killjoy','Raze','Skye','Breach','Cypher','Chamber'],KEYS='cqex';
-// the a18 agents with authored Rocklan donor sets (0603915), covered since their cast hook: offline they reach the FP
-// layer through the agents18 sig-check wrapper, online through the XABC confirm pipeline (a18CastReq). Astra stays out:
-// her casts need a placed star / the tactical map, which this flow does not drive.
+// all 18 added agents (A18SET): offline they reach the FP layer through the agents18 sig-check wrapper, online
+// through the XABC confirm pipeline (a18CastReq). Offline the conditional casts get their real precondition fixture
+// below (Reyna soul orbs, Astra placed Star, Clove recent kill) so every key is exercised as a real cast.
 const AGX=['Brimstone','Gekko','Yoru'];
+const ALL=AG.concat(['Astra','Brimstone','Clove','Harbor','Miks','Viper','Hush','Iso','Neon','Waylay','Yoru','Fade','Gekko','KAY/O','Tejo','Deadlock','Veto','Vyse']);
 (async()=>{
  // ---- 1. installed ------------------------------------------------------------------------------------------------
  ok(a0>0&&b0>a0,'ABILITY ANIM block installed in index.html');
@@ -36,7 +37,7 @@ const AGX=['Brimstone','Gekko','Yoru'];
   ok(/xEqType\(k, ag\)/.test(rest)&&!/function xEqType\(/.test(rest),'base page calls xEqType without defining it (the relay ReferenceError this block fixes)');}
  // ---- 2. pure key poses -------------------------------------------------------------------------------------------
  const P={THREE:require('./valorant_rigs').T,window:{},console,Math};vm.createContext(P);vm.runInContext(BLOCK,P);const L=P.window.xAbilityAnim;ok(!!L,'block export');
- for(const ag of AG.concat(AGX))for(const k of KEYS){if(ag==='Jett'&&k==='x')continue;const t=L.type(ag,k);ok(!!L.XABA_ST[t]&&L.XABA_TY[ag]&&L.XABA_TY[ag][k]===t,`${ag} ${k}: typed third-person cast style (${t})`);}
+ for(const ag of ALL)for(const k of KEYS){if(ag==='Jett'&&k==='x')continue;const t=L.type(ag,k);ok(!!L.XABA_ST[t]&&L.XABA_TY[ag]&&L.XABA_TY[ag][k]===t,`${ag} ${k}: typed third-person cast style (${t})`);}
  const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
  for(const ty in L.XABA_ST){const S=L.XABA_ST[ty],r0=L.key(ty,0),r1=L.key(ty,1);let far=0;for(let u=0;u<=1;u+=.02)far=Math.max(far,d(L.key(ty,u).R,r0.R),d(L.key(ty,u).L,r0.L));
   ok(far>.25,`${ty}: a hand leaves the rest pose by ${far.toFixed(2)} m`);ok(d(r0.R,r1.R)<1e-9&&Math.abs(r1.tw)<1e-9&&Math.abs(r1.le)<1e-9,`${ty}: ends at rest`);ok(L.env(0,S.T)===0&&L.env(S.T,S.T)===0&&L.env(S.T/2,S.T)===1,`${ty}: envelope 0 -> 1 -> 0`);}
@@ -71,7 +72,8 @@ const AGX=['Brimstone','Gekko','Yoru'];
  const {sim,T}=require('./tp_anim_sim.cjs'),grip=fs.readFileSync(path.join(__dirname,'grip_runtime.js'),'utf8');
  const gripFns=grip.slice(grip.indexOf('var XGRIP = '),grip.indexOf('const XG_FINGERS'))+"var XG_FINGERS=['Index','Middle','Ring','Pinky','Thumb'];"+grip.slice(grip.indexOf('function xgSetup('),grip.indexOf('function xgGrip('));
  async function tp(slug,withBlock){const S=await sim(slug),c=S.c;Object.assign(c,{XGRIP:c.XGRIP||{},window:c.window||{}});vm.runInContext(gripFns,c);
-  if(withBlock)vm.runInContext(BLOCK,c);const {M,X,b}=S;M.gun=new T.Group();M.gun.add(new T.Mesh(new T.BoxGeometry(.05,.1,.5)));M.gun.visible=true;X.sc.getObjectByName('R_Hand').add(M.gun);M.valorant=1;
+  // tp_body_harness already slices the XHR block from index.html; reuse its const bindings instead of redeclaring them.
+  if(withBlock)vm.runInContext(BLOCK.replace(/^const (XHR|XHR_KS) =.*$/gm,''),c);const {M,X,b}=S;M.gun=new T.Group();M.gun.add(new T.Mesh(new T.BoxGeometry(.05,.1,.5)));M.gun.visible=true;X.sc.getObjectByName('R_Hand').add(M.gun);M.valorant=1;
   b.xm=M;M.unit=b;
   let last=null;const frame=(dt,x=0,z=0,yaw=0)=>{const P=b.g.position,sp=last?Math.hypot(x-last.x,z-last.z)/dt:0;last={x,z};P.set(x,0,z);b.g.rotation.y=yaw;M.m.position.set(x,0,z);M.m.rotation.y=yaw;M.m.updateMatrixWorld(true);
    c.api2.xUbAnim(b,M,sp,dt);X.poseDt=dt;c.api.xUbPre(M);X.mx.update(dt);c.xUbPost(M);M.m.updateMatrixWorld(true);};
@@ -104,30 +106,43 @@ const AGX=['Brimstone','Gekko','Yoru'];
  }
  // ---- 4. first person on real FP rigs -----------------------------------------------------------------------------
  {const FP=await import(path.join(root,'server/tools/ability-fp-view.mjs')),api=FP.runtime();
-  for(const ag of (process.env.AGENTS?process.env.AGENTS.split(','):AG.concat(AGX))){const B=await FP.build(ag,api);
+  for(const ag of (process.env.AGENTS?process.env.AGENTS.split(','):ALL)){const B=await FP.build(ag,api);
    for(const k of KEYS){if(ag==='Jett'&&k==='x')continue;const e=await FP.pose(B,k,'equip',.05),i=await FP.pose(B,k,'idle',.3),c=await FP.pose(B,k,'cast',.6);const mv=Math.max(d(e.palm,i.palm),d(i.palm,c.palm),d(e.palm,c.palm));
     ok(mv>.03,`${ag} ${k} FP: the holding palm moves ${mv.toFixed(3)} m between equip / idle / cast (${e.clip} / ${i.clip} / ${c.clip})`);}}}
  // ---- 5. the live page offline ------------------------------------------------------------------------------------
  {const {boot}=require('./page_harness.cjs');const H=boot({real3:true,seed:5}),xe=H.xe;
+  // serve the repo's .glb assets to the page's GLTFLoader (as page_harness native+glb does) so the real FP arm rigs load
+  // and the live page test can assert a visible rig, not only XAF.on.
+  {const PA=vm.runInContext('ArrayBuffer',H.context),PU=vm.runInContext('Uint8Array',H.context);H.win.fetch=async(u)=>{let s=u&&typeof u==='object'&&u.url?String(u.url):String(u);s=s.replace(/^https?:\/\/[^/]+\//,'').replace(/^\/+/,'');const f=path.join(root,s.split('?')[0]);if(!fs.existsSync(f))return {ok:false,status:404,statusText:'Not Found',arrayBuffer:async()=>new ArrayBuffer(0),text:async()=>'',json:async()=>({})};
+   const ab=fs.readFileSync(f),pa=new PA(ab.byteLength);new PU(pa).set(ab);const txt=()=>new TextDecoder().decode(ab);return {ok:true,status:200,statusText:'OK',url:s,headers:new Headers(),arrayBuffer:async()=>pa,text:async()=>txt(),json:async()=>JSON.parse(txt()),blob:async()=>new Blob([ab])};};}
   const adv=async ms=>{for(let t=0;t<ms;t+=50){H.advance(Math.min(50,ms-t));await new Promise(r=>setImmediate(r));}};
   const tap=async(code,ms=60)=>{H.key(code,true);await adv(ms);H.key(code,false);};const click=async(b=0,ms=60)=>{H.mouse(b,true);await adv(ms);H.mouse(b,false);};
   const through=async agent=>{for(let t=0;t<20000;t+=100){if(xe('running')&&!xe('!!window.xLdOn')&&!H.shown('pre')&&!H.shown('xAg'))return true;
    if(H.shown('pre'))H.$('preGo').click();else if(H.shown('xAg')){const tile=H.doc.querySelectorAll('#xAg .x-ag').find(b=>b.dataset.a===agent);if(tile&&!tile.disabled)tile.click();await adv(20);H.$('xAgL').click();}await adv(100);}return false;};
-  xe(`window.__fr=[];{const v0=vmTick;vmTick=function(dt){const r=v0.apply(this,arguments);try{if(window.__rec){const L=XAF.last;window.__fr.push({on:!!XAF.on,c:XAF.on&&L?L.clip:"",u:XAF.on&&L?+L.u:-1,sus:XABA.fp.on?XABA.fp.ph:""});}}catch(e){}return r;};}true`);
-  const fpOf=fr=>{const on=fr.filter(f=>f.on&&f.c),us=on.map(f=>f.u).filter(u=>u>=0);return {n:on.length,mv:us.length>1?Math.max(...us)-Math.min(...us):0,clips:[...new Set(on.map(f=>f.c))]};};
+  xe(`window.__fr=[];{const v0=vmTick;vmTick=function(dt){const r=v0.apply(this,arguments);try{if(window.__rec){const L=XAF.last;window.__fr.push({on:!!XAF.on,c:XAF.on&&L?L.clip:"",u:XAF.on&&L?+L.u:-1,sus:XABA.fp.on?XABA.fp.ph:"",rig:!!(XAF.cur&&XAF.cur.root&&XAF.cur.root.visible),gun:!!((typeof gun!=="undefined"&&gun.visible)||(typeof knife!=="undefined"&&knife.visible)),xca:!!(typeof XCA!=="undefined"&&XCA.on)});}}catch(e){}return r;};}true`);
+  const fpOf=fr=>{const on=fr.filter(f=>f.on&&f.c),us=on.map(f=>f.u).filter(u=>u>=0);return {n:on.length,mv:us.length>1?Math.max(...us)-Math.min(...us):0,clips:[...new Set(on.map(f=>f.c))],noRig:on.filter(f=>!f.rig).length,badCast:fr.filter(f=>f.xca&&(!f.on||!f.rig||!f.c)).length,bare:fr.filter(f=>!f.on&&!f.gun).length};};
   const e0=H.errors.length;
-  for(const agent of (process.env.AGENTS?process.env.AGENTS.split(','):AG.concat(AGX))){H.$('pm5v5').click();await adv(50);if(!(await through(agent))){ok(false,agent+': offline match did not start');continue;}xe('FV.buy=0.05;true');await adv(300);
+  for(const agent of (process.env.AGENTS?process.env.AGENTS.split(','):ALL)){H.$('pm5v5').click();await adv(50);if(!(await through(agent))){ok(false,agent+': offline match did not start');continue;}xe('FV.buy=0.05;true');
+   for(let t=0;t<6000;t+=50){if(xe('!!(XAF.rig[J.pick]&&XAF.rig[J.pick].sc)'))break;await adv(50);} // wait for the warmed FP rig (file reads are async)
+   await adv(300);
    for(const code of ['KeyC','KeyQ','KeyE','KeyX']){const k=code[3].toLowerCase(),tag=`${agent} ${k}`;
     xe(`(()=>{const M=K().mx;J.c=Math.max(J.c|0,M.c||1);J.q=Math.max(J.q|0,M.q||1);J.e=Math.max(J.e|0,M.e||1);J.ult=K().u;J.cd={c:0,q:0,e:0,x:0};player.hp=Math.max(player.hp,100);J.dr=null;J.ftp=false;
-     if(J.pick==="Reyna"){for(let i=0;i<2;i++){const b=bots.find(x=>x&&x.g);if(b)rySoul(b);}for(const s of J.so){s.p.set(player.x+1,1.2,player.z);s.t=9;}}})()`);await adv(150);
+     if(J.pick==="Reyna"){for(let i=0;i<2;i++){const b=bots.find(x=>x&&x.g);if(b)rySoul(b);}for(const s of J.so){s.p.set(player.x+1,1.2,player.z);s.t=9;}}
+     if(J.pick==="Clove")J.lastKillT=performance.now()/1000;
+     if(J.pick==="Astra"&&J.a18){const pp=a18Aim(14);J.a18.starList=[{x:pp.x,y:pp.y||0,z:pp.z,fx:null}];}
+    })()`);await adv(150);
     xe('window.__fr=[];window.__rec=1;true');await tap(code,80);await adv(300);
     if(xe('!!(J.eq&&J.eq.st!=="rec")')){await adv(400);await click(0);await adv(1100);}
     else if(agent==='Omen'&&k==='x'){await adv(500);const pick=xe('XABA.fp.on&&XABA.fp.ph');ok(pick==='ready'||pick==='draw',`Omen x FP: arms hold the shadow orb while picking the spot (${pick})`);
      xe('J.ftp=false;J.ult=0;J.fts={t:XPAR2.shadows,x:player.x,z:player.z,y:0,m:okMark(player.x,player.z,0x6a4cff)};true');await adv(1500);const ch=xe('XABA.fp.on&&XABA.fp.ph');ok(ch==='hold',`Omen x FP: held through the shadow channel (${ch})`);}
     else await adv(900);
     if(agent==='Jett'&&k==='x'){await click(0);await adv(600);}
-    if(agent==='Gekko'&&k==='x'){xe('window.__rec=0;true');ok(xe('!!J.dr'),'Gekko x: Thrash takes the camera, so no first-person arms (deliberate)');continue;}
-    xe('window.__rec=0;true');const F=fpOf(xe('window.__fr'));ok(F.n>=8&&F.mv>.1,`${tag} FP: ability arms drive a moving clip (${F.n} frames, clip span ${F.mv.toFixed(2)}, ${F.clips.join('|')})`);
+    xe('window.__rec=0;true');const F=fpOf(xe('window.__fr'));
+    const dev=(agent==='Gekko'&&k==='x')||(agent==='Tejo'&&k==='c')||(agent==='Skye'&&k==='q')||(agent==='Sova'&&k==='c'); // drone / Thrash / Trailblazer control view takes the camera after the cast
+    ok(F.n>=8&&F.mv>.1,`${tag} FP: ability arms drive a moving clip (${F.n} frames, clip span ${F.mv.toFixed(2)}, ${F.clips.join('|')})`);
+    ok(F.noRig===0,`${tag} FP: the visible first-person rig is shown for every cast frame (${F.noRig} frames without rig)`);
+    ok(F.badCast===0,`${tag} FP: no frame with an active cast hides the ability arms/gun (${F.badCast} bare cast frames)`);
+    if(!dev)ok(F.bare===0,`${tag} FP: gun or ability hands stay visible throughout the press (${F.bare} bare frames)`);
     // TP triggers (the page harness has no native rigs: an ally / bot stands in as a native rig for the trigger)
     const tp=xe(`(()=>{const out={};const u=allies.find(a=>a&&a.alive&&a.xm),b=bots.find(a=>a&&a.alive&&a.xm);if(!u||!b)return null;for(const x of [u,b]){x.xm.ub=1;x.xm.xab=null;}
       xEqTpGo(u,J.pick,${JSON.stringify(k)});out.relay=u.xm.xab&&u.xm.xab.on?u.xm.xab.ty:"";
@@ -138,14 +153,19 @@ const AGX=['Brimstone','Gekko','Yoru'];
     else ok(tp&&tp.relay===XABA_TYof(agent,k),`${tag} TP relay (online / P2P observers, spectators): typed cast pose ${tp&&tp.relay} (want ${XABA_TYof(agent,k)})`);
     if(tp&&tp.bag&&!(tp.bag==='Jett'&&k==='x'))ok(tp.bot===XABA_TYof(tp.bag,k),`${tag} TP offline bot (${tp.bag}) ${k}: typed cast pose ${tp.bot}`);
     await tap('Digit1',40);await adv(300);}
-   xe('if(running){FV.sp.st="carry";fCheck(true,"QA")}true');await adv(7600);H.dispatch(H.win,H.mkEvent('keydown',{key:'Escape',code:'Escape'}));await adv(100);H.$('xHome').click();await adv(1500);}
+   // map-confirmed casts (native maps call a18TacLocal from the tactical-map confirm; offline legacy maps fall back above)
+   const mapc={Astra:[['x',`[player.x+2,player.z,player.x+6,player.z]`]],Brimstone:[['e',`[player.x+2,player.z]`]],Clove:[['e',`[player.x+2,player.z]`]],Tejo:[['e',`[player.x+2,player.z,player.x+4,player.z]`],['x',`[player.x+2,player.z]`]]}[agent]||[];
+   for(const [mk,mpts] of mapc){xe(`(()=>{J.c=2;J.q=2;J.e=2;J.ult=K().u;J.cd={c:0,q:0,e:0,x:0};player.hp=100;J.dr=null;XCA.on=false;XCA.t=0;true})()`);await adv(100);
+    xe('window.__fr=[];window.__rec=1;true');xe(`a18TacLocal(${JSON.stringify(mk)},${mpts});true`);await adv(300);await adv(700);xe('window.__rec=0;true');
+    const M=fpOf(xe('window.__fr'));ok(M.n>=8&&M.mv>.1&&M.noRig===0&&M.badCast===0,`${agent} ${mk} map confirm FP: the map-confirmed cast plays the moving first-person arms (${M.n} frames, span ${M.mv.toFixed(2)})`);}
+   xe('try{leave()}catch(e){}true');await adv(200);}
   ok(H.errors.length===e0,'offline page: no exceptions '+JSON.stringify(H.errors.slice(e0,e0+3).map(String)));ok(!xe('XABA.err'),'offline page: no ABILITY ANIM error '+xe('XABA.err'));}
  function XABA_TYof(ag,k){return L.type(ag,k);}
  // ---- 6. online: the keys the server casts straight from the press --------------------------------------------------
  if(!process.env.QUICK){const {online}=require('./abil_anim_audit_online.cjs');
   const REC=fs.readFileSync(path.join(__dirname,'abil_anim_audit.cjs'),'utf8').match(/const REC=`([\s\S]*?)`;/)[1];
   const sum=fr=>{const on=fr.filter(f=>f.on&&f.c),us=on.map(f=>f.u).filter(u=>u>=0);return {n:on.length,mv:us.length>1?Math.max(...us)-Math.min(...us):0,clips:[...new Set(on.map(f=>f.c))]};};
-  const want0={Jett:'qe',Reyna:'x',Skye:'c',Brimstone:'cqe',Gekko:'x',Yoru:'e'},ONLY6=process.env.AGENTS?process.env.AGENTS.split(','):null,want=ONLY6?Object.fromEntries(Object.entries(want0).filter(([a])=>ONLY6.includes(a))):want0,BLOCKED=['Brimstone'].filter(a=>Object.keys(want).includes(a));const O=await online(REC,sum,Object.keys(want),BLOCKED);
+  const want0={Jett:'qe',Reyna:'cx',Skye:'c',Brimstone:'cqe',Gekko:'x',Yoru:'e',Hush:'cqex',Neon:'e',Tejo:'c',Astra:'x',Clove:'qex'},ONLY6=process.env.AGENTS?process.env.AGENTS.split(','):null,want=ONLY6?Object.fromEntries(Object.entries(want0).filter(([a])=>ONLY6.includes(a))):want0,BLOCKED=['Brimstone'].filter(a=>Object.keys(want).includes(a));const O=await online(REC,sum,Object.keys(want),BLOCKED);
   for(const ag in want)for(const k of want[ag]){const r=O[ag]&&O[ag][k];ok(r&&r.press.n>=8&&r.press.mv>.1,`ONLINE ${ag} ${k} FP: quick cast on the ability arms (${r&&r.press.n} frames, span ${r&&r.press.mv.toFixed(2)})`);}
   for(const ag of BLOCKED){const b=O[ag]&&O[ag].blocked;ok(b&&b.press.n===0&&b.refusal&&b.refusal.k==='c'&&b.refusal.r==='charges',`ONLINE ${ag} blocked cast (server holds no charge): no first-person clip claimed (${b&&b.press.n} frames), refusal reason reaches the player (${b&&b.refusal&&b.refusal.r})`);
    const cu=O[ag]&&O[ag].cut;ok(cu&&cu.cuts>=1&&!cu.xcaOn&&cu.refusal&&cu.refusal.r==='cooldown',`ONLINE ${ag} refused AFTER a predicted start (hidden cooldown): the gesture is cut by the server's answer (${cu&&cu.cuts} cuts, xca on ${cu&&cu.xcaOn}, reason ${cu&&cu.refusal&&cu.refusal.r}; the in-process answer lands inside one frame, so ${cu&&cu.press.n} frames were recorded - the cut, not frame count, is the assertion)`);}

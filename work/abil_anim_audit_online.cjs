@@ -16,7 +16,12 @@ async function online(REC,summarise,ONLY,BLOCKED){
    api.on('open',()=>{done();this.readyState=1;this.onopen&&this.onopen({});});api.on('message',m=>{if(this.readyState===1&&this.onmessage)this.onmessage({data:JSON.stringify(m)});});
    api.on('close',e=>{if(this.readyState===3)return;this.readyState=3;this.onclose&&this.onclose({code:e.code,reason:e.reason});});api.on('error',e=>{done();this.readyState=3;this.onerror&&this.onerror(e);this.onclose&&this.onclose({code:1006,reason:String(e.message)});});}
   send(d){if(this.readyState!==1)throw Error('send on closed socket');this.api.send(d);}close(){if(this.readyState===3)return;this.readyState=3;this.api.close();}}
- WS.OPEN=1;H.win.WebSocket=WS;H.win.fetch=()=>Promise.reject(new TypeError('Failed to fetch'));
+ WS.OPEN=1;H.win.WebSocket=WS;
+ // three's FileLoader builds a Request and resolves relative URLs against a base (as page_harness.cjs does)
+ const BASE='http://localhost/';class PageRequest extends Request{constructor(u,o){super(typeof u==='string'||u instanceof URL?new URL(String(u),BASE).href:u,o);}}Object.assign(H.win,{Request:PageRequest,Headers,Response});
+ // serve the repo's .glb assets to the page's GLTFLoader (as page_harness native+glb does) so the real FP arm rigs load and
+ // xAfTick shows actual hands; all other fetches still fail (the in-process game server is the only network).
+ {const PA=vm.runInContext('ArrayBuffer',H.context),PU=vm.runInContext('Uint8Array',H.context),root=path.join(__dirname,'..');H.win.fetch=async(u)=>{let s=u&&typeof u==='object'&&u.url?String(u.url):String(u);s=s.replace(/^https?:\/\/[^/]+\//,'').replace(/^\/+|^\.\/+/,'');if(!/models\/valorant\//.test(s))return Promise.reject(new TypeError('Failed to fetch'));const f=path.join(root,s.split('?')[0]);if(!fs.existsSync(f))return {ok:false,status:404,statusText:'Not Found',arrayBuffer:async()=>new PA(0),text:async()=>'',json:async()=>({})};const ab=fs.readFileSync(f),pa=new PA(ab.byteLength);new PU(pa).set(ab);const txt=()=>new TextDecoder().decode(ab);return {ok:true,status:200,statusText:'OK',url:s,headers:new Headers(),arrayBuffer:async()=>pa,text:async()=>txt(),json:async()=>JSON.parse(txt()),blob:async()=>new Blob([ab])};};}
  H.win.__ls=new Map();H.win.__ls.getItem=k=>H.win.__ls.has(k)?H.win.__ls.get(k):null;H.win.__ls.setItem=(k,v)=>H.win.__ls.set(k,String(v));H.win.__ls.removeItem=k=>H.win.__ls.delete(k);
  H.win.getComputedStyle=el=>{const st=(el&&el.style)||{},d=st.display||(el&&el.hidden?'none':(el&&el.id==='result'?'none':'block'));return new Proxy({},{get:(t,k)=>k==='display'?d:k==='visibility'?(st.visibility||'visible'):k==='getPropertyValue'?(n=>st[n]||''):(st[k]||'')});};/* as page_harness.cjs: the page's rAF loop runs its ticks */
  xe('nmEnsure=function(){return Promise.resolve(null);};window.xvAgentsReady=xvAgentsReady=function(){return Promise.resolve([]);};xvPreloadAgents=function(){};true');
@@ -33,8 +38,9 @@ async function online(REC,summarise,ONLY,BLOCKED){
   if(!await until(()=>xe('MP.st')==='room',8000)){out[agent]={err:'room'};break;}const code=xe('MP.code');
   join(code,'FoeB',agent);await until(()=>xe('(MP.room&&MP.room.pl||[]).length')===2,8000);xe('mpStart()');
   if(!await until(()=>xe('MP.st')==='game'&&xe('NET.ready'),20000)){out[agent]={err:'start'};break;}
+  xe('xLob0=false;xResOn=false;window.xLdOn=false;true'); // the audit boots straight into mpStart, so clear the first-load / loading covers that freeze loop()
   const room=cluster.room(code),sim=room.sim,me=()=>sim.units.find(u=>u.human&&u.name==='PageQA'),foe=()=>sim.units.find(u=>u.name==='FoeB');
-  sim.buy=0;await step(400);out[agent]={};
+  sim.buy=0;await step(400);await until(()=>xe('!!(XAF.rig[J.pick]&&XAF.rig[J.pick].sc)'),8000);out[agent]={};
   for(const kc of ['KeyC','KeyQ','KeyE','KeyX']){const k=kc[3].toLowerCase(),u=me(),f=foe();if(!u)break;
    for(const v of [u,f]){if(!v)continue;const A=v.ability,M=kits[agent].mx;A.c=Math.max(A.c|0,M.c||1);A.q=Math.max(A.q|0,M.q||1);A.e=Math.max(A.e|0,M.e||1);A.ult=kits[agent].u;A.cool={};v.hp=100;v.alive=true;}
    if(sim.roundState){const rs=sim.roundState(u);room.send([...room.sessions].find(([w,s])=>s.u===u)[0],{t:'ao',k:'c',ok:true,rs});}

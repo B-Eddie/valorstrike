@@ -698,6 +698,7 @@ function xAfTick(dt) {
   const gk = live && !q && !ydPhase ? xAfGunKey() : "", quick = live && !q && !gk && XCA.on, want = live && (q || quick || gk || ydPhase);
   if (!want) { XAF.snd = ""; if (XAF.on) xAfOff(); return; }
   if (running) { xAfLoad(ag); xAfSndWarm(ag); }
+  if (!xAfReady(ag)) { if (XAF.on) xAfOff(); return; } // rig still loading (or failed): keep the held gun, never hide it with no arms to show
   xAfHideGun(); // Valorant swaps straight from the gun to the ability arms: the gun is never drawn while an ability is out
   if (gk) return xAfGunTick(dt, gk, ag);
   if (XAF.cur && XAF.cur.guns) for (const x in XAF.cur.guns) { XAF.cur.guns[x].g.visible = false; if (XAF.cur.guns[x].l) XAF.cur.guns[x].l.visible = false; }
