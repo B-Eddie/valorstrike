@@ -2331,6 +2331,8 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <script>
   (function () {
     var q = document.getElementById("xQueue"), cur = "unrated";
+    // the lobby markup closes #lobby before .x-qgo / #xOn (stray </div>), so the parser leaves them on <body>; put them back inside the panel
+    [].forEach.call(document.querySelectorAll("body > .x-qgo, body > #xOn"), function (n) { q.appendChild(n); });
     var swN = 0; window.xSwift = 0;
     document.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#pm5v5")) { window.xSwift = swN; swN = 0; } }, true); // Swiftplay flag for the shared 5v5 flow (#pm5v5 is defined later in the page)
     var GO = { unrated: "pm5v5", swift: "pm5v5", sr: "srBtn", dm: "dmBtn", tdm: "tdmBtn", esc: "escBtn", rep: "repBtn", custom: "goBtn" };
@@ -5623,6 +5625,7 @@ function xVo(who, txt) { try { if (typeof XSBM !== "undefined" && XSBM.has(who))
 const xLobbyAgentIdle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 600 }) : (f) => setTimeout(f, 50);
 xLobbyAgentIdle(function () {
   const cv = $("xAgent"); if (!cv) return;
+  return; // home card: the live 3D lobby turntable no longer runs (kept below as dead reference); #vsHome shows the 2D agent card
   if (typeof nmMemSave === "function" && nmMemSave()) { cv.remove(); return; } // iPhone: no second WebGL context (its own drawing buffer, agent textures and programs) beside the game's
   let r, tA0 = 0; try { r = xShChk(new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: "high-performance", stencil: false })); } catch (e) { cv.remove(); return; }
   r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setClearColor(0, 0);
@@ -42048,6 +42051,25 @@ function vtxEvolution(p, seconds, opts) { try {
 
 
 /* ---- B8 LOOK PASS END ---- */
+/* menu bridge: the menu script at the end of the page reads game state through window.vsB */
+window.vsB = {
+  S: S, KITS: KITS, MP: MP, stats: stats, J: J, FV: FV, THREE: THREE, xAAMem: xAAMem,
+  hudPortrait: hudPortrait, agCol: agCol, abIco: abIco, closeAll: closeAll,
+  nmMemSave: typeof nmMemSave === "function" ? nmMemSave : function () { return false; }, xShChk: xShChk, xvAgentLoad: xvAgentLoad, xvAgentName: xvAgentName,
+  XUB_ST: XUB_ST, xUbPre: xUbPre, xUbCarry: xUbCarry, xvPreloadAgents: xvPreloadAgents,
+  sbAcs: sbAcs, kfAll: kfAll, xAg: xAg, XSK: XSK, xskOpen: xskOpen, get mode() { return mode; }, get SB() { return SB; },
+  vsSetAgent: function (name) {
+    try {
+      if (!name || !KITS[name]) return false;
+      S.lastAg = name;
+      try { if (J && !J.on) J.pick = name; } catch (e) {}
+      try { xAAMem.lastAg = name; } catch (e) {}
+      try { localStorage.setItem("vs.lastAg", name); } catch (e) {}
+      try { window.xPartyRefresh && window.xPartyRefresh(); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+};
 })();
 </script>
 <style>
@@ -43005,13 +43027,14 @@ body.vs-menu :is(#vsTop,#vsHome,#vsAg,#xQueue,#xSk,#mSet,#mProf,#mInv) :is(butto
   var $ = function (i) { return document.getElementById(i); };
   var DESK = function () { return window.matchMedia("(min-width:821px) and (min-height:501px)").matches; };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
-  var LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z" opacity=".35"/><path d="M7 8l5 8 5-8h-3l-2 3.6L10 8z"/></svg>';
+  var LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 4h8l6 10 6-10h8L16 29z" fill="#ff4655"/><path d="M13 4h6l-3 5z" fill="#ff8a93"/></svg>';
   var GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   var CLOCK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   var STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
   var ROLE = { Duelist: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', Initiator: '<path d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 110-8 4 4 0 010 8z"/>', Controller: '<path d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 4a5 5 0 110 10 5 5 0 010-10z"/>', Sentinel: '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>' };
   var B = function () { return window.vsB || {}; }; /* bridge to the game scope (filled when the engine script has run) */
-  function agentName() { var a = "Jett"; try { a = (B().S && B().S.lastAg) || localStorage.getItem("vs.lastAg") || a; } catch (e) {} return a; }
+  function agentName() { var a = "Jett"; try { a = (B().S && B().S.lastAg) || localStorage.getItem("vs.lastAg") || a; } catch (e) {} try { var K = B().KITS || {}; if (!K[a]) { var k = String(a).toLowerCase().replace(/[^a-z0-9]/g, ""); for (var n in K) { if (n.toLowerCase().replace(/[^a-z0-9]/g, "") === k) { a = n; break; } } } } catch (e) {} return a; }
+  function cardSrc(a) { var k = String(a || "").replace(/[^A-Za-z0-9]/g, ""); if (!k) return ""; var rel = "assets/playercards/agents/VALORANT" + k + "Card_large.png"; try { if (window.vsAssetHas && !window.vsAssetHas(rel)) return ""; if (window.vsAssetUrl) return window.vsAssetUrl(rel); } catch (e) {} return rel; }
   function role(a) { try { return B().KITS[a].r.split(" · ")[0]; } catch (e) { return "Duelist"; } }
   function portrait(a) { try { return B().hudPortrait(a); } catch (e) { return ""; } }
   function acol(a) { try { return B().agCol(a); } catch (e) { return "#4f8fb5"; } }
@@ -43087,11 +43110,9 @@ body.vs-menu :is(#vsTop,#vsHome,#vsAg,#xQueue,#xSk,#mSet,#mProf,#mInv) :is(butto
   window.vsMkStage = mkStage;
   /* ---------- top bar ---------- */
   var top = document.createElement("header"); top.id = "vsTop"; top.setAttribute("aria-label", "Main menu");
-  top.innerHTML = '<button class="vt-logo" data-go="home" aria-label="Home">' + LOGO + "</button>" +
-    '<div class="vt-cnt"><span id="vtMs">' + CLOCK + '<em>0 / 2</em></span><span id="vtLv">' + STAR + "<em>LV 1</em></span></div>" +
-    '<nav class="vt-nav" aria-label="Menu"><button data-go="home">Home</button><button data-go="agents">Agents</button><button class="vt-play" data-go="play">Play</button><button data-go="career">Career</button><button data-go="collection">Collection</button><button data-go="store">Store</button></nav>' +
-    '<div class="vt-cnt vt-r"><span id="vtW"><em>0 KILLS</em></span></div>' +
-    '<button class="vt-gear" data-go="settings" aria-label="Settings">' + GEAR + "</button>";
+  top.innerHTML = '<button class="vt-logo" data-go="home" aria-label="Home">' + LOGO + '<span class="vt-wm"><b>VALOR</b><i>STRIKE</i></span><span class="vt-ep">Main menu</span></button>' +
+    '<nav class="vt-nav" aria-label="Menu"><button data-go="home">Home</button><button class="vt-play" data-go="play">Play</button><button data-go="agents">Agents</button><button data-go="collection">Collection</button><button data-go="store">Store</button><button data-go="career">Career</button></nav>' +
+    '<div class="vt-right"><div class="vt-cnt"><span id="vtMs">' + CLOCK + '<em>0 / 2</em></span><span id="vtLv">' + STAR + '<em>LV 1</em></span></div><div class="vt-cnt vt-r"><span id="vtW"><em>0 KILLS</em></span></div><button class="vt-gear" data-go="settings" aria-label="Settings">' + GEAR + '</button></div>';
   document.body.appendChild(top);
   var cur = "home";
   function hideAg() { var a = $("vsAg"); if (a) a.classList.remove("on"); }
@@ -43131,37 +43152,117 @@ body.vs-menu :is(#vsTop,#vsHome,#vsAg,#xQueue,#xSk,#mSet,#mProf,#mInv) :is(butto
     var ms = top.querySelector("#vtMs em"); if (ms && li.length) ms.textContent = done + " / " + li.length;
     var lv = top.querySelector("#vtLv em"); if (lv) lv.textContent = "LV " + (t("xLvl") || "1");
     var k = 0; try { k = B().stats.k | 0; } catch (e) {} var kw = top.querySelector("#vtW em"); if (kw) kw.textContent = k + " KILLS";
+    var hm = $("vhMsK"); if (hm && li.length) hm.textContent = done + " / " + li.length;
   }
   /* ---------- home ---------- */
   var lobby = $("lobby"), home = document.createElement("div"); home.id = "vsHome";
+  try { lobby.style.setProperty("--vh-bg", "url(\"" + (window.vsAssetUrl ? window.vsAssetUrl("lobby-bg.png") : "lobby-bg.png") + "\")"); } catch (e) {}
+  var MODES = [
+    ["unrated", "Unrated", "Spike · First to 13"],
+    ["swift", "Swiftplay", "Spike · First to 5"],
+    ["sr", "Spike Rush", "Spike · First to 4"],
+    ["dm", "Deathmatch", "Free-for-all · First to 40"],
+    ["tdm", "Team Deathmatch", "5v5 · First to 100"],
+    ["esc", "Escalation", "12 levels · Odin to Knife"]
+  ];
+  var CARD = { a: "", src: "" };
+  function setTxt(id, t) { var e = $(id); if (e && e.textContent !== t) e.textContent = t; }
   function homeHTML() {
-    return '<button class="vh-ttl" id="vhTtl" tabindex="-1" aria-hidden="true"><b id="vhMode">UNRATED</b><span id="vhMap">ASCENT</span></button>' +
-      '<div class="vh-chip" id="vhChip" role="button" tabindex="0" aria-label="Open your career"><i id="vhAv"></i><div><b id="vhName">You</b><small id="vhLv">LV 1</small></div></div>' +
-      '<button class="vh-inv l" type="button" id="vhInvL" aria-label="Invite a friend"><i></i><span>Invite</span></button>' +
-      '<button class="vh-inv r" type="button" id="vhInvR" aria-label="Invite a friend"><i></i><span>Invite</span></button>' +
-      '<div class="vh-bn vh-me" id="vhMe"></div>' +
-      '<div class="vh-pl"><img class="vh-art" id="vhArt" alt="" draggable="false" style="display:none"><span class="vh-hex" id="vhHex">LV 1</span><b class="vh-rdy">Ready</b><div class="vh-nm"><svg viewBox="0 0 24 24" id="vhRi"></svg><span id="vhNm">You</span></div><span class="vh-ag" id="vhAg">JETT</span><i class="vh-dia"><svg viewBox="0 0 24 24" id="vhRi2"></svg></i></div>' +
-      '<div class="vh-q"><small id="vhQ">Unrated · Ascent</small><button class="vh-go" id="vhGo">Start</button></div>';
+    var modes = MODES.map(function (m) {
+      return '<button type="button" class="vh-mode" data-q="' + m[0] + '" aria-pressed="false"><i></i><b>' + m[1] + '</b><small>' + m[2] + '</small></button>';
+    }).join("");
+    return '<div class="vh-wm" aria-hidden="true">VALORSTRIKE</div>' +
+      '<div class="vh-wrap">' +
+        '<section class="vh-hero" aria-label="Play">' +
+          '<p class="vh-kicker"><i></i>Main menu<span>Play</span></p>' +
+          '<h1 class="vh-modebig" id="vhModeBig">Unrated</h1>' +
+          '<p class="vh-sub"><b id="vhMapBig">Ascent</b><i></i><span id="vhSub">Spike · Bots fill empty slots</span></p>' +
+          '<div class="vh-actions">' +
+            '<button type="button" class="vh-playbtn" id="vhGo" aria-label="Open Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>Play</span></button>' +
+            '<button type="button" class="vh-practice" id="vhPractice"><span>Practice</span><small>Custom hub</small></button>' +
+          '</div>' +
+          '<div class="vh-modes" role="group" aria-label="Mode">' + modes + '</div>' +
+          '<div class="vh-strip">' +
+            '<button type="button" class="vh-update" id="vhUpdate"><i></i><b>Updates</b><span>Surf Utopia, ladders, Haven</span></button>' +
+            '<button type="button" class="vh-missions" id="vhMissions"><b>Missions</b><em id="vhMsK">0 / 2</em></button>' +
+          '</div>' +
+        '</section>' +
+        '<section class="vh-agent" id="vhAgent" aria-label="Your agent">' +
+          '<div class="vh-stage">' +
+            '<i class="vh-shard" aria-hidden="true"></i>' +
+            '<div class="vh-agentinfo">' +
+              '<span class="vh-kicker"><i></i>Your agent</span>' +
+              '<h2 class="vh-agname" id="vhAgName">Jett</h2>' +
+              '<p class="vh-agrole" id="vhAgRole"></p>' +
+              '<span class="vh-agline" aria-hidden="true"></span>' +
+              '<p class="vh-agkit" id="vhAgKit"></p>' +
+              '<div class="vh-agstat"><span class="vh-dot"></span><b>In lobby</b><em id="vhLv">LV 1</em></div>' +
+              '<button type="button" class="vh-change" id="vhChange"><span>Change agent</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>' +
+            '</div>' +
+            '<div class="vh-card" id="vhCard" role="button" tabindex="0" aria-label="Change your agent">' +
+              '<img class="vh-cardimg" id="vhCardImg" alt="" draggable="false">' +
+              '<span class="vh-cardfb" aria-hidden="true"></span>' +
+              '<span class="vh-cardready"><i></i>Ready</span>' +
+              '<span class="vh-cardcorner" aria-hidden="true"></span>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+        '<aside class="vh-rail" aria-label="Party">' +
+          '<p class="vh-railh"><b>Party</b><em>1 / 5</em></p>' +
+          '<button type="button" class="vh-me" id="vhMe" title="Open your career"><i id="vhAv"></i><span><b id="vhName">You</b><small>You · <em id="vhHex">LV 1</em></small></span></button>' +
+          '<button type="button" class="vh-add" id="vhInvA" aria-label="Invite a friend"><i>+</i><span>Invite</span></button>' +
+          '<button type="button" class="vh-add" id="vhInvB" aria-label="Invite a friend"><i>+</i><span>Invite</span></button>' +
+          '<div class="vh-friends"><b>Friends</b><em>0 online</em></div>' +
+        '</aside>' +
+      '</div>' +
+      '<span class="vh-sr" id="vhQ">Unrated · Ascent</span>';
   }
   function homeFill() {
-    var a = agentName(), r = role(a), p = portrait(a), g = function (id) { return $(id); };
-    var mode = ($("xHeroH") && $("xHeroH").textContent.trim()) || "Unrated", map = ($("xHeroMap") && $("xHeroMap").textContent.replace(/^.*·\s*/, "").trim()) || "Ascent";
-    g("vhMode").textContent = mode; g("vhMap").textContent = map; g("vhQ").textContent = mode + " · " + map;
-    var lv = ($("xLvl") && $("xLvl").textContent.trim()) || "1", nm = pname();
-    g("vhName").textContent = nm; g("vhNm").textContent = nm; g("vhLv").textContent = "LV " + lv; g("vhHex").textContent = "LV " + lv;
-    g("vhAg").textContent = a; g("vhAv").style.setProperty("--p", p ? "url(" + p + ")" : "none");
-    var ri = ROLE[r] || ROLE.Duelist; g("vhRi").innerHTML = ri; g("vhRi2").innerHTML = ri;
-    g("vhMe").style.setProperty("--ac", acol(a)); g("vhMe").style.setProperty("--p", p ? "url(" + p + ")" : "none");
-    art2d(a, function (url) { var im = g("vhArt"); if (!im) return; if (url) { im.src = url; im.style.display = "block"; document.body.classList.add("vs-art2d"); } else { im.style.display = "none"; document.body.classList.remove("vs-art2d"); } });
+    var a = agentName(), r = role(a), p = portrait(a), col = acol(a), g = function (id) { return $(id); };
+    var mode = ($("xHeroH") && $("xHeroH").textContent.trim()) || "Unrated";
+    var mapTxt = ($("xHeroMap") && $("xHeroMap").textContent.trim()) || "Spike · Ascent";
+    var map = mapTxt.replace(/^.*·\s*/, "").trim() || "Ascent";
+    var curQ = ""; try { var qt = document.querySelector("#xQueue .x-qtabs button.on"); curQ = qt ? qt.dataset.q : ""; } catch (e) {}
+    setTxt("vhModeBig", mode); setTxt("vhMapBig", map); setTxt("vhQ", mode + " · " + map);
+    setTxt("vhSub", curQ === "custom" ? "Create a match or practice in the hub" : (curQ === "dm" ? "Free-for-all · Health packs on kills" : curQ === "tdm" ? "5v5 · Weapons upgrade each stage" : curQ === "esc" ? "5v5 · New weapon every level" : curQ === "swift" ? "Spike · Fast rounds, first to 5" : curQ === "sr" ? "Spike · One random gun for all" : "Spike · Bots fill empty slots"));
+    document.querySelectorAll("#vsHome .vh-mode").forEach(function (b) { var on = b.dataset.q === curQ; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    var nm = (a || "Jett").toUpperCase();
+    setTxt("vhAgName", nm); var nmEl = g("vhAgName"); if (nmEl) nmEl.style.setProperty("--k", Math.min(1, 5.2 / Math.max(1, nm.length)));
+    var rEl = g("vhAgRole"); if (rEl) { var rh = window.vsRoleIco(r) + "<span>" + esc(r.toUpperCase()) + "</span>"; if (rEl.innerHTML !== rh) rEl.innerHTML = rh; }
+    var kit = ""; try { kit = (B().KITS[a].n || []).join(" · "); } catch (e) {}
+    setTxt("vhAgKit", kit);
+    var pv = p ? "url(" + p + ")" : "none";
+    ["vhAv", "vhMe", "vhCard"].forEach(function (id) { var e = g(id); if (e) e.style.setProperty("--p", pv); });
+    var agEl = g("vhAgent"); if (agEl) agEl.style.setProperty("--ac", col);
+    var lv = ($("xLvl") && $("xLvl").textContent.trim()) || "1", nm2 = pname();
+    setTxt("vhName", nm2); setTxt("vhHex", "LV " + lv); setTxt("vhLv", "LV " + lv);
+    if (CARD.a !== a) {
+      CARD.a = a; var src = cardSrc(a), im = g("vhCardImg"), fr = g("vhCard");
+      if (im && fr) {
+        CARD.src = src;
+        if (src) { im.style.display = ""; im.onload = function () { fr.classList.remove("noart"); }; im.onerror = function () { fr.classList.add("noart"); im.style.display = "none"; }; im.src = src; }
+        else { fr.classList.add("noart"); im.style.display = "none"; }
+      }
+    }
   }
   function buildHome() {
     home.innerHTML = homeHTML(); lobby.appendChild(home);
-    $("vhGo").onclick = function () { $("xqPlay").click(); };
-    $("vhTtl").onclick = function () { window.vsGo("play"); };
+    var q = $("xQueue");
+    $("vhGo").onclick = function () { if (q && q.hidden) $("playBtn").click(); else if (q) { try { q.querySelector(".x-qplay").focus(); } catch (e) {} } };
     var inv = function () { var b = $("xPtInv"); if (b) b.click(); else window.vsGo("play"); };
-    $("vhInvL").onclick = inv; $("vhInvR").onclick = inv;
-    $("vhChip").onclick = function () { window.vsGo("career"); };
-    $("vhChip").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.vsGo("career"); } };
+    $("vhInvA").onclick = inv; $("vhInvB").onclick = inv;
+    $("vhPractice").onclick = function () { var t = q && q.querySelector('.x-qtabs [data-q="custom"]'); if (t) t.click(); if (q && q.hidden) $("playBtn").click(); };
+    $("vhChange").onclick = function () { window.vsGo("agents"); };
+    $("vhCard").onclick = function () { window.vsGo("agents"); };
+    $("vhCard").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.vsGo("agents"); } };
+    $("vhMe").onclick = function () { window.vsGo("career"); };
+    $("vhUpdate").onclick = function () { var b = document.querySelector('.x-news [data-open="mPatch"]'); if (b) b.click(); };
+    $("vhMissions").onclick = function () { window.vsGo("career"); };
+    home.addEventListener("click", function (e) {
+      var m = e.target.closest ? e.target.closest(".vh-mode") : null; if (!m) return;
+      var t = q && q.querySelector('.x-qtabs [data-q="' + m.dataset.q + '"]'); if (t) t.click();
+      homeFill();
+    });
     homeFill();
   }
   buildHome();
@@ -43329,5 +43430,232 @@ body.vs-menu :is(#vsTop,#vsHome,#vsAg,#xQueue,#xSk,#mSet,#mProf,#mInv) :is(butto
 })();
 
 </script>
+<style id="vsHomeRedesign">
+/* Home character-card redesign. Reference: VALORANT main menu Figma prototype (node 134-4507) and the real VALORANT client. */
+body.vs-menu #vsTop{display:flex!important;align-items:center;gap:clamp(10px,2vw,28px);position:fixed!important;left:0!important;right:0!important;top:0!important;height:64px!important;padding:0 clamp(14px,2.4vw,36px)!important;background:linear-gradient(180deg,rgba(6,11,17,.97) 0%,rgba(6,11,17,.84) 100%)!important;border-bottom:1px solid rgba(236,232,225,.12)!important;box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:var(--vs-s);color:var(--vs-bone);z-index:2000;box-sizing:border-box}
+body.vs-menu #vsTop *{box-sizing:border-box}
+body.vs-menu #vsTop .vt-logo{position:static!important;left:auto!important;top:auto!important;width:auto!important;height:auto!important;display:flex!important;align-items:center;gap:9px;flex:none;border:0!important;background:none!important;padding:0!important;color:var(--vs-bone);cursor:pointer}
+body.vs-menu #vsTop .vt-logo svg{width:30px!important;height:30px!important;fill:none!important;flex:none}
+body.vs-menu #vsTop .vt-wm{display:flex;flex-direction:column;line-height:.86;font-family:var(--vs-t);letter-spacing:.05em;font-size:19px;text-transform:uppercase;white-space:nowrap}
+body.vs-menu #vsTop .vt-wm b{font-weight:400;color:var(--vs-bone)}
+body.vs-menu #vsTop .vt-wm i{font-style:normal;color:var(--vs-red);font-weight:400}
+body.vs-menu #vsTop .vt-ep{margin-left:6px;padding-left:11px;border-left:1px solid rgba(236,232,225,.22);font:600 9.5px/1.35 var(--vs-s);letter-spacing:.16em;text-transform:uppercase;color:var(--vs-blue);white-space:nowrap}
+body.vs-menu #vsTop .vt-nav{position:static!important;flex:1 1 auto!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:2px!important;height:100%!important;min-width:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;overflow:visible!important}
+body.vs-menu #vsTop .vt-nav button[data-go]{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;min-width:0!important;height:40px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:0 clamp(9px,1.35vw,20px)!important;background:none!important;border:0!important;border-radius:0!important;color:#c4cdd4!important;font:400 clamp(15px,1.32vw,19px)/1 var(--vs-t)!important;letter-spacing:.08em!important;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:color .15s,background-color .15s}
+body.vs-menu #vsTop .vt-nav button[data-go]:hover{color:#fff!important}
+body.vs-menu #vsTop .vt-nav button[data-go]+button[data-go]::before{content:"";position:absolute;left:-3px;top:50%;width:6px;height:1px;background:rgba(236,232,225,.34);pointer-events:none}
+body.vs-menu #vsTop .vt-nav button[data-go].on{background:linear-gradient(180deg,#e0414f 0%,#a92131 100%)!important;color:#fff8ef!important;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);box-shadow:0 8px 22px -10px rgba(255,70,85,.8)}
+body.vs-menu #vsTop .vt-nav .vt-play:not(.on){color:var(--vs-pale)!important;text-shadow:0 0 18px rgba(236,241,174,.28)}
+body.vs-menu #vsTop .vt-nav .vt-play:hover{color:#fff!important}
+body.vs-menu #vsTop .vt-right{display:flex;align-items:center;gap:clamp(8px,1.2vw,16px);flex:none;margin:0}
+body.vs-menu #vsTop .vt-cnt{position:static!important;left:auto!important;right:auto!important;top:auto!important;display:flex!important;flex-direction:row!important;align-items:center;gap:14px!important;margin:0!important;font:600 10.5px/1 var(--vs-s)!important;letter-spacing:.09em!important;color:#b9c3ca!important;text-transform:uppercase}
+body.vs-menu #vsTop .vt-cnt span{display:inline-flex;align-items:center;gap:5px}
+body.vs-menu #vsTop .vt-cnt svg{width:12px!important;height:12px!important;stroke:#8baab9!important;fill:none!important;stroke-width:2}
+body.vs-menu #vsTop .vt-cnt em{font-style:normal}
+body.vs-menu #vsTop .vt-gear{position:static!important;right:auto!important;top:auto!important;width:34px!important;height:34px!important;flex:none;border-radius:50%!important;border:1px solid rgba(236,232,225,.34)!important;background:rgba(236,232,225,.05)!important;display:grid!important;place-items:center;cursor:pointer;transition:border-color .15s,background-color .15s}
+body.vs-menu #vsTop .vt-gear svg{width:16px!important;height:16px!important;fill:none;stroke:var(--vs-bone);stroke-width:2}
+body.vs-menu #vsTop .vt-gear:hover{border-color:var(--vs-red)!important;background:rgba(255,70,85,.14)!important}
+body.vs-menu #vsTop .vt-gear.on{background:var(--vs-red)!important;border-color:var(--vs-red)!important}
+body.vs-menu #vsTop .vt-gear.on svg{stroke:#fff!important}
+/* background: key art (lobby-bg.png, in repo) under dark scrims and diagonal accents */
+body.vs-menu #lobby{background-color:#07111a!important;background-image:linear-gradient(90deg,rgba(5,10,16,.97) 0%,rgba(5,10,16,.9) 30%,rgba(5,10,16,.44) 60%,rgba(5,10,16,.52) 100%),linear-gradient(0deg,rgba(5,10,16,.94) 0%,rgba(5,10,16,.16) 34%,rgba(5,10,16,0) 56%,rgba(5,10,16,.64) 100%),var(--vh-bg,none)!important;background-position:center,center,64% center!important;background-size:cover,cover,cover!important;background-repeat:no-repeat!important;overflow:hidden!important}
+body.vs-menu #lobby::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:linear-gradient(114deg,rgba(255,255,255,0) 0 64%,rgba(255,70,85,.14) 64% 64.35%,rgba(255,255,255,0) 64.35% 100%),linear-gradient(114deg,rgba(255,255,255,0) 0 69%,rgba(236,232,225,.07) 69% 69.2%,rgba(255,255,255,0) 69.2% 100%),linear-gradient(114deg,rgba(255,255,255,0) 0 76%,rgba(139,170,185,.06) 76% 76.14%,rgba(255,255,255,0) 76.14% 100%)}
+body.vs-menu #xAgent{display:none!important}
+body.vs-menu #lobby .x-lb{display:none!important}
+body.vs-menu .modal:not(#mSet):not(#mProf):not(#mInv){padding-top:84px!important}
+#xQueue .vq-h{order:0}#xQueue .x-qtabs{order:1}#xQueue .x-qgo{order:2}#xQueue .x-qbody{order:3}#xQueue .x-qmaps{order:4}#xQueue .x-qon{order:5}
+body.vs-menu #vsHome{position:absolute!important;inset:64px 0 0 0!important;left:0!important;top:64px!important;width:auto!important;height:auto!important;z-index:3;overflow:hidden;color:var(--vs-bone);font-family:var(--vs-s);pointer-events:none}
+#vsHome .vh-wm{position:absolute;right:16px;bottom:-16px;z-index:1;font:400 clamp(90px,14vw,210px)/.8 var(--vs-t);letter-spacing:.02em;color:rgba(236,232,225,.035);pointer-events:none;white-space:nowrap;user-select:none}
+#vsHome .vh-wrap{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr) clamp(94px,9vw,122px);column-gap:clamp(12px,2vw,30px);height:100%;max-width:1540px;margin:0 auto;padding:clamp(14px,2.4vh,26px) clamp(18px,2.6vw,38px) clamp(12px,2vh,20px) clamp(22px,3.2vw,50px);box-sizing:border-box}
+#vsHome .vh-wrap>*{pointer-events:auto}
+#vsHome .vh-hero{display:flex;flex-direction:column;min-width:0;min-height:0}
+#vsHome .vh-kicker{display:flex;align-items:center;gap:8px;margin:0 0 clamp(4px,.8vh,10px);font:600 10px/1 var(--vs-s);letter-spacing:.2em;text-transform:uppercase;color:var(--vs-blue)}
+#vsHome .vh-kicker i{width:16px;height:2px;background:var(--vs-red);flex:none}
+#vsHome .vh-kicker span{margin-left:1px;padding-left:9px;border-left:1px solid rgba(236,232,225,.22);color:rgba(236,232,225,.5)}
+#vsHome .vh-modebig{margin:0;font:400 clamp(46px,5.6vw,86px)/.9 var(--vs-t);letter-spacing:.015em;text-transform:uppercase;color:#f4f1ea;text-shadow:0 4px 24px rgba(0,0,0,.45);max-width:100%}
+#vsHome .vh-sub{display:flex;align-items:center;gap:9px;margin:clamp(6px,1vh,12px) 0 0;font:600 11px/1.3 var(--vs-s);letter-spacing:.11em;text-transform:uppercase;color:rgba(236,232,225,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vsHome .vh-sub b{color:var(--vs-pale);font-weight:700;letter-spacing:.16em}
+#vsHome .vh-sub i{width:4px;height:4px;background:var(--vs-red);transform:rotate(45deg);flex:none}
+#vsHome .vh-actions{display:flex;align-items:stretch;gap:10px;margin:clamp(10px,1.8vh,20px) 0 clamp(10px,1.6vh,16px)}
+#vsHome .vh-playbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;flex:0 1 auto;min-width:clamp(170px,15vw,236px);height:clamp(48px,6.4vh,62px);padding:0 clamp(22px,2.4vw,36px);background:linear-gradient(180deg,#ff5a67 0%,#e3303f 45%,#b31e2e 100%);border:0;color:#fff;font:400 clamp(24px,2.2vw,32px)/1 var(--vs-t);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);box-shadow:0 12px 34px -12px rgba(255,70,85,.75);transition:filter .15s,transform .15s}
+#vsHome .vh-playbtn svg{width:18px;height:18px;fill:#fff;flex:none}
+#vsHome .vh-playbtn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+#vsHome .vh-playbtn:active{transform:translateY(0) scale(.99)}
+#vsHome .vh-practice{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:0 clamp(13px,1.5vw,22px);min-width:96px;background:rgba(10,18,26,.62);border:1px solid rgba(236,232,225,.22);color:var(--vs-bone);cursor:pointer;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);transition:border-color .15s,background-color .15s}
+#vsHome .vh-practice span{font:400 clamp(16px,1.35vw,20px)/1 var(--vs-t);letter-spacing:.1em;text-transform:uppercase}
+#vsHome .vh-practice small{font:600 8.5px/1 var(--vs-s);letter-spacing:.14em;text-transform:uppercase;color:var(--vs-blue)}
+#vsHome .vh-practice:hover{border-color:rgba(255,70,85,.8);background:rgba(255,70,85,.12)}
+#vsHome .vh-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:0}
+#vsHome .vh-mode{position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;padding:clamp(8px,1.15vh,12px) 12px clamp(8px,1.15vh,12px) 15px;background:rgba(9,16,24,.64);border:1px solid rgba(236,232,225,.13);color:var(--vs-bone);text-align:left;cursor:pointer;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);transition:background-color .15s,border-color .15s,transform .15s;overflow:hidden}
+#vsHome .vh-mode i{position:absolute;left:0;top:0;bottom:0;width:3px;background:rgba(236,232,225,.16);transition:background-color .15s}
+#vsHome .vh-mode b{font:400 clamp(15px,1.28vw,19px)/1 var(--vs-t);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vsHome .vh-mode small{font:600 8.5px/1.2 var(--vs-s);letter-spacing:.08em;text-transform:uppercase;color:rgba(236,232,225,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vsHome .vh-mode:hover{background:rgba(21,32,44,.84);border-color:rgba(236,232,225,.32);transform:translateY(-1px)}
+#vsHome .vh-mode:hover i,#vsHome .vh-mode.on i{background:var(--vs-red)}
+#vsHome .vh-mode.on{background:linear-gradient(90deg,rgba(255,70,85,.26) 0%,rgba(13,23,33,.88) 72%);border-color:rgba(255,70,85,.85)}
+#vsHome .vh-mode.on small{color:var(--vs-pale)}
+#vsHome .vh-strip{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:clamp(8px,1.4vh,14px);min-width:0}
+#vsHome .vh-update{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto;background:none;border:0;padding:6px 0;color:rgba(236,232,225,.72);cursor:pointer;text-align:left}
+#vsHome .vh-update i{width:7px;height:7px;border-radius:50%;background:var(--vs-red);box-shadow:0 0 0 3px rgba(255,70,85,.22);flex:none}
+#vsHome .vh-update b{font:600 10px/1 var(--vs-s);letter-spacing:.18em;text-transform:uppercase;color:var(--vs-bone);white-space:nowrap}
+#vsHome .vh-update span{font:500 11px/1.2 var(--vs-s);color:rgba(236,232,225,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vsHome .vh-update:hover span{color:#fff}
+#vsHome .vh-missions{display:inline-flex;align-items:center;gap:8px;flex:none;padding:6px 10px;background:rgba(9,16,24,.6);border:1px solid rgba(236,232,225,.14);color:var(--vs-bone);cursor:pointer;font:600 9.5px/1 var(--vs-s);letter-spacing:.14em;text-transform:uppercase}
+#vsHome .vh-missions em{font-style:normal;color:var(--vs-pale);font-variant-numeric:tabular-nums}
+#vsHome .vh-missions:hover{border-color:rgba(255,70,85,.7)}
+/* agent character card */
+#vsHome .vh-agent{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;--ac:#4f8fb5}
+#vsHome .vh-stage{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:clamp(12px,1.5vw,22px);width:100%;height:100%;min-height:0}
+#vsHome .vh-shard{position:absolute;z-index:0;right:-9%;top:3%;bottom:3%;width:62%;background:repeating-linear-gradient(125deg,rgba(255,255,255,.06) 0 2px,transparent 2px 20px),radial-gradient(120% 80% at 64% 18%,color-mix(in srgb,var(--ac,#4f8fb5) 86%,#fff) 0%,transparent 66%),linear-gradient(170deg,var(--ac,#4f8fb5) 0%,color-mix(in srgb,var(--ac,#4f8fb5) 38%,#0b141d) 58%,#0b141d 100%);clip-path:polygon(16% 0,100% 0,100% 100%,0 100%,6% 50%);opacity:.92;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#vsHome .vh-card{position:relative;z-index:1;order:2;flex:none;height:min(100%,580px);aspect-ratio:268/640;background:radial-gradient(120% 70% at 50% 10%,color-mix(in srgb,var(--ac,#4f8fb5) 74%,#fff) 0%,transparent 62%),linear-gradient(170deg,var(--ac,#2c4a60) 0%,#0e1a25 70%);border:1px solid rgba(236,232,225,.28);clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);cursor:pointer;box-shadow:0 26px 60px -18px rgba(0,0,0,.8),0 0 48px -16px var(--ac,#4f8fb5);overflow:hidden;transition:transform .2s ease-out,filter .2s}
+#vsHome .vh-cardimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease-out}
+#vsHome .vh-cardfb{position:absolute;inset:0;display:none;background:var(--p,none) center 8%/112% auto no-repeat,radial-gradient(120% 60% at 50% 34%,rgba(255,255,255,.25),transparent 60%),linear-gradient(170deg,var(--ac,#2c4a60),#0b141d 74%)}
+#vsHome .vh-card.noart .vh-cardimg{display:none}
+#vsHome .vh-card.noart .vh-cardfb{display:block}
+#vsHome .vh-card:hover{transform:translateY(-4px);filter:brightness(1.04)}
+#vsHome .vh-card:hover .vh-cardimg{transform:scale(1.035)}
+#vsHome .vh-cardready{position:absolute;left:8px;top:10px;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:5px 8px;background:rgba(6,12,18,.78);border:1px solid rgba(236,232,225,.2);font:600 8.5px/1 var(--vs-s);letter-spacing:.18em;text-transform:uppercase;color:var(--vs-bone)}
+#vsHome .vh-cardready i{width:6px;height:6px;border-radius:50%;background:#58d6b0;box-shadow:0 0 8px #58d6b0;flex:none}
+#vsHome .vh-cardcorner{position:absolute;right:0;bottom:0;width:34px;height:34px;background:rgba(255,70,85,.92);z-index:2;clip-path:polygon(100% 0,100% 100%,0 100%)}
+#vsHome .vh-agentinfo{position:relative;z-index:2;order:1;display:flex;flex-direction:column;align-items:flex-start;min-width:0;flex:1 1 0;max-width:240px}
+#vsHome .vh-agentinfo .vh-kicker{margin-bottom:8px}
+#vsHome .vh-agname{--base:84px;margin:0;font-family:var(--vs-t);font-weight:400;font-size:min(calc(var(--base) * var(--k,1)),5.6vw);line-height:.86;letter-spacing:.02em;text-transform:uppercase;color:#f7f4ee;text-shadow:0 3px 0 rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.55);max-width:100%}
+#vsHome .vh-agrole{display:flex;align-items:center;gap:8px;margin:7px 0 0;font:700 11px/1 var(--vs-s);letter-spacing:.2em;text-transform:uppercase;color:var(--vs-pale)}
+#vsHome .vh-agrole svg{width:14px;height:14px;fill:var(--ac,#4f8fb5);flex:none}
+#vsHome .vh-agline{width:46px;height:3px;margin:12px 0 10px;background:linear-gradient(90deg,var(--vs-red),rgba(255,70,85,0));flex:none}
+#vsHome .vh-agkit{margin:0;font:500 11px/1.45 var(--vs-s);letter-spacing:.02em;color:rgba(236,232,225,.62);max-width:100%}
+#vsHome .vh-agstat{display:flex;align-items:center;gap:7px;margin:10px 0 0;font:600 9.5px/1 var(--vs-s);letter-spacing:.14em;text-transform:uppercase;color:rgba(236,232,225,.7)}
+#vsHome .vh-dot{width:6px;height:6px;border-radius:50%;background:#58d6b0;box-shadow:0 0 8px #58d6b0;flex:none}
+#vsHome .vh-agstat em{font-style:normal;color:var(--vs-blue)}
+#vsHome .vh-change{display:inline-flex;align-items:center;gap:8px;margin:clamp(10px,1.6vh,16px) 0 0;padding:9px 12px 9px 14px;background:rgba(8,14,21,.6);border:1px solid rgba(236,232,225,.25);color:var(--vs-bone);font:600 10px/1 var(--vs-s);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:border-color .15s,background-color .15s,color .15s}
+#vsHome .vh-change svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+#vsHome .vh-change:hover{border-color:var(--ac,#ff4655);background:rgba(255,255,255,.08);color:#fff}
+/* party / friends rail */
+#vsHome .vh-rail{position:relative;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:8px;min-height:0;padding-left:clamp(10px,1.1vw,16px);border-left:1px solid rgba(236,232,225,.12)}
+#vsHome .vh-railh{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:0 0 2px;font:600 9.5px/1 var(--vs-s);letter-spacing:.18em;text-transform:uppercase;color:var(--vs-blue)}
+#vsHome .vh-railh b{font-weight:700;color:var(--vs-bone)}
+#vsHome .vh-railh em{font-style:normal;letter-spacing:.06em}
+#vsHome .vh-me{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;background:none;border:0;color:var(--vs-bone);cursor:pointer;text-align:center;min-width:0}
+#vsHome .vh-me i{width:56px;height:56px;background:var(--p,none) center 12%/cover,linear-gradient(160deg,var(--ac,#4f8fb5),#0c1620);border-bottom:2px solid var(--vs-red);display:block;transition:filter .15s}
+#vsHome .vh-me:hover i{filter:brightness(1.15)}
+#vsHome .vh-me span{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%}
+#vsHome .vh-me b{font:400 13px/1 var(--vs-t);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#vsHome .vh-me small{font:600 8px/1 var(--vs-s);letter-spacing:.12em;text-transform:uppercase;color:var(--vs-blue);white-space:nowrap}
+#vsHome .vh-me small em{font-style:normal}
+#vsHome .vh-add{display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;background:none;border:0;color:rgba(236,232,225,.55);cursor:pointer}
+#vsHome .vh-add i{display:grid;place-items:center;width:56px;height:56px;border:1px dashed rgba(236,232,225,.28);background:rgba(9,16,24,.5);font:300 24px/1 var(--vs-s);font-style:normal;color:var(--vs-red);transition:border-color .15s,background-color .15s,color .15s}
+#vsHome .vh-add span{font:600 8px/1 var(--vs-s);letter-spacing:.15em;text-transform:uppercase}
+#vsHome .vh-add:hover i{border-color:var(--vs-red);background:rgba(255,70,85,.12);color:#fff}
+#vsHome .vh-friends{margin-top:auto;padding-top:10px;border-top:1px solid rgba(236,232,225,.1);display:flex;flex-direction:column;gap:4px}
+#vsHome .vh-friends b{font:600 9.5px/1 var(--vs-s);letter-spacing:.18em;text-transform:uppercase;color:rgba(236,232,225,.72)}
+#vsHome .vh-friends em{font:500 10px/1 var(--vs-s);font-style:normal;color:rgba(236,232,225,.42)}
+#vsHome .vh-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0;margin:-1px}
+/* Play panel sits below the 64 px bar on desktop */
+@media(min-width:821px) and (min-height:501px){
+  #lobby #xQueue:not([hidden]){padding-top:calc(64px + 16px)!important}
+  body.vs-menu #vsAg.on{top:64px!important}
+  body.vs-menu #xSk{top:64px!important}
+}
+@media(min-width:821px) and (max-height:700px){
+  #vsHome .vh-agkit{display:none}
+  #vsHome .vh-agline{margin:8px 0}
+  #vsHome .vh-agstat{margin-top:8px}
+}
+/* phones: single scrolling column, top bar stays 40 px */
+@media(max-width:820px),(max-height:500px){
+  body.vs-menu #vsTop{height:40px!important;padding:0 8px!important;gap:4px!important}
+  body.vs-menu #vsTop .vt-logo{gap:0}
+  body.vs-menu #vsTop .vt-logo svg{width:20px!important;height:20px!important}
+  body.vs-menu #vsTop .vt-wm,body.vs-menu #vsTop .vt-ep{display:none!important}
+  body.vs-menu #vsTop .vt-nav{gap:0!important;justify-content:space-between!important;padding:0 2px!important}
+  body.vs-menu #vsTop .vt-nav button[data-go]{height:32px!important;padding:0 6px!important;font-size:13px!important;letter-spacing:.02em!important}
+  body.vs-menu #vsTop .vt-nav button[data-go]+button[data-go]::before{display:none!important}
+  body.vs-menu #vsTop .vt-nav button[data-go].on{clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
+  body.vs-menu #vsTop .vt-cnt{display:none!important}
+  body.vs-menu #vsTop .vt-right{gap:0!important}
+  body.vs-menu #vsTop .vt-gear{width:30px!important;height:30px!important}
+  body.vs-menu #vsTop .vt-gear svg{width:14px!important;height:14px!important}
+  body.vs-menu #vsHome{inset:40px 0 0 0!important;top:40px!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  body.vs-menu #vsAg.on{top:40px!important}
+  body.vs-menu .modal:not(#mSet):not(#mProf):not(#mInv){padding-top:56px!important}
+  #vsHome .vh-wm{display:none}
+  #vsHome .vh-wrap{display:block;height:auto;min-height:100%;max-width:none;padding:12px 16px 22px}
+  #vsHome .vh-agent{margin:0 0 14px}
+  #vsHome .vh-stage{justify-content:flex-start;align-items:stretch;gap:14px;height:auto;min-height:0}
+  #vsHome .vh-shard{left:0;right:auto;top:-4px;bottom:-4px;width:calc(100% - 46px);clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%);opacity:.5}
+  #vsHome .vh-card{order:1;height:clamp(206px,31vh,262px);width:auto;max-width:none;margin-left:8px;box-shadow:0 18px 40px -14px rgba(0,0,0,.8),0 0 34px -14px var(--ac,#4f8fb5)}
+  #vsHome .vh-agentinfo{order:2;max-width:none;flex:1 1 0;justify-content:center;padding:2px 0 2px 2px}
+  #vsHome .vh-agentinfo .vh-kicker{font-size:9px;margin-bottom:6px}
+  #vsHome .vh-agname{--base:54px;font-size:min(calc(var(--base) * var(--k,1)),11vw)}
+  #vsHome .vh-agrole{font-size:10px;letter-spacing:.16em;margin-top:6px}
+  #vsHome .vh-agline{margin:8px 0}
+  #vsHome .vh-agkit{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:10.5px}
+  #vsHome .vh-change{padding:8px 10px;font-size:9.5px;letter-spacing:.1em;margin-top:9px}
+  #vsHome .vh-hero{display:block}
+  #vsHome .vh-kicker{margin-bottom:5px;font-size:9px}
+  #vsHome .vh-modebig{font-size:clamp(36px,11.5vw,58px)}
+  #vsHome .vh-sub{margin-top:6px;font-size:10px;gap:8px}
+  #vsHome .vh-actions{margin:12px 0;gap:8px}
+  #vsHome .vh-playbtn{flex:1 1 auto;min-width:0;height:52px;font-size:26px;gap:10px;padding:0 18px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+  #vsHome .vh-practice{min-width:96px;height:52px;padding:0 12px}
+  #vsHome .vh-practice span{font-size:16px}
+  #vsHome .vh-modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #vsHome .vh-mode{min-height:54px;padding:9px 10px 9px 13px}
+  #vsHome .vh-mode b{font-size:16px;white-space:normal;line-height:1.05}
+  #vsHome .vh-mode small{font-size:8px}
+  #vsHome .vh-strip{margin-top:14px;padding-top:10px;border-top:1px solid rgba(236,232,225,.1)}
+  #vsHome .vh-rail{flex-direction:row;align-items:center;gap:12px;margin-top:14px;padding:12px 0 0;border-left:0;border-top:1px solid rgba(236,232,225,.12)}
+  #vsHome .vh-railh{display:none}
+  #vsHome .vh-me{flex-direction:row;gap:8px;text-align:left;padding-right:12px;border-right:1px solid rgba(236,232,225,.12);flex:1 1 auto;min-width:0}
+  #vsHome .vh-me i{width:42px;height:42px;flex:none}
+  #vsHome .vh-me span{align-items:flex-start}
+  #vsHome .vh-add i{width:42px;height:42px}
+  #vsHome .vh-add span{display:none}
+  #vsHome .vh-friends{margin:0 0 0 auto;padding:0;border:0;align-items:flex-end}
+  #vsHome .vh-friends b{font-size:8.5px}
+  #vsHome .vh-friends em{font-size:9px}
+}
+@media(max-width:820px){
+  body.vs-menu #lobby{background-image:linear-gradient(180deg,rgba(5,10,16,.74) 0%,rgba(5,10,16,.6) 42%,rgba(5,10,16,.95) 100%),linear-gradient(0deg,rgba(5,10,16,.94) 0%,rgba(5,10,16,.2) 60%,rgba(5,10,16,0) 100%),var(--vh-bg,none)!important;background-position:center,center,68% 18%!important}
+}
+@media(max-width:520px){
+  body.vs-menu #vsTop .vt-logo{display:none!important}
+  body.vs-menu #vsTop .vt-nav button[data-go]{padding:0 4px!important;font-size:12.5px!important}
+}
+@media(max-width:360px){
+  body.vs-menu #vsTop{padding:0 5px!important;gap:2px!important}
+  body.vs-menu #vsTop .vt-nav button[data-go]{padding:0 3px!important;font-size:11.5px!important}
+  body.vs-menu #vsTop .vt-gear{width:28px!important;height:28px!important}
+}
+/* phone landscape: compact three-column row */
+@media(max-height:500px) and (min-width:640px){
+  #vsHome .vh-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 84px;column-gap:14px;height:auto;min-height:100%;padding:10px 16px 14px;align-items:start}
+  #vsHome .vh-hero{grid-column:1;grid-row:1;display:flex}
+  #vsHome .vh-agent{grid-column:2;grid-row:1;margin:0}
+  #vsHome .vh-rail{grid-column:3;grid-row:1;flex-direction:column;align-items:stretch;margin:0;padding:0 0 0 10px;border-top:0;border-left:1px solid rgba(236,232,225,.12);gap:6px}
+  #vsHome .vh-railh{display:flex;font-size:8px}
+  #vsHome .vh-me{flex-direction:column;border:0;padding:0;gap:4px}
+  #vsHome .vh-me i{width:40px;height:40px}
+  #vsHome .vh-me b{font-size:10px}
+  #vsHome .vh-add i{width:40px;height:40px}
+  #vsHome .vh-add span{display:none}
+  #vsHome .vh-friends{display:none}
+  #vsHome .vh-card{height:min(64vh,232px);margin:0}
+  #vsHome .vh-agentinfo{padding:0}
+  #vsHome .vh-agname{--base:40px}
+  #vsHome .vh-agkit{display:none}
+  #vsHome .vh-agline{margin:6px 0}
+  #vsHome .vh-change{margin-top:7px;padding:7px 9px}
+  #vsHome .vh-modebig{font-size:clamp(32px,5vw,46px)}
+  #vsHome .vh-modes{gap:6px}
+  #vsHome .vh-mode{min-height:44px;padding:6px 8px 6px 11px}
+  #vsHome .vh-mode b{font-size:13px}
+  #vsHome .vh-mode small{display:none}
+  #vsHome .vh-actions{margin:8px 0}
+  #vsHome .vh-playbtn{height:46px;font-size:22px}
+  #vsHome .vh-practice{height:46px}
+  #vsHome .vh-strip{margin-top:8px;padding-top:8px}
+}
+</style>
 </body>
 </html>
