@@ -69,7 +69,7 @@ const adv=(s,t)=>{s.time+=t;};
  const e=setup();e.b.agent='Yoru';e.b.driftUntil=e.s.time+10;e.b.vx=5.4;e.b.x=4;adv(e.s,.05);assert.notEqual(row(view(e.s,e.a),e.b)[22],1,'drift footsteps heard within 15 m');
  const d=setup();d.b.agent='Yoru';d.b.driftUntil=d.s.time+10;d.b.vx=5.4;adv(d.s,.05);assert.equal(row(view(d.s,d.a),d.b)[22],1,'drift footsteps past 15 m: silent');}
 // 14. the real worker tick sends each session its own view (GameRoom.view -> fogView)
-{const source=fs.readFileSync('src/worker.js','utf8'),code=source.slice(source.indexOf('export class GameRoom')).replace('export class','class')+';globalThis.GameRoom=GameRoom;';
+{const source=fs.readFileSync(new URL('./src/worker.js',import.meta.url),'utf8'),code=source.slice(source.indexOf('export class GameRoom')).replace('export class','class')+';globalThis.GameRoom=GameRoom;';
  const context={DurableObject:class{constructor(ctx,env){this.ctx=ctx;this.env=env;}},crypto:globalThis.crypto,Date,URL,performance,setInterval,clearInterval,Map,Set,JSON,Number,Object,Math,Array,fogView,fogCast};vm.createContext(context);vm.runInContext(code,context);
  const room=new context.GameRoom({waitUntil(){}},{DIRECTORY:{idFromName:()=>'',get:()=>({fetch:async()=>new Response('{}')})}});room.advertise=()=>{};const {s,a,b}=setup();room.sim=s;room.last=Date.now();
  const got=new Map(),mk=n=>({send(m){const o=JSON.parse(m);if(o.t==='s')got.set(n,o);},close(){}});const wa=mk('a'),wb=mk('b');room.sessions.set(wa,{id:'a',u:a,ready:true,last:Date.now()});room.sessions.set(wb,{id:'b',u:b,ready:true,last:Date.now()});a.human=b.human=true;
@@ -106,7 +106,7 @@ const adv=(s,t)=>{s.time+=t;};
   assert.equal(fogCast(s,e,c),e,'teammate: whole');s.castEvents.length=0;}
  {const {s,a,b}=far();s.phase='post';const e=ac(s,b,[38,0,2]);assert.equal(fogCast(s,e,a),e,'out of the match phase: whole');}}
 // 18. the real worker tick sends each session its own cast view (GameRoom tick -> fogCast)
-{const source=fs.readFileSync('src/worker.js','utf8'),code=source.slice(source.indexOf('export class GameRoom')).replace('export class','class')+';globalThis.GameRoom=GameRoom;';
+{const source=fs.readFileSync(new URL('./src/worker.js',import.meta.url),'utf8'),code=source.slice(source.indexOf('export class GameRoom')).replace('export class','class')+';globalThis.GameRoom=GameRoom;';
  const context={DurableObject:class{constructor(ctx,env){this.ctx=ctx;this.env=env;}},crypto:globalThis.crypto,Date,URL,performance,setInterval,clearInterval,Map,Set,JSON,Number,Object,Math,Array,fogView,fogCast};vm.createContext(context);vm.runInContext(code,context);
  const room=new context.GameRoom({waitUntil(){}},{DIRECTORY:{idFromName:()=>'',get:()=>({fetch:async()=>new Response('{}')})}});room.advertise=()=>{};const {s,a,b}=setup();b.x=40;room.sim=s;room.last=Date.now();
  const got=new Map(),mk=n=>({send(m){const o=JSON.parse(m);if(o.t==='ac')got.set(n,o);},close(){}});const wa=mk('a'),wb=mk('b');room.sessions.set(wa,{id:'a',u:a,ready:true,last:Date.now()});room.sessions.set(wb,{id:'b',u:b,ready:true,last:Date.now()});a.human=b.human=true;
@@ -170,9 +170,9 @@ const adv=(s,t)=>{s.time+=t;};
  const def=s.atk===a.team?b:a,sp=rs(def).sp;if(s.spike.st!=='plant')assert.deepEqual([sp[1],sp[2],sp[3],sp[7]],[-1,0,0,''],'defenders: no Spike spot before the plant');}
 // 26. every snapshot event type (simulation / spike / abilities / finishers push ['k' 'h' 's' 'n' 'sp' 'fin']) is known
 // to the fog audit: a new type must be classified here (and in fog.js fogView) before it ships
-{const src=['simulation.js','spike.js','abilities.js','finishers.js','ults.js','devices.js','reyna.js','windups.js','bots.js','floor.js'].map(f=>fs.readFileSync('src/'+f,'utf8')).join('\n');
+{const src=['simulation.js','spike.js','abilities.js','finishers.js','ults.js','devices.js','reyna.js','windups.js','bots.js','floor.js'].map(f=>fs.readFileSync(new URL('./src/'+f,import.meta.url),'utf8')).join('\n');
  const types=new Set([...src.matchAll(/events\.push\(\[\s*'([a-z]+)'/g)].map(m=>m[1]));if(/const e=\['fin'/.test(src))types.add('fin');
- const audited={k:'names only',h:'dropped for a hidden target (19)',s:'dropped for a hidden shooter (22)',n:'out-of-bounds warning: a name only',sp:'Spike planted: site public',fin:'dropped for a hidden victim (23)'};
+ const audited={k:'names only',h:'dropped for a hidden target (19)',s:'dropped for a hidden shooter (22)',n:'out-of-bounds warning: a name only',sp:'Spike planted: site public',fin:'dropped for a hidden victim (23)',spr:'position stripped unless the surface is seen or heard (29)'};
  for(const t of types)assert.ok(audited[t],'unaudited snapshot event type: '+t);}
 // 27. floor guns (fw rows): an enemy's drop (G, death, swap) reaches a group only once one of its live members has seen the
 // spot (then it stays); the dropper's team always; an ownerless gun always
