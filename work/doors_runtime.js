@@ -93,7 +93,7 @@
  window.xDoorRows=xDoorRows;window.xDoorApply=xDoorApply;
  // movement collision: nmBlocked already answered for static geometry / spawn walls / clips
  if(typeof nmBlocked==='function'){const b0=nmBlocked;nmBlocked=function(C,x,z,r,y,h){
-   if(b0.apply(this,arguments))return true;
+   if(b0(C,x,z,r,y,h))return true;
    try{if(XD.st&&XD.group&&C&&C.key===XD.key&&mode==='five'&&!FV.dm)return window.XDoors.blocked(C.key,XD.st,x,z,r,y,h);}catch(e){}
    return false;
   };window.nmBlocked=nmBlocked;XD.hooks++;}
