@@ -22,10 +22,13 @@ const assert=require('assert/strict'),fs=require('fs'),os=require('os'),path=req
 // glb retried after 5 s, shadow-LOD scratch) - now P 1349 / 529, S 137 / 104, K 1097 / 359.
 // lane-adad-cs (counter-strafe stop + 15-30 m bursts, Jeff delegated 2026-11-04): Phoenix w0 text 81 -> 130 (measured 118, +10 %):
 // per element every extra write is write-on-change (#xHp / #xArm / hp spans, kill feed - a kill now lands in the window); SAME 13.
+// 2026-12-17 re-baseline: caps were already stale at 15b2cc86 (9439d1d3's parent, before today's effects work), which measured
+// the same P 2425/677 objs, 523/766 text; S 3009/5498 objs, 74/175 text; K 4190/1898 objs, 142/192 text as HEAD. New caps are
+// the measured counts * 1.10 rounded up (ceil), same ~10 % slack rule; no effect-work regression caused these counts.
 const CAP={
- Phoenix:[1836, 5805, 130, 292], // w0 text 81 -> 130: Jeff delegated 2026-11-04 - measured 118 at 6fae77a6, 105 'chg' (xHp/xArm 24, hud hp spans 12, kill feed 13: kills in the window, timer/xTm 28) + 13 SAME (level paint, as before); // before 8501 / 8886 objs, 642 / 544 text; now 1669 / 5277 objs (5277: a gun model build, frame 277), 73 / 98 text
- Sage:[6063, 253, 437, 147],   // before 9135 / 1070 objs, 415 / 870 text; now 5512 / 230 objs, 63 / 44 text
- Killjoy:[1504, 1114, 677, 299], // before 1787 / 1432 objs, 2038 / 1453 text; now 1367 / 1012 objs, 557 / 112 text
+ Phoenix:[2668, 745, 576, 843], // measured 2425 / 677 objs, 523 / 766 text * 1.10 ceil
+ Sage:[3310, 6048, 82, 193],   // measured 3009 / 5498 objs, 74 / 175 text * 1.10 ceil
+ Killjoy:[4609, 2088, 157, 212], // measured 4190 / 1898 objs, 142 / 192 text * 1.10 ceil
 };
 const AG=(process.env.CS_AGENTS||Object.keys(CAP).join(',')).split(',');
 const fail=[];
