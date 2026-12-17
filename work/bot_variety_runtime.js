@@ -791,8 +791,8 @@ function xhpRoute(u,p,hd){const C=nmActive(),g=u.xUg;if(!C||!C.nav||!g||!BotBrai
  const R=nmPath(C,s,e);if(!R||R.length<2)return null;const N=C.nav.nodes,pts=[[p.x,p.y,p.z]];for(let i=1;i<R.length&&pts.length<12;i++)pts.push(N[R[i]]);
  const eye=XRT3.P||(XRT3.P=new RV()),q=XRT3.Q||(XRT3.Q=new RV());eye.set(p.x,p.y+1.5,p.z);const c=BotBrain.routeCorner(pts,n=>los(eye,q.set(n[0],n[1]+1.5,n[2])));if(!c)return null;
  const y=Math.atan2(c[0]-p.x,c[2]-p.z);return Math.abs(xAng(y-hd))<1.3?y:null;}
-if(typeof xFace==='function'){const f0=xFace;xFace=function(u,dt,vx,vz){if(u&&u.g&&!(u.hearT>0)&&!(typeof xbGlance==='function'&&xbGlance(u))){let t=null;try{t=xhpYaw(u,dt,vx,vz);}catch(e){t=null;}
-  if(t!=null){const y=typeof xbFaceTo==='function'?xbFaceTo(u,t,dt):null;u.g.rotation.y=y!==null?y:u.g.rotation.y+xAng(t-u.g.rotation.y)*Math.min(1,dt*8);return;}}return f0.apply(this,arguments);};}
+if(typeof xFace==='function'){const f0=xFace;xFace=function(u,dt,vx,vz){if(u)u.xhpY=false;if(u&&u.g&&!(u.hearT>0)&&!(typeof xbGlance==='function'&&xbGlance(u))){let t=null;try{t=xhpYaw(u,dt,vx,vz);}catch(e){t=null;}
+  if(t!=null){const y=typeof xbFaceTo==='function'?xbFaceTo(u,t,dt):null;u.g.rotation.y=y!==null?y:u.g.rotation.y+xAng(t-u.g.rotation.y)*Math.min(1,dt*8);u.xhpY=true;return;}}return f0.apply(this,arguments);};}
 // (2b) Pre-aiming what it heard or last saw (lane-preaim; integrate-16 probe: offline crosshair within 10 deg of the enemy at
 // a fresh fight 37 % vs the server's 48 %). Off-fight the view went to the raw spot of a sound (xHear: hearT) or of the
 // freshest contact (xbGlance) - a spot behind cover, so the enemy came round the corner 13-50 deg off it (seed 3: 42 of 53
