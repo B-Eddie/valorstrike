@@ -1272,6 +1272,9 @@ body.x-cbh #game{--ha:#3d8bff;--he:#ff9f1c}
 .x-spray__row button { display: grid; justify-items: center; gap: 4px; min-width: var(--tap); min-height: var(--tap); padding: 8px; border: 1px solid var(--stroke-secondary); border-radius: var(--r-s); background: var(--fill-tertiary); color: var(--text-primary); font: var(--type-caption); cursor: pointer; }
 .x-spray__row button.on { border-color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--text-primary); }
 .x-spray__row canvas { width: 48px; height: 48px; }
+.x-spray__slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.x-spray__slots label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+.x-spray__slots select { flex: 1; min-width: 0; min-height: 36px; padding: 0 8px; border: 1px solid var(--stroke-secondary); border-radius: var(--r-s); background: var(--fill-tertiary); color: var(--text-primary); font: inherit; font-size: 12px; }
 </style>
 <style id="xHudNative">
 /* Native in-match visual treatment. Assets are local; no fetch or render-loop work. */
@@ -2376,6 +2379,42 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   /* lobby community card */
   #lobby #discBtn{white-space:nowrap;flex:0 0 auto}
   #lobby .x-row2 .online{min-height:44px;box-sizing:border-box;padding:0 14px}
+#mSet .srow,#mSet .st-sl{position:relative}
+#mSet .srow:has(> .x-reset){padding-right:42px}
+#mSet .st-sl:has(> .srow > .x-reset){padding-right:46px}
+#mSet .x-xcs .srow:has(> .x-reset){padding-right:38px}
+#mSet .x-reset{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:2;width:24px;height:24px;min-width:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(236,232,225,.22);background:rgba(236,232,225,.06);color:rgba(236,232,225,.8);border-radius:2px;font:700 14px/1 sans-serif;line-height:1;cursor:pointer}
+#mSet .x-reset:hover,#mSet .x-reset:focus-visible{color:#fff;border-color:#ff4655;background:rgba(255,70,85,.16)}
+@media (pointer:coarse){#mSet .x-reset{width:30px;height:30px;min-width:30px;font-size:16px}}
+#game.x-hidehud .hud,#game.x-hidehud .x-brs,#game.x-hidehud .x-ann,#game.x-hidehud #xSv{display:none!important}
+#game.x-hideinv .x-brs{display:none!important}
+#xSpWheel{position:fixed;inset:0;z-index:85;display:none;pointer-events:none;-webkit-user-select:none;user-select:none}
+#xSpWheel.on{display:block;background:radial-gradient(circle at 50% 50%,rgba(8,12,18,.18),rgba(8,12,18,.46))}
+#xSpWheel::before{content:"";position:absolute;left:50%;top:50%;width:min(420px,88vmin);height:min(420px,88vmin);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(10,16,22,.86) 0 42%,rgba(10,16,22,.94) 72%,rgba(10,16,22,.86) 100%);border:1px solid rgba(236,232,225,.24);box-shadow:0 16px 60px rgba(0,0,0,.5)}
+#xSpWheel .x-spw-c{position:absolute;left:50%;top:50%;width:min(360px,80vmin);height:min(360px,80vmin);transform:translate(-50%,-50%);pointer-events:none}
+#xSpWheel .x-spw-slot{position:absolute;left:50%;top:50%;width:88px;padding:0;margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#ece8e1;font:600 10px/1.2 var(--f,sans-serif);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;pointer-events:auto;transform:translate(-50%,-50%)}
+#xSpWheel .x-spw-slot canvas{width:64px;height:64px;border-radius:6px;background:rgba(15,25,35,.78);border:2px solid rgba(236,232,225,.24);box-shadow:0 4px 12px rgba(0,0,0,.4);transition:transform .1s,border-color .1s,box-shadow .1s}
+#xSpWheel .x-spw-slot b{position:absolute;left:50%;top:43px;transform:translateX(-50%);min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:rgba(15,25,35,.9);color:#ffd76a;font:700 11px/18px "Geist Mono",monospace;letter-spacing:0}
+#xSpWheel .x-spw-slot span{max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+#xSpWheel .x-spw-slot.on canvas{border-color:#ff4655;box-shadow:0 0 0 2px rgba(255,70,85,.55),0 6px 18px rgba(0,0,0,.5);transform:scale(1.12)}
+#xSpWheel .x-spw-slot[data-s="0"]{transform:translate(-50%,-50%) translateY(-135px)}
+#xSpWheel .x-spw-slot[data-s="1"]{transform:translate(-50%,-50%) translateX(135px)}
+#xSpWheel .x-spw-slot[data-s="2"]{transform:translate(-50%,-50%) translateY(135px)}
+#xSpWheel .x-spw-slot[data-s="3"]{transform:translate(-50%,-50%) translateX(-135px)}
+#xSpWheel .x-spw-slot.on[data-s="0"]{transform:translate(-50%,-50%) translateY(-135px)}
+#xSpWheel .x-spw-slot.on[data-s="1"]{transform:translate(-50%,-50%) translateX(135px)}
+#xSpWheel .x-spw-slot.on[data-s="2"]{transform:translate(-50%,-50%) translateY(135px)}
+#xSpWheel .x-spw-slot.on[data-s="3"]{transform:translate(-50%,-50%) translateX(-135px)}
+#xSpWheel .x-spw-ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:104px;text-align:center;pointer-events:none}
+#xSpWheel .x-spw-ctr small{display:block;font:600 9px/1.4 var(--f,sans-serif);letter-spacing:.22em;color:rgba(236,232,225,.65);text-transform:uppercase}
+#xSpWheel .x-spw-ctr b{display:block;margin-top:4px;font:800 12px/1.25 var(--f,sans-serif);letter-spacing:.08em;color:#fff;text-transform:uppercase;text-shadow:0 1px 3px #000}
+#xSpWheel .x-spw-hint{position:absolute;left:50%;top:calc(50% + min(210px,44vmin) + 10px);transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:14px;background:rgba(10,16,22,.8);border:1px solid rgba(236,232,225,.2);font:600 10px/1.2 var(--f,sans-serif);letter-spacing:.14em;text-transform:uppercase;color:rgba(236,232,225,.86);pointer-events:none}
+@media (max-width:480px),(max-height:520px){#xSpWheel::before{width:min(300px,78vmin);height:min(300px,78vmin)}#xSpWheel .x-spw-c{width:min(292px,76vmin);height:min(292px,76vmin)}
+#xSpWheel .x-spw-slot{width:76px}#xSpWheel .x-spw-slot canvas{width:52px;height:52px}#xSpWheel .x-spw-slot b{top:35px}
+#xSpWheel .x-spw-hint{top:calc(50% + min(170px,39vmin) + 8px);font-size:9px;padding:5px 10px}
+#xSpWheel .x-spw-slot[data-s="0"]{transform:translate(-50%,-50%) translateY(-105px)}#xSpWheel .x-spw-slot[data-s="1"]{transform:translate(-50%,-50%) translateX(105px)}#xSpWheel .x-spw-slot[data-s="2"]{transform:translate(-50%,-50%) translateY(105px)}#xSpWheel .x-spw-slot[data-s="3"]{transform:translate(-50%,-50%) translateX(-105px)}
+#xSpWheel .x-spw-slot.on[data-s="0"]{transform:translate(-50%,-50%) translateY(-105px)}#xSpWheel .x-spw-slot.on[data-s="1"]{transform:translate(-50%,-50%) translateX(105px)}#xSpWheel .x-spw-slot.on[data-s="2"]{transform:translate(-50%,-50%) translateY(105px)}#xSpWheel .x-spw-slot.on[data-s="3"]{transform:translate(-50%,-50%) translateX(-105px)}
+#xSpWheel .x-spw-ctr{width:84px}}
 #mSet .x-setbar{display:flex;gap:8px;align-items:center;margin:0 0 10px;flex-wrap:wrap}
 #mSet .x-setq{flex:1 1 160px;min-width:0;background:rgba(236,232,225,.06);border:1px solid rgba(236,232,225,.22);color:var(--bone,#ece8e1);font:inherit;font-size:13px;padding:8px 10px;border-radius:2px}
 #mSet .x-setq:focus{outline:2px solid #ff4655;outline-offset:1px}
@@ -2413,6 +2452,9 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="srow x-sr"><span class="st-l">Show Map Region Names</span><div class="seg" id="xMapNm"><button data-v="always" class="on">Always</button><button data-v="buy">Buy Phase</button><button data-v="never">Never</button></div></div>
   <div class="srow x-sr"><span class="st-l">First Person Handedness</span><div class="seg" id="xHand"><button data-v="right" class="on">Right</button><button data-v="left">Left</button></div></div>
   <div class="srow x-sr"><span class="st-l">Inventory Orientation</span><div class="seg" id="xInvO"><button data-v="v" class="on">Vertical</button><button data-v="h">Horizontal</button></div></div>
+  <div class="srow"><label for="xShowInv">Show inventory<br /><small class="st-n">Show the ammo and credits panel in game</small></label><input type="checkbox" id="xShowInv" role="switch" checked /></div>
+  <div class="srow"><label for="xHideHud">Hide HUD in game<br /><small class="st-n">Hide the in-game HUD. Pick this row again to show it.</small></label><input type="checkbox" id="xHideHud" role="switch" /></div>
+  <div class="srow"><label for="xTeamXh">Use team colour for crosshair<br /><small class="st-n">Use your ally team colour for the crosshair</small></label><input type="checkbox" id="xTeamXh" role="switch" /></div>
   <div class="srow"><label for="xNetBuf">Network buffering display<br /><small class="st-n">Show the network buffering line in the FPS readout</small></label><input type="checkbox" id="xNetBuf" role="switch" /></div>
   <div class="srow"><label for="xCorp">Show corpses<br /><small class="st-n">Keep dead player bodies on the ground</small></label><input type="checkbox" id="xCorp" role="switch" checked /></div>
   <div class="srow"><label for="xBld">Show blood<br /><small class="st-n">Red hit drops when a bullet hits a player</small></label><input type="checkbox" id="xBld" role="switch" checked /></div>
@@ -2473,10 +2515,12 @@ body .x-dmg__c button,body .x-dmg__f button,body .x-cs div,body .x-cns,body .sw 
   <div class="st-sl"><div class="srow"><label for="sVol">Master volume</label><b id="vVol">70%</b></div><input type="range" id="sVol" min="0" max="100" step="1" value="70" /></div>
   <div class="st-sl"><div class="srow"><label for="sSfx">Sound effects</label><b id="vSfx">100%</b></div><input type="range" id="sSfx" min="0" max="100" step="1" value="100" /></div>
   <div class="st-sl"><div class="srow"><label for="sVoice">Voice-over</label><b id="vVoice">100%</b></div><input type="range" id="sVoice" min="0" max="100" step="1" value="100" /></div>
+  <div class="srow"><label for="xHrtf">HRTF audio<br /><small class="st-n">Use head-related 3D audio for positional sounds</small></label><input type="checkbox" id="xHrtf" role="switch" checked /></div>
   <p class="st-h">Music</p>
+  <div class="st-sl"><div class="srow"><label for="sAllMus">All music</label><b id="vAllMus">100%</b></div><input type="range" id="sAllMus" min="0" max="100" step="1" value="100" /></div>
   <div class="st-sl"><div class="srow"><label for="sMus">Menu &amp; Lobby music</label><b id="vMus">40%</b></div><input type="range" id="sMus" min="0" max="100" step="1" value="40" /></div>
   <div class="st-sl"><div class="srow"><label for="sAgMus">Agent Select music</label><b id="vAgMus">40%</b></div><input type="range" id="sAgMus" min="0" max="100" step="1" value="40" /></div>
-  <div class="st-sl"><div class="srow"><label for="sVdMus">Video music</label><b id="vVdMus">40%</b></div><input type="range" id="sVdMus" min="0" max="100" step="1" value="40" /></div>
+  <div class="st-sl x-nv"><div class="srow"><label for="sVdMus">Video music</label><b id="vVdMus">40%</b></div><input type="range" id="sVdMus" min="0" max="100" step="1" value="40" /></div>
   <div class="srow"><label for="xMuteBg">Mute music out of focus<br /><small class="st-n">Mute music when this tab is in the background</small></label><input type="checkbox" id="xMuteBg" role="switch" checked /></div>
   </div>
 
@@ -2920,7 +2964,7 @@ document.querySelectorAll(".soon").forEach((b) => b.onclick = () => say("Coming 
 // ---- settings, inventory, stats (in memory) ----
 const S = { sens: 0.4, vol: 70, sfx: 100, voice: 100, bright: 100, fps: false, xh: "#ffffff", diff: "normal", muted: false, weapon: "Vandal", hm: false, dn: false,
   scopedSens: 1, adsSens: 1, invMouse: false, adsHold: true, sniperHold: true, autoRescope: true, togWalk: false, togCrouch: false, mmSize: 1, mmZoom: 1, mmCone: true, vsync: false, autoReload: false,
-  agentMus: 40, videoMus: 40, muteBg: true, mapNames: "always", leftHand: false, invHoriz: false, netBuf: false, corpses: true, blood: true, tracers: true, sharpen: false, outlines: true, opZoom: "cycle", adsSep: false }; // VALORANT parity: no auto-reload default, aim assist removed (hidden row x-nv keeps legacy state) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
+  agentMus: 40, videoMus: 40, muteBg: true, mapNames: "always", leftHand: false, invHoriz: false, netBuf: false, corpses: true, blood: true, tracers: true, sharpen: false, outlines: true, opZoom: "cycle", adsSep: false, allMus: 100, hrtf: true, showInv: true, hideHud: false, teamXh: false }; // VALORANT parity: no auto-reload default, aim assist removed (hidden row x-nv keeps legacy state) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
 let mode = "retake";
 // rate = shots/s, body/head/legs = damage 0-30 m, ff = [body, head, legs] past ffd m (ff2 past ffd2), rec = recoil. mag / rate / pel / damage
 // = models/valorant/weapon-calibration.js (= server weapons.json = valorant-api 13.08, floored; qa-36: was stale - Operator 0.75/s,
@@ -3051,7 +3095,7 @@ function sTn(dl, f0, f1, dur, type, vol, out, att) {
 }
 function sPos(n, p) { const y = p.y > 0.5 ? p.y : 1.5; if (n.positionX) { n.positionX.value = p.x; n.positionY.value = y; n.positionZ.value = p.z; } else n.setPosition(p.x, y, p.z); return n; }
 function sPan(p) { // 3D source relative to the camera listener: louder when close
-  const n = ac.createPanner(); n.panningModel = "HRTF"; n.distanceModel = "inverse"; n.refDistance = 3; n.rolloffFactor = 1.3; n.maxDistance = 90;
+  const n = ac.createPanner(); n.panningModel = S.hrtf === false ? "equalpower" : "HRTF"; n.distanceModel = "inverse"; n.refDistance = 3; n.rolloffFactor = 1.3; n.maxDistance = 90;
   sPos(n, p); n.connect(master); return n;
 }
 // perf: per-sound voice cap + a small reused pool of panner nodes
@@ -3240,7 +3284,7 @@ const open = (id) => { const m = $(id); m.hidden = false; m.classList.add("on");
 const closeAll = () => document.querySelectorAll(".modal.on").forEach((m) => { m.classList.remove("on"); m.hidden = true; });
 // settings
 // crosshair (Valorant-style): state in S.xc; one canvas, redrawn only when settings or the spread gap change
-S.xc = { ol: true, olo: 0.5, olt: 1, dot: false, dto: 1, dt: 2, fade: true, inr: { on: true, op: 0.8, len: 6, th: 2, off: 3, me: false, mm: 1, fe: true, fm: 1 }, out: { on: true, op: 0.35, len: 2, th: 2, off: 10, me: true, mm: 1, fe: true, fm: 1 }, sd: { on: true, op: 0.75, th: 1 }, sgOv: false }; S.xcAds = JSON.parse(JSON.stringify(S.xc)); S.xcDef = JSON.parse(JSON.stringify(S.xc)); var xCTgt = "pri"; // sgOv: "Override all primary crosshairs with my primary crosshair" (off: shotguns draw VALORANT's ring crosshair). VALORANT defaults (Settings > Crosshair, code 0): outlines .5 / 1, dot off (opacity 1, thickness 2), inner .8/6/2/3 with movement error off and firing error on, outer .35/2/2/10 with both on (multipliers 1), fade with firing error on, sniper scope dot red .75 / 1
+S.xc = { ol: true, olo: 0.5, olt: 1, dot: false, dto: 1, dt: 2, fade: true, inr: { on: true, op: 0.8, len: 6, th: 2, off: 3, me: false, mm: 1, fe: true, fm: 1 }, out: { on: true, op: 0.35, len: 2, th: 2, off: 10, me: true, mm: 1, fe: true, fm: 1 }, sd: { on: true, op: 0.75, th: 1, c: "#ff0000" }, sgOv: false, c: "#ffffff" }; S.xcAds = JSON.parse(JSON.stringify(S.xc)); S.xcDef = JSON.parse(JSON.stringify(S.xc)); var xCTgt = "pri"; // sgOv: "Override all primary crosshairs with my primary crosshair" (off: shotguns draw VALORANT's ring crosshair). VALORANT defaults (Settings > Crosshair, code 0): outlines .5 / 1, dot off (opacity 1, thickness 2), inner .8/6/2/3 with movement error off and firing error on, outer .35/2/2/10 with both on (multipliers 1), fade with firing error on, sniper scope dot red .75 / 1
 const XC_COL = { White: "#ffffff", Green: "#00ff00", "Yellow-Green": "#adff2f", "Green-Yellow": "#dfff00", Yellow: "#ffff00", Cyan: "#00ffff", Pink: "#ff00ff", Red: "#ff0000" };
 const XCF = [["Outlines", "ol"], ["Outline opacity", "olo", 0, 1, 0.05], ["Outline thickness", "olt", 1, 6, 1], ["Center dot", "dot"], ["Center dot opacity", "dto", 0, 1, 0.05], ["Center dot thickness", "dt", 1, 6, 1], ["Fade crosshair with firing error", "fade"],
   ["Inner lines", "inr.on"], ["Inner opacity", "inr.op", 0, 1, 0.05], ["Inner length", "inr.len", 0, 20, 1], ["Inner thickness", "inr.th", 1, 10, 1], ["Inner offset", "inr.off", 0, 20, 1], ["Inner movement error", "inr.me"], ["Inner movement error multiplier", "inr.mm", 0, 3, 0.1], ["Inner firing error", "inr.fe"], ["Inner firing error multiplier", "inr.fm", 0, 3, 0.1],
@@ -3252,28 +3296,81 @@ const XCF = [["Outlines", "ol"], ["Outline opacity", "olo", 0, 1, 0.05], ["Outli
 const XC_OLD = [{ ol: true, olo: 0.5, dot: false, dt: 2, inr: { on: true, op: 0.8, len: 6, th: 2, off: 3 }, out: { on: true, op: 0.35, len: 2, th: 2, off: 10 }, me: false, fe: true },
   { ol: true, olo: 0.5, dot: false, dt: 2, inr: { on: true, op: 0.8, len: 6, th: 2, off: 3 }, out: { on: true, op: 0.35, len: 2, th: 2, off: 10 }, me: true, fe: true }];
 const xcEq = (a, b) => a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => xcEq(a[k], b[k])));
-function xcApplyTo(dst, x) { if (!x || typeof x !== "object" || !dst) return false; XCF.forEach(([, p, lo, hi]) => { const v = p.split(".").reduce((a, k) => (a && typeof a === "object" ? a[k] : undefined), x); if (lo == null ? typeof v === "boolean" : Number.isFinite(v) && v >= lo && v <= hi) { const ks = p.split("."), o = ks.length > 1 ? dst[ks[0]] : dst; if (o && typeof o === "object") o[ks[ks.length - 1]] = v; } }); return true; }
+function xcApplyTo(dst, x) { if (!x || typeof x !== "object" || !dst) return false; XCF.forEach(([, p, lo, hi]) => { const v = p.split(".").reduce((a, k) => (a && typeof a === "object" ? a[k] : undefined), x); if (lo == null ? typeof v === "boolean" : Number.isFinite(v) && v >= lo && v <= hi) { const ks = p.split("."), o = ks.length > 1 ? dst[ks[0]] : dst; if (o && typeof o === "object") o[ks[ks.length - 1]] = v; } }); if (typeof x.c === "string" && /^#[0-9a-f]{6}$/i.test(x.c)) dst.c = x.c.toLowerCase(); if (x.sd && typeof x.sd.c === "string" && /^#[0-9a-f]{6}$/i.test(x.sd.c) && dst.sd) dst.sd.c = x.sd.c.toLowerCase(); return true; }
 function xcRestore(x) { if (!x || typeof x !== "object" || XC_OLD.some((d) => xcEq(x, d))) return false; // untouched old default: keep the new (VALORANT) defaults
   xcApplyTo(S.xc, x);
   for (const k of ["me", "fe"]) if (typeof x[k] === "boolean" && !(x.inr && typeof x.inr[k] === "boolean")) S.xc.inr[k] = S.xc.out[k] = x[k]; // saved before per-line error toggles
   return true; }
+function xTeamColHex() { try { return document.body.classList.contains("x-cbh") ? "#3d8bff" : "#2fd6c3"; } catch (e) { return "#2fd6c3"; } }
+function xColTgt() { return xCTgt === "ads" ? (S.xcAds.c || S.xh) : xCTgt === "sniper" ? ((S.xc.sd && S.xc.sd.c) || "#ff0000") : S.xh; }
+function xColDef() { return xCTgt === "sniper" ? "#ff0000" : "#ffffff"; }
+function xColSyncUI() { const c = xColTgt(); try { $("xhSw").querySelectorAll("button").forEach((x) => x.classList.toggle("on", XC_COL[x.title] === c)); } catch (e) {} try { document.querySelectorAll("#mSet .x-hex, #mSet .x-hext").forEach((el) => { el.value = c; }); } catch (e) {} try { if (xCTgt === "pri") document.documentElement.style.setProperty("--xh", S.xh); } catch (e) {} try { xsdDraw(); } catch (e) {} }
+function xColSet(c, save) { if (!/^#[0-9a-f]{6}$/i.test(c || "")) return false; c = c.toLowerCase(); if (xCTgt === "ads") S.xcAds.c = c; else if (xCTgt === "sniper") S.xc.sd.c = c; else { S.xh = c; S.xc.c = c; } xColSyncUI(); try { xhAll(); } catch (e) {} if (save !== false) try { window.xSetSave && window.xSetSave(); } catch (e) {} return true; }
 const xcRoot = () => (xCTgt === "ads" ? S.xcAds : S.xc); const xcGet = (p) => p.split(".").reduce((o, k) => o[k], xcRoot());
 const xcSet = (p, v) => { const k = p.split("."), o = k.length > 1 ? xcRoot()[k[0]] : xcRoot(); o[k[k.length - 1]] = v; };
-function xcReset() { try { xcApplyTo(S.xc, S.xcDef); xcApplyTo(S.xcAds, S.xcDef); S.adsSep = false; xHexApply("#ffffff", false); } catch (e) {} try { xcUI(); const as = $("xcAdsSame"); if (as) as.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === "0")); if ($("xcAdsRow")) $("xcAdsRow").hidden = xCTgt !== "ads"; xhAll(); window.xSetSave && window.xSetSave(); } catch (e) {} }
+function xcReset() { try { xcApplyTo(S.xc, S.xcDef); xcApplyTo(S.xcAds, S.xcDef); S.adsSep = false; S.xh = "#ffffff"; S.xc.c = "#ffffff"; S.xcAds.c = "#ffffff"; S.xc.sd.c = "#ff0000"; xColSyncUI(); } catch (e) {} try { xcUI(); const as = $("xcAdsSame"); if (as) as.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === "0")); if ($("xcAdsRow")) $("xcAdsRow").hidden = xCTgt !== "ads"; xhAll(); window.xSetSave && window.xSetSave(); } catch (e) {} }
+var xRowDef = { ck: {}, rg: {}, seg: {} };
+function xcDefFor(p) { return p.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), S.xcDef); }
+function xRowDefInit() {
+  const m = $("mSet"); if (!m) return;
+  xRowDef = { ck: {}, rg: {}, seg: {} };
+  m.querySelectorAll(".seg").forEach((seg) => { const k = seg.id || (seg.dataset.key ? "k:" + seg.dataset.key : ""); const b = seg.querySelector("button.on"); if (k && b) xRowDef.seg[k] = b.dataset.v; });
+  m.querySelectorAll("input[id]").forEach((el) => { const tp = el.type || el.getAttribute("type") || ""; if (tp === "checkbox") xRowDef.ck[el.id] = !!el.checked; else if (!/^xc_/.test(el.id) && tp !== "search") xRowDef.rg[el.id] = el.value; });
+  window.xRowResetsReady = true;
+}
+function xRowResets(root) {
+  if (!root) return;
+  root.querySelectorAll(".srow").forEach((r) => {
+    if (Array.from(r.children).some((c) => c.classList && c.classList.contains("x-reset")) || r.classList.contains("x-nv") || r.closest(".x-nv")) return;
+    let mode = "", ctl = null, seg = null; const pth = r.dataset.xp || "";
+    if (pth) mode = "xp";
+    else if (r.querySelector(".x-hex")) mode = "col";
+    else {
+      seg = r.querySelector(".seg");
+      if (seg && seg.id === "xcTgt") seg = null;
+      if (seg) { const k = seg.id || (seg.dataset.key ? "k:" + seg.dataset.key : ""); if (!k || !(k in xRowDef.seg)) seg = null; else mode = "seg"; }
+      if (!mode) {
+        ctl = r.querySelector("input[id], select[id]");
+        if (!ctl) { const lb = r.querySelector("label[for]"); if (lb) { const c = document.getElementById(lb.htmlFor || lb.getAttribute("for")); if (c && c.id) ctl = c; } }
+        if (ctl && ctl.id === "xcProf") ctl = null;
+        if (ctl) { const tp = ctl.type || ctl.getAttribute("type") || ""; if (ctl.tagName === "SELECT" || tp === "text" || tp === "color" || tp === "search") ctl = null; else mode = "ctl"; }
+      }
+    }
+    if (!mode) return;
+    const lb = r.querySelector("label, .st-l"); const lbl = lb ? lb.textContent.replace(/\s+/g, " ").trim().slice(0, 60) : "setting";
+    const b = document.createElement("button"); b.type = "button"; b.className = "x-reset"; b.title = "Reset to default"; b.setAttribute("aria-label", "Reset " + lbl + " to default"); b.textContent = "\u21ba";
+    b.onclick = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      try {
+        if (mode === "xp") { const d = xcDefFor(pth); if (d !== undefined) { xcSet(pth, d); xhAll(); xcUI(); window.xSetSave && window.xSetSave(); } }
+        else if (mode === "col") xColSet(xColDef());
+        else if (mode === "seg") { const k = seg.id || ("k:" + seg.dataset.key), v = xRowDef.seg[k]; const btn = seg.querySelector('button[data-v="' + v + '"]'); if (btn) btn.click(); }
+        else if (mode === "ctl" && ctl) {
+          if ((ctl.type || ctl.getAttribute("type")) === "checkbox") { const v = ctl.id in xRowDef.ck ? xRowDef.ck[ctl.id] : ctl.defaultChecked; if (!!ctl.checked !== !!v) { ctl.checked = !!v; ctl.dispatchEvent(new Event("change", { bubbles: true })); } }
+          else { const v = ctl.id in xRowDef.rg ? xRowDef.rg[ctl.id] : ctl.defaultValue; ctl.value = v; ctl.dispatchEvent(new Event("input", { bubbles: true })); ctl.dispatchEvent(new Event("change", { bubbles: true })); }
+        }
+      } catch (er) {}
+    };
+    r.appendChild(b);
+  });
+}
 function xhDraw(cv, gap) {
   cv = cv || document.getElementById("xhC"); if (!cv) return;
   if (gap == null) { try { gap = xhE; } catch (e) { gap = 0; } }
   const inGame = cv.id === "xhC";
   const X = inGame ? ((typeof ads !== "undefined" && ads === 1 && S.adsSep && S.xcAds) ? S.xcAds : S.xc) : (xCTgt === "ads" && S.xcAds ? S.xcAds : S.xc); // separate ADS crosshair when enabled; preview shows the target being edited
+  let col = X === S.xcAds ? (S.xcAds.c || S.xh) : (!inGame && xCTgt === "sniper") ? ((S.xc.sd && S.xc.sd.c) || "#ff0000") : (X === S.xc && inGame ? S.xh : (X.c || S.xh));
+  if (S.teamXh) col = xTeamColHex();
   const gm = Math.max(0, (gap && +gap.m) || 0), gf = Math.max(0, (gap && typeof gap === "object" ? +gap.f : +gap) || 0); // movement / firing error, px
   const lg = (L) => (L.me ? gm * (+L.mm || 0) : 0) + (L.fe ? gf * (+L.fm || 0) : 0), fk = X.fade ? Math.max(0.3, 1 - gf / 30) : 1; // each line set adds the error it is set to show; fade with firing error
   const x = cv.getContext("2d"), cx = cv.width / 4, cy = cv.height / 4, R = [], ot = Math.max(1, +X.olt || 1);
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(2, 0, 0, 2, 0, 0);
+  if (!inGame && xCTgt === "sniper") { const D = S.xc.sd || {}; if (D.on !== false) { const r = Math.max(3, 8 * Math.max(1, +D.th || 1)); x.globalAlpha = Math.max(0, Math.min(1, D.op == null ? 0.75 : +D.op)); x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1; } return; }
   const sg = gap && typeof gap === "object" ? +gap.sg || 0 : 0;
   if (sg > 0 && !X.sgOv) { // VALORANT's default shotgun crosshair (Shorty / Bucky / Judge): a thin ring at the pellet spread + centre dot, no lines
     const ring = (w, a, c) => { x.globalAlpha = a; x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.arc(cx, cy, sg, 0, Math.PI * 2); x.stroke(); };
     if (X.ol && X.olo > 0) { ring(1 + 2 * ot, X.olo, "#000"); x.fillStyle = "#000"; x.globalAlpha = X.olo; x.fillRect(cx - 1 - ot, cy - 1 - ot, 2 + 2 * ot, 2 + 2 * ot); }
-    ring(1, 0.9, S.xh); x.fillStyle = S.xh; x.globalAlpha = 1; x.fillRect(cx - 1, cy - 1, 2, 2); x.globalAlpha = 1; return;
+    ring(1, 0.9, col); x.fillStyle = col; x.globalAlpha = 1; x.fillRect(cx - 1, cy - 1, 2, 2); x.globalAlpha = 1; return;
   }
   const arms = (L, t, o, op) => { if (op <= 0 || L <= 0 || t <= 0) return; const h = t / 2;
     R.push([cx - h, cy - o - L, t, L, op], [cx - h, cy + o, t, L, op], [cx - o - L, cy - h, L, t, op], [cx + o, cy - h, L, t, op]); };
@@ -3281,20 +3378,20 @@ function xhDraw(cv, gap) {
   if (X.out.on) arms(X.out.len, X.out.th, X.out.off + lg(X.out), X.out.op * fk);
   if (X.dot) R.push([cx - X.dt / 2, cy - X.dt / 2, X.dt, X.dt, X.dto == null ? 1 : +X.dto]);
   if (X.ol && X.olo > 0) { x.fillStyle = "#000"; R.forEach((r) => { x.globalAlpha = X.olo * r[4]; x.fillRect(r[0] - ot, r[1] - ot, r[2] + 2 * ot, r[3] + 2 * ot); }); }
-  x.fillStyle = S.xh; R.forEach((r) => { x.globalAlpha = r[4]; x.fillRect(r[0], r[1], r[2], r[3]); }); x.globalAlpha = 1;
+  x.fillStyle = col; R.forEach((r) => { x.globalAlpha = r[4]; x.fillRect(r[0], r[1], r[2], r[3]); }); x.globalAlpha = 1;
 }
 // sniper scope centre dot (VALORANT default: on, red, opacity .75, thickness 1): drawn inside the scope overlay
 // Size (guns lane 2026-12-03, Jeff: "make sniper red point in middle correct"): VALORANT draws the default dot (thickness 1) ~6 px across
 // at 1080 rows, solid #ff0000 at .75 (1080p Operator frame qa/guns/ref/op_dot.png, dotesports.com Operator_snap_1: rows 537-542 /
 // cols 957-962, centre rgb(217,23,24)), so it scales with the viewport height; it was a fixed 2 px.
-function xsdDraw() { const el = document.getElementById("xScD"), D = S.xc.sd || {}; if (!el) return; el.style.display = D.on === false ? "none" : "block"; const px = Math.max(2, Math.round(6 * Math.max(1, +D.th || 1) * (innerHeight || 1080) / 1080)) + "px"; el.style.width = el.style.height = px; el.style.opacity = String(D.op == null ? 0.75 : +D.op); }
+function xsdDraw() { const el = document.getElementById("xScD"), D = S.xc.sd || {}; if (!el) return; el.style.display = D.on === false ? "none" : "block"; const px = Math.max(2, Math.round(6 * Math.max(1, +D.th || 1) * (innerHeight || 1080) / 1080)) + "px"; el.style.width = el.style.height = px; el.style.opacity = String(D.op == null ? 0.75 : +D.op); el.style.background = S.teamXh ? xTeamColHex() : (D.c || "#ff0000"); }
 const xhAll = () => { xhDraw(); xhDraw(document.getElementById("xhPrev"), 0); xsdDraw(); };
 function xcUI() {
   const box = $("xcSet"); box.innerHTML = "";
   const sn = xCTgt === "sniper";
   XCF.forEach(([n, p, lo, hi, st]) => {
     const isSn = p.indexOf("sd.") === 0; if (sn ? !isSn : isSn) return;
-    const id = "xc_" + p.replace(".", "_"), r = document.createElement("div"); r.className = "srow";
+    const id = "xc_" + p.replace(".", "_"), r = document.createElement("div"); r.className = "srow"; r.dataset.xp = p;
     if (lo == null) {
       r.innerHTML = `<label for="${id}">${n}</label><input type="checkbox" id="${id}"${xcGet(p) ? " checked" : ""} />`; box.append(r);
       r.querySelector("input").onchange = (e) => { xcSet(p, e.target.checked); xhAll(); };
@@ -3308,28 +3405,34 @@ function xcUI() {
   });
   const row = $("xcAdsRow"); if (row) row.hidden = xCTgt !== "ads";
   const sg = $("xcAdsSame"); if (sg) sg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === (S.adsSep ? "0" : "1")));
+  if (window.xRowResetsReady) try { xRowResets(box); } catch (e) {}
+  try { xColSyncUI(); } catch (e) {}
   xhAll();
 }
 const xVidFilter = () => { let f = ""; if (+S.bright !== 100) f += `brightness(${S.bright / 100})`; if (S.sharpen) f += (f ? " " : "") + "contrast(1.06) saturate(1.08)"; return f; };
 const applyBright = () => { const c = document.querySelector("#game > canvas"); if (c) c.style.filter = xVidFilter(); };
 function xParityApply() {
-  try { const g = document.getElementById("game"); if (g) g.classList.toggle("x-invh", !!S.invHoriz); } catch (e) {}
+  try { const g = document.getElementById("game"); if (g) { g.classList.toggle("x-invh", !!S.invHoriz); g.classList.toggle("x-hidehud", !!S.hideHud); g.classList.toggle("x-hideinv", S.showInv === false); } } catch (e) {}
   try { applyBright(); } catch (e) {}
   try { if (typeof XSIL !== "undefined") XSIL.on = S.outlines !== false && !/[?&]nosil\b/.test(location.search || ""); } catch (e) {}
   try { document.documentElement.style.setProperty("--mm-s", String(S.mmSize || 1)); } catch (e) {}
   try { document.documentElement.style.setProperty("--xh", S.xh); } catch (e) {}
   try { if (typeof XDEAD !== "undefined" && S.corpses === false) for (const e of XDEAD) { try { e.c.m.visible = false; if (e.gn) e.gn.visible = false; } catch (er) {} } } catch (e) {}
+  try { const pm = S.hrtf === false ? "equalpower" : "HRTF"; if (typeof SPOOL !== "undefined") for (const k in SPOOL) for (const n of SPOOL[k].n) if (n) n.panningModel = pm; } catch (e) {}
+  try { if (typeof GA !== "undefined" && GA.slots) for (const sl of GA.slots) if (sl && sl.pan) sl.pan.panningModel = S.hrtf === false ? "equalpower" : "HRTF"; } catch (e) {}
+  try { xColSyncUI(); } catch (e) {}
+  try { xhAll(); } catch (e) {}
 }
-function xHexApply(c, save) { if (!/^#[0-9a-f]{6}$/i.test(c || "")) return false; S.xh = c.toLowerCase(); try { document.documentElement.style.setProperty("--xh", S.xh); } catch (e) {} try { $("xhSw").querySelectorAll("button").forEach((x) => x.classList.toggle("on", XC_COL[x.title] === S.xh)); } catch (e) {} try { document.querySelectorAll("#mSet .x-hex, #mSet .x-hext").forEach((el) => { el.value = S.xh; }); } catch (e) {} try { xhAll(); } catch (e) {} if (save !== false) try { window.xSetSave && window.xSetSave(); } catch (e) {} return true; }
-const xcSnapshot = () => ({ c: S.xh, x: JSON.parse(JSON.stringify(S.xc)), a: JSON.parse(JSON.stringify(S.xcAds)), sep: !!S.adsSep });
+function xHexApply(c, save) { return xColSet(c, save); }
+const xcSnapshot = () => ({ c: S.xh, ca: S.xcAds.c || S.xh, cs: (S.xc.sd && S.xc.sd.c) || "#ff0000", x: JSON.parse(JSON.stringify(S.xc)), a: JSON.parse(JSON.stringify(S.xcAds)), sep: !!S.adsSep });
 function xcProfLoad() { try { const a = JSON.parse(localStorage.getItem("vs.xcp") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function xcProfStore(arr) { try { localStorage.setItem("vs.xcp", JSON.stringify(arr)); } catch (e) {} }
 var xcProfSel = -1;
 function xcProfRender(sel) { const el = $("xcProf"); if (!el) return; const arr = xcProfLoad(), idx = sel == null ? -1 : +sel; xcProfSel = idx; el.innerHTML = '<option value="-1">Current crosshair</option>' + arr.map((p, i) => `<option value="${i}">${String(p.n || ("Profile " + (i + 1))).replace(/[<>&"]/g, "")}</option>`).join(""); el.value = String(idx); try { el.selectedIndex = idx; } catch (e) {} }
-function xcProfApply(snap) { if (!snap || typeof snap !== "object") return; if (typeof snap.c === "string" && /^#[0-9a-f]{6}$/i.test(snap.c)) { S.xh = snap.c.toLowerCase(); try { document.documentElement.style.setProperty("--xh", S.xh); } catch (e) {} } if (snap.x) xcApplyTo(S.xc, snap.x); if (snap.a) xcApplyTo(S.xcAds, snap.a); S.adsSep = !!snap.sep; try { $("xhSw").querySelectorAll("button").forEach((b) => b.classList.toggle("on", XC_COL[b.title] === S.xh)); } catch (e) {} try { document.querySelectorAll("#mSet .x-hex, #mSet .x-hext").forEach((el) => { el.value = S.xh; }); } catch (e) {} try { xcUI(); xhAll(); } catch (e) {} try { window.xSetSave && window.xSetSave(); } catch (e) {} }
+function xcProfApply(snap) { if (!snap || typeof snap !== "object") return; if (typeof snap.c === "string" && /^#[0-9a-f]{6}$/i.test(snap.c)) S.xh = snap.c.toLowerCase(); if (typeof snap.ca === "string" && /^#[0-9a-f]{6}$/i.test(snap.ca)) S.xcAds.c = snap.ca.toLowerCase(); if (typeof snap.cs === "string" && /^#[0-9a-f]{6}$/i.test(snap.cs)) S.xc.sd.c = snap.cs.toLowerCase(); if (snap.x) xcApplyTo(S.xc, snap.x); if (snap.a) xcApplyTo(S.xcAds, snap.a); S.xc.c = S.xh; S.adsSep = !!snap.sep; try { document.documentElement.style.setProperty("--xh", S.xh); } catch (e) {} try { xColSyncUI(); xcUI(); xhAll(); } catch (e) {} try { window.xSetSave && window.xSetSave(); } catch (e) {} }
 function xcCodePack() { const snap = xcSnapshot(); snap.t = xCTgt; return "VSXC1." + btoa(unescape(encodeURIComponent(JSON.stringify(snap)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); }
 function xcCodeUnpack(code) { try { const s = String(code || "").trim(); if (!/^VSXC1\./.test(s)) return null; let b = s.slice(6).replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "="; const o = JSON.parse(decodeURIComponent(escape(atob(b)))); return o && typeof o === "object" ? o : null; } catch (e) { return null; } }
-function xSetResetAll() { try { const keep = new Set(["vs.map", "vs.lastAg", "vs.skins", "vs.career", "vs.prof2", "vs.serverToken", "vs.portrait", "vs.spray", "vs.thud"]); const del = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf("vs.") === 0 && !keep.has(k)) del.push(k); } del.forEach((k) => localStorage.removeItem(k)); } catch (e) {} try { window.xSetMem = null; location.reload(); } catch (e) {} } // default 100%: no filter at all (brightness(1) still made the WebGL canvas a filtered layer every frame)
+function xSetResetAll() { try { const keep = new Set(["vs.map", "vs.lastAg", "vs.skins", "vs.career", "vs.prof2", "vs.serverToken", "vs.portrait", "vs.spray", "vs.xspSlots", "vs.thud"]); const del = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf("vs.") === 0 && !keep.has(k)) del.push(k); } del.forEach((k) => localStorage.removeItem(k)); } catch (e) {} try { window.xSetMem = null; location.reload(); } catch (e) {} } // default 100%: no filter at all (brightness(1) still made the WebGL canvas a filtered layer every frame)
 // inventory
 function renderInv() {
   $("invList").innerHTML = "";
@@ -3457,7 +3560,7 @@ function xLobbyInit() {
     cb.onchange = () => { S.autoReload = !!cb.checked; try { localStorage.setItem("vs.autoreload", S.autoReload ? "1" : "0"); } catch (e) {} }; });
   bind("crosshair colors", () => Object.entries(XC_COL).forEach(([nm, c], i) => {
     const b = document.createElement("button"); b.style.background = c; b.setAttribute("aria-label", "Crosshair " + nm); b.title = nm; if (!i) b.classList.add("on");
-    b.onclick = () => { S.xh = c; document.documentElement.style.setProperty("--xh", c); $("xhSw").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); xhAll(); };
+    b.onclick = () => { xColSet(c); };
     $("xhSw").append(b);
   }));
   bind("crosshair settings", xcUI);
@@ -3471,11 +3574,11 @@ function xLobbyInit() {
     try { document.documentElement.style.setProperty("--mm-s", String(S.mmSize || 1)); } catch (e) {}
   });
   bind("parity settings", () => {
-    const rngM = (id, key, lab) => { const el = $(id), lb = $(lab); if (!el) return; const v = S[key] == null ? 40 : +S[key]; el.value = String(v); if (lb) lb.textContent = v + "%"; el.oninput = (e) => { S[key] = +e.target.value; if (lb) lb.textContent = S[key] + "%"; try { window.xSetSave && window.xSetSave(); } catch (er) {} }; };
-    rngM("sAgMus", "agentMus", "vAgMus"); rngM("sVdMus", "videoMus", "vVdMus");
-    const cb = (id, key) => { const el = $(id); if (!el) return; el.checked = key === "muteBg" ? S.muteBg !== false : key === "corpses" ? S.corpses !== false : key === "blood" ? S.blood !== false : key === "tracers" ? S.tracers !== false : !!S[key]; el.onchange = () => { S[key] = !!el.checked; if (key === "corpses") { try { xParityApply(); } catch (er) {} } try { window.xSetSave && window.xSetSave(); } catch (er) {} }; };
-    cb("xNetBuf", "netBuf"); cb("xCorp", "corpses"); cb("xBld", "blood"); cb("xTrc", "tracers"); cb("xMuteBg", "muteBg");
-    try { document.querySelectorAll("#mSet .x-hex, #mSet .x-hext").forEach((el) => { el.value = S.xh; el.addEventListener(el.type === "color" ? "input" : "change", () => { if (!xHexApply(el.value)) { if (el.type !== "color") { el.value = S.xh; say("Use a hex colour like #ff4655", 1400); } } }); if (el.type !== "color") el.addEventListener("input", () => { if (/^#[0-9a-f]{6}$/i.test(el.value)) xHexApply(el.value); }); }); } catch (e) {}
+    const rngM = (id, key, lab) => { const el = $(id), lb = $(lab); if (!el) return; const v = S[key] == null ? (key === "allMus" ? 100 : 40) : +S[key]; el.value = String(v); if (lb) lb.textContent = v + "%"; el.oninput = (e) => { S[key] = +e.target.value; if (lb) lb.textContent = S[key] + "%"; try { window.xSetSave && window.xSetSave(); } catch (er) {} }; };
+    rngM("sAllMus", "allMus", "vAllMus"); rngM("sAgMus", "agentMus", "vAgMus"); rngM("sVdMus", "videoMus", "vVdMus");
+    const cb = (id, key) => { const el = $(id); if (!el) return; el.checked = ["muteBg", "corpses", "blood", "tracers", "hrtf", "showInv"].includes(key) ? S[key] !== false : !!S[key]; el.onchange = () => { S[key] = !!el.checked; if (key === "corpses" || key === "hideHud" || key === "showInv" || key === "teamXh" || key === "hrtf") { try { xParityApply(); } catch (er) {} } try { window.xSetSave && window.xSetSave(); } catch (er) {} }; };
+    cb("xNetBuf", "netBuf"); cb("xCorp", "corpses"); cb("xBld", "blood"); cb("xTrc", "tracers"); cb("xMuteBg", "muteBg"); cb("xShowInv", "showInv"); cb("xHideHud", "hideHud"); cb("xTeamXh", "teamXh"); cb("xHrtf", "hrtf");
+    try { document.querySelectorAll("#mSet .x-hex, #mSet .x-hext").forEach((el) => { el.value = xColTgt(); el.addEventListener(el.type === "color" ? "input" : "change", () => { if (!xHexApply(el.value)) { if (el.type !== "color") { el.value = xColTgt(); say("Use a hex colour like #ff4655", 1400); } } }); if (el.type !== "color") el.addEventListener("input", () => { if (/^#[0-9a-f]{6}$/i.test(el.value)) xHexApply(el.value); }); }); } catch (e) {}
     try {
       const sel = $("xcProf"); xcProfRender(-1);
       if (sel) sel.onchange = () => { const raw = sel.value, i = raw === "" ? xcProfSel : +raw; xcProfSel = i; if (i >= 0) { const p = xcProfLoad()[i]; if (p) xcProfApply(p); } };
@@ -3491,10 +3594,10 @@ function xLobbyInit() {
       const filter = () => {
         if (!q) return; const s = q.value.trim().toLowerCase();
         const panes = Array.from(document.querySelectorAll("#mSet .st-c > [data-sp]"));
-        if (!s) { const on = document.querySelector("#xSTab button.on"); const st = on ? on.dataset.st : "g"; panes.forEach((p) => { p.hidden = p.dataset.sp !== st; }); panes.forEach((p) => p.querySelectorAll(".srow, .st-sl, .st-h").forEach((el) => { el.style.display = ""; })); return; }
+        if (!s) { const on = document.querySelector("#xSTab button.on"); const st = on ? on.dataset.st : "g"; panes.forEach((p) => { p.hidden = p.dataset.sp !== st; }); panes.forEach((p) => p.querySelectorAll(".srow, .st-sl, .st-h").forEach((el) => { el.style.display = ""; })); window.xRowResetsReady && xRowResets(document.getElementById("mSet")); return; }
         panes.forEach((p) => {
           let any = false;
-          p.querySelectorAll(".srow, .st-sl").forEach((el) => { const ok = el.textContent.toLowerCase().indexOf(s) >= 0; el.style.display = ok ? "" : "none"; if (ok) any = true; });
+          p.querySelectorAll(".srow, .st-sl").forEach((el) => { if (el.classList.contains("x-nv") || el.closest(".x-nv")) return; const ok = el.textContent.toLowerCase().indexOf(s) >= 0; el.style.display = ok ? "" : "none"; if (ok) any = true; });
           p.hidden = !any;
         });
       };
@@ -3502,11 +3605,12 @@ function xLobbyInit() {
       document.querySelectorAll("#xSTab button").forEach((b) => b.addEventListener("click", () => { if (q && q.value) { q.value = ""; filter(); } }));
       const rb = document.querySelector("#mSet .x-setrst"); if (rb) rb.onclick = xSetResetAll;
     } catch (e) {}
+    try { xRowDefInit(); xRowResets($("mSet")); } catch (e) {}
   });
   bind("settings persistence", () => { // sensitivity, touch aim, volume, brightness, FPS, difficulty and crosshair colour were in memory only: lost on every reload
     const K = "vs.set", mem = window.xSetMem || (window.xSetMem = { v: null });
     const save = () => setTimeout(save0, 0); // after the inputs' own handlers have updated S
-    const save0 = () => { const v = JSON.stringify({ sens: S.sens, tsens: S.tsens, vol: S.vol, sfx: S.sfx, voice: S.voice, bright: S.bright, fps: !!S.fps, diff: S.diff, xh: S.xh, hm: !!S.hm, dn: !!S.dn, xhd: S.xhd !== false, xc: S.xc, xcAds: S.xcAds, xct: xCTgt, adsSep: !!S.adsSep, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: !!S.invMouse, adsHold: S.adsHold !== false, sniperHold: S.sniperHold !== false, autoRescope: S.autoRescope !== false, togWalk: !!S.togWalk, togCrouch: !!S.togCrouch, mmSize: S.mmSize || 1, mmZoom: S.mmZoom || 1, mmCone: S.mmCone !== false, vsync: !!S.vsync, agentMus: S.agentMus, videoMus: S.videoMus, muteBg: S.muteBg !== false, mapNames: S.mapNames || "always", leftHand: !!S.leftHand, invHoriz: !!S.invHoriz, netBuf: !!S.netBuf, corpses: S.corpses !== false, blood: S.blood !== false, tracers: S.tracers !== false, sharpen: !!S.sharpen, outlines: S.outlines !== false, opZoom: S.opZoom || "cycle" }); mem.v = v; try { localStorage.setItem(K, v); } catch (e) {} };
+    const save0 = () => { const v = JSON.stringify({ sens: S.sens, tsens: S.tsens, vol: S.vol, sfx: S.sfx, voice: S.voice, bright: S.bright, fps: !!S.fps, diff: S.diff, xh: S.xh, hm: !!S.hm, dn: !!S.dn, xhd: S.xhd !== false, xc: S.xc, xcAds: S.xcAds, xct: xCTgt, adsSep: !!S.adsSep, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: !!S.invMouse, adsHold: S.adsHold !== false, sniperHold: S.sniperHold !== false, autoRescope: S.autoRescope !== false, togWalk: !!S.togWalk, togCrouch: !!S.togCrouch, mmSize: S.mmSize || 1, mmZoom: S.mmZoom || 1, mmCone: S.mmCone !== false, vsync: !!S.vsync, agentMus: S.agentMus, videoMus: S.videoMus, muteBg: S.muteBg !== false, mapNames: S.mapNames || "always", leftHand: !!S.leftHand, invHoriz: !!S.invHoriz, netBuf: !!S.netBuf, corpses: S.corpses !== false, blood: S.blood !== false, tracers: S.tracers !== false, sharpen: !!S.sharpen, outlines: S.outlines !== false, opZoom: S.opZoom || "cycle", allMus: S.allMus == null ? 100 : S.allMus, hrtf: S.hrtf !== false, showInv: S.showInv !== false, hideHud: !!S.hideHud, teamXh: !!S.teamXh }); mem.v = v; try { localStorage.setItem(K, v); } catch (e) {} };
     let o = null; try { o = JSON.parse(localStorage.getItem(K) || mem.v || "null"); } catch (e) { try { o = JSON.parse(mem.v || "null"); } catch (_) {} }
     if (o && typeof o === "object") {
       // VALORANT parity settings (old saves have none of these keys: keep the defaults)
@@ -3521,15 +3625,17 @@ function xLobbyInit() {
       if (typeof o.muteBg === "boolean") S.muteBg = o.muteBg;
       if (Number.isFinite(+o.agentMus)) S.agentMus = Math.max(0, Math.min(100, +o.agentMus));
       if (Number.isFinite(+o.videoMus)) S.videoMus = Math.max(0, Math.min(100, +o.videoMus));
+      if (Number.isFinite(+o.allMus)) S.allMus = Math.max(0, Math.min(100, +o.allMus));
+      for (const k of ["hrtf", "showInv", "hideHud", "teamXh"]) if (typeof o[k] === "boolean") S[k] = o[k];
       if (o.mapNames === "always" || o.mapNames === "buy" || o.mapNames === "never") S.mapNames = o.mapNames;
       if (typeof o.leftHand === "boolean") S.leftHand = o.leftHand;
       if (typeof o.invHoriz === "boolean") S.invHoriz = o.invHoriz;
       if (o.opZoom === "cycle" || o.opZoom === "toggle") S.opZoom = o.opZoom;
       for (const k of ["netBuf", "sharpen", "corpses", "blood", "tracers", "outlines"]) if (typeof o[k] === "boolean") S[k] = o[k];
-      { const xcb = { xInvM: !!S.invMouse, xTogWalk: !!S.togWalk, xTogCrouch: !!S.togCrouch, xMmCone: S.mmCone !== false, xNetBuf: !!S.netBuf, xCorp: S.corpses !== false, xBld: S.blood !== false, xTrc: S.tracers !== false, xMuteBg: S.muteBg !== false }; for (const id in xcb) { const el = $(id); if (el) el.checked = xcb[id]; } }
+      { const xcb = { xInvM: !!S.invMouse, xTogWalk: !!S.togWalk, xTogCrouch: !!S.togCrouch, xMmCone: S.mmCone !== false, xNetBuf: !!S.netBuf, xCorp: S.corpses !== false, xBld: S.blood !== false, xTrc: S.tracers !== false, xMuteBg: S.muteBg !== false, xShowInv: S.showInv !== false, xHideHud: !!S.hideHud, xTeamXh: !!S.teamXh, xHrtf: S.hrtf !== false }; for (const id in xcb) { const el = $(id); if (el) el.checked = xcb[id]; } }
       { const xsg = { xAimMode: S.adsHold === false ? "toggle" : "hold", xSniperAim: S.sniperHold === false ? "toggle" : "hold", xAutoRS: S.autoRescope === false ? "0" : "1", xVsync: S.vsync ? "1" : "0", xMapNm: S.mapNames || "always", xHand: S.leftHand ? "left" : "right", xInvO: S.invHoriz ? "h" : "v", xOpZoom: S.opZoom === "toggle" ? "toggle" : "cycle", xSharp: S.sharpen ? "1" : "0", xOutl: S.outlines === false ? "0" : "1" }; for (const id in xsg) { const sg = $(id); if (sg) sg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === xsg[id])); } }
       const rg = (id, v) => { const el = $(id); if (el && v != null && Number.isFinite(+v) && el.oninput) { el.value = String(v); try { el.oninput({ target: el }); } catch (e) {} } };
-      rg("sSens", o.sens); rg("sTs", o.tsens); rg("sVol", o.vol); rg("sBri", o.bright); rg("sScoped", o.scopedSens); rg("sAds", o.adsSens); rg("sSfx", o.sfx); rg("sVoice", o.voice); rg("sMmSize", o.mmSize); rg("sMmZoom", o.mmZoom); rg("sAgMus", o.agentMus); rg("sVdMus", o.videoMus);
+      rg("sSens", o.sens); rg("sTs", o.tsens); rg("sVol", o.vol); rg("sBri", o.bright); rg("sScoped", o.scopedSens); rg("sAds", o.adsSens); rg("sSfx", o.sfx); rg("sVoice", o.voice); rg("sMmSize", o.mmSize); rg("sMmZoom", o.mmZoom); rg("sAgMus", o.agentMus); rg("sVdMus", o.videoMus); rg("sAllMus", o.allMus);
       document.querySelectorAll(".seg").forEach((seg) => { const dk = seg.dataset.key, v = dk === "fps" ? (o.fps ? "1" : "0") : dk === "diff" ? o.diff : (dk === "hm" || dk === "dn") && typeof o[dk] === "boolean" ? (o[dk] ? "1" : "0") : seg.id === "xXhM" && typeof o.xhd === "boolean" ? (o.xhd ? "dynamic" : "static") : null; if (v == null) return;
         if (seg.id === "xXhM") S.xhd = o.xhd; // its own click listener (static / dynamic) is registered with the game, after this restore
         const b = seg.querySelector('button[data-v="' + v + '"]'); if (b && b.onclick) b.onclick(); });
@@ -3539,16 +3645,18 @@ function xLobbyInit() {
         if (typeof o.adsSep === "boolean") S.adsSep = o.adsSep;
         if (o.xct === "pri" || o.xct === "ads" || o.xct === "sniper") xCTgt = o.xct;
         try { $("xcTgt").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === xCTgt)); xcUI(); xhAll(); } catch (e) {} }
-      if (typeof o.xh === "string") { const b = Array.from($("xhSw").querySelectorAll("button")).find((x) => XC_COL[x.title] === o.xh); if (b && b.onclick) b.onclick(); else if (/^#[0-9a-f]{6}$/i.test(o.xh)) { S.xh = o.xh.toLowerCase(); document.documentElement.style.setProperty("--xh", S.xh); } }
-      try { const hx = document.querySelector("#mSet .x-hext"); if (hx) hx.value = S.xh; const cp = document.querySelector("#mSet .x-hex"); if (cp) cp.value = S.xh; } catch (e) {}
+      if (typeof o.xh === "string" && /^#[0-9a-f]{6}$/i.test(o.xh)) { S.xh = o.xh.toLowerCase(); S.xc.c = S.xh; document.documentElement.style.setProperty("--xh", S.xh); }
+      if (!/^#[0-9a-f]{6}$/i.test(S.xcAds.c || "")) S.xcAds.c = "#ffffff";
+      if (!/^#[0-9a-f]{6}$/i.test(S.xc.sd.c || "")) S.xc.sd.c = "#ff0000";
+      try { xColSyncUI(); xhAll(); } catch (e) {}
       try { xcProfRender(-1); } catch (e) {}
       try { xParityApply(); } catch (e) {}
     }
-    ["sSens", "sTs", "sVol", "sBri", "sScoped", "sAds", "sSfx", "sVoice", "sMmSize", "sMmZoom", "sAgMus", "sVdMus"].forEach((id) => { const el = $(id); if (el) { el.addEventListener("change", save); el.addEventListener("input", save); } });
+    ["sSens", "sTs", "sVol", "sBri", "sScoped", "sAds", "sSfx", "sVoice", "sMmSize", "sMmZoom", "sAgMus", "sVdMus", "sAllMus"].forEach((id) => { const el = $(id); if (el) { el.addEventListener("change", save); el.addEventListener("input", save); } });
     document.querySelectorAll(".seg").forEach((seg) => { if (["fps", "diff", "hm", "dn"].includes(seg.dataset.key) || ["xXhM", "xAimMode", "xSniperAim", "xAutoRS", "xVsync"].includes(seg.id)) seg.addEventListener("click", save); });
     ["input", "change"].forEach((t) => $("xcSet").addEventListener(t, save)); // crosshair options (rows are rebuilt by xcUI; the box stays)
     $("xhSw").addEventListener("click", save);
-    ["xInvM", "xMmCone", "xTogWalk", "xTogCrouch", "xNetBuf", "xCorp", "xBld", "xTrc", "xMuteBg"].forEach((id) => { const el = $(id); if (el) el.addEventListener("change", save); });
+    ["xInvM", "xMmCone", "xTogWalk", "xTogCrouch", "xNetBuf", "xCorp", "xBld", "xTrc", "xMuteBg", "xShowInv", "xHideHud", "xTeamXh", "xHrtf"].forEach((id) => { const el = $(id); if (el) el.addEventListener("change", save); });
     window.xSetSave = save0; });
   // modes
   bind("retake GO", () => $("goBtn").onclick = () => xGo(() => openPre("retake")));
@@ -6173,7 +6281,8 @@ function muTick() {
   const t = ac.currentTime, m = muMode(), v = MU.v;
   const mv = m === "agent" ? (S.agentMus == null ? 40 : +S.agentMus) : m === "video" ? (S.videoMus == null ? 40 : +S.videoMus) : (S.mvol == null ? 40 : +S.mvol);
   const bgMute = S.muteBg !== false && typeof document !== "undefined" && document.hidden ? 0 : 1;
-  MU.g.gain.setTargetAtTime((mv / 100) * 0.6 * (XCL.on ? 0.5 : 1) * bgMute, t, 0.3); // Menu/Lobby, Agent Select, Video music volumes; mute out of focus; clutch duck -50%
+  const mvAll = S.allMus == null ? 100 : +S.allMus;
+  MU.g.gain.setTargetAtTime((mvAll / 100) * (mv / 100) * 0.6 * (XCL.on ? 0.5 : 1) * bgMute, t, 0.3); // All music x Menu/Lobby, Agent Select, Video music volumes; mute out of focus; clutch duck -50%
   if (m !== MU.m) {
     MU.m = m; MU.st = 0; MU.nt = t + 0.1;
     for (let i = 0; i < 5; i++) { v[i].g.gain.cancelScheduledValues(t); v[i].g.gain.setTargetAtTime(0, t, 0.25); }
@@ -13866,6 +13975,8 @@ try {
 const XSP = { ids: ["gg", "plane", "heart", "lotus", "spike", "crown", "comet", "volt"], names: { gg: "GG", plane: "Paper plane", heart: "Heart eyes", lotus: "Lotus", spike: "Spike", crown: "Crown", comet: "Comet", volt: "Volt" }, cv: {}, tex: {}, pool: [], n: 0, used: false, last: -1e9, pending: 0, px: null, pz: null, rc: null };
 try { XSP.pick = localStorage.getItem("vs.spray") || "gg"; } catch (e) { XSP.pick = "gg"; }
 if (!XSP.ids.includes(XSP.pick)) XSP.pick = "gg";
+XSP.slots = ["gg", "plane", "heart", "lotus"]; XSP.hold = null; XSP.wheelSel = 0; XSP.wcv = {};
+try { const a = JSON.parse(localStorage.getItem("vs.xspSlots") || "null"); if (Array.isArray(a) && a.length === 4 && a.every((id) => XSP.ids.includes(id))) XSP.slots = a.slice(); } catch (e) {}
 function xSpDraw(id) {
   if (XSP.cv[id]) return XSP.cv[id];
   const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.lineJoin = "round"; g.lineCap = "round";
@@ -13934,8 +14045,84 @@ function xSpPlace(id, p, n, own) {
   m.lookAt((XSP.lt || (XSP.lt = new THREE.Vector3())).copy(m.position).add(N)); m.visible = true;
   if (own) { XSP.used = true; XSP.last = performance.now(); XSP.pending = 0; xSpSound(); }
 }
-function xSpray() {
+function xSpSlotsSave() { try { localStorage.setItem("vs.xspSlots", JSON.stringify(XSP.slots)); } catch (e) {} }
+function xSpSlotSet(i, id) {
+  if (!(i >= 0 && i < 4) || !XSP.ids.includes(id)) return false;
+  const j = XSP.slots.indexOf(id);
+  if (j >= 0 && j !== i) { XSP.slots[j] = XSP.slots[i]; XSP.slots[i] = id; } else XSP.slots[i] = id;
+  xSpSlotsSave(); try { window.xSpSlotsSync && window.xSpSlotsSync(); } catch (e) {} try { if (XSP.hold && XSP.hold.open) xSpWheelRender(); } catch (e) {}
+  return true;
+}
+function xSpWheelBuild() {
+  let w = document.getElementById("xSpWheel"); if (w) return w;
+  w = document.createElement("div"); w.id = "xSpWheel"; w.setAttribute("aria-hidden", "true");
+  let html = '<div class="x-spw-c">';
+  for (let i = 0; i < 4; i++) html += `<button type="button" class="x-spw-slot" data-s="${i}" aria-label="Spray slot ${i + 1}"><canvas width="128" height="128"></canvas><b>${i + 1}</b><span></span></button>`;
+  html += '<div class="x-spw-ctr"><small>Spray wheel</small><b id="xSpWName"></b></div></div><div class="x-spw-hint">Move to pick · Release T to stamp</div>';
+  w.innerHTML = html; document.body.appendChild(w);
+  w.querySelectorAll(".x-spw-slot").forEach((btn) => {
+    btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); xSpWheelChoose(+btn.dataset.s); });
+  });
+  for (let i = 0; i < 4; i++) { const c = w.querySelector(`.x-spw-slot[data-s="${i}"] canvas`); if (c) XSP.wcv[i] = c; }
+  return w;
+}
+function xSpWheelRender() {
+  const w = xSpWheelBuild(); if (!w) return;
+  for (let i = 0; i < 4; i++) {
+    const id = XSP.slots[i] || "gg", btn = w.querySelector(`.x-spw-slot[data-s="${i}"]`), c = XSP.wcv[i];
+    if (!btn || !c) continue;
+    const g = c.getContext("2d"); if (g) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 128, 128); g.drawImage(xSpDraw(id), 0, 0); }
+    const nm = btn.querySelector("span"); if (nm) nm.textContent = XSP.names[id] || id;
+    btn.setAttribute("aria-label", "Spray slot " + (i + 1) + ": " + (XSP.names[id] || id));
+    btn.classList.toggle("on", i === XSP.wheelSel);
+  }
+  const nm = document.getElementById("xSpWName"); if (nm) nm.textContent = XSP.names[XSP.slots[XSP.wheelSel] || XSP.pick] || "Spray";
+}
+function xSpWheelSelect(i) {
+  XSP.wheelSel = Math.max(0, Math.min(3, i | 0)); xSpWheelRender();
+}
+function xSpWheelShow(on) {
+  const w = xSpWheelBuild(); if (!w) return;
+  if (on) { xSpWheelRender(); w.classList.add("on"); w.setAttribute("aria-hidden", "false"); }
+  else { w.classList.remove("on"); w.setAttribute("aria-hidden", "true"); }
+}
+function xSpWheelDir(dx, dy) {
+  if (Math.hypot(dx, dy) < 16) return;
+  const i = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+  if (i !== XSP.wheelSel) xSpWheelSelect(i);
+}
+function xSpWheelMove(dx, dy, direct) {
+  const h = XSP.hold; if (!h || !h.open) return;
+  if (direct) xSpWheelDir(dx, dy); else { h.dx += dx; h.dy += dy; xSpWheelDir(h.dx, h.dy); }
+}
+function xSpWheelChoose(i) {
+  const id = XSP.slots[i] || XSP.pick, h = XSP.hold;
+  XSP.pick = id; try { localStorage.setItem("vs.spray", id); } catch (e) {}
+  if (h) { clearTimeout(h.tm); XSP.hold = null; }
+  xSpWheelShow(false); try { window.xSpSlotsSync && window.xSpSlotsSync(); } catch (e) {}
+  try { xSpray(id); } catch (e) {}
+}
+function xSpLive() { try { return !!(running && !paused && camera && mode !== "aim" && mode !== "surf"); } catch (e) { return false; } }
+function xSpPress(src) {
+  if (XSP.hold || !xSpLive()) return;
+  XSP.hold = { src: src || "", t: performance.now(), open: false, dx: 0, dy: 0, tm: 0 };
+  XSP.hold.tm = setTimeout(() => { if (!XSP.hold) return; XSP.hold.open = true; XSP.hold.dx = 0; XSP.hold.dy = 0; const i = XSP.slots.indexOf(XSP.pick); XSP.wheelSel = i >= 0 ? i : 0; try { xSpWheelShow(true); } catch (e) {} }, 150);
+}
+function xSpRelease() {
+  const h = XSP.hold; if (!h) return;
+  XSP.hold = null; clearTimeout(h.tm);
+  if (h.open) {
+    xSpWheelShow(false);
+    const i = XSP.wheelSel >= 0 && XSP.wheelSel < 4 ? XSP.wheelSel : 0, id = XSP.slots[i] || XSP.pick;
+    XSP.pick = id; try { localStorage.setItem("vs.spray", id); } catch (e) {}
+    try { window.xSpSlotsSync && window.xSpSlotsSync(); } catch (e) {}
+    try { xSpray(id); } catch (e) {}
+  } else { try { xSpray(XSP.pick); } catch (e) {} }
+}
+function xSpCancel() { if (!XSP.hold) return; clearTimeout(XSP.hold.tm); XSP.hold = null; try { xSpWheelShow(false); } catch (e) {} }
+function xSpray(useId) {
   const cam = typeof camera !== "undefined" ? camera : null; if (!cam || !running || paused || mode === "aim") return;
+  const id = XSP.ids.includes(useId) ? useId : XSP.pick;
   const online = typeof MP !== "undefined" && MP.on && MP.st === "game" && typeof mpSend === "function" && (MP.hc || MP.role === "host");
   const dm = mode === "five" && typeof FV !== "undefined" && FV.dm, now = performance.now();
   if (online) {
@@ -13948,23 +14135,38 @@ function xSpray() {
   const n = h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize();
   if (online) {
     const p = [+h.point.x.toFixed(2), +h.point.y.toFixed(2), +h.point.z.toFixed(2)], nv = [+n.x.toFixed(3), +n.y.toFixed(3), +n.z.toFixed(3)];
-    if (MP.role === "host") { MP.ev.push(["spr", 0, XSP.pick, ...p, ...nv]); xSpPlace(XSP.pick, p, nv, true); }
-    else { XSP.pending = now; mpSend(MP.hc, { t: "spray", d: XSP.pick, p, n: nv }); }
+    if (MP.role === "host") { MP.ev.push(["spr", 0, id, ...p, ...nv]); xSpPlace(id, p, nv, true); }
+    else { XSP.pending = now; mpSend(MP.hc, { t: "spray", d: id, p, n: nv }); }
     return;
   }
-  xSpPlace(XSP.pick, h.point, n, true);
+  xSpPlace(id, h.point, n, true);
 }
-addEventListener("keydown", (e) => { if (e.code === "KeyT" && !e.repeat) xSpray(); });
+addEventListener("keydown", (e) => { if (e.code === "KeyT" && !e.repeat) xSpPress("key"); else if (e.code === "Escape" && XSP.hold) xSpCancel(); });
+addEventListener("keyup", (e) => { if (e.code === "KeyT") xSpRelease("key"); });
+addEventListener("blur", () => xSpCancel());
+addEventListener("mousemove", (e) => { if (XSP.hold && XSP.hold.open) xSpWheelMove(e.movementX || 0, e.movementY || 0, false); });
+try { window.xSpWheelShow = xSpWheelShow; window.xSpWheelSelect = xSpWheelSelect; } catch (e) {}
 { const um = useMap; useMap = function () { xSpClear(); return um.apply(this, arguments); }; }
 
 try { // Sprays section in the Skins menu
   const cands = [...document.querySelectorAll('[id*="skin" i]')].filter((el) => /^(DIV|SECTION|DIALOG|ASIDE)$/.test(el.tagName));
   const host = document.querySelector("#mInv .mbox") || cands.sort((a, b) => b.querySelectorAll("*").length - a.querySelectorAll("*").length)[0] || document.getElementById("xPause"); // QA: no element id contains "skin", so this fell back to #xPause and the panel spilled over the game behind the pause menu; the skins menu is Collection
   if (host) {
-    const sec = document.createElement("div"); sec.className = "x-spray"; sec.innerHTML = '<h3>Sprays</h3><p class="fineprint">Press T in a match to spray on the wall or floor you aim at (5 m). One per round; 40 s cooldown in Deathmatch.</p><div class="x-spray__row" role="radiogroup" aria-label="Spray"></div>';
-    const row = sec.querySelector(".x-spray__row");
+    const sec = document.createElement("div"); sec.className = "x-spray"; sec.innerHTML = '<h3>Sprays</h3><p class="fineprint">Hold T in a match to open the spray wheel, or tap T to stamp your last pick. Choose 4 sprays for the wheel. One per round; 40 s cooldown in Deathmatch.</p><div class="x-spray__slots" aria-label="Spray wheel slots"></div><div class="x-spray__row" role="radiogroup" aria-label="Spray"></div>';
+    const row = sec.querySelector(".x-spray__row"), slotsEl = sec.querySelector(".x-spray__slots");
+    for (let i = 0; i < 4; i++) {
+      const lb = document.createElement("label"); lb.textContent = "Slot " + (i + 1);
+      const sel = document.createElement("select"); sel.className = "x-spray__slot"; sel.dataset.slot = String(i); sel.setAttribute("aria-label", "Spray wheel slot " + (i + 1));
+      XSP.ids.forEach((id) => { const o = document.createElement("option"); o.value = id; o.setAttribute("value", id); o.textContent = XSP.names[id]; sel.appendChild(o); });
+      sel.addEventListener("change", () => { xSpSlotSet(i, sel.value); });
+      lb.appendChild(sel); slotsEl.appendChild(lb);
+    }
     XSP.ids.forEach((id) => { const b = document.createElement("button"); b.type = "button"; b.dataset.sp = id; b.setAttribute("role", "radio"); b.setAttribute("aria-label", XSP.names[id]); b.appendChild(xSpDraw(id)); const s = document.createElement("span"); s.textContent = XSP.names[id]; b.appendChild(s); row.appendChild(b); });
-    const sync = () => row.querySelectorAll("button").forEach((b) => { const on = b.dataset.sp === XSP.pick; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+    const sync = () => {
+      row.querySelectorAll("button").forEach((b) => { const on = b.dataset.sp === XSP.pick; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+      slotsEl.querySelectorAll("select").forEach((sel) => { const id = XSP.slots[+sel.dataset.slot] || "gg"; sel.value = id; sel.querySelectorAll("option").forEach((o) => { const on = (o.value || o.getAttribute("value")) === id; o.selected = on; if (on) o.setAttribute("selected", ""); else o.removeAttribute("selected"); }); });
+    };
+    window.xSpSlotsSync = sync;
     row.addEventListener("click", (e) => { const b = e.target.closest("button[data-sp]"); if (!b) return; XSP.pick = b.dataset.sp; try { localStorage.setItem("vs.spray", XSP.pick); } catch (er) {} sync(); });
     sync(); const hr = host.querySelector(":scope > .row"); if (hr) host.insertBefore(sec, hr); else host.appendChild(sec);
   }
@@ -14585,9 +14787,9 @@ html.xt-nocm .x-cmb{display:none!important}
   const SV = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const ICO = { jump: SV('<path d="M5 15l7-7 7 7"/>'), duck: SV('<path d="M5 9l7 7 7-7"/>'), zoom: SV('<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'), reload: SV('<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4v4h-4"/>'), menu: SV('<path d="M5 7h14M5 12h14M5 17h14"/>') };
   // [label, aria label, context button]
-  const TB = { fire: ["FIRE", "Fire"], fire2: ["FIRE", "Fire (left)"], jump: [ICO.jump, "Jump"], duck: [ICO.duck, "Crouch"], zoom: [ICO.zoom, "Aim down sights / scope"], reload: [ICO.reload, "Reload"], c: ["C", "Ability C"], q: ["Q", "Ability Q"], e: ["E", "Ability E"], x: ["X", "Ultimate X"], plant: ["4", "Plant or defuse (hold)", 1], use: ["F", "Use, pick up or capture (hold)", 1], buy: ["B", "Buy", 1], inspect: ["INS", "Inspect weapon", 1], drills: ["DRL", "Range drills", 1], menu: [ICO.menu, "Menu: scoreboard, settings, ping, comms"] };
+  const TB = { fire: ["FIRE", "Fire"], fire2: ["FIRE", "Fire (left)"], jump: [ICO.jump, "Jump"], duck: [ICO.duck, "Crouch"], zoom: [ICO.zoom, "Aim down sights / scope"], reload: [ICO.reload, "Reload"], c: ["C", "Ability C"], q: ["Q", "Ability Q"], e: ["E", "Ability E"], x: ["X", "Ultimate X"], plant: ["4", "Plant or defuse (hold)", 1], use: ["F", "Use, pick up or capture (hold)", 1], buy: ["B", "Buy", 1], inspect: ["INS", "Inspect weapon", 1], spray: ["SPR", "Spray wheel: hold to choose, tap to spray", 1], drills: ["DRL", "Range drills", 1], menu: [ICO.menu, "Menu: scoreboard, settings, ping, comms"] };
   let L = {};
-  const DEF = { fire: [84, 66, 72], fire2: [18, 48, 56], jump: [95, 46, 48], duck: [76, 84, 46], zoom: [76, 66, 44], reload: [96, 64, 36], c: [77, 49, 42], q: [80, 38, 42], e: [85, 32, 42], x: [91, 30, 44], plant: [8, 51, 50], use: [8, 67, 46], buy: [8, 36, 46], inspect: [15, 75, 38], drills: [21, 6, 34], menu: [15, 6, 32] };
+  const DEF = { fire: [84, 66, 72], fire2: [18, 48, 56], jump: [95, 46, 48], duck: [76, 84, 46], zoom: [76, 66, 44], reload: [96, 64, 36], c: [77, 49, 42], q: [80, 38, 42], e: [85, 32, 42], x: [91, 30, 44], plant: [8, 51, 50], use: [8, 67, 46], buy: [8, 36, 46], inspect: [15, 75, 38], spray: [36.1, 64, 38], drills: [21, 6, 34], menu: [15, 6, 32] };
   // Landscape (any size): [px from the left (+) or right (-) edge, px from the top (+) or bottom (-) edge, size], all times u
   // (screen height / 390, up to 1.3; (h / 390)^1.5, at least 0.8, below 390 px; times the size setting) except the size of the minimap column, which is fixed CSS px.
   // Placed against the coarse-pointer HUD measured in Chromium at 844x390 (work/browser_mobile_hud.cjs): minimap 8-104 x 8-104,
@@ -14595,11 +14797,11 @@ html.xt-nocm .x-cmb{display:none!important}
   // FIRE sits under the right thumb with C/Q/E/X on a 112 px arc above it (200-278 deg), jump / reload on the right edge,
   // ADS / crouch left of FIRE; the context column (buy / plant / use) runs down the left edge under the minimap.
   const ARC = { r: 112, a0: 200, da: 26 };
-  const LAND = { fire: [-92, -160, 72], fire2: [150, -200, 56], jump: [-30, -212, 48], reload: [-28, -140, 36], zoom: [-196, -134, 44], duck: [-234, -62, 46], buy: [64, -250, 46], plant: [64, -190, 50], use: [64, -130, 46], inspect: [126, -96, 38] };
+  const LAND = { fire: [-92, -160, 72], fire2: [150, -200, 56], jump: [-30, -212, 48], reload: [-28, -140, 36], zoom: [-196, -134, 44], duck: [-234, -62, 46], buy: [64, -250, 46], plant: [64, -190, 50], use: [64, -130, 46], inspect: [126, -96, 38], spray: [126, -152, 38] };
   // Portrait (row 7, browser-placed at 360x740): thumb cluster at the bottom right between the abilities row (below the
   // buy-phase team panel) and the credits/ammo block, plant/use/buy down the left edge under COMMS, clear of the HP block;
   // the menu button where the pause button was.
-  const DEFP = { fire: [76.4, 79.7, 72], fire2: [13, 56, 52], jump: [91.7, 70.9, 52], duck: [93.1, 84.1, 50], reload: [54.2, 84.5, 44], zoom: [54.2, 73.6, 46], menu: [50.0, 12.2, 36], c: [34.7, 63.5, 44], q: [48.1, 63.5, 44], e: [61.4, 63.5, 44], x: [74.7, 63.5, 44], plant: [10.0, 77.0, 50], use: [10.0, 85.1, 46], buy: [10.0, 68.9, 46], inspect: [36.1, 73.0, 36], drills: [50.0, 20.3, 44] };
+  const DEFP = { fire: [76.4, 79.7, 72], fire2: [13, 56, 52], jump: [91.7, 70.9, 52], duck: [93.1, 84.1, 50], reload: [54.2, 84.5, 44], zoom: [54.2, 73.6, 46], menu: [50.0, 12.2, 36], c: [34.7, 63.5, 44], q: [48.1, 63.5, 44], e: [61.4, 63.5, 44], x: [74.7, 63.5, 44], plant: [10.0, 77.0, 50], use: [10.0, 85.1, 46], buy: [10.0, 68.9, 46], inspect: [36.1, 73.0, 36], spray: [36.1, 64.0, 38], drills: [50.0, 20.3, 44] };
   const unit = (h) => (h < 390 ? Math.max(0.8, Math.pow(h / 390, 1.5)) : Math.min(1.3, h / 390)) * TO.sz; // below 390 px tall (812x375 / 667x375 iPhones) the cluster shrinks faster than the screen, since the HUD panels it sits between keep their px size: at 1x the C/Q/E/X arc reached the kill feed and BUY the minimap
   // default layout for a w x h screen with safe-area insets sa {l,r,t,b}: { key: [x %, y %, size px] }
   const lay = (w, h, sa) => { sa = sa || { l: 0, r: 0, t: 0, b: 0 }; const D = {};
@@ -14661,6 +14863,7 @@ html.xt-nocm .x-cmb{display:none!important}
   function press(k) {
     if (k === "menu") return menuT(!T.classList.contains("mo")); // opens over a live round without pausing it
     if (!live()) return;
+    if (k === "spray") { xSpPress("touch"); return; }
     if (k === "fire2") k = "fire";
     if (k === "fire") {
       if (mode === "surf") { if (kSwing <= 0) { kSwing = 0.45; kick = 1; blip(520, 0.06, "triangle", 0.15); } return; }
@@ -14695,6 +14898,7 @@ html.xt-nocm .x-cmb{display:none!important}
     }
   }
   function release(k) {
+    if (k === "spray") { xSpRelease("touch"); return; }
     if (k === "fire2") k = "fire";
     if (k === "fire") { fireHeld = false; try { AM.fire = false; } catch (e) {} if (kLP) { clearTimeout(kLP); kLP = 0; shoot(); } }
     if (k === "jump") ku("Space"); if (k === "duck") ku("ControlLeft"); if (k === "plant") ku("Digit4"); if (k === "use") ku("KeyF");
@@ -14752,6 +14956,7 @@ html.xt-nocm .x-cmb{display:none!important}
   T.addEventListener("pointermove", (e) => {
     const p = P[e.pointerId]; if (!p) return;
     if (p.t === "ed") { custom = true; L[p.k].x = Math.max(2, Math.min(98, e.clientX / innerWidth * 100)); L[p.k].y = Math.max(2, Math.min(98, e.clientY / innerHeight * 100)); return render(); }
+    if (p.t === "btn" && p.k === "spray") { if (XSP.hold && XSP.hold.open) xSpWheelMove(e.clientX - p.x, e.clientY - p.y, true); return; } // hold SPR, drag toward a slot, release to stamp
     if (p.t === "aim" || (p.t === "btn" && (p.k === "fire" || p.k === "fire2" || p.k === "c" || p.k === "q" || p.k === "e" || p.k === "x"))) { aim(e.clientX - p.x, e.clientY - p.y); p.x = e.clientX; p.y = e.clientY; return; } // dragging off a held ability button aims (curve a Cloudburst with the same thumb)
     if (p.t === "joy") {
       const dx = e.clientX - p.ox, dy = e.clientY - p.oy, m = Math.hypot(dx, dy) || 1, c = Math.min(m, 55), n = c / 55, ux = dx / m, uy = dy / m;
@@ -14824,7 +15029,7 @@ html.xt-nocm .x-cmb{display:none!important}
     const ab = mode !== "duel" && mode !== "surf", now = performance.now(), wk = mode + ":" + wCur() + ":" + (typeof wName === "function" ? wName() : "");
     if (wKey !== null && wk !== wKey && mode !== "surf" && mode !== "duel") insT = now + 3000; wKey = wk; // a new gun in hand: INSPECT for 3 s
     vis("buy", mode === "five" && FV.buy > 0);
-    vis("plant", plantRel()); vis("use", useRel()); vis("inspect", now < insT && !fireHeld); vis("drills", mode === "aim");
+    vis("plant", plantRel()); vis("use", useRel()); vis("inspect", now < insT && !fireHeld); vis("spray", mode !== "aim" && mode !== "surf"); vis("drills", mode === "aim");
     vis("zoom", mode !== "surf" && !(rw === "knife" && !xChSightGun() && mode !== "duel" && mode !== "aim") && !(mode === "duel" && du.w === "knife"));
     vis("reload", reloadRel()); vis("fire2", TO.f2);
     ["c", "q", "e", "x"].forEach((k) => vis(k, ab));
@@ -34380,7 +34585,7 @@ function gaWarm(key){if(!gaFile(key))return;gaFetch(key).then(()=>{if(typeof ac!
 function gaNodeOK(n){return !!n&&(!n.context||n.context===ac);}
 function gaConnect(n,target){if(!gaNodeOK(n)||!gaNodeOK(target))throw Error('Audio graph context changed');return n.connect(target);}
 function gaDiscardPool(){for(const slot of GA.slots){gaRelease(slot,true);try{slot.pan.disconnect();}catch(e){}}GA.slots=[];GA.poolContext=null;GA.poolMaster=null;}
-function gaPool(){if(typeof ac==='undefined'||!ac||!master||!gaNodeOK(master))return false;if(GA.poolContext!==ac||GA.poolMaster!==master||GA.slots.some(s=>!gaNodeOK(s.gain)||!gaNodeOK(s.pan)))gaDiscardPool();if(GA.slots.length)return true;for(let i=0;i<32;i++){const gain=ac.createGain(),pan=ac.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=3;pan.maxDistance=90;pan.rolloffFactor=1.3;gaConnect(pan,AUD.sfxG||master);GA.slots.push({gain,pan,source:null,group:null,time:0,context:ac});}GA.poolContext=ac;GA.poolMaster=master;return true;}
+function gaPool(){if(typeof ac==='undefined'||!ac||!master||!gaNodeOK(master))return false;if(GA.poolContext!==ac||GA.poolMaster!==master||GA.slots.some(s=>!gaNodeOK(s.gain)||!gaNodeOK(s.pan)))gaDiscardPool();if(GA.slots.length)return true;for(let i=0;i<32;i++){const gain=ac.createGain(),pan=ac.createPanner();pan.panningModel=S.hrtf===false?'equalpower':'HRTF';pan.distanceModel='inverse';pan.refDistance=3;pan.maxDistance=90;pan.rolloffFactor=1.3;gaConnect(pan,AUD.sfxG||master);GA.slots.push({gain,pan,source:null,group:null,time:0,context:ac});}GA.poolContext=ac;GA.poolMaster=master;return true;}
 function gaRelease(slot,hard){const src=slot.source,env=slot.gain;if(src){src.onended=null;slot.source=null;let faded=false;
  /* 12 ms fade, then stop: a hard stop at full level is a click. The fading tail keeps its own envelope gain (slot.gain), so the slot is free at once */
  if(!hard&&env&&env.gain&&env.gain.linearRampToValueAtTime&&typeof ac!=='undefined'&&ac&&src.context===ac&&ac.state==='running')try{const t=ac.currentTime,P=env.gain;if(P.cancelAndHoldAtTime)P.cancelAndHoldAtTime(t);else{const v=P.value;P.cancelScheduledValues(t);P.setValueAtTime(v,t);}P.linearRampToValueAtTime(0,t+GA_FADE);src.stop(t+GA_FADE+.002);src.onended=()=>{try{src.disconnect();}catch(e){}try{env.disconnect();}catch(e){}};faded=true;}catch(e){}

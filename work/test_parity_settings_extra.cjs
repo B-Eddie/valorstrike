@@ -1,4 +1,6 @@
-// VALORANT parity settings pass 2 (client-only checks on the real page):
+// VALORANT parity settings pass 2 + 3 (client-only checks on the real page):
+//  - pass 3: separate Primary / ADS / Sniper crosshair colours, hidden Video music, All music slider,
+//    HRTF toggle, Show inventory / Hide HUD / team-colour crosshair, per-row reset arrows, 4-slot spray wheel
 //  - Settings search filter, Restore defaults button, crosshair profiles, import/export code, custom hex colour
 //  - separate ADS and Sniper Scope crosshair targets, map region names, handedness, inventory orientation, network
 //    buffering line, corpses/blood/tracers toggles, music split + mute out of focus, sharpening, outlines
@@ -67,6 +69,32 @@ const assert = require("node:assert/strict");
   click("#xcImp");
   assert(xe("S.xc.inr.len") === 9 && xe("S.xh") === "#abcdef", "import code restores crosshair and colour");
 
+  // pass 3: Primary / ADS / Sniper Scope crosshairs each keep their own colour
+  click("#xcTgt button[data-v='ads']");
+  setv("#mSet .x-hext", "#00ff00", "change");
+  assert.equal(xe("S.xcAds.c"), "#00ff00", "ADS colour stored separately");
+  assert.equal(xe("S.xh"), "#abcdef", "ADS colour change leaves primary colour alone");
+  assert.equal(xe("xColTgt()"), "#00ff00", "colour editor follows ADS target");
+  click("#xcTgt button[data-v='sniper']");
+  setv("#mSet .x-hext", "#0000ff", "change");
+  assert.equal(xe("S.xc.sd.c"), "#0000ff", "Sniper scope colour stored separately");
+  assert.equal(xe('document.getElementById("xScD").style.background'), "#0000ff", "scope dot uses its own colour");
+  click("#xcTgt button[data-v='pri']");
+  setv("#mSet .x-hext", "#123456", "change");
+  assert.equal(xe("S.xh"), "#123456", "primary colour edited again");
+  assert.equal(xe("S.xcAds.c"), "#00ff00", "primary colour change leaves ADS colour alone");
+  assert.equal(xe("S.xc.sd.c"), "#0000ff", "primary colour change leaves Sniper colour alone");
+  click("#xcProfSave");
+  setv("#mSet .x-hext", "#ff00ff", "change");
+  assert.equal(xe("S.xh"), "#ff00ff", "primary colour changed after profile save");
+  xe(`(()=>{const s=document.getElementById("xcProf");s.value="0";s.dispatchEvent(new Event("change",{bubbles:true}));return true;})()`);
+  assert.equal(xe("S.xh"), "#123456", "profile load restores primary colour");
+  assert.equal(xe("S.xcAds.c"), "#00ff00", "profile load restores ADS colour");
+  assert.equal(xe("S.xc.sd.c"), "#0000ff", "profile load restores Sniper colour");
+  click("#xcProfDel");
+  click("#xcRst");
+  assert(xe('S.xh === "#ffffff" && S.xcAds.c === "#ffffff" && S.xc.sd.c === "#ff0000"'), "reset restores all three crosshair colours");
+
   // seg settings + effects
   click("#xMapNm button[data-v='never']"); assert.equal(xe("S.mapNames"), "never", "map region names never");
   click("#xHand button[data-v='left']"); assert.equal(xe("S.leftHand"), true, "left handed");
@@ -86,6 +114,83 @@ const assert = require("node:assert/strict");
   assert.equal(xe('document.getElementById("vAgMus").textContent'), "25%", "agent select label");
   setv("#sVdMus", 35, "input"); assert.equal(xe("S.videoMus"), 35, "video music volume");
 
+  // pass 3: hidden Video music row, All music slider, HRTF, Show inventory / Hide HUD / team colour
+  assert(xe('document.getElementById("sVdMus").closest(".st-sl").classList.contains("x-nv")'), "Video music row hidden (x-nv)");
+  setv("#mSet .x-setq", "video music", "input");
+  assert(xe(`document.querySelector('#mSet [data-sp="a"]').hidden`), "hidden Video music row is not shown by search");
+  setv("#mSet .x-setq", "", "input");
+  setv("#sAllMus", 55, "input");
+  assert.equal(xe("S.allMus"), 55, "All music slider stores value");
+  assert.equal(xe('document.getElementById("vAllMus").textContent'), "55%", "All music label");
+  setcb("xHrtf", false); assert.equal(xe("S.hrtf"), false, "HRTF toggle off");
+  setcb("xHrtf", true); assert.equal(xe("S.hrtf"), true, "HRTF toggle on");
+  setcb("xShowInv", false); assert.equal(xe("S.showInv"), false, "show inventory off");
+  assert(xe('document.getElementById("game").classList.contains("x-hideinv")'), "show inventory hides inventory panel");
+  setcb("xHideHud", true); assert.equal(xe("S.hideHud"), true, "hide HUD on");
+  assert(xe('document.getElementById("game").classList.contains("x-hidehud")'), "hide HUD class applied");
+  setcb("xTeamXh", true); assert.equal(xe("S.teamXh"), true, "team colour crosshair on");
+  const teamFill = xe(`(()=>{const c=document.getElementById("xhC"),g=c.getContext("2d"),of=g.fillRect.bind(g),fills=[];S.xh="#123456";g.fillRect=function(){fills.push(String(g.fillStyle));return of.apply(this,arguments);};xhDraw();g.fillRect=of;return fills.some(x=>/2fd6c3/i.test(x));})()`);
+  assert(teamFill, "team colour crosshair draws ally colour");
+
+  // pass 3: per-row reset arrows
+  const nres = xe('document.querySelectorAll("#mSet .x-reset").length');
+  assert(nres >= 40, "per-row reset arrows rendered: " + nres);
+  assert(xe(`!!document.querySelector('#xcSet .srow[data-xp="inr.len"] .x-reset')`), "dynamic crosshair row has reset arrow");
+  const resetRow = (label) => xe(`(()=>{const r=[...document.querySelectorAll("#mSet .srow")].find(x=>new RegExp(${JSON.stringify(label)},"i").test(x.textContent));if(!r)return false;const b=r.querySelector(":scope > .x-reset");if(!b)return false;b.click();return true;})()`);
+  click("#xHand button[data-v='left']");
+  assert(resetRow("Handedness"), "handedness reset arrow clicked");
+  assert.equal(xe("S.leftHand"), false, "row reset restores handedness default");
+  assert(xe(`document.querySelector('#xHand button[data-v="right"]').classList.contains("on")`), "row reset restores segmented button");
+  const arow = xe(`(()=>{const b=document.getElementById("sAllMus").closest(".st-sl").querySelector(".x-reset");if(!b)return false;b.click();return true;})()`);
+  assert(arow, "slider row reset arrow clicked");
+  assert.equal(xe("S.allMus"), 100, "row reset restores All music default");
+  assert.equal(xe('document.querySelector("#sAllMus").value'), "100", "row reset restores All music slider");
+  assert(resetRow("Show inventory"), "show inventory reset arrow clicked");
+  assert.equal(xe("S.showInv"), true, "row reset restores Show inventory default");
+  assert(xe('!document.getElementById("game").classList.contains("x-hideinv")'), "row reset clears inventory hide class");
+  assert(resetRow("Hide HUD in game"), "hide HUD reset arrow clicked");
+  assert.equal(xe("S.hideHud"), false, "row reset restores Hide HUD default");
+  assert(xe('!document.getElementById("game").classList.contains("x-hidehud")'), "row reset clears HUD hide class");
+  assert(resetRow("Use team colour for crosshair"), "team colour reset arrow clicked");
+  assert.equal(xe("S.teamXh"), false, "row reset restores team colour default");
+  setv("#xc_inr_len", 11, "input");
+  assert.equal(xe("S.xc.inr.len"), 11, "crosshair inner length changed");
+  click('#xcSet .srow[data-xp="inr.len"] .x-reset');
+  assert.equal(xe("S.xc.inr.len"), 6, "crosshair row reset restores default");
+  assert.equal(xe('document.getElementById("xc_inr_len").value'), "6", "crosshair row reset updates slider");
+
+  // pass 3: 4-slot spray wheel: choose slots, hold T opens wheel and stamps picked slot, tap stamps last pick
+  assert.equal(xe('XSP.slots.join(",")'), "gg,plane,heart,lotus", "default spray wheel slots");
+  assert.equal(xe('document.querySelectorAll(".x-spray__slot").length'), 4, "four slot selectors in Collection");
+  xe('xSpSlotSet(0, "volt"); xSpSlotSet(1, "volt"); true');
+  assert.equal(xe('XSP.slots.join(",")'), "plane,volt,heart,lotus", "slot picker swaps duplicate designs");
+  assert.equal(xe('JSON.parse(localStorage.getItem("vs.xspSlots")||"null").join(",")'), "plane,volt,heart,lotus", "slots saved in localStorage");
+  assert.equal(xe(`document.querySelector('.x-spray__slot[data-slot="1"] option[selected]').textContent`), "Volt", "slot selector shows saved design");
+  xe('xSpWheelShow(true); xSpWheelSelect(2); true');
+  assert(xe('document.getElementById("xSpWheel").classList.contains("on") && document.querySelectorAll("#xSpWheel .x-spw-slot").length === 4'), "wheel overlay opens with 4 slots");
+  assert(xe('document.querySelector("#xSpWheel .x-spw-slot.on").dataset.s') === "2", "wheel highlights selected slot");
+  assert.equal(xe('document.getElementById("xSpWName").textContent'), "Heart eyes", "wheel centre names selected spray");
+  xe('xSpWheelShow(false); window.__sprayed=[]; window.__oS=xSpray; window.__oL=xSpLive; xSpray=function(id){window.__sprayed.push(id);}; xSpLive=function(){return true;}; true');
+  xe('xSpPress("key"); true');
+  await adv(250);
+  assert(xe('!!(XSP.hold && XSP.hold.open) && document.getElementById("xSpWheel").classList.contains("on")'), "holding T opens the wheel after the hold delay");
+  xe('xSpWheelMove(40, 0, false); true');
+  assert(xe('XSP.wheelSel') === 1, "moving right selects the right wheel slot");
+  xe('xSpRelease("key"); true');
+  assert.equal(xe('window.__sprayed.join(",")'), "volt", "releasing T stamps the picked slot spray");
+  assert.equal(xe('XSP.pick'), "volt", "wheel pick becomes the quick-tap spray");
+  assert(xe('!document.getElementById("xSpWheel").classList.contains("on")'), "wheel closes after release");
+  xe('xSpPress("key"); true');
+  await adv(40);
+  xe('xSpRelease("key"); true');
+  assert.equal(xe('window.__sprayed.join(",")'), "volt,volt", "quick tap T stamps last pick without wheel");
+  xe('xSpPress("key"); true');
+  await adv(250);
+  xe(`document.querySelector('#xSpWheel .x-spw-slot[data-s="2"]').click(); true`);
+  assert.equal(xe('window.__sprayed.join(",")'), "volt,volt,heart", "clicking a wheel slot stamps it");
+  assert(xe('XSP.hold === null && !document.getElementById("xSpWheel").classList.contains("on")'), "wheel closes after slot click");
+  xe('xSpray=window.__oS; xSpLive=window.__oL; delete window.__oS; delete window.__oL; true');
+
   // keybind rows
   const kb = xe('({spike:XS.keys.spike,next:XS.keys.nextW,prev:XS.keys.prevW,zoom:XS.keys.zoomLvl,html:document.getElementById("xKb").innerHTML})');
   assert.equal(kb.spike, "Digit4", "Equip Spike default 4"); assert.equal(kb.next, ""); assert.equal(kb.prev, ""); assert.equal(kb.zoom, "");
@@ -94,8 +199,8 @@ const assert = require("node:assert/strict");
   // persistence: vs.set saved the new fields
   await adv(100);
   const saved = xe('JSON.parse(localStorage.getItem("vs.set")||"{}")');
-  for (const k of ["agentMus", "videoMus", "mapNames", "leftHand", "invHoriz", "netBuf", "corpses", "blood", "tracers", "sharpen", "outlines", "opZoom", "xcAds", "adsSep"]) assert.ok(k in saved, "vs.set has " + k);
+  for (const k of ["agentMus", "videoMus", "allMus", "hrtf", "showInv", "hideHud", "teamXh", "mapNames", "leftHand", "invHoriz", "netBuf", "corpses", "blood", "tracers", "sharpen", "outlines", "opZoom", "xcAds", "adsSep"]) assert.ok(k in saved, "vs.set has " + k);
   if (H.errors.length) throw new Error("page exceptions: " + JSON.stringify(H.errors.slice(0, 2)));
-  console.log("parity settings pass 2: search, reset, profiles, import/export code, hex colour, ADS + sniper crosshair targets, region names, handedness, inventory orientation, net buffer, corpses/blood/tracers, music split + mute, sharpen, outlines, Operator zoom, new keybinds, hidden Replication, Practice section: ok");
+  console.log("parity settings pass 2+3: search, reset, profiles, import/export code, separate Primary/ADS/Sniper colours, row reset arrows, hidden Video music, All music, HRTF, Show inventory / Hide HUD / team colour crosshair, 4-slot spray wheel + tap, region names, handedness, inventory orientation, net buffer, corpses/blood/tracers, music split + mute, sharpen, outlines, Operator zoom, new keybinds, hidden Replication, Practice section: ok");
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
