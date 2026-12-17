@@ -1,6 +1,9 @@
 // Full HUD pass (Eddie reference 2026-12-17): static guards for the <style id="xHudFull"> layer, the HUD nodes, the
 // change-only sync hook and the 2026 real-client restyle pass (English-only HUD, minimap-only callout, bottom cluster).
-// Browser evidence: screenshots/hud_full/ (before = main df3bf3d, after = this pass, 1280x720 + 390x844, offline + online).
+// Follow-up (Eddie desktop bottom-bar rebuild 2026-12-17): desktop-only @media block scales the four wide solid
+// trapezoid plates to ~half the width, large icons, 44-48 px-tall health/ammo digits, long ticked connector lines,
+// off-white ready / grey empty / mint-teal charged fills, diamond X pips just above the plate; phone stays compact.
+// Browser evidence: screenshots/hud_full/ (before = 185ccec, after = this pass, 1280x720 + 390x844, offline + online).
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const i0 = html.indexOf('<style id="xHudValorant">'), i1 = html.indexOf('<style id="xHudFull">');
@@ -112,4 +115,39 @@ for (const s of [
   '#game .x-top .x-al,#game .x-top .x-en{order:1!important;', 'font-size:0!important;line-height:0!important'
 ]) assert(r2.includes(s), '2026 real HUD rule missing: ' + s);
 assert(!/Mostrar|RALENTIZADO|FPS del cliente|Latencia de renderizado|Puertas|interfaz de repetición/.test(html), 'no Spanish HUD words left in index.html');
-console.log('HUD full pass: English-only HUD; map/FPS/GPU line removed; minimap callout only; top bar / transparent minimap / inset bottom cluster / slim plates / teal fill / bullet marks / credits / SLOWED per 2026 refs; hidden weapon panel, nameplate, replay hint, ult ring, online chip; Chamber Q + X pips guarded');
+// desktop bottom-bar rebuild (Eddie follow-up): wide solid plates, big icons/numbers, long ticked lines, colour states, pips
+const deskStart = css.indexOf('/* 2026-12 desktop bottom-bar rebuild');
+assert(deskStart > css.indexOf('/* 2026 real-client HUD pass') && deskStart < css.indexOf('@media (min-width:821px){', deskStart), 'desktop rebuild block appended after the 2026 pass');
+const desk = css.slice(deskStart);
+assert(desk.length > 2500, 'desktop bottom-bar rebuild block present');
+for (const s of [
+  '@media (min-width:821px){',
+  '--hud-slot:clamp(108px,10.6vw,180px)', '--hud-gap:clamp(10px,1vw,17px)', '--hud-bottom:clamp(6px,.6vw,10px)',
+  '--hud-left:clamp(96px,9.5vw,220px)', '--hud-num:clamp(48px,4.85vw,68px)',
+  '#game .x-bl .x-hp{font:600 var(--hud-num)/.82 var(--hf)!important',
+  '#game .x-bl::before{left:100%!important;bottom:1px!important;width:clamp(104px,9.3vw,170px)!important;height:clamp(46px,4vw,70px)!important',
+  "M0 59H8L36 8H100M8 59l7-7M36 8l6 6", "stroke-width='2'",
+  '#game #xAb{--slot-w:var(--hud-slot);--slot-h:clamp(88px,7.6vw,116px);--slot-gap:var(--hud-gap);',
+  '--xi-size:clamp(36px,3.15vw,48px);--xi-xsize:clamp(38px,3.4vw,52px)',
+  '--pip-b:calc(var(--plate-b) + var(--plate-h) + 2px)',
+  'left calc(var(--slot-w) * 3 + var(--slot-gap) * 2.5 + var(--x-marg) / 2) top calc(var(--xi-top) + var(--xi-size) / 2)',
+  '#game #xAb .x-as>i{left:2px!important;right:2px!important;bottom:calc(var(--plate-b) + 1.8px)!important;height:calc(var(--plate-h) - 3.6px)!important',
+  '#game #xAb .x-as:not(.off)>i{background:linear-gradient(180deg,#fffdf6 0%,#f2eee4 55%,#d8d3c8 100%)!important;filter:none!important;opacity:1!important}',
+  '#game #xAb .x-as:not(.off) .x-ai{opacity:1!important;filter:',
+  '#game #xAb .x-as:not(.off)::before{background-image:url(',
+  '#game #xAb .x-as.off>i{background:linear-gradient(180deg,#a8b1b1 0%,#838e90 58%,#687376 100%)!important;opacity:.82!important}',
+  '#game #xAb #jX:not(.rdy)>i{background:linear-gradient(180deg,#adb6b6 0%,#899496 58%,#6f7b7d 100%)!important;opacity:.86!important}',
+  '#game #xAb #jX.rdy>i,#game #xAb.x-ab[data-ag="Chamber"] #jQ:not(.off)>i{background:linear-gradient(180deg,#9ffbe6 0%,#5deccf 50%,#2dccaf 100%)!important',
+  '#game #xAb #jX .x-pip{width:clamp(6px,.58vw,9px)!important;height:clamp(6px,.58vw,9px)!important',
+  '#game #xAb #jX .x-pip.on{background:#5ff0d2!important;border-color:#d7fff6!important',
+  '#game .x-brs .x-br{right:clamp(88px,8.4vw,200px)!important;bottom:var(--hud-bottom)!important;height:clamp(50px,4.2vw,68px)!important;align-items:flex-end!important',
+  '#game .x-brs .x-br #xMag{font:600 var(--hud-num)/.82 var(--hf)!important',
+  '#game .x-brs .x-br .x-rs{font:600 clamp(26px,2.45vw,36px)/1 var(--hf)!important',
+  '#game .x-brs::before{left:calc(50% + var(--hud-slot) * 2 + var(--hud-gap) * 1.5 + var(--x-marg) / 2 + 1px)!important;bottom:calc(var(--hud-bottom) + 1px)!important;width:clamp(100px,9.2vw,175px)!important',
+  "M0 7H40L64 59H100M40 7l6 6M64 59l7-7",
+  '#game .x-st{left:var(--hud-left)!important;right:auto!important;bottom:calc(var(--hud-bottom) + clamp(48px,4vw,64px) + 8px)!important'
+]) assert(desk.includes(s), 'desktop bottom-bar rule missing: ' + s);
+assert(desk.indexOf('#game #xAb .x-as:not(.off)>i{') > 0 && desk.indexOf('#game #xAb .x-as:not(.off)>i{') < desk.indexOf('#game #xAb #jX.rdy>i,'), 'off-white ready fill precedes the teal charged-slot fill');
+assert(desk.indexOf('@media (min-width:821px){') < desk.indexOf('--hud-slot:clamp(108px'), 'wide desktop slot scale is inside the desktop-only media query (phone layout untouched)');
+assert(sync.includes('let slow = false;') && sync.includes('if (typeof xTagK === "function" && xTagK(player) < 0.99) slow = true;') && sync.includes('if (typeof sgSlow === "function" && sgSlow(player) < 0.99) slow = true;') && sync.includes('if (typeof BC !== "undefined" && BC && BC.pst > now) slow = true;'), 'SLOWED is derived only from live tag/orb slow sources (no forced spawn slow)');
+console.log('HUD full pass: English-only HUD; map/FPS/GPU line removed; minimap callout only; top bar / transparent minimap / inset bottom cluster / slim plates / teal fill / bullet marks / credits / SLOWED per 2026 refs; desktop wide solid-plate bottom bar (big icons/numbers, long ticked lines, off-white/grey/teal fills, X pips, Chamber Q badge); phone compact layout untouched; hidden weapon panel, nameplate, replay hint, ult ring, online chip; Chamber Q + X pips guarded');

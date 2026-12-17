@@ -2,47 +2,41 @@
  "size": "390x844",
  "steps": [
   [
-   "22.1",
+   "13.2",
    "loaded",
    "{\"three\":true,\"assets\":true}"
   ],
   [
-   "24.2",
+   "15.1",
    "room",
-   "XRRK8P"
+   "MZLKBX"
   ],
   [
-   "24.3",
+   "15.3",
    "prestart",
    "{\"st\":\"room\",\"msg\":\"Connected to game server\",\"ld\":false,\"ws\":true,\"ready\":false,\"host\":true}"
   ],
   [
-   "128.7",
+   "170.9",
    "poststart",
    "{\"st\":\"game\",\"msg\":\"Connected to game server\",\"ld\":false,\"ws\":true,\"ready\":true,\"running\":true,\"mode\":\"five\"}"
   ],
   [
-   "138.7",
+   "173.6",
    "online buy",
    {
     "rects": {
      "map": [
       6,
-      66,
-      138,
-      198
+      54,
+      114,
+      162
      ],
      "top": [
       47,
-      6,
+      4,
       343,
-      36
-     ],
-     "rno": [
-      130,
-      40,
-      260,
-      52
+      32
      ],
      "obs": [
       0,
@@ -52,86 +46,80 @@
      ],
      "vitals": [
       8,
-      792,
-      98,
-      836
+      803,
+      74,
+      837
      ],
      "abil": [
-      102,
-      766,
-      288,
-      834
+      115,
+      785,
+      276,
+      837
      ],
      "ammo": [
-      306,
-      796,
-      382,
-      824
+      322,
+      805,
+      385,
+      837
      ],
      "credits": [
-      342,
-      826,
-      382,
-      836
+      345,
+      791,
+      385,
+      800
      ]
     },
-    "st": "{\"st\":\"game\",\"ready\":true,\"mode\":\"five\",\"i\":\"0:0\",\"buy\":118.5,\"cr\":800,\"hp\":100,\"arm\":0,\"wn\":\"Classic\",\"rno\":\"ROUND 1 · BUY PHASE\",\"obs\":true,\"ann\":\"BUY PHASEROUND 1 · ATTACKERS PRESS B TO BUY\"}"
+    "st": "{\"st\":\"game\",\"ready\":true,\"mode\":\"five\",\"i\":\"0:0\",\"buy\":20.6,\"cr\":800,\"hp\":100,\"arm\":0,\"wn\":\"Classic\",\"rno\":\"ROUND 1 · BUY PHASE\",\"obs\":true,\"ann\":\"BUY PHASEROUND 1 · ATTACKERS PRESS B TO BUY\"}"
    }
   ],
   [
-   "144.9",
+   "181.9",
    "shot",
-   "screenshots/hud_full/after-online-buy-390x844.jpg"
+   "/workspace/chats/73c40e47b11e90fae1f07e0f/screenshots/hud_full/after-online-buy-390x844.jpg"
   ],
   [
-   "146.1",
+   "184.1",
    "online action",
    {
     "rects": {
      "map": [
       6,
-      66,
-      138,
-      198
+      54,
+      114,
+      162
      ],
      "top": [
-      44,
-      6,
-      346,
-      36
-     ],
-     "rno": [
-      165,
-      40,
-      225,
-      52
+      42,
+      4,
+      348,
+      32
      ],
      "vitals": [
       8,
-      792,
-      98,
-      836
+      803,
+      74,
+      837
      ],
      "abil": [
-      102,
-      766,
-      288,
-      834
+      115,
+      785,
+      276,
+      837
      ],
      "ammo": [
-      306,
-      796,
-      382,
-      824
+      322,
+      805,
+      385,
+      837
      ],
      "credits": [
-      342,
-      826,
-      382,
-      836
+      345,
+      791,
+      385,
+      800
      ],
      "feed": [
-      191,
+      175,
       58,
       384,
       105
@@ -141,12 +129,12 @@
    }
   ],
   [
-   "149.5",
+   "188.7",
    "shot",
-   "screenshots/hud_full/after-online-action-390x844.jpg"
+   "/workspace/chats/73c40e47b11e90fae1f07e0f/screenshots/hud_full/after-online-action-390x844.jpg"
   ],
   [
-   "149.5",
+   "188.8",
    "server plant",
    {
     "x": -0.5,
@@ -155,69 +143,57 @@
    }
   ],
   [
-   "150.5",
+   "189.7",
    "online planted",
    {
     "rects": {
      "map": [
       6,
-      66,
-      138,
-      198
+      54,
+      114,
+      162
      ],
      "top": [
-      44,
-      6,
-      346,
-      36
-     ],
-     "rno": [
-      119,
-      40,
-      271,
-      52
+      42,
+      4,
+      348,
+      32
      ],
      "vitals": [
       8,
-      792,
-      98,
-      836
+      803,
+      74,
+      837
      ],
      "abil": [
-      102,
-      766,
-      288,
-      834
+      115,
+      785,
+      276,
+      837
      ],
      "ammo": [
-      306,
-      796,
-      382,
-      824
+      322,
+      805,
+      385,
+      837
      ],
      "credits": [
-      342,
-      826,
-      382,
-      836
-     ],
-     "feed": [
-      191,
-      58,
-      384,
-      105
+      345,
+      791,
+      385,
+      800
      ]
     },
     "st": "{\"sp\":\"plant\",\"tmSpk\":true,\"xSpOn\":true,\"rno\":\"ROUND 1 · SPIKE PLANTED\"}"
    }
   ],
   [
-   "153.4",
+   "193.8",
    "shot",
-   "screenshots/hud_full/after-online-planted-390x844.jpg"
+   "/workspace/chats/73c40e47b11e90fae1f07e0f/screenshots/hud_full/after-online-planted-390x844.jpg"
   ],
   [
-   "153.4",
+   "193.8",
    "errors",
    []
   ]
