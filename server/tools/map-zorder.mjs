@@ -49,12 +49,19 @@ export function relevel(pairs,current={},pins={},K=6,maxFree=K-1){const adj=new 
 // Hand-set (map-notes, z-fighting): Haven's puddle overlapped layers on all of levels 0..4 and keeps level 5 to itself;
 // Split's trim was the last seam pair.
 export const PINS={haven:{Puddle_2_M0_MI:5},split:{Metal_M5_KingdomMetalTrimConstruction_MI:5}},EXCLUSIVE={haven:5};
+// Playable-side corrections (work/test_map_flicker.cjs): the graph pass measures the gap on the glTF front
+// winding, but at these overlapped pairs the playable camera sees the back side (or the pair was left behind as a
+// tiny area trade), so the higher level was the layer behind at the eye. Keep both layers on one level (Bind adobe
+// pair) or put the visible layer higher (Ascent plaster over wood, Breeze trim). Values: [graph-pass start level,
+// playable-side level]; resetting the start keeps tool reruns identical.
+const LEVEL_FIX={ascent:{Plaster_M0_AccentYellow_MI1:[1,5],Wood_M2_SlattedWood_MI:[5,4]},bind:{AdobeBricks_M1_WearAndTearDark_MI:[5,3],Adobe_M4_BrickBlendMasksBlue_MI:[4,3]},breeze:{Brick_M14_CastleWallBasicBlendLight_MI:[4,1],Metal_M21_ScrapJunkTrimABlend_MI:[1,4]}};
 const toLevels=o=>{const r={};(o||[]).forEach((l,i)=>{for(const n of l)r[n]=i+1;});return r;},toO=lv=>{const o=[[],[],[],[],[]];for(const [n,l] of Object.entries(lv))if(l>0)o[l-1].push(n);for(const l of o)l.sort();while(o.length&&!o[o.length-1].length)o.pop();return o;};
 if(import.meta.url===`file://${process.argv[1]}`){const maps=process.argv.slice(2).length?process.argv.slice(2):['ascent','bind','haven','split','lotus','breeze'];
  const fixes=JSON.parse(fs.readFileSync(process.env.FIX||new URL('../../work/validation/map/zfight-fix.json',import.meta.url).pathname,'utf8')),out=JSON.parse(JSON.stringify(fixes));
  for(const k of maps){const t0=Date.now(),pairs=orderPairs(k,{fix:fixes[k]}),cur=toLevels(fixes[k].o),pins={...(PINS[k]||{})};
+  for(const [n,f] of Object.entries(LEVEL_FIX[k]||{}))cur[n]=f[0];
   // materials only the old pass layered (pairs this pass does not see, e.g. decal-only partners) keep their level
-  const r=relevel(pairs,cur,pins,6,EXCLUSIVE[k]?EXCLUSIVE[k]-1:5);const lv={};for(const [n,l] of Object.entries(cur))if(!r.levels.hasOwnProperty(n)&&![...pairs.keys()].some(q=>q.split('\n').includes(n)))lv[n]=pins[n]!=null||!EXCLUSIVE[k]||l<EXCLUSIVE[k]?l:EXCLUSIVE[k]-1;Object.assign(lv,r.levels);
+  const r=relevel(pairs,cur,pins,6,EXCLUSIVE[k]?EXCLUSIVE[k]-1:5);const lv={};for(const [n,l] of Object.entries(cur))if(!r.levels.hasOwnProperty(n)&&![...pairs.keys()].some(q=>q.split('\n').includes(n)))lv[n]=pins[n]!=null||!EXCLUSIVE[k]||l<EXCLUSIVE[k]?l:EXCLUSIVE[k]-1;Object.assign(lv,r.levels);for(const [n,f] of Object.entries(LEVEL_FIX[k]||{}))lv[n]=f[1];
   let rev=0,revA=0;for(const [q,g] of pairs){const [A,B]=q.split('\n'),la=cur[A]||0,lb=cur[B]||0;if((g.front>0&&la<lb)||(g.back>0&&lb<la)){rev++;revA+=la<lb?g.fa:g.ba;}}
   let rev2=0,revA2=0,same=0;for(const [q,g] of pairs){const [A,B]=q.split('\n'),la=lv[A]||0,lb=lv[B]||0;if((g.front>0&&la<lb)||(g.back>0&&lb<la)){rev2++;revA2+=la<lb?g.fa:g.ba;}if(g.co>0&&la===lb)same++;}
   out[k]={...fixes[k],o:toO(lv)};console.log(k,pairs.size,'pairs; reversed (higher level behind)',rev,'('+revA.toFixed(2)+' m2) ->',rev2,'('+revA2.toFixed(2)+' m2); coplanar left on one level',same,'; cost',r.before.toFixed(2),'->',r.after.toFixed(2),((Date.now()-t0)/1000).toFixed(0)+'s');}
