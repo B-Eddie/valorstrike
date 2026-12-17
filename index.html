@@ -3089,6 +3089,14 @@ body.x-obs-on #xReplay{display:none!important}
   #game .x-br .x-rs{font-size:13px!important}
   #game #xCr{font-size:10px!important}
 }
+/* Chamber Headhunter Q badge: live rounds left, centred inside the reticle on desktop and phone (wins over the generic
+   xHudFull .x-as em rule above, which has !important). Kept last in this block so the badge never sits above the icon. */
+#game .x-ab[data-ag="Chamber"] #jQ em{top:50%!important;right:auto!important;bottom:auto!important;left:50%!important;transform:translate(-50%,-50%)!important;height:auto!important;width:auto!important;font:700 12px/1 var(--hf),Arial,sans-serif!important;letter-spacing:0!important;color:#ece8e1!important;text-shadow:0 1px 2px rgba(0,0,0,.9)!important;white-space:nowrap;pointer-events:none}
+@media (max-width:480px),(pointer:coarse){
+  #game .x-ab[data-ag="Chamber"] #jQ em{font-size:10px!important}
+}
+/* X icon: show the ultimate-charge diamond pips (#xPips, charge = J.ult) and hide the numeric fraction text */
+#game .x-ab #jX em{font-size:0!important;top:auto!important;right:0!important}
 </style>
 <div id="game">
   <div class="hud" id="scope"><i id="xScD" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#ff0000;width:2px;height:2px;opacity:.75"></i></div>
@@ -12252,8 +12260,24 @@ function bcClear() {
 function bcSl(u) {
   if (J.pick === "Breach") return [["jC", J.c, J.c + "", J.cd.c / 0.6], ["jQ", J.q, J.q + "", J.cd.q / 0.6],
     ["jE", J.cd.e <= 0, J.cd.e > 0 ? Math.ceil(J.cd.e) + " s" : "Ready", J.cd.e / 50], ["jX", J.ult >= u, J.ult + "/" + u, 1 - J.ult / u]];
-  return [["jC", J.c || BC.tm.length, BC.tm.length ? "Set" : J.c + "", J.cd.c / 0.6], ["jQ", J.q, J.q + "", BC.eq === "hp" ? BC.cd * XHH.rate : 0],
+  const hq = xChRounds();
+  return [["jC", J.c || BC.tm.length, BC.tm.length ? "Set" : J.c + "", J.cd.c / 0.6], ["jQ", hq > 0, hq + "", BC.eq === "hp" ? BC.cd * XHH.rate : 0],
     ["jE", !!BC.an || J.cd.e <= 0, BC.an ? "Return" : J.cd.e > 0 ? Math.ceil(J.cd.e) + " s" : "Ready", BC.an ? 0 : J.cd.e / 30], ["jX", BC.td > 0 || J.ult >= u, BC.td > 0 ? BC.td + " rds" : J.ult + "/" + u, BC.td > 0 ? 0 : 1 - J.ult / u]];
+}
+// Chamber Q (Headhunter) badge = live rounds left. Offline J.q already counts every round; online the server keeps the
+// reserve charges in ability.q (J.q) and the chambered round in the live weapon ammo (0..1 while the Headhunter is out),
+// so add that loaded round. Buying a round, holstering (the round returns to ability.q) and round resets all show at once.
+function xChRounds() {
+  const q = Math.max(0, (J && J.q) | 0);
+  if (!J || J.pick !== "Chamber") return q;
+  let n = q;
+  try {
+    if (typeof NET !== "undefined" && NET && NET.socket && BC.eq === "hp") {
+      const a = typeof ammo === "number" && Number.isFinite(ammo) ? Math.max(0, Math.min(1, Math.round(ammo))) : 0;
+      n += a;
+    }
+  } catch (e) {}
+  return n;
 }
 // ---- Cypher kit (player + bot): Trapwire (pooled in BC.cw, anchors shootable, 20 HP), Cyber Cage (J.smokes), Spycam (BC.cam / BC.cv view + F dart), Neural Theft ----
 BC.cw = []; BC.cam = null; BC.cv = false;
@@ -13139,7 +13163,7 @@ function jTick(dt) {
   const sl = J.pick === "Breach" || J.pick === "Chamber" ? bcSl(u) : J.pick === "Cypher" ? cySl(u) : J.pick === "Raze" || J.pick === "Skye" ? rsSl(u) : J.pick === "Omen" || J.pick === "Killjoy" ? okSl(u) : J.pick === "Sage" || J.pick === "Reyna" ? sgSl(u, cq) : J.pick === "Phoenix" ? [["jC", J.c, J.c + "", J.cd.c / 0.6], cq, ["jE", J.e, J.e > 0 ? J.e + "" : J.tk + "/2 kills", J.cd.e / 0.6], ["jX", J.rib > 0 || J.ult >= u, J.rib > 0 ? Math.ceil(J.rib) + " s" : J.ult + "/" + u, J.rib > 0 ? 1 - J.rib / 10 : 1 - J.ult / u]]
     : J.pick === "Sova" ? [["jC", J.c || J.dr, J.dr ? Math.ceil(J.dr.t) + " s" : J.c + "", J.dr ? 1 - J.dr.t / 7 : J.cd.c / 0.6], cq, ["jE", J.e, J.e ? "1" : Math.ceil(J.cd.e) + " s", J.cd.e / 50], ["jX", J.hf > 0 || J.ult >= u, J.hf > 0 ? J.hf + " shots" : J.ult + "/" + u, J.hf > 0 ? J.cd.x / 0.9 : 1 - J.ult / u]]
     : [["jC", J.c, J.c + "", J.cd.c / 0.6], ["jQ", J.q, J.q + "", J.cd.q / 0.6], ["jE", J.e || !!J.tw, J.tw ? (J.tw.arm > 0 ? "WINDUP" : Math.ceil(J.tw.t) + " s") : J.e ? "1" : J.tk + "/2 kills", J.tw ? Math.max(0, J.tw.arm) : J.cd.e / 0.4], ["jX", J.bsOn || J.ult >= u, J.bsOn ? J.bs + " knives" : J.ult + "/" + u, J.bsOn ? J.cd.x / 0.33 : 1 - J.ult / u]];
-  const PK = { jC: "c", jQ: "q", jE: "e" }, mx = K().mx || {}, pc = (id) => { const v = J[PK[id]]; return typeof v === "number" ? Math.max(0, v | 0) : v ? 1 : 0; }, pm = (id) => Math.min(4, Math.max(pc(id), mx[PK[id]] || (J.pick === "Omen" && id === "jE" ? 2 : 1)));
+  const PK = { jC: "c", jQ: "q", jE: "e" }, mx = K().mx || {}, pc = (id) => { if (id === "jQ" && J.pick === "Chamber") return Math.min(99, xChRounds()); const v = J[PK[id]]; return typeof v === "number" ? Math.max(0, v | 0) : v ? 1 : 0; }, pm = (id) => Math.min(4, Math.max(pc(id), mx[PK[id]] || (J.pick === "Omen" && id === "jE" ? 2 : 1)));
   xAbTm(); const st = JSON.stringify(sl.map((x) => [!!x[1], x[2], Math.round(x[3] * 40), PK[x[0]] ? pc(x[0]) + "/" + pm(x[0]) : 0])); if (st === J.hs) return; J.hs = st;
   // hitch: the key holds only whether a slot is on (all the DOM reads of it): it held the raw value, i.e. the live device object for
   // Killjoy X (J.ld), Raze X (RS.ss), Sova C (J.dr), Omen (J.om / J.fts), so every HUD tick JSON-serialised its mesh and textures
@@ -13771,9 +13795,16 @@ function xHud() {
       const T = sbTeams(), pt = (L) => { let k = "", h = ""; for (const n of L) { const me = n === "You", u = me ? null : sbUnit(n), al = me ? player.hp > 0 : !!(u && u.alive && u.hp > 0); let ag = n; try { ag = me ? J.pick || "Jett" : (u && xAg(u)) || (typeof xAgOf === "function" ? xAgOf(n) : n) || n; } catch (e) {} ag = String(ag || "?"); const ul = sbUlt(n), ur = al && ul[1] > 0 && ul[0] >= ul[1];
         k += ag + (al ? 1 : 0) + (ur ? 1 : 0) + ","; h += `<i class="${al ? "" : "dead"}${ur ? " ult" : ""}" style="--c:${mmAgC(ag)};${hudPortrait(ag) ? "--portrait:url(" + hudPortrait(ag) + ")" : ""}" data-a="${ag[0].toUpperCase()}" title="${ag.replace(/[<>&"]/g, "")}${ur ? " · ultimate ready" : ""}"></i>`; } return [k, h]; };
       const A = pt(T[0]), E = pt(T[1]); if (ch || xHud.p5a !== A[0]) { xHud.p5a = A[0]; $("xPA").innerHTML = A[1]; } if (ch || xHud.p5e !== E[0]) { xHud.p5e = E[0]; $("xPE").innerHTML = E[1]; } } catch (e) {} } }
-    let xe = xHud.em; if (!xe || !xe.parentNode || xe.parentNode !== $("jX")) xe = xHud.em = document.querySelector("#jX em"); // cached: no selector match every frame
-    const uu = xe && jOn() ? K().u : 0, mt = uu ? [Math.min(J.ult, uu) + "/" + uu, Math.min(J.ult, uu), uu] : null; // pips driven by the ult charge itself
-    if (mt && xHud.ux !== mt[0]) { xHud.ux = mt[0]; xe.setAttribute("data-pips", mt[0]); let p = document.getElementById("xPips"); if (!p) { p = document.createElement("span"); p.id = "xPips"; p.style.cssText = "position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:3px"; $("jX").appendChild(p); } p.innerHTML = Array.from({ length: +mt[2] }, (_, i) => `<i class="x-pip${i < +mt[1] ? " on" : ""}" style="position:static;height:6px;background:${i < +mt[1] ? "#ffe14d" : "none"}"></i>`).join(""); }
+    const jx = $("jX");
+    let xe = xHud.em; if (!xe || xe.parentNode !== jx) xe = xHud.em = jx ? jx.querySelector("em") : null; // cached: no selector match every frame
+    const uu = xe && jOn() ? K().u || 0 : 0, uc = Math.max(0, Math.min(J.ult || 0, uu)), mt = uu ? [uc + "/" + uu, uc, uu] : null; // diamond pips follow the real ult charge (J.ult, synced online every snapshot)
+    const pipsIdle = typeof XSPH !== "undefined" && XSPH && XSPH.on; // spectate bar owns the pip row while a teammate is followed (xsphKit clears it)
+    if (mt && !pipsIdle && jx) {
+      let p = xHud.pips; if (!p || p.parentNode !== jx) p = xHud.pips = document.getElementById("xPips");
+      if (!p || p.parentNode !== jx) { p = document.createElement("span"); p.id = "xPips"; p.style.cssText = "position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:3px"; jx.appendChild(p); xHud.pips = p; }
+      if (xHud.ux !== mt[0] || p.childElementCount !== +mt[2]) { xHud.ux = mt[0]; xe.setAttribute("data-pips", mt[0]); p.innerHTML = Array.from({ length: +mt[2] }, (_, i) => `<i class="x-pip${i < +mt[1] ? " on" : ""}" style="position:static;height:6px;background:${i < +mt[1] ? "#ffe14d" : "none"}"></i>`).join(""); }
+      else for (let i = 0; i < p.children.length; i++) { const c = p.children[i], w = i < +mt[1] ? "x-pip on" : "x-pip"; if (c.className !== w) c.className = w; }
+    }
   }
   { const bp = !duel && mode === "five" && FV.buy > 0; setT("xTm", duel ? clk(du.t) : bp ? clk(FV.buy) : clk(timeLeft)); const tb = $("xTm").parentNode; if (tb && tb.classList.contains("x-bpo") !== bp) { tb.classList.toggle("x-bpo", bp); if (bp) tb.dataset.obj = xBuyObj(); } } if (mode === "five") setT("xCrN", FV.cr); $("xTm").classList.toggle("lo", !duel && timeLeft <= 10);
   { const lw = running && !paused && ((mode === "five" && FV.buy <= 0 && !FV.dm && !(FV.sp && FV.sp.st === "plant")) || mode === "rifle"), sc = Math.ceil(timeLeft); // low-time warning: one tick per second in the last 10 s of an unplanted round

@@ -26,6 +26,10 @@ assert(!css.includes('#game #xObs'), '#xObs is a body child, not inside #game');
 for (const id of ['xMapMeta', 'xMapLoc', 'xMapFps', 'xWpn', 'xWpnS', 'xWpnN', 'xReplay', 'xPlate', 'xPlateA', 'xPlateN', 'xPlateI', 'xUlt', 'xUltI', 'xUltP', 'xSt', 'xStT',
   'xMap', 'xHp', 'xArm', 'xMag', 'xRs', 'xCr', 'xCrN', 'xAb', 'jC', 'jQ', 'jE', 'jX']) assert(new RegExp('id="' + id + '"').test(html), 'HUD id missing: ' + id);
 assert(html.includes('p.id = "xPips"'), 'dynamic ult pips kept');
+assert(/#game \.x-ab\[data-ag="Chamber"\] #jQ em\{top:50%!important[^}]*transform:translate\(-50%,-50%\)!important/.test(css), 'Chamber Q badge centred inside the reticle over the generic em rule');
+assert(/#game \.x-ab #jX em\{font-size:0!important/.test(css), 'X fraction text hidden; diamond pips stay visible');
+assert(/function xChRounds\(\)[\s\S]*?NET\.socket && BC\.eq === "hp"[\s\S]*?n \+= a/.test(html), 'xChRounds adds the loaded Headhunter round online');
+assert(html.includes('const hq = xChRounds();') && html.includes('id === "jQ" && J.pick === "Chamber"'), 'Chamber Q badge and charge pips use live Headhunter rounds');
 assert(/<div class="hud x-fr x-mapmeta" id="xMapMeta"><b id="xMapLoc">/.test(html), 'map meta markup');
 assert(/FPS del cliente:<\/i> <em id="xMapFps">/.test(html) && /Latencia de renderizado \(GPU\): 0\.2ms/.test(html), 'FPS / GPU line');
 assert(/<div class="hud x-plate" id="xPlate">/.test(html) && /Mostrar interfaz de repetición/.test(html), 'plate + replay hint');
