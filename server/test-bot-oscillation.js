@@ -27,13 +27,13 @@ const W=await loadWorld(assets,'ascent');
 const L=['Raze','Cypher','Skye','Sage','Sova','Killjoy','Breach','Omen','Phoenix','Jett'];let seed=23;
 const S=new SpikeSimulation(W,'five','ascent',()=>(seed=(seed*16807)%2147483647)/2147483647);L.forEach((a,i)=>S.add('b'+i+a,a,false));S.start(false);
 const trail=new Map(),o={moveT:0,rev:0,win:0,dither:0,L:0,D:0};let round=S.round;
-for(let k=0;k<ROUNDS*200/.05&&S.round<ROUNDS;k++){S.step(.05);if(S.round!==round){round=S.round;trail.clear();}if(S.buy>0||Math.round(S.time*20)%5)continue;
+for(let k=0;k<(ROUNDS+1)*200/.05&&S.round<=ROUNDS;k++){S.step(.05);if(S.round!==round){round=S.round;trail.clear();}if(S.buy>0||S.roundDelay>0||Math.round(S.time*20)%5)continue;
  for(const u of S.units){if(u.human)continue;if(!u.alive||u.sawTarget||S.time-(u.engagedAt||-9)<1){trail.delete(u.id);continue;}
   let T=trail.get(u.id);if(!T)trail.set(u.id,T=[]);T.push([u.x,u.z]);if(T.length>14)T.shift();const n=T.length;
   if(n>=3){const a=T[n-3],b=T[n-2],c=T[n-1],l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);if(l2>.3)o.moveT+=.25;if(l1>.5&&l2>.5&&((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]))/(l1*l2)<-.6)o.rev++;}
   if(n===14&&Math.round(S.time*4)%4===0){let Lp=0;for(let i=1;i<n;i++)Lp+=Math.hypot(T[i][0]-T[i-1][0],T[i][1]-T[i-1][1]);const Dn=Math.hypot(T[n-1][0]-T[0][0],T[n-1][1]-T[0][1]);if(Lp>3){o.win++;o.L+=Lp;o.D+=Dn;if(Dn<.3*Lp)o.dither++;}}}}
 const rpm=o.rev/(o.moveT/60||1),dith=o.dither/Math.max(1,o.win),eff=o.D/(o.L||1);
-console.log(`oscillation: ${S.round} rounds, ${(o.moveT/60).toFixed(1)} bot-min walking, ${rpm.toFixed(2)} reversals / min, dither windows ${(dith*100).toFixed(1)} % of ${o.win}, efficiency ${eff.toFixed(3)}`);
+console.log(`oscillation: ${Math.min(ROUNDS,S.round-1)} rounds, ${(o.moveT/60).toFixed(1)} bot-min walking, ${rpm.toFixed(2)} reversals / min, dither windows ${(dith*100).toFixed(1)} % of ${o.win}, efficiency ${eff.toFixed(3)}`);
 const fails=[];if(o.moveT<600)fails.push(`enough walking (${(o.moveT/60).toFixed(1)} bot-min >= 10)`);
 if(!(rpm<=2))fails.push(`reversals ${rpm.toFixed(2)} / min (<= 2; before 5.7)`);if(!(dith<=.06))fails.push(`dither windows ${(dith*100).toFixed(1)} % (<= 6 %; before 12.4 %)`);if(!(eff>=.78))fails.push(`efficiency ${eff.toFixed(3)} (>= 0.78; before 0.72)`);
 if(fails.length&&!PROBE){console.error('FAIL test-bot-oscillation\n - '+fails.join('\n - '));process.exit(1);}
