@@ -2355,7 +2355,7 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
     });
     document.getElementById("heroPlay").addEventListener("click", function () { if (q.hidden) document.getElementById("playBtn").click(); }); // the landing's own Play opens the same panel
     document.getElementById("xqClose").addEventListener("click", function () { q.hidden = true; });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !q.hidden) q.hidden = true; });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !q.hidden && !document.querySelector(".modal.on")) q.hidden = true; });
     // map picker: only applied to the 5v5 flow once a tile has been chosen
     // One lobby map choice: the tiles here, the Online map select and the 5v5 pre-match picker all show and set it, it is
     // remembered on this device (vs.map), and every launch from this panel uses it: START and the mode cards themselves
@@ -43120,7 +43120,7 @@ body.vs-menu :is(#vsTop,#vsHome,#vsAg,#xQueue,#xSk,#mSet,#mProf,#mInv) :is(butto
   function hideAg() { var a = $("vsAg"); if (a) a.classList.remove("on"); }
   window.vsGo = function (k) {
     try { B().closeAll(); } catch (e) {}
-    var q = $("xQueue"); if (k !== "play" && q) q.hidden = true;
+    var q = $("xQueue"); if (k !== "play" && k !== "settings" && q) q.hidden = true;
     try { var sk = $("xSk"); if (sk && !sk.hidden && k !== "collection" && k !== "store") { var x = sk.querySelector("[data-a=close]"); if (x) x.click(); } } catch (e) {}
     if (k !== "agents") hideAg();
     if (k === "home") { /* closeAll + hidden queue above */ }
