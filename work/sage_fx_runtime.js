@@ -183,4 +183,10 @@ function sgxResurrection(p) { try { const G = sgxGeos(), grp = new THREE.Group()
   h.flash = function () { const fl = sgxGlow(0xd8ffe8, 0.9, 4); fl.position.copy(grp.position).add(new THREE.Vector3(0, 1.2, 0));
     return sgxFx(0.45, [fl], (dt, age, k) => { fl.material.opacity = 0.9 * (1 - k); fl.scale.setScalar(4 + k * 3); }); };
   return h; } catch (e) { return sgxErr(e); } }
+function sgxSyncTick() { try {
+  const w = J.sw; if (J._sgxw && J._sgxw.w !== w) { try { J._sgxw.h.end(); } catch (er) {} J._sgxw = null; }
+  if (J._sgxw && w) { const q = J._sgxw; for (let i = 0; i < w.seg.length; i++) { if (!(w.seg[i] > 0)) { if (!q.b[i]) { q.b[i] = 1; q.h.breakSeg(i); } } else q.h.setHp(i, w.seg[i] / (XBAR.hp + (w.ft <= 0 ? XBAR.fort : 0))); } if (w.ft <= 0 && !q.f) { q.f = 1; q.h.fortify(); } }
+  const hl = J.hl; if (J._sgxh && J._sgxh.hl !== hl) { try { J._sgxh.h.end(); } catch (er) {} J._sgxh = null; }
+  if (J._sgxh && hl) { const tg = hl.tg, pp = tg === player ? pEye() : null; if (pp) J._sgxh.h.move(pp.x, pp.y - 1.2, pp.z); else if (tg.g) J._sgxh.h.move(tg.g.position.x, tg.g.position.y + 1, tg.g.position.z); }
+} catch (er) {} }
 // ---- END SAGE FX ----

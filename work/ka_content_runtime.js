@@ -372,9 +372,10 @@ KAC.lobbyBg = function () {
     if (!hs || !hs.length) return;
     var pickH = hs[Math.floor(Math.random() * hs.length)], lb = $("lobby");
     if (!lb || !pickH || !pickH.img) return;
+    var pickImg = /^https?:/.test(pickH.img) ? pickH.img : VS_ASSET_BASE + pickH.img;
     // the still is the poster and the fallback; the muted patch video (same id) plays over it under the lobby's shade
     lb.style.background =
-      "linear-gradient(180deg,rgba(15,25,35,.55),rgba(15,25,35,.85) 60%,#0f1923),url(" + pickH.img + ") center/cover no-repeat";
+      "linear-gradient(180deg,rgba(15,25,35,.55),rgba(15,25,35,.85) 60%,#0f1923),url(" + pickImg + ") center/cover no-repeat";
     if (!pickH.video || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
     try {
       if (!document.getElementById("kaLobbyVidStyle")) {
@@ -389,7 +390,7 @@ KAC.lobbyBg = function () {
         var sh = document.createElement("div"); sh.id = "kaLobbyShade"; sh.setAttribute("aria-hidden", "true");
         lb.insertBefore(sh, lb.firstChild); lb.insertBefore(v, sh);
       }
-      v.poster = pickH.img;
+      v.poster = pickImg;
       v.src = "assets/homescreens/" + pickH.video + ".mp4";
       var go = v.play();
       if (go && go.catch) go.catch(function () { v.style.display = "none"; });

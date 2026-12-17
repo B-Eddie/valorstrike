@@ -57,8 +57,6 @@ function skxPump() { if (skxGT) { skxPumpOn = false; return; } const now = (func
   if (skxLive.length) requestAnimationFrame(skxPump); else skxPumpOn = false; }
 function skxUseGameTick() { skxGT = true; skxPumpOn = false; } // integrator then calls skxTick(dt) per frame
 function skxTick(dt) { skxStep(dt); }
-function skxEnd(h) { if (!h || !h.fx) return; const i = skxLive.indexOf(h.fx); if (i >= 0) skxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} }
-function skxReset() { while (skxLive.length) skxEnd({ fx: skxLive[0] }); try { document.querySelectorAll(".skxV").forEach((e) => e.remove()); } catch (e) {} }
 function skxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick: tick || function () {}, done: done || function () { skxFree(objs); } }; objs.forEach((o) => scene.add(o)); skxPush(fx); return { fx, end: function () { skxEnd(this); } }; }
 function skxErr(e) { try { xE(e); } catch (e2) {} return null; }
 // ---- creature builders (spectral: shared SPIRIT material, cloned per creature) ----
@@ -90,53 +88,9 @@ function skxWisp() { const G = skxGeos(), g = new THREE.Group(); // Seekers_Acti
   return { g, trail, glow, star }; }
 // ---- entries ----
 // Trailblazer: the steered tiger. move(x, y, z, yaw) each frame; end() dissolves it.
-function skxTrailblazer(x, y, z, yaw) { try { const c = skxTiger(); c.g.position.set(x, y, z); c.g.rotation.y = yaw || 0;
-  let stride = 0, lx = x, lz = z;
-  const h = skxFx(1e9, [c.g], (dt, age) => { const dx = c.g.position.x - lx, dz = c.g.position.z - lz; lx = c.g.position.x; lz = c.g.position.z;
-    stride += Math.hypot(dx, dz) * 9; const run = Math.min(1, Math.hypot(dx, dz) / Math.max(1e-5, dt) / 4);
-    c.legs.forEach((l, i) => { l.rotation.x = Math.sin(stride + (i % 2 ? Math.PI : 0) + (i > 1 ? 0.6 : 0)) * 0.7 * run; });
-    c.tail.rotation.z = Math.sin(skxU.value * 6) * 0.25; c.g.position.y += 0; c.glow.material.opacity = 0.4 + 0.2 * Math.sin(skxU.value * 5); });
-  h.move = function (nx, ny, nz, yw) { c.g.position.set(nx, ny, nz); if (yw !== undefined) c.g.rotation.y = yw; };
-  const done0 = h.fx.done; h.fx.done = function () { const p = c.g.position.clone(); done0(); skxDissolve(p, 0.7, 0x63ff9a); }; // dissolves into motes
-  return h; } catch (e) { return skxErr(e); } }
 // Trailblazer leap: amber-green shock ring + upburst + red claw slashes hanging a beat (the concuss).
-function skxTrailLeap(p) { try { const G = skxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0), p.z);
-  const ring = new THREE.Mesh(G.ring, skxBasic(0xaaff7a, 0.9, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.15; grp.add(ring);
-  const ring2 = new THREE.Mesh(G.ring, skxBasic(0xffd24a, 0.7, true)); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.35; grp.add(ring2);
-  const burst = skxGlow(0xd6ffb0, 0.9, 2.2); burst.position.y = 0.7; grp.add(burst);
-  const slashes = []; for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(G.plane, skxMat("slashR", skxSLASHR, i * 3.3, { blending: THREE.NormalBlending }));
-    s.scale.set(1.6, 0.3, 1); s.position.set(Math.cos(i * 2.1) * 0.5, 1 + i * 0.35, Math.sin(i * 2.1) * 0.5); s.rotation.set(0, i * 1.05, 0.5 - i * 0.4); slashes.push(s); grp.add(s); }
-  return skxFx(0.7, [grp], (dt, age, k) => { ring.scale.setScalar(0.4 + k * 4.2); ring.material.opacity = 0.75 * (1 - k);
-    ring2.scale.setScalar(0.3 + k * 3); ring2.material.opacity = 0.6 * (1 - k * k);
-    burst.material.opacity = 0.9 * (1 - k); burst.scale.setScalar(2.2 + k * 2);
-    slashes.forEach((s, i) => { s.material.uniforms.uP.value = Math.max(0, (age - 0.08) / 0.55); s.scale.x = 1.6 + k * 1.2; }); });
- } catch (e) { return skxErr(e); } }
 // Guiding Light: the hawk. move(x, y, z, yaw) steers; the pop is skxHawkFlash.
-function skxHawk(x, y, z, yaw) { try { const b = skxBird(); b.g.position.set(x, y, z); b.g.rotation.y = yaw || 0;
-  let lx = x, ly = y, lz = z;
-  const h = skxFx(1e9, [b.g], (dt, age) => { const dx = b.g.position.x - lx, dy = b.g.position.y - ly, dz = b.g.position.z - lz; lx = b.g.position.x; ly = b.g.position.y; lz = b.g.position.z;
-    const sp = Math.hypot(dx, dy, dz) / Math.max(1e-5, dt), flap = Math.sin(skxU.value * (6 + Math.min(10, sp * 0.5)));
-    b.wings.forEach((w, i) => { const s = i ? 1 : -1; w.rotation.z = s * (0.12 + flap * 0.55); });
-    b.trails.forEach((t, i) => { t.material.uniforms.uA.value = Math.min(1, sp / 8) * 0.9; });
-    b.glow.material.opacity = 0.5 + 0.15 * flap; });
-  h.move = function (nx, ny, nz, yw) { b.g.position.set(nx, ny, nz); if (yw !== undefined) b.g.rotation.y = yw; };
-  return h; } catch (e) { return skxErr(e); } }
 // Guiding Light pop: white-green blinding flash, expanding ring, sparkle burst (the blind itself is the caller's).
-function skxHawkFlash(p) { try { const G = skxGeos(), grp = new THREE.Group(); grp.position.set(p.x, p.y, p.z);
-  const core = skxGlow(0xdfffc2, 1, 3.2); grp.add(core);
-  const shell = new THREE.Mesh(G.sph, skxBasic(0xa4ff6e, 0.85, true)); shell.scale.setScalar(0.3); grp.add(shell);
-  const ring = new THREE.Mesh(G.ring, skxBasic(0xb4ff7a, 0.9, true)); grp.add(ring);
-  const N = 26, pos = new Float32Array(N * 3), vel = [];
-  for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, b2 = Math.random() * 3.14, s = 3 + Math.random() * 5; vel.push([Math.sin(b2) * Math.cos(a) * s, Math.cos(b2) * s * 0.7, Math.sin(b2) * Math.sin(a) * s]); }
-  const pg = new THREE.BufferGeometry(); pg.userData.own = 1; pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), color: 0xb4ff7a, size: 0.35, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
-  grp.add(pts);
-  return skxFx(0.55, [grp], (dt, age, k) => { core.material.opacity = 1 - k; core.scale.setScalar(3.2 + k * 3);
-    shell.scale.setScalar(0.3 + k * 2.6); shell.material.opacity = 0.85 * (1 - k * k);
-    ring.scale.setScalar(0.3 + k * 4.5); ring.material.opacity = 0.85 * (1 - k); ring.lookAt(camera ? camera.position : grp.position);
-    const a3 = pg.attributes.position.array; for (let i = 0; i < N; i++) { a3[i * 3] += vel[i][0] * dt; a3[i * 3 + 1] += vel[i][1] * dt; a3[i * 3 + 2] += vel[i][2] * dt; } pg.attributes.position.needsUpdate = true;
-    pts.material.opacity = 1 - k; });
- } catch (e) { return skxErr(e); } }
 // shared dissolve: small mote burst (creature despawn)
 function skxDissolve(p, s, col) { try { const N = 16, pos = new Float32Array(N * 3), vel = [];
   for (let i = 0; i < N; i++) { const a = Math.random() * 6.28; vel.push([Math.cos(a) * (1 + Math.random()), 1.5 + Math.random() * 2, Math.sin(a) * (1 + Math.random())]); }
@@ -146,39 +100,7 @@ function skxDissolve(p, s, col) { try { const N = 16, pos = new Float32Array(N *
   return skxFx(0.7, [pts], (dt, age, k) => { const a3 = pg.attributes.position.array; for (let i = 0; i < N; i++) { a3[i * 3] += vel[i][0] * dt; a3[i * 3 + 1] += vel[i][1] * dt; a3[i * 3 + 2] += vel[i][2] * dt; } pg.attributes.position.needsUpdate = true; pts.material.opacity = 0.95 * (1 - k); });
  } catch (e) { return skxErr(e); } }
 // Regrowth: channel aura - rising green motes + amber glints around the caster, a soft ground ring. move() follows the caster.
-function skxRegrowth(x, y, z, radius, own) { try { const G = skxGeos(), grp = new THREE.Group(), R = radius || 18; // own: the caster's own first-person view - no motes inside 1.4 m (they rose through the camera as screen-filling blobs) and smaller
-  const N = 70, pos = new Float32Array(N * 3), seed = [];
-  for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, r0 = own ? 1.4 : 0, r = r0 + Math.sqrt(Math.random()) * (Math.min(R, 5.5) - r0); seed.push([Math.cos(a) * r, Math.sin(a) * r, Math.random(), 0.5 + Math.random()]); }
-  const pg = new THREE.BufferGeometry(); pg.userData.own = 1; pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const cols = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const amber = i % 3 === 0; cols[i * 3] = amber ? 1 : 0.45; cols[i * 3 + 1] = amber ? 0.9 : 1; cols[i * 3 + 2] = amber ? 0.15 : 0.6; }
-  pg.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: skxTexMote(), size: own ? 0.32 : 0.55, transparent: true, vertexColors: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
-  grp.add(pts);
-  const ring = new THREE.Mesh(G.ring, skxBasic(0x63ff9a, 0.22, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.scale.setScalar(Math.min(R, 5.5)); grp.add(ring);
-  const glow = skxGlow(0x63ff9a, 0.3, 4.5); glow.position.y = 1.1; grp.add(glow);
-  grp.position.set(x, y, z);
-  const h = skxFx(1e9, [grp], (dt, age) => { const a3 = pg.attributes.position.array;
-    for (let i = 0; i < N; i++) { const s = seed[i]; s[2] += dt * 0.24 * s[3]; if (s[2] > 1) s[2] -= 1;
-      const sw = skxU.value * 0.7 + i; a3[i * 3] = s[0] + Math.sin(sw) * 0.4; a3[i * 3 + 1] = 0.15 + s[2] * 2.4; a3[i * 3 + 2] = s[1] + Math.cos(sw * 0.9) * 0.4; }
-    pg.attributes.position.needsUpdate = true;
-    ring.material.opacity = 0.2 + 0.07 * Math.sin(skxU.value * 2.4); glow.material.opacity = 0.26 + 0.1 * Math.sin(skxU.value * 3.1); });
-  h.move = function (nx, ny, nz) { grp.position.set(nx, ny, nz); };
-  return h; } catch (e) { return skxErr(e); } }
 // Seekers: one wisp creature per seeker. move() steers it home; skxSeekerBurst on reach.
-function skxSeeker(x, y, z) { try { const w = skxWisp(); w.g.position.set(x, y, z);
-  let lx = x, ly = y, lz = z;
-  const h = skxFx(1e9, [w.g], () => { const dx = w.g.position.x - lx, dy = w.g.position.y - ly, dz = w.g.position.z - lz; lx = w.g.position.x; ly = w.g.position.y; lz = w.g.position.z;
-    if (Math.hypot(dx, dy, dz) > 1e-4) { const tgt = Math.atan2(dx, dz); let d = tgt - w.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); w.g.rotation.y += d * 0.35; }
-    w.g.position.y = w.g.position.y; w.glow.material.opacity = 0.6 + 0.2 * Math.sin(skxU.value * 9); if (w.star) w.star.rotation.z = skxU.value * 2.6; });
-  h.move = function (nx, ny, nz) { w.g.position.set(nx, ny, nz); };
-  const done0 = h.fx.done; h.fx.done = function () { const p = w.g.position.clone(); done0(); };
-  return h; } catch (e) { return skxErr(e); } }
-function skxSeekerBurst(p) { try { const G = skxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.6, p.z);
-  const flash = skxGlow(0x9dffb0, 0.95, 2.4); grp.add(flash);
-  const ring = new THREE.Mesh(G.ring, skxBasic(0x63ff9a, 0.8, true)); grp.add(ring);
-  const h = skxFx(0.5, [grp], (dt, age, k) => { flash.material.opacity = 0.95 * (1 - k); flash.scale.setScalar(2.4 + k * 1.6);
-    ring.scale.setScalar(0.3 + k * 2.6); ring.material.opacity = 0.8 * (1 - k); ring.lookAt(camera ? camera.position : grp.position); });
-  skxDissolve(new THREE.Vector3(p.x, (p.y || 0) + 0.6, p.z), 1, 0x9dffb0); return h; } catch (e) { return skxErr(e); } }
 // optional Trailblazer control tint (the reference's green first-person filter). The game's own drone
 // overlay (#xDr) may already cover this; call skxVeil(true) only if it does not.
 function skxVeil(on) { try { if (!on) { document.querySelectorAll(".skxV").forEach((e) => e.remove()); return; }
@@ -186,4 +108,11 @@ function skxVeil(on) { try { if (!on) { document.querySelectorAll(".skxV").forEa
     s.textContent = ".skxV{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(120% 120% at 50% 50%,rgba(30,90,40,0) 55%,rgba(20,80,35,.45) 100%),rgba(40,120,55,.14)}";
     (document.head || document.documentElement).appendChild(s); }
   const d = document.createElement("div"); d.className = "skxV"; document.body.appendChild(d); } catch (e) {} }
+function skxSyncTick() { try {
+  if (RS.hk && RS.hk.jx && RS.hk.m.parent) { const p = RS.hk.m.position, d = RS.hk.d; RS.hk.jx.move(p.x, p.y, p.z, Math.atan2(-d.x, -d.z)); }
+  RS.sk.forEach((q) => { if (q.jx && q.m.parent) q.jx.move(q.m.position.x, q.m.position.y, q.m.position.z); });
+  const tb = !!(J.dr && J.dr.tb && running);
+  if (tb) { if (!J._skT) J._skT = skxTrailblazer(J.dr.x, xFy(J.dr.x, J.dr.z), J.dr.z, yaw); if (J._skT && J._skT.move) J._skT.move(J.dr.x, xFy(J.dr.x, J.dr.z), J.dr.z, yaw); }
+  else if (J._skT) { try { J._skT.end(); } catch (er) {} J._skT = null; }
+} catch (er) {} }
 // ---- END SKYE FX ----

@@ -70,60 +70,10 @@ function yoxArcs(grp, n, r, c) { const lines = []; for (let i = 0; i < n; i++) {
 // ---- Fakeout ----
 // reference: spawn = crackling BLUE lightning flash + a small blue wisp seed; the decoy is a translucent
 // BLUE humanoid clone that walks; pop = flat radial blue-purple flash + a blue ember glow spot that shrinks away.
-function yoxFakeoutSpawn(p) { try { p = yoxP(p); const G = yoxGeos(), gy = yoxGround(p.x, p.z, p.y), grp = new THREE.Group(); grp.position.set(p.x, gy + 0.8, p.z);
-  const arcs = yoxArcs(grp, 6, 0.9, 0x7ab0ff);
-  const flash = yoxSprite(0x9fc4ff, 0.9); flash.scale.setScalar(0.4); grp.add(flash);
-  return yoxFx(0.4, [grp], (dt, age, k) => { if (age % 0.06 < dt) arcs.rejig();
-    arcs.lines.forEach((m) => { m.material.opacity = 0.9 * (1 - k); }); flash.material.opacity = 0.9 * (1 - k); flash.scale.setScalar(0.4 + k * 1.1); });
- } catch (e) { yoxLogErr(e); return null; } }
-function yoxFakeoutFigure() { try { const G = yoxGeos(), grp = new THREE.Group(); // wiki Fakeout_Showcase: a dark-blue humanoid Yoru silhouette (running, arms swinging) with a blue electric edge, not a pale capsule
-  const solid = (geo, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, yoxBasic(0x04061c, 0.95, false)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); return m; };
-  const rim = (geo, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, yoxBasic(0x3a7aff, 0.07, true)); m.scale.set(sx * 1.2, sy * 1.03, sz * 1.2); m.position.set(x, y, z); return m; };
-  const torso = solid(G.cyl, 0.38, 0.62, 0.22, 0, 1.18, 0), torsoR = rim(G.cyl, 0.38, 0.62, 0.22, 0, 1.18, 0), head = solid(G.sph, 0.19, 0.21, 0.19, 0, 1.72, 0), headR = rim(G.sph, 0.19, 0.21, 0.19, 0, 1.72, 0);
-  const limb = (x, y, w, h) => { const p = new THREE.Group(); p.position.set(x, y, 0); p.add(solid(G.cyl, w, h, w, 0, -h / 2, 0), rim(G.cyl, w, h, w, 0, -h / 2, 0)); return p; };
-  const legL = limb(-0.1, 0.88, 0.14, 0.88), legR = limb(0.1, 0.88, 0.14, 0.88), armL = limb(-0.28, 1.46, 0.1, 0.62), armR = limb(0.28, 1.46, 0.1, 0.62);
-  grp.add(torso, torsoR, head, headR, legL, legR, armL, armR);
-  const h = yoxFx(1e9, [grp], (dt, age) => { const fx = h.fx, left = fx.ttl - fx.age, dying = fx.ttl < 1e8 && left <= fx.die + 0.001;
-    const sw = Math.sin(age * 10) * 0.75; legL.rotation.x = sw; legR.rotation.x = -sw; armL.rotation.x = -sw * 0.9; armR.rotation.x = sw * 0.9; torso.rotation.x = torsoR.rotation.x = -0.12;
-    grp.position.y = Math.abs(Math.sin(age * 10)) * 0.05;
-    if (dying) { const dk = Math.max(0, left / fx.die); grp.scale.set(dk, Math.max(0.01, dk), dk); grp.position.y += (1 - dk) * 0.4; } }, { die: 0.3 });
-  return h; } catch (e) { yoxLogErr(e); return null; } }
-function yoxFakeoutPop(p) { try { p = yoxP(p); const G = yoxGeos(), gy = yoxGround(p.x, p.z, p.y);
-  const ring = new THREE.Mesh(G.ring, yoxBasic(0x5a6aff, 0.85, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, gy + 0.07, p.z); ring.scale.setScalar(0.2);
-  const flash = yoxSprite(0x8ab0ff, 0.85); flash.position.set(p.x, gy + 0.6, p.z); flash.scale.setScalar(0.5);
-  const spot = yoxSprite(0x3a5aff, 0.5); spot.position.set(p.x, gy + 0.15, p.z); spot.scale.set(0.8, 0.25, 1);
-  return yoxFx(0.65, [ring, flash, spot], (dt, age, k) => { ring.scale.setScalar(0.2 + k * 1.8); ring.material.opacity = 0.85 * (1 - k);
-    flash.material.opacity = 0.85 * Math.max(0, 1 - k / 0.4); flash.scale.setScalar(0.5 + k * 1.0);
-    spot.material.opacity = 0.5 * Math.max(0, 1 - Math.max(0, (k - 0.3) / 0.7)); spot.scale.set(0.8 * (1 - k * 0.8), 0.25, 1); });
- } catch (e) { yoxLogErr(e); return null; } }
 
 // ---- Blindside ----
 // reference: a small bright BLUE glowing spiky ball (dark blue-purple, blue cracks) with a slight trail
 // that bounces off walls; pop = bright white-blue flash burst + blue fragments (subtle in the world).
-function yoxBlindsideOrb() { try { const G = yoxGeos(), grp = new THREE.Group();
-  const core = new THREE.Mesh(G.sph, yoxBasic(0x4a6aff, 0.95, true)); core.scale.setScalar(0.10);
-  const shell = new THREE.Mesh(G.sph, yoxBasic(0x141a4a, 0.9, false)); shell.scale.setScalar(0.085);
-  const spikes = []; for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(G.cone, yoxBasic(0x5a8aff, 0.85, true));
-    const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-    m.position.copy(v).multiplyScalar(0.10); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v); m.scale.set(0.05, 0.10, 0.05); grp.add(m); spikes.push(m); }
-  const glow = yoxSprite(0x6a9aff, 0.6); glow.scale.setScalar(0.34);
-  grp.add(core, shell, glow);
-  const parts = [], st = { nx: 0 };
-  const h = yoxFx(1e9, [grp], (dt, age) => { const fx = h.fx, left = fx.ttl - fx.age, dying = fx.ttl < 1e8 && left <= fx.die + 0.001;
-    grp.rotation.y += dt * 6; grp.rotation.x += dt * 4; glow.material.opacity = 0.45 + 0.2 * Math.sin(yoxU.value * 12);
-    if (!dying && age >= st.nx) { st.nx = age + 0.04; const w = yoxSprite(0x5a8aff, 0.4); w.position.copy(grp.position); w.scale.setScalar(0.12); scene.add(w); parts.push({ m: w, age: 0, ttl: 0.3 }); }
-    for (let i = parts.length - 1; i >= 0; i--) { const pt = parts[i]; pt.age += dt; const pk = pt.age / pt.ttl; if (pk >= 1) { scene.remove(pt.m); pt.m.material.dispose(); parts.splice(i, 1); continue; } pt.m.material.opacity = 0.4 * (1 - pk); }
-    if (dying) grp.scale.setScalar(Math.max(0.01, left / fx.die)); }, { parts, die: 0.2 });
-  return h; } catch (e) { yoxLogErr(e); return null; } }
-function yoxBlindsidePop(p) { try { p = yoxP(p); const G = yoxGeos(), grp = new THREE.Group(); grp.position.set(p.x, p.y, p.z);
-  const flash = yoxSprite(0xf2f8ff, 1); flash.scale.setScalar(0.4); grp.add(flash);
-  const ring = new THREE.Mesh(G.ring, yoxBasic(0x9fc8ff, 0.7, true)); ring.scale.setScalar(0.15); grp.add(ring);
-  const frags = []; for (let i = 0; i < 8; i++) { const m = yoxSprite(0x5a8aff, 0.8); m.scale.setScalar(0.09); grp.add(m);
-    const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(2.5 + Math.random() * 2); m.scale.setScalar(0.13); frags.push({ m, v }); }
-  return yoxFx(0.5, [grp], (dt, age, k) => { flash.material.opacity = Math.max(0, 1 - k / 0.35); flash.scale.setScalar(0.4 + Math.min(1, k / 0.35) * 2.4);
-    ring.material.opacity = 0.7 * Math.max(0, 1 - k / 0.55); ring.scale.setScalar(0.15 + Math.min(1, k / 0.55) * 1.0); ring.lookAt(ring.position.clone().add(new THREE.Vector3(0, 0, 1)));
-    frags.forEach((f) => { f.m.position.addScaledVector(f.v, dt); f.v.y -= 6 * dt; f.m.material.opacity = 0.8 * (1 - k); }); });
- } catch (e) { yoxLogErr(e); return null; } }
 // victim-side white-out veil (DOM); the game blind state decides when to call this
 function yoxCss() { if (document.getElementById("yoxCss")) return; const s = document.createElement("style"); s.id = "yoxCss"; s.textContent =
   ".yoxV{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .15s}" +
@@ -144,68 +94,10 @@ function yoxRiftOrb(scale) { const G = yoxGeos(), grp = new THREE.Group(), S = s
   const glow = yoxSprite(0x6aa2ff, 0.9); glow.scale.setScalar(0.68 * S);
   const tens = []; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(G.plane, yoxTenMat(i * 1.7)); m.scale.set(0.52 * S, 0.46 * S, 1); m.rotation.y = (i / 5) * Math.PI * 2; grp.add(m); tens.push(m); }
   grp.add(dk, core, glow); grp.userData = { core, glow, tens, S }; return grp; }
-function yoxGatecrashOrb() { try { const grp = yoxRiftOrb(1), parts = [], st = { nx: 0 };
-  const h = yoxFx(1e9, [grp], (dt, age) => { const fx = h.fx, left = fx.ttl - fx.age, dying = fx.ttl < 1e8 && left <= fx.die + 0.001, u = grp.userData;
-    grp.rotation.y += dt * 5; u.tens.forEach((m, i) => { m.material.uniforms.uP.value = dying ? 1 - left / fx.die : 0; m.rotation.y += dt * (2 + i); });
-    u.glow.material.opacity = 0.4 + 0.2 * Math.sin(yoxU.value * 10);
-    if (!dying && age >= st.nx) { st.nx = age + 0.05; const w = yoxSprite(0x4a6aff, 0.35); w.position.copy(grp.position); w.scale.setScalar(0.14); scene.add(w); parts.push({ m: w, age: 0, ttl: 0.32 }); }
-    for (let i = parts.length - 1; i >= 0; i--) { const pt = parts[i]; pt.age += dt; const pk = pt.age / pt.ttl; if (pk >= 1) { scene.remove(pt.m); pt.m.material.dispose(); parts.splice(i, 1); continue; } pt.m.material.opacity = 0.35 * (1 - pk); }
-    if (dying) grp.scale.setScalar(Math.max(0.01, left / fx.die)); }, { parts, die: 0.25 });
-  return h; } catch (e) { yoxLogErr(e); return null; } }
-function yoxGatecrashAnchor(p, seconds) { try { p = yoxP(p); const G = yoxGeos(), gy = yoxGround(p.x, p.z, p.y), ttl = Math.max(1, seconds || 30);
-  const grp = yoxRiftOrb(0.9); grp.position.set(p.x, gy + 0.35, p.z);
-  const ring = new THREE.Mesh(G.torus, yoxBasic(0x3a5aff, 0.4, true)); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(0.5); ring.position.set(p.x, gy + 0.06, p.z);
-  const arcs = yoxArcs(grp, 3, 0.4, 0x6a9aff);
-  const h = yoxFx(ttl, [grp, ring], (dt, age) => { const fx = h.fx, left = fx.ttl - fx.age, dying = left <= fx.die + 0.001, u = grp.userData, k = Math.min(1, age / ttl);
-    const pulse = 0.85 + 0.15 * Math.sin(yoxU.value * 5); grp.scale.setScalar(pulse * (dying ? Math.max(0.01, left / fx.die) : Math.min(1, age / 0.3)));
-    u.tens.forEach((m, i) => { m.rotation.y += dt * (1.5 + i); m.material.uniforms.uP.value = dying ? 1 - left / fx.die : 0; });
-    if (age % 0.09 < dt) arcs.rejig(); arcs.lines.forEach((m) => { m.material.opacity = 0.55 * pulse; });
-    ring.material.opacity = 0.4 * pulse * (dying ? Math.max(0, left / fx.die) : 1); ring.rotation.z += dt * 0.8; }, { die: 0.4 });
-  return h; } catch (e) { yoxLogErr(e); return null; } }
-function yoxGatecrashTP(p) { try { p = yoxP(p); const G = yoxGeos(), gy = yoxGround(p.x, p.z, p.y), grp = new THREE.Group(); grp.position.set(p.x, gy, p.z);
-  const tens = []; for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(G.plane, yoxTenMat(i * 1.3)); const a = (i / 9) * 6.3;
-    m.position.set(Math.cos(a) * 0.55, 1.2, Math.sin(a) * 0.55); m.rotation.y = -a + Math.PI / 2; m.scale.set(0.7, 2.2, 1); m.userData.a = a; grp.add(m); tens.push(m); }
-  const dcore = new THREE.Mesh(G.sph, yoxBasic(0x0a0c2a, 0.75, false)); dcore.scale.set(0.4, 0.9, 0.4); dcore.position.y = 1.0; grp.add(dcore);
-  const flash = yoxSprite(0xbfd8ff, 1); flash.position.y = 0.9; flash.scale.setScalar(1.2); grp.add(flash);
-  const ring = new THREE.Mesh(G.ring, yoxBasic(0x5a8aff, 0.8, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; ring.scale.setScalar(0.3); grp.add(ring);
-  const shards = []; for (let i = 0; i < 10; i++) { const m = yoxSprite(0x4a6aff, 0.9); const a = (i / 10) * 6.3 + Math.random() * 0.4;
-    m.position.set(Math.cos(a) * 0.4, 0.3 + Math.random() * 1.6, Math.sin(a) * 0.4); m.scale.set(0.10, 0.65, 1); m.material.rotation = a;
-    m.userData = { a, sp: 5 + Math.random() * 4, vy: 1 + Math.random() * 2 }; grp.add(m); shards.push(m); }
-  return yoxFx(0.9, [grp], (dt, age, k) => { grp.rotation.y -= dt * 4.5;
-    tens.forEach((m) => { const r = 0.55 * (1 - k * 0.75); m.position.x = Math.cos(m.userData.a) * r; m.position.z = Math.sin(m.userData.a) * r; m.material.uniforms.uP.value = k; });
-    dcore.material.opacity = 0.75 * (1 - k); dcore.scale.set(0.4 * (1 - k * 0.5), 0.9 + k * 0.6, 0.4 * (1 - k * 0.5));
-    flash.material.opacity = Math.max(0, 1 - k / 0.55); flash.scale.setScalar(1.2 + k * 2.0);
-    ring.material.opacity = 0.8 * (1 - k); ring.scale.setScalar(0.3 + k * 2.2);
-    shards.forEach((m) => { const u = m.userData, rr = 0.4 + age * u.sp; m.position.x = Math.cos(u.a) * rr; m.position.z = Math.sin(u.a) * rr; m.position.y += u.vy * dt; m.material.opacity = 0.9 * Math.max(0, 1 - k / 0.8); }); });
- } catch (e) { yoxLogErr(e); return null; } }
-function yoxGatecrashFake(p, seconds) { try { p = yoxP(p); const G = yoxGeos(), gy = yoxGround(p.x, p.z, p.y), ttl = Math.max(1, seconds || 30);
-  const ring = new THREE.Mesh(G.ring, yoxBasic(0x8a92ff, 0.55, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, gy + 0.06, p.z); ring.scale.setScalar(0.5);
-  const wisp = yoxSprite(0x6a8aff, 0.3); wisp.position.set(p.x, gy + 0.2, p.z); wisp.scale.setScalar(0.4);
-  const h = yoxFx(ttl, [ring, wisp], (dt, age) => { const fx = h.fx, left = fx.ttl - fx.age, dying = left <= fx.die + 0.001, fade = dying ? Math.max(0, left / fx.die) : 1;
-    ring.material.opacity = 0.55 * (0.7 + 0.3 * Math.sin(yoxU.value * 4)) * fade; wisp.material.opacity = 0.3 * fade; }, { die: 0.5 });
-  return h; } catch (e) { yoxLogErr(e); return null; } }
 
 // ---- Dimensional Drift ----
 // reference: cast pulls on a glowing blue mask, blue energy wisps curl around the arms; the drifted world
 // is a blue-violet monochrome grade with dark vignette edges and blue flame wisps on the hands; exit is a
 // blue wisp burst at Yoru's position. Others see nothing while he drifts.
-function yoxDriftEnter(p) { try { p = yoxP(p); const G = yoxGeos(), gy = yoxGround(p.x, p.z, p.y), grp = new THREE.Group(); grp.position.set(p.x, gy, p.z);
-  const wisps = []; for (let i = 0; i < 8; i++) { const w = yoxSprite(0x5a8aff, 0.6); w.scale.set(0.2, 0.5, 1); grp.add(w); wisps.push({ m: w, a: (i / 8) * 6.3, rr: 0.5, y: 0.3 + Math.random() * 1.2, sp: 5 + Math.random() * 3 }); }
-  return yoxFx(1.0, [grp], (dt, age, k) => { wisps.forEach((pt) => { pt.a += dt * pt.sp; pt.rr = Math.max(0.08, pt.rr - dt * 0.45);
-    pt.m.position.set(Math.cos(pt.a) * pt.rr, pt.y + k * 0.5, Math.sin(pt.a) * pt.rr); pt.m.material.opacity = 0.6 * Math.sin(Math.min(1, k * 1.2) * Math.PI); }); });
- } catch (e) { yoxLogErr(e); return null; } }
 function yoxDriftVeil(seconds) { return yoxVeil("Drift", seconds || 10); }
-function yoxDriftExit(p) { try { p = yoxP(p); const G = yoxGeos(), gy = yoxGround(p.x, p.z, p.y), grp = new THREE.Group(); grp.position.set(p.x, gy, p.z);
-  const tens = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(G.plane, yoxTenMat(5 + i)); const a = (i / 4) * 6.3 + 0.4;
-    m.position.set(Math.cos(a) * 0.35, 0.9, Math.sin(a) * 0.35); m.rotation.y = -a + Math.PI / 2; m.scale.set(0.4, 1.2, 1); m.userData.a = a; grp.add(m); tens.push(m); }
-  const flash = yoxSprite(0x7aaaff, 0.7); flash.position.y = 0.9; flash.scale.setScalar(0.4); grp.add(flash);
-  return yoxFx(0.6, [grp], (dt, age, k) => { grp.rotation.y += dt * 3;
-    tens.forEach((m) => { m.material.uniforms.uP.value = k; m.position.y = 0.9 + k * 0.4; }); flash.material.opacity = 0.7 * (1 - k); flash.scale.setScalar(0.4 + k * 0.9); });
- } catch (e) { yoxLogErr(e); return null; } }
 // ---- END YORU FX ----
-
-// drop all cached shared GPU resources (textures, geometries, shader materials); next use
-// recreates them lazily. integrator: call on full reconnect/reset cycles to bound retention.
-function yoxDisposeShared() { for (const k in yoxTex) { try { yoxTex[k].dispose(); } catch (e) {} delete yoxTex[k]; }
-  if (yoxGeo) { for (const k in yoxGeo) { try { yoxGeo[k].dispose(); } catch (e) {} } yoxGeo = null; }
-  for (const k in yoxProg) { try { yoxProg[k].dispose(); } catch (e) {} delete yoxProg[k]; } }

@@ -83,61 +83,10 @@ function cvxPump() { if (cvxGT) { cvxPumpOn = false; return; } const now = cvxNo
   if (cvxLive.length) requestAnimationFrame(cvxPump); else cvxPumpOn = false; }
 function cvxUseGameTick() { cvxGT = true; cvxPumpOn = false; } // integrator then calls cvxTick(dt) per frame
 function cvxTick(dt) { cvxU.value += dt; for (let i = cvxLive.length - 1; i >= 0; i--) { const fx = cvxLive[i]; fx.age += dt; try { fx.tick(dt, fx.age, Math.min(1, fx.age / fx.ttl)); } catch (e) { try { xE(e); } catch (e2) {} } if (fx.age >= fx.ttl) { try { fx.done(); } catch (e) {} cvxLive.splice(i, 1); } } }
-function cvxEnd(h) { if (!h || !h.fx) return; const i = cvxLive.indexOf(h.fx); if (i >= 0) cvxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} }
 function cvxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick, done: done || function () { objs.forEach((o) => { try { scene.remove(o); o.traverse((m) => { if (m.material && m.material.dispose && !m.material.userData.cvx) m.material.dispose(); if (m.userData.og && m.geometry && m.geometry.dispose) m.geometry.dispose(); }); } catch (e) {} }); } }; objs.forEach((o) => { o.traverse ? o.traverse((m) => { m.raycast = () => {}; }) : 0; scene.add(o); }); cvxPush(fx); return { fx, end: function () { cvxEnd(this); } }; }
-function cvxReset() { while (cvxLive.length) cvxEnd({ fx: cvxLive[0] }); const d = document.getElementById("cvxVeil"); if (d) d.remove(); const d2 = document.getElementById("cvxPmu"); if (d2) d2.remove(); }
 function cvxSprite(tex, col, op, scale) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); s.scale.setScalar(scale); return s; }
 // ---- Pick-me-up: screen-edge pillars + pink flash (self-only, matches reference framing) ----
-function cvxPickMeUp(dur) { try { const ttl = Math.max(0.8, dur || 1.8);
-  const el = document.createElement("div"); el.id = "cvxPmu"; el.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;transition:opacity .18s;opacity:0";
-  el.innerHTML = "<div style='position:absolute;left:0;top:0;bottom:0;width:16vw;background:linear-gradient(90deg,rgba(200,70,255,.55),rgba(255,110,220,.18) 55%,transparent)'></div>" +
-    "<div style='position:absolute;right:0;top:0;bottom:0;width:16vw;background:linear-gradient(-90deg,rgba(200,70,255,.55),rgba(255,110,220,.18) 55%,transparent)'></div>" +
-    "<div style='position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 88%,rgba(255,120,220,.28),transparent 70%)'></div>";
-  document.body.appendChild(el); requestAnimationFrame(() => { el.style.opacity = "1"; });
-  return cvxFx(ttl, [], (dt, age) => { el.style.opacity = String(Math.max(0, 1 - Math.max(0, (age - (ttl - 0.45)) / 0.45))); }, function done() { try { el.remove(); } catch (e) {} }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Meddle: spiky orb while flying (setPos/end), purple splash + fragments on break ----
-function cvxMeddleOrb(p0) { try { const G = cvxGeos(), grp = new THREE.Group(); if (p0) grp.position.set(p0.x, p0.y || 1, p0.z);
-  const core = new THREE.Mesh(G.sphL, cvxMat("orb", cvxORB, Math.random() * 9)); core.scale.setScalar(0.34); grp.add(core);
-  const oglow = cvxSprite(cvxPuffTex(), 0xb070ff, 0.7, 1.5); grp.add(oglow);
-  const wings = []; for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({ map: cvxWingTex(), color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false })); w.scale.set(0.85, 0.42, 1); w.userData.ph = i * 1.57; wings.push(w); grp.add(w); }
-  const ring = new THREE.Mesh(G.torus, cvxBasic(0xc06aff, 0.8, true)); ring.scale.setScalar(0.5); grp.add(ring);
-  const fx = cvxFx(600, [grp], (dt) => { const t = cvxU.value; core.rotation.y += dt * 4; core.rotation.x += dt * 1.7;
-    wings.forEach((w) => { const a = t * 5 + w.userData.ph; w.position.set(Math.cos(a) * 0.4, Math.sin(t * 7 + w.userData.ph) * 0.1, Math.sin(a) * 0.4); w.rotation.y = -a; });
-    ring.rotation.x = t * 2.4; ring.rotation.y = t * 1.1; });
-  return { fx: fx.fx, setPos: function (p) { try { grp.position.set(p.x, p.y, p.z); } catch (e) {} }, end: function () { fx.end(); } }; } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
-function cvxMeddleBurst(p, r) { try { const R = r || 4.5, ttl = 4.8, G = cvxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.1, p.z);
-  const pool = new THREE.Mesh(G.sph, cvxMat("orb", cvxORB, Math.random() * 9)); pool.scale.set(R * 0.15, R * 0.15, R * 0.15); pool.position.y = 0.05; grp.add(pool);
-  const ring = new THREE.Mesh(G.ring, cvxBasic(0xb050ff, 0.9, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12; grp.add(ring);
-  const frags = []; for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({ map: cvxWingTex(), color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false })); f.scale.set(0.5, 0.25, 1); f.userData = { a: i * 0.7, v: 2.5 + (i % 4) * 1.4, vy: 3.5 + (i % 5), ph: i * 1.3 }; frags.push(f); grp.add(f); }
-  const splash = cvxSprite(cvxPuffTex(), 0x9a78ff, 0.95, R * 0.5); splash.position.y = 0.5; grp.add(splash);
-  const starf = cvxSprite(cvxStarTex(), 0xcfe4ff, 0, R * 0.6); starf.position.y = 0.7; grp.add(starf);
-  const streaks = []; for (let si = 0; si < 6; si++) { const st = new THREE.Mesh(G.plane, cvxBasic(0xa8ccff, 0, true)); st.scale.set(R * 0.8, 0.05, 1); st.rotation.x = -Math.PI / 2; st.rotation.z = si * 0.52; st.position.y = 0.14 + si * 0.012; streaks.push(st); grp.add(st); }
-  return cvxFx(ttl, [grp], (dt, age) => { const t = cvxU.value;
-    const gk = Math.min(1, age / 0.35), die = Math.max(0, (age - (ttl - 1.2)) / 1.2);
-    pool.scale.set(R * (0.15 + 0.85 * gk), R * 0.9 * (0.15 + 0.85 * gk), R * (0.15 + 0.85 * gk));
-    pool.material.uniforms.uP.value = Math.min(1, Math.max(die, 0.75 - gk * 0.3)); pool.rotation.y += dt * 0.8;
-    const rk = Math.min(1, age / 0.45); ring.scale.setScalar(0.3 + rk * R * 1.1); const rg2 = 1 - rk; ring.material.opacity = 0.7 * rg2 * rg2 * (1 - die);
-    splash.scale.setScalar(R * (0.5 + Math.min(1, age / 0.25) * 0.9)); splash.material.opacity = 0.65 * Math.max(0, 1 - age / 0.6);
-    const fk = Math.min(1, age / 0.22); starf.material.rotation = t * 1.1; starf.scale.setScalar(R * (0.7 + fk * 1.0)); starf.material.opacity = Math.max(0, 0.9 - age * 1.6);
-    streaks.forEach((st) => { const sk = Math.min(1, age / 0.28); st.material.opacity = 0.9 * (1 - sk) * (1 - sk); });
-    frags.forEach((f) => { const d = Math.min(age * f.userData.v, R * 0.9); f.position.set(Math.cos(f.userData.a) * d, Math.max(0.05, 0.4 + f.userData.vy * age - 4.9 * age * age), Math.sin(f.userData.a) * d); f.rotation.z = t * 3 + f.userData.ph; f.rotation.y = f.userData.a; f.material.opacity = (1 - die) * Math.max(0, 1 - age / 3.4); }); }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Ruse sphere (visual only; cvxRuseAt keeps the J.smokes record) ----
-function cvxRuse(p, r, life) { try { const R = r || 4.15, ttl = Math.max(1, life || 12.75) + 1, G = cvxGeos();
-  const dome = new THREE.Mesh(G.sph, cvxMat("ruse", cvxRUSE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 0.05, p.z); dome.scale.setScalar(R * 0.2); dome.material.side = THREE.FrontSide; // FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick)
-  return cvxFx(ttl, [dome], (dt, age) => { const grow = Math.min(1, age / 0.7), g2 = 1 - (1 - grow) * (1 - grow) * (1 - grow), die = Math.max(0, (age - (ttl - 1)) / 1);
-    dome.scale.setScalar(Math.max(0.01, R * (0.2 + 0.8 * g2))); dome.rotation.y += dt * 0.05; dome.material.uniforms.uP.value = die; }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
-function cvxRuseAt(p, dur, r) { let m = null; try { m = a18Smoke(p, dur, r, 0xb9a8d8, 0xe8e0f4); m.visible = false; } catch (e) { try { xE(e); } catch (e2) {} }
-  return cvxRuse({ x: p.x, y: p.y || 0, z: p.z }, r, dur); }
 // ---- Not Dead Yet: white wisps rising, purple butterflies, vignette ----
-function cvxNotDeadYet(p, dur) { try { const ttl = Math.max(2, dur || 5.3), G = cvxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0), p.z);
-  const wisps = []; for (let i = 0; i < 10; i++) { const w = cvxSprite(cvxPuffTex(), i % 2 ? 0xf6c0fa : 0xd088ff, 0, 0.55 + (i % 3) * 0.25); w.userData = { a: i * 0.628, r0: 0.18 + (i % 3) * 0.14, sp: 0.6 + (i % 4) * 0.25, off: i * 0.1 }; wisps.push(w); grp.add(w); }
-  const flies = []; for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({ map: cvxButterflyTex(), color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false })); f.scale.set(0.5, 0.5, 1); f.userData = { a: i * 0.9, r0: 0.5 + (i % 3) * 0.3, sp: 0.7 + (i % 3) * 0.3, off: i * 0.15 }; flies.push(f); grp.add(f); }
-  const halo = new THREE.Mesh(G.ring, cvxBasic(0xe8d8ff, 0.8, true)); halo.rotation.x = -Math.PI / 2; halo.position.y = 0.1; grp.add(halo);
-  let veil = null;
-  if (player && Math.hypot(player.x - p.x, player.z - p.z) < 3.5) { veil = document.createElement("div"); veil.id = "cvxVeil"; veil.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(70% 70% at 50% 50%,rgba(233,220,255,0) 45%,rgba(190,140,255,.30) 100%);transition:opacity .3s;opacity:0"; document.body.appendChild(veil); requestAnimationFrame(() => { veil.style.opacity = "1"; }); }
-  return cvxFx(ttl, [grp], (dt, age) => { const t = cvxU.value, die = Math.max(0, (age - (ttl - 0.8)) / 0.8), vis = 1 - die, fin = Math.min(1, age / 0.5);
-    wisps.forEach((w) => { const ph = (t * w.userData.sp * 0.35 + w.userData.off) % 1; const rr = w.userData.r0 * (1 + ph * 0.8); w.position.set(Math.cos(w.userData.a + ph * 3.6) * rr, 0.3 + ph * 2.4, Math.sin(w.userData.a + ph * 3.6) * rr); w.material.opacity = 0.9 * vis * fin * Math.sin(ph * Math.PI); });
-    flies.forEach((f) => { const ph = (t * f.userData.sp * 0.2 + f.userData.off) % 1; const a = f.userData.a + t * f.userData.sp; f.position.set(Math.cos(a) * f.userData.r0, 0.8 + Math.sin(t * 1.7 + f.userData.off * 9) * 0.5 + ph * 1.2, Math.sin(a) * f.userData.r0); f.rotation.y = -a + Math.PI / 2; f.rotation.z = Math.sin(t * 14 + f.userData.off * 20) * 0.7; f.material.opacity = 0.9 * vis * fin * Math.sin(ph * Math.PI); });
-    const hk = Math.min(1, age / 0.6); halo.scale.setScalar(0.4 + hk * 2.2); halo.material.opacity = 0.8 * (1 - hk) ;
-    if (veil) veil.style.opacity = String(vis); }, function done() { if (veil) veil.remove(); try { scene.remove(grp); grp.traverse((mm) => { if (mm.material && mm.material.dispose && !mm.material.userData.cvx) mm.material.dispose(); }); } catch (e) {} }); } catch (e) { try { window.cvxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- END CLOVE FX ----

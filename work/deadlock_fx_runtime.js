@@ -40,7 +40,7 @@ const dlxNODE = "uniform float uT;uniform float uP;uniform float uSeed;varying v
 // cocoon wire: dark translucent blue body, bright vertical+dagonal nanowire lines, slow swirl
 const dlxWIRE = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.6);float a1=vUv.x*28.0+uT*1.8+uSeed;float a2=vUv.x*28.0-uT*1.8+uSeed+vUv.y*10.0;float w1=smoothstep(0.92,1.0,abs(sin(a1)));float w2=smoothstep(0.94,1.0,abs(sin(a2)));float hor=smoothstep(0.96,1.0,abs(sin(vUv.y*22.0-uT*2.4)));float w=clamp(w1+w2+hor,0.0,1.0);vec3 c=mix(vec3(0.10,0.28,0.62),vec3(0.55,0.88,1.0),w);c+=vec3(0.3,0.7,1.0)*f*0.5;float al=(0.55+0.45*w)*(0.85+0.15*sin(uT*5.0))*(1.0-uP);gl_FragColor=vec4(c,al);}";
 // gravnet ground lattice: dark blue field, cyan net lines, breathing rim
-const dlxNET = "uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;void main(){vec2 q=(vUv-0.5)*2.0;float r=length(q);if(r>1.0)discard;float g1=abs(fract((q.x*3.5+q.y*2.0)*2.0)-0.5);float g2=abs(fract((q.x*3.5-q.y*2.0)*2.0)-0.5);float g3=abs(fract(q.y*7.0)-0.5);float line=smoothstep(0.10,0.02,min(min(g1,g2),g3));float breathe=0.6+0.4*sin(uT*2.6);float rim=smoothstep(0.86,1.0,r)*breathe;vec3 c=mix(vec3(0.05,0.14,0.42),vec3(0.35,0.80,1.0),line*0.9+rim);float a=(0.30+0.55*line+0.35*rim)*(1.0-smoothstep(0.92,1.0,r))*(1.0-uP);gl_FragColor=vec4(c,a);}";
+const dlxNET = "uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;void main(){vec2 q=(vUv-0.5)*2.0;float r=length(q);if(r>1.0)discard;float g1=abs(fract((q.x*3.5+q.y*2.0)*2.0)-0.5);float g2=abs(fract((q.x*3.5-q.y*2.0)*2.0)-0.5);float g3=abs(fract(q.y*7.0)-0.5);float line=(1.0-smoothstep(0.02,0.10,min(min(g1,g2),g3)));float breathe=0.6+0.4*sin(uT*2.6);float rim=smoothstep(0.86,1.0,r)*breathe;vec3 c=mix(vec3(0.05,0.14,0.42),vec3(0.35,0.80,1.0),line*0.9+rim);float a=(0.30+0.55*line+0.35*rim)*(1.0-smoothstep(0.92,1.0,r))*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // energy burst ring (sensor blast / net pop)
 const dlxBURST = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.2);vec3 c=mix(vec3(0.85,0.95,1.0),vec3(0.25,0.60,1.0),f);float a=(0.85-0.55*f)*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // annihilation spiral ribbon: translucent blue energy band with bright core edge
@@ -137,6 +137,25 @@ function dlxAnnihilation(o, d, dist) { try { const G = dlxGeos(), dir = new THRE
     strips.forEach((m) => { const a = m.userData.a0 + age * 9; m.position.set(Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0); m.rotation.z = a + Math.PI / 2; m.material.uniforms.uP.value = k; });
     core.material.opacity = 0.85 * (1 - k); core.scale.setScalar(0.22 + age * 0.4); });
   return fx; } catch (e) { try { window.dlxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
+// wiki Annihilation: the beam leaves Deadlock, reflects ONCE off terrain and carries the rest of its 40 m. The online
+// server picks the cocoon this way (annihPath/annihFirst in agents18.js); offline the client draws the same path.
+function a18AnniPath(o, d, max) { let dir = { x: d.x, y: d.y || 0, z: d.z }; const L = Math.hypot(dir.x, dir.y, dir.z) || 1; dir = { x: dir.x / L, y: dir.y / L, z: dir.z / L };
+  const segs = []; let p = { x: o.x, y: o.y, z: o.z }, rem = max || 40;
+  for (let i = 0; i < 2; i++) { const h = typeof xBoltRay === "function" ? xBoltRay([p.x, p.y, p.z], [dir.x, dir.y, dir.z], rem) : null;
+    if (!h) { segs.push({ p, dir: { x: dir.x, y: dir.y, z: dir.z }, len: rem }); p = { x: p.x + dir.x * rem, y: p.y + dir.y * rem, z: p.z + dir.z * rem }; break; }
+    const dist = h.distance != null ? h.distance : h; segs.push({ p, dir: { x: dir.x, y: dir.y, z: dir.z }, len: dist });
+    const at = { x: p.x + dir.x * dist, y: p.y + dir.y * dist, z: p.z + dir.z * dist }, n = h.normal; rem -= dist;
+    if (!n || rem < 0.5) { p = at; break; }
+    const dot = dir.x * n[0] + dir.y * n[1] + dir.z * n[2]; dir = { x: dir.x - 2 * dot * n[0], y: dir.y - 2 * dot * n[1], z: dir.z - 2 * dot * n[2] };
+    const dl = Math.hypot(dir.x, dir.y, dir.z) || 1; dir = { x: dir.x / dl, y: dir.y / dl, z: dir.z / dl }; p = { x: at.x, y: at.y, z: at.z }; }
+  return { segs, end: p }; }
+// first bot the beam touches (3 m of either segment), the same rule as the server
+function a18AnniFirst(segs, list, w) { let best = null, bs = Infinity; for (let i = 0; i < segs.length; i++) { const s = segs[i];
+    for (const b of list) { if (!b || !b.alive || !b.g) continue; const v = b.g.position, qx = v.x - s.p.x, qy = (v.y || 0) + 1 - s.p.y, qz = v.z - s.p.z;
+      const t = qx * s.dir.x + qy * s.dir.y + qz * s.dir.z; if (t <= 0 || t > s.len) continue; const off = Math.sqrt(Math.max(0, qx * qx + qy * qy + qz * qz - t * t)), sc = i * 1e6 + t;
+      if (off < (w || 3) && sc < bs) { bs = sc; best = b; } } } return best; }
+// draw every segment: the beam leaves, reflects at the wall and continues (one shared look with the straight eye)
+function a18AnniBeam(segs) { const out = []; for (const s of segs) { try { out.push(dlxAnnihilation({ x: s.p.x, y: s.p.y, z: s.p.z }, { x: s.dir.x, y: s.dir.y, z: s.dir.z }, s.len)); } catch (e) { try { xE(e); } catch (e2) {} } } return out; }
 // Annihilation cocoon: pulsing nanowire capsule around the caught target; setPos follows the drag
 function dlxAnniCocoon(p, seconds) { try { const G = dlxGeos(), ttl = Math.max(0.8, seconds || 7);
   const grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0), p.z);

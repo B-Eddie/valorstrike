@@ -70,7 +70,7 @@ const kjxPOOL = kjxNOISE + "uniform float uT;uniform float uOp;varying vec2 vUv;
 // magenta crystal spike: deep base, hot pink tip and fresnel edge
 const kjxCRYSTAL = "uniform float uT;uniform float uOp;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec2 vUv;\nvoid main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.4);\nvec3 col=mix(vec3(0.42,0.02,0.36),vec3(1.0,0.30,0.88),clamp(vUv.y*0.75+f*0.9,0.0,1.0));\ncol+=vec3(1.0,0.75,1.0)*pow(f,3.0)*0.6;\nfloat fl=0.85+0.15*sin(uT*9.0+uSeed*21.0);\nfloat a=(0.5+0.5*f)*(0.3+0.7*vUv.y)*uOp*fl;\ngl_FragColor=vec4(col,a);}";
 // teal light pillar (Lockdown beams): bright centre line, soft falloff, flicker
-const kjxBEAM = "uniform float uT;uniform float uOp;uniform float uSeed;varying vec2 vUv;\nvoid main(){float x=abs(vUv.x-0.5)*2.0;float core=1.0-smoothstep(0.0,0.35,x);float glow=exp(-x*4.0)*0.5;\nfloat ends=smoothstep(0.0,0.06,vUv.y)*(1.0-smoothstep(0.75,1.0,vUv.y));\nfloat fl=0.7+0.3*sin(uT*13.0+uSeed*31.0+vUv.y*20.0);\nvec3 col=mix(vec3(0.10,0.75,0.70),vec3(0.75,1.0,0.98),core);\nfloat a=(core+glow)*ends*fl*uOp;gl_FragColor=vec4(col,a);}";
+const kjxBEAM = "uniform float uT;uniform float uOp;uniform float uSeed;varying vec2 vUv;\nvoid main(){float x=abs(vUv.x-0.5)*2.0;float core=(1.0-smoothstep(0.0,0.35,x));float glow=exp(-x*4.0)*0.5;\nfloat ends=smoothstep(0.0,0.06,vUv.y)*(1.0-smoothstep(0.75,1.0,vUv.y));\nfloat fl=0.7+0.3*sin(uT*13.0+uSeed*31.0+vUv.y*20.0);\nvec3 col=mix(vec3(0.10,0.75,0.70),vec3(0.75,1.0,0.98),core);\nfloat a=(core+glow)*ends*fl*uOp;gl_FragColor=vec4(col,a);}";
 // teal dome wall: near-transparent body, bright fresnel rim
 const kjxDOME = "uniform float uT;uniform float uOp;varying vec3 vN;varying vec3 vV;varying vec2 vUv;\nvoid main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.2);\nfloat scan=0.5+0.5*sin(vUv.y*40.0-uT*3.0);\nvec3 col=mix(vec3(0.05,0.55,0.52),vec3(0.45,1.0,0.92),f);\nfloat a=(0.045+0.5*f+0.03*scan)*uOp;gl_FragColor=vec4(col,a);}";
 // rotating dashed ground ring (Lockdown charge)
@@ -130,9 +130,9 @@ function kjxOutline(target, p, col) { const grp = new THREE.Group(), added = [];
 // ---- Nanoswarm ----
 function kjxNanoToss(o, p, secs) { try { const G = kjxGeos(), from = kjxV3(o), to = kjxV3(p), T = secs || 0.55, arc = 1.1 + from.distanceTo(to) * 0.08;
   const grp = new THREE.Group();
-  const body = new THREE.Mesh(G.sph, kjxBasic(0x7a2fd0, 0.95, false)); body.scale.set(0.09, 0.09, 0.13); grp.add(body);
-  const glow = new THREE.Mesh(G.sph, kjxBasic(0xd84df0, 0.55, true)); glow.scale.setScalar(0.16); grp.add(glow);
-  const trail = []; for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(G.sph, kjxBasic(0xb44df0, 0.3, true)); t.scale.setScalar(0.05); trail.push(t); }
+  const body = new THREE.Mesh(G.sph, kjxBasic(0x6f9e1a, 0.95, false)); body.scale.set(0.09, 0.09, 0.13); grp.add(body);
+  const glow = new THREE.Mesh(G.sph, kjxBasic(0xd8ff3c, 0.55, true)); glow.scale.setScalar(0.16); grp.add(glow);
+  const trail = []; for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(G.sph, kjxBasic(0x9ee22a, 0.3, true)); t.scale.setScalar(0.05); trail.push(t); }
   const objs = [grp].concat(trail);
   return kjxFx(T + 0.25, objs, (dt, age) => { const u = Math.min(1, age / T);
     grp.position.lerpVectors(from, to, u); grp.position.y += Math.sin(u * Math.PI) * arc;
@@ -140,22 +140,22 @@ function kjxNanoToss(o, p, secs) { try { const G = kjxGeos(), from = kjxV3(o), t
     trail.forEach((t, i) => { const uu = Math.max(0, u - (i + 1) * 0.07); t.position.lerpVectors(from, to, uu); t.position.y += Math.sin(uu * Math.PI) * arc; t.material.opacity = 0.3 * (1 - i / 5) * (uu > 0 ? 1 : 0); }); }); } catch (e) { kjxErr(e); return null; } }
 function kjxNanoZone(p, r) { try { const G = kjxGeos(), P = kjxV3(p), R = r || 4.5, grp = new THREE.Group(); grp.position.copy(P);
   const pool = new THREE.Mesh(G.circle, kjxMat("nanoPool", kjxPOOL, 0)); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.05; pool.scale.setScalar(R); pool.renderOrder = 2; grp.add(pool);
-  const rim = new THREE.Mesh(G.ringThin, kjxBasic(0xff2fd6, 0.5, true)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.06; rim.scale.setScalar(R); grp.add(rim);
+  const rim = new THREE.Mesh(G.ringThin, kjxBasic(0x9ee22a, 0.5, true)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.06; rim.scale.setScalar(R); grp.add(rim);
   const spikes = []; for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(G.cone, kjxMat("crys", kjxCRYSTAL, i * 1.7)); const a = i * 1.9 + 0.6; s.position.set(Math.cos(a) * 0.22, 0.12 + (i % 2) * 0.05, Math.sin(a) * 0.22); s.scale.set(0.16, 0.3 + (i % 2) * 0.14, 0.16); s.rotation.z = (Math.random() - 0.5) * 0.35; s.renderOrder = 3; grp.add(s); spikes.push(s); }
-  const xz0 = xvzZone(grp, R, { col: 0xd02fe0, h: 0.7, op: 0.4, wisps: 10 });
-  const motes = kjxMotes(grp, 10, 0xe44df0, R * 0.8, 0.5, 0.035, 0.5);
+  const xz0 = xvzZone(grp, R, { col: 0x9ee22a, h: 0.7, op: 0.4, wisps: 10 });
+  const motes = kjxMotes(grp, 10, 0xd8ff3c, R * 0.8, 0.5, 0.035, 0.5);
   return kjxFx(1e9, [grp], (dt, age, k, fx) => { pool.material.uniforms.uOp.value = fx.fade; rim.material.opacity = 0.5 * fx.fade * (0.7 + 0.3 * Math.sin(kjxU.value * 2.2));
     spikes.forEach((s) => { s.material.uniforms.uOp.value = fx.fade; }); motes.tick(age, fx.fade); }); } catch (e) { kjxErr(e); return null; } }
 function kjxNanoActivate(p, r, secs) { try { const G = kjxGeos(), P = kjxV3(p), R = r || 4.5, ACT = secs || 5, WARN = 1, ttl = WARN + ACT + 0.6, grp = new THREE.Group(); grp.position.copy(P);
   const pool = new THREE.Mesh(G.circle, kjxMat("nanoPool", kjxPOOL, 3)); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.05; pool.scale.setScalar(0.01); pool.renderOrder = 2; grp.add(pool);
-  const warn = new THREE.Mesh(G.ring, kjxBasic(0xff2fd6, 0, true)); warn.rotation.x = -Math.PI / 2; warn.position.y = 0.07; grp.add(warn);
-  const xz1 = xvzZone(grp, R, { col: 0xd02fe0, h: 1.5, op: 0.85, ttl: ttl, wisps: 34 });
+  const warn = new THREE.Mesh(G.ring, kjxBasic(0x9ee22a, 0, true)); warn.rotation.x = -Math.PI / 2; warn.position.y = 0.07; grp.add(warn);
+  const xz1 = xvzZone(grp, R, { col: 0x9ee22a, h: 1.5, op: 0.85, ttl: ttl, wisps: 34 });
   const shards = []; for (let i = 0; i < 16; i++) { const sh = new THREE.Mesh(G.cone, kjxMat("crys", kjxCRYSTAL, i * 1.31)); const a = Math.random() * 6.2832, nearRim = i % 5 < 3, rr = nearRim ? R * (0.66 + Math.random() * 0.26) : R * Math.sqrt(Math.random()) * 0.42;
     const hh = 0.16 + Math.random() * 0.26; sh.userData = { h: hh, w: 0.09 + Math.random() * 0.1 };
     sh.position.set(Math.cos(a) * rr, 0, Math.sin(a) * rr); sh.rotation.set((Math.random() - 0.5) * 0.55, Math.random() * 3, (Math.random() - 0.5) * 0.55);
     sh.scale.set(0.01, 0.01, 0.01); sh.renderOrder = 3; grp.add(sh); shards.push(sh); }
-  const flash = new THREE.Mesh(G.sph, kjxBasic(0xff4fe0, 0, true)); flash.scale.setScalar(R * 0.45); flash.position.y = 0.35; grp.add(flash);
-  const swarm = kjxMotes(grp, 46, 0xff5ae0, R * 0.92, 0.5, 0.028, 4.6);
+  const flash = new THREE.Mesh(G.sph, kjxBasic(0xd8ff3c, 0, true)); flash.scale.setScalar(R * 0.45); flash.position.y = 0.35; grp.add(flash);
+  const swarm = kjxMotes(grp, 46, 0xb6f230, R * 0.92, 0.5, 0.028, 4.6);
   const wisps = []; for (let i = 0; i < 5; i++) { const w = new THREE.Mesh(G.beam, kjxMat("crys", kjxCRYSTAL, i * 2.9)); const a = Math.random() * 6.2832, rr = R * Math.sqrt(Math.random()) * 0.7;
     w.position.set(Math.cos(a) * rr, 0.45, Math.sin(a) * rr); w.scale.set(0.025, 0.9, 0.025); w.userData.ph = Math.random() * 6.2832; grp.add(w); wisps.push(w); }
   return kjxFx(ttl, [grp], (dt, age, k, fx) => { const F = fx.fade;

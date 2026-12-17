@@ -24882,7 +24882,7 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  // the thin light ring (radar only; the whole map has no frame, like VALORANT's)
  if(!whole){ctx.beginPath();ctx.arc(V.cx,V.cy,V.R,0,6.2832);ctx.lineWidth=lw;ctx.strokeStyle=NM_MM.ring;ctx.stroke();}
 }
-{const map=minimap;minimap=function(){const C=nmActive();return C?nmMinimap(C):map.apply(this,arguments);};const bounds=mmBounds;mmBounds=function(n){const C=nmActive();return C?C.bounds:bounds(n);};const loc=xLoc;xLoc=function(x,z){const C=nmActive();if(!C)return loc(x,z);let best='',d=Infinity;for(const c of C.meta.callouts){const r=Math.hypot(c.position[0]-x,c.position[2]-z);if(r<d){d=r;best=c.name;}}return best;};}
+{const map=minimap;minimap=function(){const C=nmActive();return C?nmMinimap(C):map.apply(this,arguments);};const bounds=mmBounds;mmBounds=function(n){const C=nmActive();return C?C.bounds:bounds(n);};const loc=xLoc;xLoc=function(x,z){if(typeof xMapNamesOn==='function'&&!xMapNamesOn())return '';const C=nmActive();if(!C)return loc(x,z);let best='',d=Infinity;for(const c of C.meta.callouts){const r=Math.hypot(c.position[0]-x,c.position[2]-z);if(r<d){d=r;best=c.name;}}return best;};}
 // Existing hooks keep their original function references, so add the native minimap after them.
 {const hooks=window.XHK||[],original=hooks.findIndex(f=>f.name==='minimap');if(original>=0)hooks.splice(original,1);}
 (window.XHK||(window.XHK=[])).push(()=>{const C=nmActive();if(!C){minimap();return;}if(!running)return;nmMinimap(C);const fp=fsM.position;if(fsM.visible){if(fsM.nhC!==C||fsM.nhX!==fp.x||fsM.nhZ!==fp.z){fsM.nhC=C;fsM.nhX=fp.x;fsM.nhZ=fp.z;fsM.nhY=nmHeight(C,fp.x,fp.z)+.4;}fp.y=fsM.nhY;}for(const d of XD.L){if(d.nhC!==C||d.nhX!==d.x||d.nhZ!==d.z){d.nhC=C;d.nhX=d.x;d.nhZ=d.z;d.nhY=nmHeight(C,d.x,d.z)+.08;}d.m.position.y=d.nhY;}});/* perf: floor gun / Spike heights cached per resting spot */
@@ -30227,7 +30227,7 @@ function xFxWarm(warm) { let n = 0; const before = new Set(scene.children), mats
  // in sight, a remembered one (seen / heard within ULTX.memAge s; never the real position) inside the band (Hunter's Fury
  // and Seekers reach round corners, Rolling Thunder goes through walls, Run It Back before a re-peek, the Showstopper (1.4 s)
  // and Tour De Force (2.3 s) equipped behind cover before the re-peek: drawn mid-fight the bot died holding them); 'mateCorpse' (Sage:
-   // a dead teammate within ULTX.corpse.Sage m (a seen enemy does not block it: the real kit only needs a dead ally) - lane-adad: 15 -> 25 m, a Sage walks across a site to a
+ // a dead teammate within ULTX.corpse.Sage m (a seen enemy does not block it: the real kit only needs a dead ally) - lane-adad: 15 -> 25 m, a Sage walks across a site to a
  // body when nothing is in sight; at 15 m a lost-to-chaos round had bodies 20-30 m off for seconds and no rez); 'foeCorpse' (Cypher: a dead enemy close by); 'spike' (Killjoy: Lockdown
  // on a planted Spike it plays around; Omen: From the Shadows to a far planted Spike on a retake; 'mem' for Omen = behind
  // a remembered enemy 20-60 m off, the flank; Killjoy 'mem' = Lockdown on a site / choke a remembered enemy holds; Phoenix

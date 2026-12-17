@@ -81,27 +81,10 @@ function brxPump() { if (brxGT) { brxPumpOn = false; return; } const now = brxNo
   if (brxLive.length) requestAnimationFrame(brxPump); else brxPumpOn = false; }
 function brxUseGameTick() { brxGT = true; brxPumpOn = false; } // integrator then calls brxTick(dt) per frame
 function brxTick(dt) { brxU.value += dt; for (let i = brxLive.length - 1; i >= 0; i--) { const fx = brxLive[i]; fx.age += dt; try { fx.tick(dt, fx.age, Math.min(1, fx.age / fx.ttl)); } catch (e) { try { xE(e); } catch (e2) {} } if (fx.age >= fx.ttl) { try { fx.done(); } catch (e) {} brxLive.splice(i, 1); } } }
-function brxEnd(h) { if (!h || !h.fx) return; const i = brxLive.indexOf(h.fx); if (i >= 0) brxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} }
 function brxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick, done: done || function () { objs.forEach((o) => { try { scene.remove(o); o.traverse((m) => { if (m.material && m.material.dispose && !m.material.userData.brx) m.material.dispose(); if (m.userData.og && m.geometry && m.geometry.dispose) m.geometry.dispose(); }); } catch (e) {} }); } }; objs.forEach((o) => { o.traverse ? o.traverse((m) => { m.raycast = () => {}; }) : 0; scene.add(o); }); brxPush(fx); return { fx, end: function () { brxEnd(this); } }; }
-function brxReset() { while (brxLive.length) brxEnd({ fx: brxLive[0] }); const d = document.getElementById("brxOrbV"); if (d) d.remove(); }
 function brxSprite(tex, col, op, scale) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); s.scale.setScalar(scale); return s; }
 function brxNearPlayer(p, d) { try { return player && Math.hypot(player.x - p.x, player.z - p.z) < d; } catch (e) { return false; } }
 // ---- Stim Beacon: device + orange hologram ring + floating chevron + edge arrows + landing pulse ----
-function brxStimBeacon(p, r, life) { try { const R = r || 4, ttl = Math.max(1, life || 12.5), G = brxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0), p.z);
-  const base = new THREE.Mesh(G.cylS, new THREE.MeshLambertMaterial({ color: 0x2a2d33 })); base.scale.set(0.22, 0.10, 0.22); base.position.y = 0.05; grp.add(base);
-  const top = new THREE.Mesh(G.cylS, brxBasic(0xff8a2a, 0.95, true)); top.scale.set(0.16, 0.04, 0.16); top.position.y = 0.13; grp.add(top);
-  const ring = new THREE.Mesh(G.circle, brxMat("holo", brxHOLO, Math.random() * 9)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; ring.scale.setScalar(R); grp.add(ring);
-  const edge = new THREE.Mesh(G.ring, brxBasic(0xffb04a, 0.45, true)); edge.rotation.x = -Math.PI / 2; edge.position.y = 0.08; edge.scale.setScalar(R); grp.add(edge);
-  const xz = xvzZone(grp, R, { col: 0xffa23a, h: 1.5, op: 0.5, ttl: ttl, wisps: 26 });
-  const emblem = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({ map: brxChevTex(), color: 0xffc06a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false })); emblem.scale.setScalar(0.9); emblem.position.y = 1.15; grp.add(emblem);
-  const arrows = []; for (let i = 0; i < 4; i++) { const a = new THREE.Mesh(G.plane, emblem.material.clone()); a.scale.set(0.4, 0.55, 1); a.userData.a = i * Math.PI / 2; arrows.push(a); grp.add(a); }
-  const pulse = new THREE.Mesh(G.ring, brxBasic(0x3fd0c0, 0.85, true)); pulse.rotation.x = -Math.PI / 2; pulse.position.y = 0.09; grp.add(pulse);
-  return brxFx(ttl, [grp], (dt, age) => { const t = brxU.value, die = Math.max(0, (age - (ttl - 0.5)) / 0.5), vis = 1 - die;
-    ring.material.uniforms.uP.value = die; edge.material.opacity = 0.45 * vis * (0.7 + 0.3 * Math.sin(t * 3.4));
-    top.material.opacity = 0.7 + 0.3 * Math.sin(t * 6);
-    emblem.position.y = 1.15 + Math.sin(t * 2) * 0.08; emblem.rotation.y = t * 0.8; emblem.material.opacity = 0.9 * vis * (0.75 + 0.25 * Math.sin(t * 22));
-    arrows.forEach((a) => { const ph = (t * 0.9 + a.userData.a / Math.PI / 2) % 1; a.position.set(Math.cos(a.userData.a) * R * 0.92, 0.25 + ph * 1.0, Math.sin(a.userData.a) * R * 0.92); a.rotation.y = -a.userData.a + Math.PI / 2; a.material.opacity = 0.75 * vis * (1 - ph); });
-    const pk = Math.min(1, age / 0.6); pulse.scale.setScalar(0.4 + pk * R * 1.05); pulse.material.opacity = 0.85 * (1 - pk); }); } catch (e) { try { window.brxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Downloaded flipbook sheets (models/vfx/flame03_16x4.webp: 16x4 flame frames, cloud01_8x8.webp: 8x8 smoke
 // puffs; 64 frames each). One TextureLoader per sheet and the callback runs when it has decoded; callers keep
 // their procedural look until then and if the download fails, so nothing regresses offline.
@@ -131,66 +114,8 @@ function brxSheetMat(tex, cols, rows, o) {
 }
 function brxSheetFrame(m, cols, rows, f) { var N = cols * rows, fr = (((f | 0) % N) + N) % N, cw = 1 / cols, ch = 1 / rows, iw = cw * 0.985, ih = ch * 0.985; m.map.repeat.set(iw, ih); m.map.offset.set((fr % cols) * cw + (cw - iw) / 2, 1 - (((fr / cols) | 0) + 1) * ch + (ch - ih) / 2); }
 // ---- Incendiary: flame pool over ember glow, rising embers ----
-function brxIncendiary(p, r, life) { try { const R = r || 4.5, ttl = Math.max(1, life || 7), G = brxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.05, p.z);
-  const glow = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: brxGlowTex(), color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, fog: false })); glow.rotation.x = -Math.PI / 2; glow.scale.setScalar(R * 1.05); grp.add(glow);
-  const flames = []; for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(G.plane, brxMat("flame", brxFLAME, i * 1.37)); const a = i * 0.897; f.position.set(Math.cos(a) * R * 0.22 * (i % 3), 0, Math.sin(a) * R * 0.22 * (i % 3)); f.rotation.y = a + Math.PI / 2; const h = 1.5 + (i % 3) * 0.5; f.scale.set(R * 0.55, h, 1); f.position.y = h / 2; f.userData.h = h; f.userData.ph = i * 1.7; flames.push(f); grp.add(f); }
-  for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(G.plane, brxMat("flame", brxFLAME, 11 + i * 2.1)); const a = i * 1.57 + 0.4; f.position.set(Math.cos(a) * R * 0.72, 0, Math.sin(a) * R * 0.72); f.rotation.y = a + Math.PI; const h = 0.9 + (i % 2) * 0.4; f.scale.set(R * 0.34, h, 1); f.position.y = h / 2; f.userData.h = h; f.userData.ph = 9 + i * 1.3; flames.push(f); grp.add(f); }
-  const embers = []; for (let i = 0; i < 8; i++) { const s = brxSprite(brxPuffTex(), 0xffa04a, 0.8, 0.16 + (i % 3) * 0.06); s.userData = { a: i * 0.785, r0: Math.sqrt((i * 37 % 100) / 100) * R * 0.8, sp: 1.1 + (i % 4) * 0.35, off: i * 0.31 }; embers.push(s); grp.add(s); }
-  const flash = new THREE.Mesh(G.torus, brxBasic(0xffb04a, 0.9, true)); flash.rotation.x = Math.PI / 2; flash.position.y = 0.1; grp.add(flash);
-  // flames: the downloaded 16x4 flame sheet replaces the procedural brxFLAME shader on each plane
-  brxFlipSheet("models/vfx/flame03_16x4.webp", 16, 4, function (tex) {
-    flames.forEach(function (f, i) { try { f.material = brxSheetMat(tex, 16, 4, { add: true }); f.material.opacity = 0.85; f.scale.x = f.userData.h * 0.5; /* cell is 64x128: keep the drawn flame's own aspect */ f.userData.sheet = 1; f.userData.sph = i * 3.7; } catch (e) {} });
-  });
-  // black smoke rising off the pool (the sheet's 8x8 puffs), billboards so they read from every side
-  const smoke = [];
-  brxFlipSheet("models/vfx/cloud01_8x8.webp", 8, 8, function (tex) {
-    for (let i = 0; i < 3; i++) { try { const s = new THREE.Mesh(G.plane, brxSheetMat(tex, 8, 8, { color: 0xd9d3c8 })); s.material.opacity = 0; s.userData.ph = i / 3; s.frustumCulled = false; smoke.push(s); grp.add(s); } catch (e) {} }
-  });
-  return brxFx(ttl, [grp], (dt, age) => { const t = brxU.value, die = Math.max(0, (age - (ttl - 0.6)) / 0.6), vis = 1 - die, grow = Math.min(1, age / 0.25);
-    glow.material.opacity = 0.95 * vis * (0.85 + 0.15 * Math.sin(t * 7.3));
-    flames.forEach((f) => { f.scale.y = f.userData.h * grow * vis * (0.82 + 0.30 * Math.sin(t * 9 + f.userData.ph)); f.position.y = f.scale.y / 2;
-      if (f.userData.sheet) { brxSheetFrame(f.material, 16, 4, t * 24 + f.userData.sph); f.material.opacity = 0.85 * vis; }
-      else f.material.uniforms.uP.value = die; });
-    smoke.forEach((s) => { const ph = (age * 0.16 + s.userData.ph) % 1, a = s.userData.ph * 6.2832;
-      s.position.set(Math.cos(a) * R * 0.35, 0.3 + ph * 2.8, Math.sin(a) * R * 0.35);
-      s.scale.setScalar((1.0 + ph * 2.0) * Math.min(1, R / 4.5));
-      s.quaternion.copy(camera.quaternion);
-      s.material.opacity = 0.42 * vis * grow * (1 - ph) * Math.min(1, ph * 5);
-      brxSheetFrame(s.material, 8, 8, age * 10 + s.userData.ph * 64); });
-    embers.forEach((s) => { const ph = (t * s.userData.sp * 0.4 + s.userData.off) % 1; s.position.set(Math.cos(s.userData.a + t * 0.3) * s.userData.r0, 0.2 + ph * 2.2, Math.sin(s.userData.a + t * 0.3) * s.userData.r0); s.material.opacity = 0.8 * vis * (1 - ph) * grow; });
-    const pk = Math.min(1, age / 0.4); flash.scale.setScalar(0.5 + pk * R); flash.material.opacity = 0.9 * (1 - pk); }); } catch (e) { try { window.brxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Sky Smoke sphere (visual only; brxSkySmokeAt keeps the J.smokes record) ----
-function brxSkySmoke(p, r, life) { try { const R = r || 4.15, ttl = Math.max(1, life || 19) + 1, G = brxGeos();
-  const dome = new THREE.Mesh(G.sph, brxMat("smoke", brxSMOKE, Math.random() * 9)); dome.position.set(p.x, (p.y || 0) + 1.7, p.z); dome.scale.setScalar(R * 0.2); dome.material.side = THREE.FrontSide; // FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick)
-  return brxFx(ttl, [dome], (dt, age) => { const grow = Math.min(1, age / 0.7), g2 = 1 - (1 - grow) * (1 - grow) * (1 - grow), die = Math.max(0, (age - (ttl - 1)) / 1);
-    dome.scale.setScalar(Math.max(0.01, R * (0.2 + 0.8 * g2))); dome.rotation.y += dt * 0.05; dome.material.uniforms.uP.value = die; }); } catch (e) { try { window.brxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 function brxSkySmokeAt(p, dur, r) { let m = null; try { m = a18Smoke(p, dur, r, 0x8a929a, 0xd0c8b8); m.visible = false; } catch (e) { try { xE(e); } catch (e2) {} }
   return brxSkySmoke({ x: p.x, y: p.y || 0, z: p.z }, r, dur); }
 // ---- Orbital Strike: targeting ring + laser dot, then the beam column; orange veil inside ----
-function brxOrbitalStrike(p, r, opts) { try { const R = r || 5, o = opts || {}, delay = o.delay != null ? o.delay : 2, life = o.life != null ? o.life : 4, G = brxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.06, p.z);
-  const ring = new THREE.Mesh(G.ring, brxBasic(0xff7a2a, 0.85, true)); ring.rotation.x = -Math.PI / 2; ring.scale.setScalar(R); grp.add(ring);
-  const dot = brxSprite(brxPuffTex(), 0xff8a2a, 0.9, 1.1); dot.position.y = 0.3; grp.add(dot);
-  const guide = new THREE.Mesh(G.cyl, brxBasic(0xff9a3a, 0.22, true)); guide.scale.set(0.12, 60, 0.12); guide.position.y = 30; grp.add(guide);
-  const core = new THREE.Mesh(G.cyl, brxBasic(0xfff2c8, 0.95, true)); core.scale.set(R * 0.42, 60, R * 0.42); core.position.y = 30; core.visible = false; grp.add(core);
-  const outer = new THREE.Mesh(G.cyl, brxMat("beam", brxBEAM, Math.random() * 9)); outer.scale.set(R, 60, R); outer.position.y = 30; outer.visible = false; grp.add(outer);
-  const scorch = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: brxGlowTex(), transparent: true, opacity: 0, depthWrite: false, fog: false })); scorch.rotation.x = -Math.PI / 2; scorch.scale.setScalar(R * 1.1); grp.add(scorch);
-  const shock = new THREE.Mesh(G.torus, brxBasic(0xffc06a, 0, true)); shock.rotation.x = Math.PI / 2; shock.position.y = 0.12; grp.add(shock);
-  const sparks = []; for (let i = 0; i < 10; i++) { const s = brxSprite(brxPuffTex(), i % 3 ? 0xffa04a : 0xfff0b0, 0, 0.22 + (i % 3) * 0.08); s.userData = { a: i * 0.63, v: 5 + (i % 5) * 2.2, out: 1.2 + (i % 4) * 0.8, off: i * 0.17 }; sparks.push(s); grp.add(s); }
-  let veil = null;
-  const ttl = delay + life + 2.2;
-  return brxFx(ttl, [grp], (dt, age) => { const t = brxU.value;
-    if (age < delay) { const k = age / delay; ring.material.opacity = 0.85 * (0.5 + 0.5 * Math.sin(t * (4 + 10 * k))); ring.scale.setScalar(R * (1.12 - 0.12 * k)); dot.material.opacity = 0.9 * (0.6 + 0.4 * Math.sin(t * 12)); guide.material.opacity = 0.10 + 0.14 * k; return; }
-    const k = Math.min(1, (age - delay) / life), on = k < 1;
-    core.visible = on; outer.visible = on;
-    core.material.opacity = 0.95 * (on ? (0.7 + 0.3 * Math.sin(t * 31) * Math.sin(t * 47 + 1.3)) * (1 - Math.max(0, (k - 0.85) / 0.15)) : 0);
-    core.scale.set(R * 0.42 * (1 + 0.05 * Math.sin(t * 17)), 60, R * 0.42 * (1 + 0.05 * Math.sin(t * 17)));
-    outer.material.uniforms.uP.value = 1 - (on ? 1 - Math.max(0, (k - 0.8) / 0.2) : 0);
-    ring.material.opacity = 0.85 * (1 - k); dot.material.opacity = 0; guide.material.opacity = 0;
-    scorch.material.opacity = Math.min(0.95, (age - delay) / 0.2) * (on ? 1 : Math.max(0, 1 - (age - delay - life) / 2.2));
-    const sk = Math.min(1, (age - delay) / 0.5); shock.scale.setScalar(0.5 + sk * R * 1.7); shock.material.opacity = 0.9 * (1 - sk);
-    sparks.forEach((s) => { if (!on) { s.material.opacity = 0; return; } const ph = ((age - delay) * s.userData.v / 6 + s.userData.off) % 1; s.position.set(Math.cos(s.userData.a) * s.userData.out * (0.4 + ph * 2.4), 0.3 + ph * 7, Math.sin(s.userData.a) * s.userData.out * (0.4 + ph * 2.4)); s.material.opacity = 0.85 * (1 - ph) * (1 - k); });
-    const inside = on && brxNearPlayer(p, R + 0.6);
-    if (inside && !veil) { veil = document.createElement("div"); veil.id = "brxOrbV"; veil.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(75% 75% at 50% 50%,rgba(255,90,10,0) 40%,rgba(255,90,10,.38) 100%);transition:opacity .12s"; document.body.appendChild(veil); }
-    if (veil) veil.style.opacity = inside ? "1" : "0";
-    if (!on && veil) { veil.remove(); veil = null; } }, function done() { if (veil) veil.remove(); try { scene.remove(grp); grp.traverse((mm) => { if (mm.material && mm.material.dispose && !mm.material.userData.brx) mm.material.dispose(); }); } catch (e) {} } ); } catch (e) { try { window.brxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- END BRIMSTONE FX ----

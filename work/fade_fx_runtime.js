@@ -57,118 +57,18 @@ function fdxPump() { if (fdxGT) { fdxPumpOn = false; return; } const now = (func
   if (fdxLive.length) requestAnimationFrame(fdxPump); else fdxPumpOn = false; }
 function fdxUseGameTick() { fdxGT = true; fdxPumpOn = false; }
 function fdxTick(dt) { fdxStep(dt); }
-function fdxEnd(h) { if (!h || !h.fx) return; const i = fdxLive.indexOf(h.fx); if (i >= 0) fdxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} }
-function fdxReset() { while (fdxLive.length) fdxEnd({ fx: fdxLive[0] }); }
 function fdxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick: tick || function () {}, done: done || function () { fdxFree(objs); } }; objs.forEach((o) => scene.add(o)); fdxPush(fx); return { fx, end: function () { fdxEnd(this); } }; }
 function fdxErr(e) { try { xE(e); } catch (e2) {} return null; }
 // ---- entries ----
 // Prowler (observer in-game frame, wiki Prowler Image): elongated low nightmare creature of layered
 // dark navy ink ribbons with violet sheen, magenta head glow, long thin black tail with a red band.
 // move(x, y, z, yaw) steers.
-function fdxProwler(x, y, z, yaw) { try { const G = fdxGeos(), g = new THREE.Group();
-  const skin = fdxMat("smk", fdxSMOKE, 1.9);
-  const body = new THREE.Mesh(G.sph, skin); body.scale.set(0.40, 0.30, 1.0); body.position.y = 0.38; g.add(body);
-  const rear = new THREE.Mesh(G.sph, skin); rear.scale.set(0.30, 0.25, 0.42); rear.position.set(0, 0.42, 0.6); g.add(rear);
-  const head = new THREE.Mesh(G.sph, skin); head.scale.set(0.26, 0.22, 0.36); head.position.set(0, 0.40, -0.85); g.add(head);
-  const snout = new THREE.Mesh(G.cone, skin); snout.scale.set(0.12, 0.34, 0.12); snout.rotation.x = -Math.PI / 2; snout.position.set(0, 0.36, -1.14); g.add(snout);
-  const headGlow = fdxGlow(0xc04aff, 0.32, 0.5); headGlow.position.set(0, 0.42, -0.95); g.add(headGlow);
-  [-1, 1].forEach((s) => { const e = fdxGlow(0xd06aff, 0.5, 0.16); e.position.set(s * 0.1, 0.47, -1.02); g.add(e); });
-  const legs = []; [[-0.2, -0.4], [0.2, -0.4], [-0.2, 0.35], [0.2, 0.35]].forEach(([x, z]) => { const l = new THREE.Mesh(G.cone, skin); l.scale.set(0.08, 0.3, 0.08); l.rotation.x = Math.PI; l.position.set(x, 0.15, z); g.add(l); legs.push(l); });
-  const shreds = []; for (let i = 0; i < 5; i++) { const w = new THREE.Mesh(G.plane, fdxMat("tnd", fdxTENDRIL, i * 2.2));
-    w.scale.set(1.5 + (i % 3) * 0.5, 0.10 + (i % 2) * 0.08, 1); w.rotation.x = -Math.PI / 2; w.rotation.z = Math.PI / 2 + (i - 2) * 0.16;
-    w.position.set((i - 2) * 0.13, 0.42 + (i % 3) * 0.1, 0.9 + (i % 2) * 0.3); g.add(w); shreds.push(w); }
-  const tail = new THREE.Mesh(G.plane, fdxMat("inkT", fdxINKT, 5.1)); tail.scale.set(2.0, 0.09, 1); tail.rotation.x = -Math.PI / 2; tail.rotation.z = Math.PI / 2; tail.position.set(0, 0.3, 1.6); g.add(tail);
-  const band = new THREE.Mesh(G.plane, fdxBasic(0xc01028, 0.85, false)); band.scale.set(0.2, 0.12, 1); band.rotation.x = -Math.PI / 2; band.position.set(0, 0.3, 0.86); g.add(band);
-  const pad = fdxGlow(0x0a0610, 0.4, 1.2, false); pad.position.y = 0.08; g.add(pad);
-  g.position.set(x, y, z); g.rotation.y = yaw || 0;
-  let lx = x, lz = z, stride = 0;
-  const h = fdxFx(1e9, [g], (dt) => { const dx = g.position.x - lx, dz = g.position.z - lz; lx = g.position.x; lz = g.position.z;
-    stride += Math.hypot(dx, dz) * 10; const run = Math.min(1, Math.hypot(dx, dz) / Math.max(1e-5, dt) / 4);
-    body.position.y = 0.38 + Math.abs(Math.sin(stride)) * 0.08 * run; headGlow.material.opacity = 0.26 + 0.1 * Math.sin(fdxU.value * 8);
-    legs.forEach((l, i) => { l.rotation.x = Math.PI + Math.sin(stride + (i % 2 ? Math.PI : 0)) * 0.6 * run; });
-    shreds.forEach((w, i) => { w.material.uniforms.uA.value = 0.55 + 0.3 * Math.sin(fdxU.value * 5 + i * 2); });
-    tail.material.uniforms.uA.value = 0.7 + 0.2 * Math.sin(fdxU.value * 6); });
-  h.move = function (nx, ny, nz, yw) { g.position.set(nx, ny, nz); if (yw !== undefined) g.rotation.y = yw; };
-  return h; } catch (e) { return fdxErr(e); } }
-function fdxProwlerBurst(p) { try { const G = fdxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.4, p.z);
-  const puff = new THREE.Mesh(G.sph, fdxMat("smokeB", fdxSMOKE, 6.6)); puff.scale.setScalar(0.4); grp.add(puff);
-  const flash = fdxGlow(0xff2a4a, 0.8, 1.6); grp.add(flash);
-  const ring = new THREE.Mesh(G.ring, fdxBasic(0x8a2a5a, 0.7, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = -0.25; grp.add(ring);
-  return fdxFx(0.6, [grp], (dt, age, k) => { puff.scale.setScalar(0.4 + k * 1.6); puff.material.uniforms.uP.value = k * 0.9;
-    flash.material.opacity = 0.8 * (1 - k); ring.scale.setScalar(0.3 + k * 2.6); ring.material.opacity = 0.7 * (1 - k); });
- } catch (e) { return fdxErr(e); } }
 // Seize knot in flight: inky violet orb, churning, red vein pulses. move() follows the arc.
-function fdxSeizeOrb(x, y, z) { try { const G = fdxGeos(), grp = new THREE.Group();
-  const core = new THREE.Mesh(G.sph, fdxMat("inkO", fdxINK, 4.4)); core.scale.setScalar(0.34); grp.add(core);
-  const knot = new THREE.Mesh(G.sph, fdxMat("inkO2", fdxINK, 8.1)); knot.scale.set(0.24, 0.3, 0.24); grp.add(knot);
-  const eye = new THREE.Mesh(G.plane, fdxMat("eyeO", fdxEYE, 2.2)); eye.scale.setScalar(0.2); grp.add(eye);
-  const veins = []; for (let i = 0; i < 3; i++) { const v = new THREE.Mesh(G.plane, fdxMat("inkV", fdxINKT, i * 2.9)); v.scale.set(0.7, 0.1, 1); v.rotation.set(i * 1.05, i * 2.1, 0); grp.add(v); veins.push(v); }
-  const vein = fdxGlow(0xff2a4a, 0.45, 0.75); grp.add(vein);
-  const glow = fdxGlow(0x8a1020, 0.5, 1.3); grp.add(glow);
-  grp.position.set(x, y, z);
-  const h = fdxFx(1e9, [grp], (dt) => { core.rotation.y += dt * 2.4; core.material.uniforms.uSeed.value += dt * 0.8;
-    eye.lookAt(camera ? camera.position : grp.position); eye.position.set(0, 0, -0.28).applyQuaternion(grp.quaternion);
-    glow.material.opacity = 0.45 + 0.15 * Math.sin(fdxU.value * 6); vein.material.opacity = 0.3 + 0.2 * Math.sin(fdxU.value * 5.2); });
-  h.move = function (nx, ny, nz) { grp.position.set(nx, ny, nz); };
-  return h; } catch (e) { return fdxErr(e); } }
 // Seize pool (observer frames 4.2-5.5s): small near-black ink stain where the knot lands +
 // a few long thin black tendrils snaking outward along the ground with faint blue edge accents.
 // seconds = tether duration.
-function fdxSeizePool(p, r, seconds) { try { const G = fdxGeos(), grp = new THREE.Group(); grp.position.set(p.x, p.y || 0, p.z); const R = r || 3.5, TTL = seconds || 4.5;
-  const stain = new THREE.Mesh(G.plane, fdxMat("inkP", fdxINKS, 8.8)); stain.rotation.x = -Math.PI / 2; stain.scale.setScalar(R * 0.62); stain.position.y = 0.045; grp.add(stain);
-  const snakes = []; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + Math.random() * 0.7; const len = R * (0.75 + Math.random() * 0.5);
-    const t = new THREE.Mesh(G.plane, fdxMat("inkB", fdxINKB, i * 2.4)); t.scale.set(len, 0.15 + Math.random() * 0.06, 1);
-    t.rotation.x = -Math.PI / 2; t.rotation.z = -a; t.position.set(Math.cos(a) * len * 0.45, 0.03 + i * 0.004, Math.sin(a) * len * 0.45); grp.add(t); snakes.push(t); }
-  const tendrils = []; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + Math.random() * 0.5, rr = R * (0.1 + Math.random() * 0.25);
-    const t = new THREE.Mesh(G.plane, fdxMat("inkTP", fdxINKT, i * 1.37)); t.scale.set(0.9 + Math.random() * 0.4, 0.32, 1);
-    t.position.set(Math.cos(a) * rr, 0.42, Math.sin(a) * rr); t.rotation.z = Math.PI / 2; t.rotation.y = -a + Math.PI / 2 + (Math.random() - 0.5);
-    grp.add(t); tendrils.push(t); }
-  const rim = new THREE.Mesh(G.ring, fdxBasic(0x4aa8ff, 0.85, true)); rim.rotation.x = -Math.PI / 2; rim.scale.setScalar(R); rim.position.y = 0.06; grp.add(rim); /* wiki Seize_Showcase: a bright blue ring marks the pool radius */
-  const xz = xvzZone(grp, R, { col: 0x3a7cff, h: 1.1, op: 0.6, ttl: TTL, wisps: 20 });
-  const h = fdxFx(TTL, [grp], (dt, age) => { const gin = Math.min(1, age / 0.35), gout = Math.min(1, Math.max(0, (TTL - age) / 0.5)), gg = Math.min(gin, gout); rim.material.opacity = 0.85 * gg;
-    stain.material.uniforms.uSeed.value += dt * 0.5; stain.material.uniforms.uA.value = gg;
-    tendrils.forEach((t, i) => { t.material.uniforms.uA.value = gg * (0.55 + 0.4 * Math.sin(fdxU.value * 3 + i * 1.7)); t.rotation.z = Math.PI / 2 + Math.sin(fdxU.value * 2.2 + i) * 0.2; });
-    snakes.forEach((t, i) => { t.material.uniforms.uA.value = gg * (0.8 + 0.2 * Math.sin(fdxU.value * 2.1 + i * 1.3)); }); });
-  return h; } catch (e) { return fdxErr(e); } }
 // Haunt orb in flight: dark navy orb with a visible red eye. move() follows the arc.
-function fdxHauntOrb(x, y, z) { try { const G = fdxGeos(), grp = new THREE.Group();
-  const core = new THREE.Mesh(G.sph, fdxMat("smokeH", fdxSMOKE, 9.1)); core.scale.setScalar(0.2); grp.add(core);
-  const eye = new THREE.Mesh(G.plane, fdxMat("eyeH", fdxEYE, 5.5)); eye.scale.setScalar(0.22); grp.add(eye);
-  const glow = fdxGlow(0x2a0a4a, 0.6, 0.9); grp.add(glow);
-  grp.position.set(x, y, z);
-  const h = fdxFx(1e9, [grp], (dt) => { core.material.uniforms.uSeed.value += dt;
-    eye.lookAt(camera ? camera.position : grp.position); eye.position.set(0, 0, -0.18).applyQuaternion(grp.quaternion);
-    eye.material.uniforms.uA.value = 0.8 + 0.2 * Math.sin(fdxU.value * 9); });
-  h.move = function (nx, ny, nz) { grp.position.set(nx, ny, nz); };
-  return h; } catch (e) { return fdxErr(e); } }
 // Haunt burst: the watcher appears - dark entity flash, big red eye, magenta reveal pulse ring.
-function fdxHauntBurst(p) { try { const G = fdxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 1.1, p.z);
-  const body = new THREE.Mesh(G.sph, fdxMat("smokeW", fdxSMOKE, 3.3)); body.scale.set(0.4, 0.55, 0.4); grp.add(body);
-  const eye = new THREE.Mesh(G.plane, fdxMat("eyeW", fdxEYE, 8.8)); eye.scale.setScalar(0.5); eye.position.z = -0.3; grp.add(eye);
-  const flash = fdxGlow(0xd04a8a, 0.9, 3); grp.add(flash);
-  const ring = new THREE.Mesh(G.ring, fdxBasic(0xd04a8a, 0.85, true)); grp.add(ring);
-  const tendrils = []; for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(G.plane, fdxMat("tendrilW", fdxTENDRIL, i * 1.9));
-    t.scale.set(1.3, 0.22, 1); const a = i / 5 * 6.28; t.position.set(Math.cos(a) * 0.3, -0.4, Math.sin(a) * 0.3); t.rotation.z = Math.PI / 2 + 0.4; t.rotation.y = -a; grp.add(t); tendrils.push(t); }
-  return fdxFx(1.4, [grp], (dt, age, k) => { const inK = Math.min(1, age / 0.18);
-    body.material.uniforms.uP.value = k * 0.85; body.scale.set(0.4 * inK + k * 0.15, 0.55 * inK + k * 0.2, 0.4 * inK + k * 0.15);
-    eye.material.uniforms.uP.value = Math.max(0, k - 0.35) / 0.65; eye.lookAt(camera ? camera.position : grp.position);
-    flash.material.opacity = 0.9 * Math.max(0, 1 - k * 2.2);
-    ring.scale.setScalar(0.4 + k * 7); ring.material.opacity = 0.85 * (1 - k); ring.lookAt(camera ? camera.position : grp.position);
-    tendrils.forEach((t, i) => { t.material.uniforms.uP.value = Math.max(0, (age - 0.2) / 1.1); }); });
- } catch (e) { return fdxErr(e); } }
 // Nightfall: the sweeping wall of darkness. p = start center, yaw = travel direction, dist/w/seconds
 // follow the game's wave. Self-cleans at the end. Returns handle (no move needed - it advances itself).
-function fdxNightfall(p, yaw, dist, w, seconds) { try { const G = fdxGeos(), grp = new THREE.Group();
-  const W = w || 9, D = dist || 14, TTL = seconds || 2.5, dir = new THREE.Vector3(Math.sin(yaw || 0), 0, Math.cos(yaw || 0));
-  grp.position.set(p.x, p.y || 0, p.z); grp.rotation.y = yaw || 0;
-  const wall = new THREE.Mesh(G.bigplane, fdxMat("sigil", fdxSIGIL, 1.4)); wall.scale.set(W, 4.2, 1); wall.position.y = 2.1; grp.add(wall);
-  const wall2 = new THREE.Mesh(G.bigplane, wall.material); wall2.scale.set(W, 4.2, 1); wall2.position.y = 2.1; wall2.rotation.y = Math.PI; grp.add(wall2);
-  const base = new THREE.Mesh(G.plane, fdxBasic(0x12041f, 0.75, false)); base.rotation.x = -Math.PI / 2; base.scale.set(W, 2.2, 1); base.position.y = 0.05; grp.add(base);
-  const crest = new THREE.Mesh(G.plane, fdxMat("tendrilN", fdxTENDRIL, 6.1)); crest.scale.set(W, 0.7, 1); crest.position.y = 4.1; grp.add(crest);
-  const h = fdxFx(TTL, [grp], (dt, age, k) => { const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    grp.position.set(p.x + dir.x * D * e, p.y || 0, p.z + dir.z * D * e); /* rides the caster's floor (the tick put it back at y 0) */
-    const fade = Math.min(1, age / 0.25) * Math.min(1, (TTL - age) / 0.4);
-    wall.material.uniforms.uA.value = fade; base.material.opacity = 0.75 * fade; crest.material.uniforms.uA.value = 0.7 * fade;
-    wall.material.uniforms.uSeed.value += dt * 0.35; });
-  return h; } catch (e) { return fdxErr(e); } }
 // ---- END FADE FX ----

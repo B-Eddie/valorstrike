@@ -31,7 +31,7 @@ function vyxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick, do
 // metal thorn: dark violet body, magenta fresnel edge, faint gold glint
 const vyxTHORN = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.5);vec3 c=mix(vec3(0.13,0.07,0.20),vec3(0.65,0.25,0.75),f);c+=vec3(1.0,0.65,0.25)*smoothstep(0.86,1.0,sin(vUv.y*24.0-uT*2.0+uSeed*8.0))*0.5;float a=(0.95-0.35*f)*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // razorvine ground: deep violet bed with glowing orange-gold crack veins
-const vyxVINE = "uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;\nfloat h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nvoid main(){vec2 q=(vUv-0.5)*2.0;float r=length(q);if(r>1.0)discard;vec2 g=q*7.0;vec2 i=floor(g),f=fract(g);float d=8.0;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));d=min(d,length(o+vec2(h2(i+o),h2(i+o+7.0))-f));}float vein=smoothstep(0.30,0.06,d);float pulse=0.7+0.3*sin(uT*2.2+uSeed);vec3 c=mix(vec3(0.10,0.04,0.16),vec3(1.0,0.55,0.15),vein*pulse);c=mix(c,vec3(0.45,0.15,0.55),smoothstep(0.75,1.0,r)*0.5);float a=(0.75+0.25*vein)*(1.0-smoothstep(0.94,1.0,r))*(1.0-uP);gl_FragColor=vec4(c,a);}";
+const vyxVINE = "uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;\nfloat h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nvoid main(){vec2 q=(vUv-0.5)*2.0;float r=length(q);if(r>1.0)discard;vec2 g=q*7.0;vec2 i=floor(g),f=fract(g);float d=8.0;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));d=min(d,length(o+vec2(h2(i+o),h2(i+o+7.0))-f));}float vein=(1.0-smoothstep(0.06,0.30,d));float pulse=0.7+0.3*sin(uT*2.2+uSeed);vec3 c=mix(vec3(0.10,0.04,0.16),vec3(1.0,0.55,0.15),vein*pulse);c=mix(c,vec3(0.45,0.15,0.55),smoothstep(0.75,1.0,r)*0.5);float a=(0.75+0.25*vein)*(1.0-smoothstep(0.94,1.0,r))*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // liquid-metal wall: deep indigo with flowing violet-blue waves and bright sheen streaks
 const vyxMETAL = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.3);float w1=sin(vUv.x*9.0+vUv.y*5.0-uT*2.6)*sin(vUv.x*4.0-vUv.y*7.0+uT*1.7);float w2=sin(vUv.y*16.0+uT*3.4+w1*3.0);vec3 c=mix(vec3(0.02,0.03,0.14),vec3(0.10,0.16,0.52),0.5+0.5*w1);c+=vec3(0.62,0.24,0.78)*smoothstep(0.6,0.95,w2)*0.45;c+=vec3(0.35,0.4,0.9)*f*0.3;c+=vec3(0.95,0.45,0.3)*smoothstep(0.93,1.0,vUv.y)*0.35;float a=(0.92)*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // arc rose petal: pale silver with magenta glowing rim
@@ -101,12 +101,12 @@ function vyxSteelGarden(p, r, seconds) { try { const G = vyxGeos(), R = r || 20,
       if (j < N2) { const k = j * 2; ind.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(ind); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, vyxMat("vine2", vyxVINE2, i * 1.9)); m.userData.vyxOwnGeo = true; m.userData.d = i * 0.09; grp.add(m); vines.push(m);
-    for (let j = 0; j < 2; j++) { const u = 0.45 + j * 0.4, pt = pts[Math.round(u * N2)];
+    for (let j = 0; j < 4; j++) { const u = 0.3 + j * 0.2, pt = pts[Math.round(u * N2)];
       const t = new THREE.Mesh(G.cone, vyxMat("thorn2", vyxTHORN, i * 3 + j)); const h = 1.6 + ((i + j) % 3) * 0.7;
       t.position.set(pt.x, h * 0.35, pt.z); t.rotation.set(Math.sin(i * 2 + j) * 0.55, 0, Math.cos(i + j * 2) * 0.55); t.scale.set(0.3, h, 0.3);
-      t.userData.h = h; t.userData.d = i * 0.09 + j * 0.12 + 0.15; grp.add(t); thorns.push(t); } }
+      t.userData.h = h; t.userData.d = i * 0.09 + (0.3 + j * 0.2) * 3.4; grp.add(t); thorns.push(t); } }
   return vyxFx(ttl, [grp], (dt, age) => { const die = Math.max(0, (age - (ttl - 0.7)) / 0.7), keep = Math.max(0, 1 - die);
-    vines.forEach((m) => { const g = Math.min(1, Math.max(0, (age - m.userData.d) / 0.5)); m.scale.set(Math.max(0.03, g) * keep, 1, Math.max(0.03, g) * keep); m.material.uniforms.uP.value = die; });
+    vines.forEach((m) => { const g = Math.min(1, Math.max(0, (age - m.userData.d) / 3.6)); m.scale.set(Math.max(0.03, g) * keep, 1, Math.max(0.03, g) * keep); m.material.uniforms.uP.value = die; });
     thorns.forEach((t) => { const g = Math.min(1, Math.max(0, (age - t.userData.d) / 0.25)); const up = 1 - Math.pow(1 - g, 3); t.scale.set(0.3 * up * keep, t.userData.h * up * keep, 0.3 * up * keep); t.material.uniforms.uP.value = die; }); }); } catch (e) { try { window.vyxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 function vyxReset() { while (vyxLive.length) vyxEnd({ fx: vyxLive[0] }); }
 // ---- END VYSE FX ----

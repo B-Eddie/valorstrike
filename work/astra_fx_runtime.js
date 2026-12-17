@@ -77,90 +77,12 @@ function asxPump() { if (asxGT) { asxPumpOn = false; return; } const now = asxNo
   if (asxLive.length) requestAnimationFrame(asxPump); else asxPumpOn = false; }
 function asxUseGameTick() { asxGT = true; asxPumpOn = false; } // integrator then calls asxTick(dt) per frame
 function asxTick(dt) { asxU.value += dt; for (let i = asxLive.length - 1; i >= 0; i--) { const fx = asxLive[i]; fx.age += dt; try { fx.tick(dt, fx.age, Math.min(1, fx.age / fx.ttl)); } catch (e) { try { xE(e); } catch (e2) {} } if (fx.age >= fx.ttl) { try { fx.done(); } catch (e) {} asxLive.splice(i, 1); } } }
-function asxEnd(h) { if (!h || !h.fx) return; const i = asxLive.indexOf(h.fx); if (i >= 0) asxLive.splice(i, 1); try { h.fx.done(); } catch (e) {} }
 function asxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick, done: done || function () { objs.forEach((o) => { try { scene.remove(o); o.traverse((m) => { if (m.material && m.material.dispose && !m.material.userData.asx) m.material.dispose(); if (m.userData.og && m.geometry && m.geometry.dispose) m.geometry.dispose(); }); } catch (e) {} }); } }; objs.forEach((o) => { o.traverse ? o.traverse((m) => { m.raycast = () => {}; }) : 0; scene.add(o); }); asxPush(fx); return { fx, end: function () { asxEnd(this); } }; }
-function asxReset() { while (asxLive.length) asxEnd({ fx: asxLive[0] }); }
 function asxSprite(tex, col, op, scale) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); s.scale.setScalar(scale); return s; }
 // ---- placed Star: floating violet octa-core, gold ring, orbiting sparkles (persistent until ended) ----
-function asxStar(p) { try { const G = asxGeos(), grp = new THREE.Group(); grp.position.set(p.x, p.y, p.z);
-  const core = new THREE.Mesh(G.octa, asxBasic(0xe4d8ff, 1, true)); core.scale.setScalar(0.26);
-  const glow = new THREE.Mesh(G.sph, asxBasic(0x8a5ff0, 0.10, true)); glow.scale.setScalar(0.42);
-  const band = new THREE.Mesh(G.torus, asxBasic(0xffd24a, 0.55, true)); band.scale.setScalar(0.55); band.rotation.x = Math.PI / 2.4;
-  const ring = new THREE.Mesh(G.ring, asxBasic(0x8a6af0, 0.4, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = -1.3; ring.scale.setScalar(0.9);
-  const sparks = []; for (let i = 0; i < 3; i++) { const s = asxSprite(asxStarTex(), 0xffe9a8, 0.85, 0.5); s.userData.a = i * 2.1; sparks.push(s); grp.add(s); }
-  grp.add(core, glow, band, ring);
-  return asxFx(400, [grp], (dt, age) => { const t = asxU.value;
-    core.rotation.y += dt * 1.6; core.rotation.x += dt * 0.5; core.position.y = Math.sin(t * 1.8) * 0.08;
-    band.rotation.z += dt * 2.2; glow.material.opacity = 0.13 + 0.05 * Math.sin(t * 3.1);
-    ring.material.opacity = 0.30 + 0.12 * Math.sin(t * 2.2);
-    sparks.forEach((s) => { const a = s.userData.a + t * 1.1; s.position.set(Math.cos(a) * 0.55, 0.15 + Math.sin(t * 2.6 + s.userData.a) * 0.22, Math.sin(a) * 0.55); s.material.opacity = 0.55 + 0.4 * Math.sin(t * 5 + s.userData.a * 3); }); }); } catch (e) { try { window.asxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Gravity Well: spiral vortex + gold star core + inflow wisps; pop at the end ----
-function asxGravityWell(p, r, opts) { try { const R = r || 3.5, o = opts || {}, delay = o.delay != null ? o.delay : 0.75, life = o.life != null ? o.life : 2, G = asxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.06, p.z);
-  const disc = new THREE.Mesh(G.circle, asxMat("vortex", asxVORTEX, Math.random() * 9)); disc.rotation.x = -Math.PI / 2; disc.scale.setScalar(R); grp.add(disc);
-  const core = asxSprite(asxStarTex(), 0xffd24a, 0.95, 1.3); core.position.y = 0.5; grp.add(core);
-  const wisps = []; for (let i = 0; i < 5; i++) { const w = new THREE.Mesh(G.plane, asxMat("wisp", asxWISP, i * 1.7)); w.scale.set(R * 0.30, 2.4, 1); w.userData.a = i * 1.256; wisps.push(w); grp.add(w); }
-  const pop = new THREE.Mesh(G.torus, asxBasic(0xb08af0, 0, true)); pop.rotation.x = Math.PI / 2; pop.position.y = 0.15; grp.add(pop);
-  return asxFx(delay + life + 0.45, [grp], (dt, age) => { const act = age < delay ? age / delay * 0.4 : age < delay + life ? 0.4 + 0.6 * Math.min(1, (age - delay) / 0.25) : 1;
-    const dying = age > delay + life ? Math.max(0, 1 - (age - delay - life) / 0.4) : 1;
-    disc.material.uniforms.uP.value = act * dying; disc.rotation.z -= dt * 2.4;
-    core.material.opacity = 0.95 * act * dying; core.scale.setScalar(1.3 * (0.7 + 0.5 * act) * (1 + 0.12 * Math.sin(asxU.value * 9)));
-    wisps.forEach((w) => { const a = w.userData.a - asxU.value * 3.2, rr = R * (0.95 - 0.45 * ((asxU.value * 1.1 + w.userData.a) % 1)); w.position.set(Math.cos(a) * rr, 1.2, Math.sin(a) * rr); w.rotation.y = -a + Math.PI / 2; w.material.uniforms.uP.value = (1 - act) + (1 - dying); });
-    if (age >= delay + life) { const k = Math.min(1, (age - delay - life) / 0.4); pop.scale.setScalar(0.4 + k * R * 1.15); pop.material.opacity = 0.8 * (1 - k); } }); } catch (e) { try { window.asxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Nova Pulse: ground swirl charge, then a tall violet-pink eruption with a star flare ----
-function asxNovaPulse(p, r, opts) { try { const R = r || 4.5, o = opts || {}, delay = o.delay != null ? o.delay : 1.25, G = asxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.06, p.z);
-  const disc = new THREE.Mesh(G.circle, asxMat("vortex", asxVORTEX, 4 + Math.random() * 9)); disc.rotation.x = -Math.PI / 2; disc.scale.setScalar(R * 0.8); grp.add(disc);
-  const splash = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: asxRadialTex(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false })); splash.rotation.x = -Math.PI / 2; splash.position.y = 0.1; splash.visible = false; grp.add(splash);
-  const splash2 = splash.clone(); splash2.material = splash.material.clone(); splash2.position.y = 0.42; grp.add(splash2);
-  const shock = new THREE.Mesh(G.torus, asxBasic(0xd08af0, 0, true)); shock.rotation.x = Math.PI / 2; shock.position.y = 0.12; grp.add(shock);
-  const scorch = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: asxRadialTex(), color: 0x2a0f55, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); scorch.rotation.x = -Math.PI / 2; scorch.position.y = 0.01; scorch.scale.setScalar(R * 0.55); grp.add(scorch);
-  // Showcase: a short violet funnel laced with a hot gold spiral at detonation.
-  const col = new THREE.Mesh(G.pulse || (G.pulse = new THREE.LatheGeometry(Array.from({length:17}, (_, i) => { const u = i / 16; return new THREE.Vector2(0.45 + 0.55 * Math.pow(2*u-1,2), u-0.5); }), 28)), asxMat("flame", asxFLAME, Math.random() * 9)); col.visible = false; grp.add(col);
-  const flare = asxSprite(asxStarTex(), 0xffc764, 0, 2.1); flare.visible = false; grp.add(flare);
-  const coil = new THREE.Group(); coil.visible = false; grp.add(coil);
-  const turns = Array.from({length: 61}, (_, i) => { const u=i/60, a=u*14.5, r=0.25 + 0.70 * Math.pow(2*u-1,2); return new THREE.Vector3(Math.cos(a)*r, u, Math.sin(a)*r); });
-  const coilGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(turns), 64, 0.024, 5, false);
-  const ribbon = new THREE.Mesh(coilGeo, asxBasic(0xffb744, 0, true)); ribbon.userData.og = true; coil.add(ribbon);
-  return asxFx(delay + 1.6, [grp], (dt, age) => {
-    if (age >= delay) { const ca = age - delay, up = Math.min(1, ca / 0.16), H = 4.5 * (1 - Math.pow(1 - up, 3)), fade = Math.max(0, 1 - Math.max(0, ca - 0.19) / 0.58), wr = R * (0.22 + ca * 0.12);
-      col.visible = coil.visible = flare.visible = fade > 0.01 && H > 0.2;
-      col.scale.set(wr, Math.max(0.01, H), wr); col.position.y = H / 2; col.material.uniforms.uP.value = 1 - fade;
-      coil.scale.set(wr * 1.3, H, wr * 1.3); coil.rotation.y = ca * 12; ribbon.material.opacity = fade;
-      flare.position.y = H * 0.91; flare.scale.setScalar(1.0 + 1.4 * fade); flare.material.opacity = 0.95 * fade; }
-    if (age < delay) { const k = age / delay; disc.material.uniforms.uP.value = 0.25 + 0.6 * k; disc.rotation.z -= dt * (2 + 6 * k); disc.scale.setScalar(R * (1.05 - 0.35 * k)); return; }
-    const k = Math.min(1, (age - delay) / 1.2);
-    disc.material.uniforms.uP.value = Math.max(0, 1 - k * 2.2);
-    const sk2 = Math.min(1, (age - delay) / 0.9);
-    splash.visible = splash2.visible = k < 0.97;
-    splash.scale.setScalar(R * (0.7 + sk2 * 2.3)); splash.material.opacity = 0.95 * (1 - sk2 * 0.8);
-    splash2.scale.setScalar(R * (0.45 + sk2 * 1.5)); splash2.material.opacity = 0.55 * (1 - sk2);
-    shock.scale.setScalar(0.5 + k * R * 1.3); const sga = Math.max(0, 1 - k * 3); shock.material.opacity = 0.4 * sga * sga;
-    scorch.material.opacity = 0.55 * Math.max(0, 1 - k); }); } catch (e) { try { window.asxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- Nebula sphere (visual only; asxNebulaSmoke keeps the J.smokes record) ----
-function asxNebula(p, r, life, opts) { try { const R = r || 4.1, o = opts || {}, G = asxGeos(), grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 1.7, p.z);
-  const dome = new THREE.Mesh(G.sph, asxMat("nebula", asxNEBULA, Math.random() * 9)); dome.scale.setScalar(R * 0.25); dome.material.side = THREE.FrontSide; /* FrontSide: from inside the shell is culled, so the map stays visible under the smoke tint (xSmkInsideTick) */ grp.add(dome);
-  const oc = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0x2a1257, fog: false, toneMapped: false })); oc.scale.setScalar(R * 0.24); grp.add(oc); // opaque core shell: the translucent dome let the background leak through from outside; FrontSide culling keeps the interior view untouched
-  const core = new THREE.Mesh(G.sph, asxBasic(0xff9a3a, 0.55, true)); core.scale.setScalar(R * 0.45); core.position.y = -1.0; grp.add(core);
-  const oring = new THREE.Mesh(G.torus, asxBasic(0xff8a3a, 0.5, true)); oring.rotation.x = Math.PI / 2; oring.position.y = -1.45; grp.add(oring);
-  const star = asxSprite(asxStarTex(), 0xffc98a, 0.7, 1.4); star.position.y = -1.0; grp.add(star);
-  const ttl = Math.max(0.4, life || 14) + 0.7;
-  return asxFx(ttl, [grp], (dt, age) => { const grow = o.fake ? 1 : Math.min(1, age / 0.5), die = Math.max(0, (age - (ttl - 0.7)) / 0.7), s = R * (0.25 + 0.75 * grow) * (1 - die * die);
-    dome.scale.setScalar(Math.max(0.01, s)); dome.rotation.y += dt * 0.06; dome.material.uniforms.uP.value = die;
-    oc.scale.setScalar(Math.max(0.01, s * 0.96));
-    core.material.opacity = 0.55 * (1 - die) * (0.8 + 0.2 * Math.sin(asxU.value * 2.4)); core.scale.setScalar(Math.max(0.01, s * 0.45));
-    oring.scale.setScalar(Math.max(0.01, s * 0.6)); oring.position.y = -s * 0.82; oring.material.opacity = 0.5 * (1 - die) * (0.7 + 0.3 * Math.sin(asxU.value * 3.1));
-    star.material.opacity = 0.7 * (1 - die); star.scale.setScalar(1.4 * (1 + die * 1.5)); }); } catch (e) { try { window.asxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Keeps gameplay (vision blocking, SFX, online smoke-row matching) and swaps the look: engine smoke hidden, cosmic sphere drawn.
-function asxNebulaSmoke(p, dur, r, opts) { let m = null; try { m = a18Smoke(p, dur, r, 0x7a4fd0, 0xc9a8f2); m.visible = false; } catch (e) { try { xE(e); } catch (e2) {} }
-  return asxNebula({ x: p.x, y: p.y || 0, z: p.z }, r, dur, opts); }
 // ---- Cosmic Divide: map-long purple starfield curtain; end pillars; rotation.y = -yaw, span local X ----
-function asxCosmicDivide(p, yaw, halfLen, life) { try { const H2 = Math.max(4, halfLen || 30), ttl = Math.max(1, life || 21), G = asxGeos(), grp = new THREE.Group(); grp.position.set(p.x, p.y || 0, p.z); grp.rotation.y = -(yaw || 0);
-  const wall = new THREE.Mesh(G.plane, asxMat("divide", asxDIVIDE, Math.random() * 9)); wall.scale.set(H2 * 2, 6.5, 1); wall.position.y = 3.25; wall.userData.og = false; grp.add(wall);
-  const wall2 = new THREE.Mesh(G.plane, wall.material); wall2.scale.copy(wall.scale); wall2.position.y = 3.25; wall2.rotation.y = Math.PI; grp.add(wall2);
-  const pillars = []; for (const sx of [-1, 1]) { [[1.5, 2.6], [3.6, 1.9], [6, 1.3]].forEach(([yy, ss]) => { const pl = asxSprite(asxStarTex(), 0x9a6ff0, 0.55, ss); pl.position.set(sx * H2, yy, 0); pillars.push(pl); grp.add(pl); }); }
-  const seam = new THREE.Mesh(G.plane, asxBasic(0x9a6ff0, 0.5, true)); seam.scale.set(H2 * 2, 0.3, 1); seam.rotation.x = -Math.PI / 2; seam.position.y = 0.06; grp.add(seam);
-  return asxFx(ttl, [grp], (dt, age) => { const grow = Math.min(1, age / 0.5), die = Math.max(0, (age - (ttl - 1)) / 1);
-    wall.scale.y = 6.5 * (0.05 + 0.95 * grow); wall.position.y = wall.scale.y / 2; wall2.scale.y = wall.scale.y; wall2.position.y = wall.position.y;
-    wall.material.uniforms.uP.value = die;
-    pillars.forEach((pl) => { pl.material.opacity = 0.55 * grow * (1 - die); });
-    seam.material.opacity = 0.5 * grow * (1 - die); }); } catch (e) { try { window.asxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // ---- END ASTRA FX ----

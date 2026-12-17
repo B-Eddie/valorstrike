@@ -220,4 +220,10 @@ s=s.replace(va3,va3+'<script>'+(root/'work/crash_report_runtime.js').read_text()
 # Cross-origin CDN scripts load with CORS (unpkg / jsDelivr answer Access-Control-Allow-Origin: *): an exception thrown inside
 # three.js / GLTFLoader / SkeletonUtils reaches window.onerror with its real message and line instead of WebKit's muted "Script error."
 for u in CDN:s=s.replace('<script src="'+u+'"></script>','<script src="'+u+'" crossorigin="anonymous"></script>')
+# Guard invariant: native_maps_runtime.js is embedded verbatim above; both it and the generated page must keep
+# the Show Map Region Names check inside the native xLoc wrapper (test_combat_hitch.cjs). Refuse to write otherwise.
+_nm_guard="if(typeof xMapNamesOn==='function'&&!xMapNamesOn())return '';"
+assert _nm_guard in (root/'work/native_maps_runtime.js').read_text(),'work/native_maps_runtime.js lost its xLoc map-names guard'
+assert _nm_guard in block,'generated native maps block lost its xLoc map-names guard'
+assert _nm_guard in s,'index.html lost its native xLoc map-names guard'
 p.write_text(s)

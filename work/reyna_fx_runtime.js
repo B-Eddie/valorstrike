@@ -70,8 +70,6 @@ function reyPump() { if (reyGT) { reyPumpOn = false; return; } const now = reyNo
   if (reyLive.length) requestAnimationFrame(reyPump); else reyPumpOn = false; }
 function reyUseGameTick() { reyGT = true; reyPumpOn = false; } // integrator then calls reyTick(dt) per frame
 function reyTick(dt) { reyU.value += dt; for (let i = reyLive.length - 1; i >= 0; i--) { const fx = reyLive[i]; fx.age += dt; try { fx.tick(dt, fx.age, Math.min(1, fx.age / fx.ttl)); } catch (e) { reyErr(e); } if (fx.age >= fx.ttl) { try { fx.done(); } catch (e) {} reyLive.splice(i, 1); } } }
-function reyEnd(h) { if (!h || !h.fx) return; const i = reyLive.indexOf(h.fx); if (i >= 0) reyLive.splice(i, 1); try { h.fx.done(); } catch (e) {} }
-function reyReset() { for (let i = reyLive.length - 1; i >= 0; i--) { try { reyLive[i].done(); } catch (e) {} } reyLive.length = 0; }
 function reyFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick, done: done || function () { objs.forEach((o) => { try { scene.remove(o); o.traverse((m) => { if (m.material && m.material.dispose && !m.material.userData.reyShared) m.material.dispose(); if (m.geometry && !m.geometry.userData.reyShared) m.geometry.dispose(); }); } catch (e) {} }); } }; objs.forEach((o) => scene.add(o)); reyPush(fx); return { fx, end: function () { reyEnd(this); } }; }
 const reyNOISE = "float hash(vec3 p){p=fract(p*.3183099+vec3(.11,.23,.37));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}float fbm(vec3 p){float n=0.0;float a=.55;for(int i=0;i<3;i++){n+=a*noise(p);p=p*2.11+vec3(5.1,1.7,9.2);a*=.5;}return n;}";
 // soul energy: hot magenta core, violet swirl, additive rim glow (orbs / Leer core / bursts)
@@ -93,95 +91,12 @@ const reyFRENZY = "uniform float uT;uniform float uP;uniform float uSeed;uniform
 const reyV0 = new THREE.Vector3(), reyV1 = new THREE.Vector3(), reyV2 = new THREE.Vector3(), reyQ = new THREE.Quaternion(), reyQ90 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), reyQ2 = new THREE.Quaternion();
 // ---- Soul orb (Vitality): hot magenta core, violet swirl shell, rising wisps, hover bob ----
 // p: ground point. ttl from the caller (3 s offline; the server row's remaining online).
-function reySoul(p, ttl) { try {
-  const G = reyGeos(), grp = new THREE.Group();
-  const core = new THREE.Mesh(G.sph, reyMat("so", reySOUL, p.x * 0.31 + p.z)); core.scale.setScalar(0.28);
-  const shell = new THREE.Mesh(G.sph, reyMat("so2", reySOUL, p.z * 0.17 + 3)); shell.scale.setScalar(0.46);
-  const halo = new THREE.Mesh(G.plane, reyMat("soh", reyHALO)); halo.scale.setScalar(1.9);
-  grp.add(core, shell, halo); grp.position.set(p.x, p.y + 1.2, p.z);
-  const N = 5, pos = new Float32Array(N * 3), pts = new THREE.Points(new THREE.BufferGeometry(), reyBasic(0xd050ff, 0.85, true));
-  pts.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pts.material.size = 0.07; pts.frustumCulled = false; grp.add(pts);
-  const life = ttl || 3;
-  const h = reyFx(life, [grp], (dt, age) => { const f = Math.min(1, age / 0.25) * Math.min(1, (life - age) / 0.4);
-    grp.position.y = p.y + 1.2 + 0.12 * Math.sin(age * 2.4);
-    shell.rotation.y += dt * 2.2; shell.rotation.x += dt * 0.9;
-    core.material.uniforms.uA.value = f * (0.85 + 0.15 * Math.sin(age * 5)); shell.material.uniforms.uA.value = 0.8 * f; halo.material.uniforms.uA.value = 0.55 * f;
-    if (typeof camera !== "undefined") halo.lookAt(camera.position);
-    for (let i = 0; i < N; i++) { const u = (age * 0.4 + i / N) % 1, a = i * 2.4 + age * 0.8;
-      pos[i * 3] = Math.cos(a) * 0.36 * (1 - u * 0.5); pos[i * 3 + 1] = u * 1.1; pos[i * 3 + 2] = Math.sin(a) * 0.36 * (1 - u * 0.5); }
-    pts.geometry.attributes.position.needsUpdate = true; pts.material.opacity = 0.85 * f; });
-  return h; } catch (e) { reyErr(e); return null; } }
 // ---- Leer: wispy orb flight through terrain, then the deployed eye ----
 // a: cast eye point, b: deploy point (ryLeerSpot), travel: s of flight (wiki ~0.55 at max range),
 // windup: s on arrival before it nearsights (0.4), active: s it then burns (XLEER 1.6).
-function reyLeerCast(a, b, travel, windup, active) { try {
-  const G = reyGeos(), grp = new THREE.Group();
-  // structure from Leer.mp4 close frames (3.2s/4.4s): big dark violet orb (~0.8m), bright magenta iris
-  // RING with dark pupil, small white star glint offset from center, dark smoke wisps around the edge
-  const dark = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0x16042a, fog: false, toneMapped: false })); dark.scale.setScalar(0.5);
-  const shade = new THREE.Mesh(G.plane, reyMat("leshade", reySHADE, 5.1)); shade.scale.setScalar(1.3); shade.position.z = -0.05; shade.renderOrder = 0;
-  const ring = new THREE.Mesh(G.plane, reyMat("lering", reyRING, 2.2)); ring.scale.setScalar(0.84); ring.position.z = 0.51; ring.renderOrder = 2;
-  const glint = new THREE.Group();
-  for (let i = 0; i < 4; i++) { const long = i < 2; const gp = new THREE.Mesh(G.ray, reyBasic(0xfff0fa, 0.95, true)); gp.scale.set(long ? 0.05 : 0.03, long ? 0.20 : 0.12, 1); gp.rotation.z = i * Math.PI / 2 + (long ? 0 : Math.PI / 4); glint.add(gp); }
-  glint.position.set(-0.14, 0.05, 0.53);
-  const halo = new THREE.Mesh(G.plane, reyMat("leh", reyHALO)); halo.scale.setScalar(1.1); halo.renderOrder = 1;
-  grp.add(dark, shade, ring, glint, halo);
-  const petals = [];
-  for (let i = 0; i < 8; i++) { const pt = new THREE.Mesh(G.petal, reyMat("lep", reyPETAL, i * 1.7)); const an = i / 8 * Math.PI * 2;
-    pt.position.set(Math.cos(an) * 0.52, Math.sin(an) * 0.38, -0.02); pt.rotation.z = an + Math.PI / 2; pt.scale.set(0.34, 0.44, 1); grp.add(pt); petals.push(pt); }
-  const N = 8, pos = new Float32Array(N * 3), pts = new THREE.Points(new THREE.BufferGeometry(), reyBasic(0xa030e0, 0.8, true));
-  pts.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pts.material.size = 0.05; pts.frustumCulled = false;
-  for (let i = 0; i < N; i++) { pos[i * 3] = a.x; pos[i * 3 + 1] = a.y; pos[i * 3 + 2] = a.z; }
-  const ttl = (travel || 0.55) + (windup || 0.4) + (active || 1.6) + 0.4;
-  const h = reyFx(ttl, [grp, pts], (dt, age) => { const tr = travel || 0.55, wu = windup || 0.4;
-    let u = Math.min(1, age / tr); reyV0.lerpVectors(a, b, u); grp.position.copy(reyV0);
-    const deployed = age >= tr, winding = deployed && age < tr + wu, dying = age > ttl - 0.4;
-    const s = (deployed ? Math.min(1, (age - tr) / wu) * 0.8 : 0.42 + 0.18 * u); // swells open during the windup
-    grp.scale.setScalar(Math.max(0.05, s * (1 + (winding ? 0.10 * Math.sin(age * 25) : 0.04 * Math.sin(age * 9)))));
-    const f = dying ? Math.max(0, (ttl - age) / 0.4) : 1;
-    ring.material.uniforms.uA.value = (deployed ? 1.0 : 0.6) * f; shade.material.uniforms.uA.value = f; halo.material.uniforms.uA.value = 0.28 * f;
-    glint.visible = deployed; for (const gp of glint.children) gp.material.opacity = 0.9 * f;
-    for (let i = 0; i < petals.length; i++) { const pt = petals[i], an = i / 8 * Math.PI * 2 + age * (deployed ? 0.9 : 2.6);
-      pt.position.set(Math.cos(an) * 0.52, Math.sin(an) * 0.38, -0.02); pt.rotation.z = an + Math.PI / 2; pt.material.uniforms.uA.value = f * (deployed ? 0.6 : 0.5); }
-    if (typeof camera !== "undefined") { grp.lookAt(camera.position); halo.lookAt(camera.position); }
-    for (let i = N - 1; i > 0; i--) { pos[i * 3] = pos[(i - 1) * 3]; pos[i * 3 + 1] = pos[(i - 1) * 3 + 1]; pos[i * 3 + 2] = pos[(i - 1) * 3 + 2]; }
-    pos[0] = reyV0.x; pos[1] = reyV0.y; pos[2] = reyV0.z; pts.geometry.attributes.position.needsUpdate = true;
-    pts.material.opacity = deployed ? Math.max(0, 0.8 - (age - tr) * 2) * f : 0.8; });
-  h.fx.setLookAt = (v) => { try { grp.lookAt(v); } catch (e) {} };
-  return h; } catch (e) { reyErr(e); return null; } }
 // ---- Devour: crackling magenta tether from the consumed orb to Reyna + consume burst + orb drain ----
 // a: orb point (Vector3 or Object3D with .position), b: Reyna (Object3D -> .position, or Vector3),
 // dur: heal seconds (XDEV.t / XDEV.te). Track a moving Reyna by passing her Object3D (world position).
-function reyDevour(a, b, dur) { try {
-  const G = reyGeos(); dur = dur || 3;
-  const pa = () => (a && a.isVector3 ? a : a && a.position ? a.position : reyV1.set(0, 0, 0));
-  const pb = () => (b && b.isVector3 ? b : b && b.position ? b.position : reyV1.set(0, 0, 0));
-  const A = pa().clone ? pa().clone() : new THREE.Vector3();
-  const r1 = new THREE.Mesh(G.ribbon, reyMat("dv", reyTETHER, 1.1)), r2 = new THREE.Mesh(G.ribbon, reyMat("dv", reyTETHER, 4.9));
-  const N = 8, pos = new Float32Array(N * 3), pts = new THREE.Points(new THREE.BufferGeometry(), reyBasic(0xff5ae0, 0.95, true));
-  pts.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pts.material.size = 0.09; pts.frustumCulled = false;
-  // consume burst: cross sparks around the orb (clip: a magenta spark burst at the consume)
-  const burst = new THREE.Group(), rays = [];
-  for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(G.ray, reyBasic(0xff7ae8, 0.95, true));
-    reyV2.set(Math.cos(i / 8 * 6.283), Math.sin(i / 8 * 6.283), (i % 2) * 0.4 - 0.2).normalize();
-    r.quaternion.setFromUnitVectors(reyV0.set(0, 1, 0), reyV2); r.position.copy(A).addScaledVector(reyV2, 0.25); burst.add(r); rays.push([r, reyV2.clone()]); }
-  burst.position.set(0, 0, 0);
-  const ttl = dur + 0.3;
-  const h = reyFx(ttl, [r1, r2, pts, burst], (dt, age) => {
-    const B = pb(); reyV0.copy(A).lerp(B, 0.5); reyV0.y += 0.4; const d = A.distanceTo(B);
-    reyV2.copy(B).sub(A).normalize(); reyQ.setFromUnitVectors(reyV1.set(0, 1, 0), reyV2);
-    reyQ2.setFromAxisAngle(reyV1.set(0, 1, 0), age * 1.7);
-    r1.position.copy(reyV0); r1.quaternion.copy(reyQ).multiply(reyQ2); r1.scale.set(0.09, Math.max(0.1, d), 0.09);
-    r2.position.copy(reyV0); r2.quaternion.copy(reyQ).multiply(reyQ90).multiply(reyQ2); r2.scale.set(0.09, Math.max(0.1, d), 0.09);
-    r1.material.uniforms.uA.value = 1.0; r2.material.uniforms.uA.value = 0.8;
-    for (let i = 0; i < N; i++) { const u = (age * 0.8 + i / N) % 1; reyV2.copy(A).lerp(B, u); reyV2.y += 0.4 * Math.sin(u * Math.PI);
-      pos[i * 3] = reyV2.x; pos[i * 3 + 1] = reyV2.y; pos[i * 3 + 2] = reyV2.z; }
-    pts.geometry.attributes.position.needsUpdate = true;
-    const bu = Math.min(1, age / 0.4);
-    for (const [r, dir] of rays) { const L = 0.4 + bu * 1.6; r.scale.y = L; r.position.copy(A).addScaledVector(dir, L * 0.5); r.material.opacity = 0.95 * Math.max(0, 1 - bu); }
-    const end = age > dur ? Math.max(0, 1 - (age - dur) / 0.3) : 1;
-    r1.material.uniforms.uA.value *= end; r2.material.uniforms.uA.value *= end; pts.material.opacity = 0.95 * end; });
-  return h; } catch (e) { reyErr(e); return null; } }
 // ---- Dismiss: ethereal ghost shell on the unit (purple-outlined transparent body, rising wisps) ----
 // obj: the unit's Object3D. dur: 1.5 s. handle.setVisible(false) for Empress invisibility.
 // overlay shell that follows animation: a SkinnedMesh riding the same skeleton for rigged parts
@@ -191,52 +106,8 @@ function reyShell(s, mat, flag, infl) { let o;
   else { o = new THREE.Mesh(s.geometry, mat); s.add(o); }
   if (s.morphTargetInfluences && o.morphTargetInfluences) for (let i = 0; i < s.morphTargetInfluences.length; i++) o.morphTargetInfluences[i] = s.morphTargetInfluences[i];
   if (mat.uniforms && mat.uniforms.uInflate) mat.uniforms.uInflate.value = (infl - 1) * 0.35; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2; o.renderOrder = 3; o.raycast = () => {}; o.userData[flag] = 1; return o; }
-function reyDismiss(obj, dur) { try {
-  reyGeos();
-  // mesh-conforming ghost: an inflated overlay per source mesh (follows the real model and its poses)
-  const mat = reyMat("dm", reyGHOST, obj.id % 9), ovs = [];
-  obj.traverse((s) => { if (s.isMesh && !s.userData.reyOv && s.geometry) { const o = reyShell(s, mat, "reyOv", 1.07); ovs.push([s, o]); } });
-  const N = 6, pos = new Float32Array(N * 3), pts = new THREE.Points(new THREE.BufferGeometry(), reyBasic(0xb040ff, 0.8, true));
-  pts.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pts.material.size = 0.08; pts.frustumCulled = false; obj.add(pts);
-  const life = dur || 1.5; let vis = true;
-  const fx = { age: 0, ttl: life + 0.3, objs: [], tick: (dt, age) => { const f = Math.min(1, age / 0.18) * Math.min(1, (life + 0.3 - age) / 0.3) * (vis ? 1 : 0);
-      mat.uniforms.uA.value = f;
-      for (let i = 0; i < N; i++) { const u = (age * 0.7 + i / N) % 1, an = i * 2.1 + age;
-        pos[i * 3] = Math.cos(an) * 0.4; pos[i * 3 + 1] = u * 1.6; pos[i * 3 + 2] = Math.sin(an) * 0.4; }
-      pts.geometry.attributes.position.needsUpdate = true; pts.material.opacity = 0.8 * f;
-      if (!obj.parent) reyEnd(h); },
-    done: () => { for (const [s, o] of ovs) { try { (o.isSkinnedMesh ? o.parent : s).remove(o); } catch (e) {} } try { obj.remove(pts); mat.dispose(); pts.material.dispose(); pts.geometry.dispose(); } catch (e) {} } };
-  reyPush(fx);
-  const h = { fx, end: function () { reyEnd(this); }, setVisible: (v) => { vis = !!v; } };
-  return h; } catch (e) { reyErr(e); return null; } }
 // ---- Empress: violet implosion burst on cast (world position of the caster) ----
-function reyEmpressCast(p) { try {
-  const G = reyGeos(), grp = new THREE.Group();
-  const ball = new THREE.Mesh(G.sph, reyMat("em", reySOUL, 8.8)); ball.position.set(p.x, p.y + 1.2, p.z); ball.scale.setScalar(2.2); grp.add(ball);
-  const ring = new THREE.Mesh(G.ring, reyBasic(0xc040ff, 0.9, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, p.y + 0.08, p.z); ring.scale.setScalar(3.5); grp.add(ring);
-  const N = 14, pos = new Float32Array(N * 3), pts = new THREE.Points(new THREE.BufferGeometry(), reyBasic(0xd050ff, 1, true));
-  pts.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3)); pts.material.size = 0.1; pts.frustumCulled = false;
-  const dir = [];
-  for (let i = 0; i < N; i++) { const a = Math.random() * 6.28; dir.push([Math.cos(a) * 3, 0.5 + Math.random() * 2, Math.sin(a) * 3]); pos[i * 3] = p.x + dir[i][0]; pos[i * 3 + 1] = p.y + dir[i][1]; pos[i * 3 + 2] = p.z + dir[i][2]; }
-  grp.add(pts);
-  const ttl = 0.7; // implosion: everything converges on Reyna, then a bright settle
-  const h = reyFx(ttl, [grp], (dt, age) => { const u = Math.min(1, age / ttl), k = 1 - u;
-    ball.scale.setScalar(Math.max(0.05, 2.2 * k * k)); ball.material.uniforms.uA.value = 0.35 + 0.45 * u;
-    ring.scale.setScalar(Math.max(0.05, 3.5 * k)); ring.material.opacity = 0.9 * u;
-    for (let i = 0; i < N; i++) { pos[i * 3] = p.x + dir[i][0] * k * k; pos[i * 3 + 1] = p.y + 1.2 + (dir[i][1] - 1.2) * k; pos[i * 3 + 2] = p.z + dir[i][2] * k * k; }
-    pts.geometry.attributes.position.needsUpdate = true; pts.material.opacity = u; });
-  return h; } catch (e) { reyErr(e); return null; } }
 // ---- Empress: the frenzy aura on the caster's body (third person / other players' Reynas) ----
-function reyEmpressAura(obj) { try {
-  reyGeos();
-  // mesh-conforming frenzy aura: an inflated overlay per source mesh (follows the real model)
-  const mat = reyMat("ema", reyFRENZY, obj.id % 5), ovs = [];
-  obj.traverse((s) => { if (s.isMesh && !s.userData.reyOv && s.geometry) { const o = reyShell(s, mat, "reyOv", 1.09); ovs.push([s, o]); } });
-  const fx = { age: 0, ttl: 60, objs: [], tick: (dt, age) => { mat.uniforms.uA.value = Math.min(1, age / 0.3) * (obj.parent ? 1 : 0); if (!obj.parent) reyEnd(h); },
-    done: () => { for (const [s, o] of ovs) { try { (o.isSkinnedMesh ? o.parent : s).remove(o); } catch (e) {} } try { mat.dispose(); } catch (e) {} } };
-  reyPush(fx);
-  const h = { fx, end: function () { reyEnd(this); } };
-  return h; } catch (e) { reyErr(e); return null; } }
 // ---- Empress: enemy highlight - solid red silhouette shells (clip: enemies glow flat red) ----
 // obj: the enemy unit's Object3D; overlays its meshes with BackSide red shells (the game's rvMat pattern).
 let reyHlMat = null;
@@ -263,3 +134,4 @@ function reyVeil(kind, seconds) { try { reyCss(); const d = document.createEleme
   const life = seconds || 3600; // Empress lasts until death: the caller ends the handle
   const fx = { age: 0, ttl: life, objs: [], tick: () => {}, done: () => { d.classList.remove("on"); setTimeout(() => d.remove(), 300); } };
   reyPush(fx); const h = { fx, end: function () { reyEnd(this); } }; return h; } catch (e) { reyErr(e); return null; } }
+// ---- END REYNA FX ----
