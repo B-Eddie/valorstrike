@@ -1,0 +1,2 @@
+{"warmAloneMB":693.3,"staged":true,"steps":30,"maxStepMB":24,"warmStepMB":0,"R":{"steps":30,"capped":false}}
+test_warm_staged OK

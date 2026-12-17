@@ -1,0 +1,3 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+idle {"n":37,"mean":68.47,"p50":16.7,"p95":616.6,"p99":716.6,"max":716.5999999999985,"over16":20,"over33":10}
+fight {"n":49,"mean":112.92,"p50":16.7,"p95":583.3,"p99":1066.7,"max":1066.7000000000044,"over16":26,"over33":14}

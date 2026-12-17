@@ -1,0 +1,901 @@
+{
+ "agent": "Raze",
+ "pick": "Raze",
+ "seed": 7,
+ "rigs": 9,
+ "bots": "[\"Neon=Neon\",\"Raze=Raze\",\"Deadlock=Deadlock\",\"Sage=Sage\",\"Astra=Astra\",\"Cypher=Cypher\",\"Miks=Miks\",\"Fade=Fade\",\"Viper=Viper\"]",
+ "runs": [
+  {
+   "agent": "Raze",
+   "rep": 0,
+   "frames": 180,
+   "cpuP50": 20,
+   "cpuP99": 60,
+   "p50": 53.14,
+   "p95": 98.08,
+   "p99": 132.84,
+   "max": 154.14,
+   "mean": 56.82,
+   "cpuP95": 50,
+   "cpuMax": 60,
+   "long25": 178,
+   "gcms": 0,
+   "gcMax": 0,
+   "gcAtMax": 0,
+   "casts": [
+    [
+     1,
+     2,
+     1,
+     8
+    ],
+    [
+     0,
+     2,
+     1,
+     8
+    ],
+    [
+     0,
+     1,
+     1,
+     8
+    ],
+    [
+     0,
+     1,
+     0,
+     8
+    ]
+   ],
+   "geoWho": [
+    [
+     1,
+     "BufferGeometry",
+     "character-hit-impact-shards{xSky}<Scene"
+    ],
+    [
+     1,
+     "BufferGeometry",
+     "character-hit-impact{xSky}<Scene"
+    ],
+    [
+     1,
+     "PlaneGeometry",
+     "Mesh<Scene"
+    ],
+    [
+     17,
+     "BoxGeometry",
+     "Mesh{xdg}<Scene"
+    ],
+    [
+     59,
+     "DodecahedronGeometry",
+     "Mesh<Group<Scene"
+    ],
+    [
+     59,
+     "TorusGeometry",
+     "Mesh<Group<Scene"
+    ],
+    [
+     59,
+     "BoxGeometry",
+     "Mesh<Group<Scene"
+    ],
+    [
+     61,
+     "CircleGeometry",
+     "Mesh<Group<Scene"
+    ],
+    [
+     111,
+     "SphereGeometry",
+     "Mesh<Scene"
+    ]
+   ],
+   "prog": 0,
+   "progs": [],
+   "tex": 0,
+   "texs": [],
+   "geo": 9,
+   "dom": {
+    "create": 27,
+    "html": 30,
+    "text": 74,
+    "style": 0,
+    "layoutReads": 30
+   },
+   "objs": 2241,
+   "worst": [
+    {
+     "i": 14,
+     "cpu": 60,
+     "ms": 82.9,
+     "gc": 0,
+     "prog": 0,
+     "tex": 0,
+     "geo": 0,
+     "obj": 0,
+     "txt": 0,
+     "lay": 0
+    },
+    {
+     "i": 21,
+     "cpu": 60,
+     "ms": 85.5,
+     "gc": 0,
+     "prog": 0,
+     "tex": 0,
+     "geo": 0,
+     "obj": 0,
+     "txt": 0,
+     "lay": 0
+    },
+    {
+     "i": 87,
+     "cpu": 60,
+     "ms": 115,
+     "gc": 0,
+     "prog": 0,
+     "tex": 0,
+     "geo": 0,
+     "obj": 0,
+     "txt": 3,
+     "lay": 0
+    },
+    {
+     "i": 175,
+     "cpu": 60,
+     "ms": 98.1,
+     "gc": 0,
+     "prog": 0,
+     "tex": 0,
+     "geo": 0,
+     "obj": 0,
+     "txt": 0,
+     "lay": 1
+    },
+    {
+     "i": 0,
+     "cpu": 50,
+     "ms": 112.1,
+     "gc": 0,
+     "prog": 0,
+     "tex": 0,
+     "geo": 3,
+     "obj": 15,
+     "txt": 2,
+     "lay": 0
+    },
+    {
+     "i": 12,
+     "cpu": 50,
+     "ms": 99.4,
+     "gc": 0,
+     "prog": 0,
+     "tex": 0,
+     "geo": 0,
+     "obj": 31,
+     "txt": 0,
+     "lay": 0
+    },
+    {
+     "i": 16,
+     "cpu": 50,
+     "ms": 132.8,
+     "gc": 0,
+     "prog": 0,
+     "tex": 0,
+     "geo": 1,
+     "obj": 424,
+     "txt": 6,
+     "lay": 0
+    },
+    {
+     "i": 32,
+     "cpu": 50,
+     "ms": 48.9,
+     "gc": 0,
+     "prog": 0,
+     "tex": 0,
+     "geo": 0,
+     "obj": 0,
+     "txt": 0,
+     "lay": 1
+    }
+   ],
+   "J": {
+    "c": 0,
+    "q": 1,
+    "e": 0,
+    "ult": 8,
+    "bs": false,
+    "sm": 0,
+    "w": 0,
+    "z": 0,
+    "uc": {
+     "Neon": 8,
+     "Raze": 2,
+     "Deadlock": 7,
+     "Cypher": 2,
+     "Miks": 8,
+     "Viper": 1
+    }
+   },
+   "prof": {
+    "self": [
+     [
+      2093.2,
+      "updateMatrixWorld three.min.js:6"
+     ],
+     [
+      793.3,
+      "project :84"
+     ],
+     [
+      659.3,
+      "walk :149"
+     ],
+     [
+      575.9,
+      "multiplyMatrices three.min.js:6"
+     ],
+     [
+      421.1,
+      "getAttribute :72"
+     ],
+     [
+      300.4,
+      "get id :77"
+     ],
+     [
+      198.7,
+      "xrmWeights index.html:32459"
+     ],
+     [
+      173.3,
+      "nmRfBox index.html:21421"
+     ],
+     [
+      173.1,
+      "nmRf index.html:21421"
+     ],
+     [
+      150.8,
+      " :208"
+     ],
+     [
+      130.2,
+      "threadCpuUsage :0"
+     ],
+     [
+      129.1,
+      "updateWorldMatrix three.min.js:6"
+     ],
+     [
+      127.9,
+      "nmRfLeaf index.html:21421"
+     ],
+     [
+      122.1,
+      "xrSolve index.html:22338"
+     ],
+     [
+      119.9,
+      "tick index.html:3691"
+     ],
+     [
+      109,
+      "xUbW index.html:2908"
+     ],
+     [
+      97.5,
+      "xUbAnim index.html:2862"
+     ],
+     [
+      96.2,
+      "loop index.html:3521"
+     ],
+     [
+      90.7,
+      "matUse :63"
+     ],
+     [
+      90.1,
+      "xrmCycle index.html:32392"
+     ],
+     [
+      85.1,
+      "nmSc index.html:21421"
+     ],
+     [
+      72.6,
+      "update three.min.js:6526"
+     ],
+     [
+      70,
+      "xUbW index.html:32516"
+     ],
+     [
+      64.9,
+      "leashOk valorant-feel.js:130"
+     ],
+     [
+      55.8,
+      "geoUse :48"
+     ],
+     [
+      46.4,
+      "xrmAdditives index.html:32430"
+     ],
+     [
+      46.3,
+      "drawObj :75"
+     ],
+     [
+      43.9,
+      "updateMatrix three.min.js:6"
+     ],
+     [
+      42.8,
+      "xUbDead index.html:22494"
+     ],
+     [
+      42.5,
+      "sgSlow index.html:32258"
+     ]
+    ],
+    "worstSelf": [
+     [
+      145.7,
+      "updateMatrixWorld three.min.js:6"
+     ],
+     [
+      93.4,
+      "project :84"
+     ],
+     [
+      63.3,
+      "xUbAnim index.html:2862"
+     ],
+     [
+      44.9,
+      "geoUse :48"
+     ],
+     [
+      43,
+      "multiplyMatrices three.min.js:6"
+     ],
+     [
+      37.6,
+      "walk :149"
+     ],
+     [
+      28.5,
+      "xrSolve index.html:22338"
+     ],
+     [
+      27.2,
+      "getAttribute :72"
+     ],
+     [
+      26.2,
+      "tick index.html:3691"
+     ],
+     [
+      25.6,
+      "get id :77"
+     ],
+     [
+      22,
+      "nmSc index.html:21421"
+     ],
+     [
+      20,
+      "updateMatrix three.min.js:6"
+     ],
+     [
+      16.9,
+      "xrSupports index.html:22301"
+     ],
+     [
+      15.3,
+      "nmRfBox index.html:21421"
+     ],
+     [
+      14.7,
+      "document.getElementById :1"
+     ],
+     [
+      13,
+      " :208"
+     ],
+     [
+      13,
+      "xUbW index.html:32516"
+     ],
+     [
+      12.9,
+      "xUbPost index.html:20552"
+     ],
+     [
+      12.4,
+      "nmRfLeaf index.html:21421"
+     ],
+     [
+      12.3,
+      "xUbW index.html:2908"
+     ],
+     [
+      10.9,
+      "loop index.html:3521"
+     ],
+     [
+      10.6,
+      "xrRagdollTick index.html:22457"
+     ],
+     [
+      9.7,
+      "updateWorldMatrix three.min.js:6"
+     ],
+     [
+      9.4,
+      "nmMinimap index.html:32817"
+     ],
+     [
+      8.3,
+      "nmRaPush index.html:21421"
+     ]
+    ],
+    "owner": [
+     [
+      1949.8,
+      "scene.updateMatrixWorld index.html:3671"
+     ],
+     [
+      1066.1,
+      "r.render index.html:22031"
+     ],
+     [
+      760.7,
+      "xdPrompt index.html:9736"
+     ],
+     [
+      711.1,
+      "$ index.html:3"
+     ],
+     [
+      240.2,
+      "loop index.html:3521"
+     ],
+     [
+      236.9,
+      "xsgrSkRun index.html:3607"
+     ],
+     [
+      220.7,
+      "xSolTick index.html:2976"
+     ],
+     [
+      198.7,
+      "xrmWeights index.html:32459"
+     ],
+     [
+      192.8,
+      "xrPose index.html:22431"
+     ],
+     [
+      184.6,
+      "xUbPost index.html:20552"
+     ],
+     [
+      173.3,
+      "nmRfBox index.html:21421"
+     ],
+     [
+      173.1,
+      "nmRf index.html:21421"
+     ],
+     [
+      135.8,
+      "xrHitboxes index.html:22195"
+     ],
+     [
+      130.2,
+      "(no page frame) threadCpuUsage :0"
+     ],
+     [
+      127.9,
+      "nmRfLeaf index.html:21421"
+     ],
+     [
+      122.1,
+      "xrSolve index.html:22338"
+     ],
+     [
+      119.9,
+      "tick index.html:3691"
+     ],
+     [
+      110.7,
+      "xUbW index.html:2908"
+     ],
+     [
+      97.8,
+      "xUbAnim index.html:2862"
+     ],
+     [
+      90.1,
+      "xrmCycle index.html:32392"
+     ],
+     [
+      85.1,
+      "nmSc index.html:21421"
+     ],
+     [
+      83.2,
+      " index.html:23097"
+     ],
+     [
+      78.7,
+      "nmLeash index.html:21430"
+     ],
+     [
+      70,
+      "xUbW index.html:32516"
+     ],
+     [
+      54,
+      "nmMinimap index.html:21688"
+     ],
+     [
+      46.4,
+      "xrmAdditives index.html:32430"
+     ],
+     [
+      45.5,
+      "xSmV index.html:32906"
+     ],
+     [
+      43.5,
+      "xUbDead index.html:22494"
+     ],
+     [
+      42.5,
+      "sgSlow index.html:32258"
+     ],
+     [
+      40.9,
+      "xrRagdollTick index.html:22457"
+     ]
+    ],
+    "chains": [
+     [
+      1949.8,
+      "scene.updateMatrixWorld index.html:3671 <- r.render <- loop"
+     ],
+     [
+      1066.1,
+      "r.render index.html:22031 <- loop"
+     ],
+     [
+      760.7,
+      "xdPrompt index.html:9736 <- (anon) <- loop"
+     ],
+     [
+      668.7,
+      "$ index.html:3 <- xADov <- xADu <- vmTick"
+     ],
+     [
+      240.2,
+      "loop index.html:3521 <- "
+     ],
+     [
+      236.9,
+      "xsgrSkRun index.html:3607 <- THREE.Skeleton.update <- r.render <- loop"
+     ],
+     [
+      220.5,
+      "xSolTick index.html:2976 <- loop"
+     ],
+     [
+      198.7,
+      "xrmWeights index.html:32459 <- xUbW <- xUbW <- xUbAnim"
+     ],
+     [
+      192.8,
+      "xrPose index.html:22431 <- xrRagdollTick <- xUbDead <- xSolTick"
+     ],
+     [
+      184.6,
+      "xUbPost index.html:20552 <- xUbPost <- xUbPost <- xUbPost"
+     ],
+     [
+      168.8,
+      "nmRfBox index.html:21421 <- nmRf <- nmRf <- nmRf"
+     ],
+     [
+      160.6,
+      "nmRf index.html:21421 <- nmRf <- nmRf <- nmRf"
+     ],
+     [
+      130.2,
+      "(no page frame) threadCpuUsage :0 <- "
+     ],
+     [
+      129.9,
+      "xrHitboxes index.html:22195 <- xVisB <- xVis <- xVis"
+     ],
+     [
+      127.9,
+      "nmRfLeaf index.html:21421 <- nmRf <- nmRf <- nmRf"
+     ],
+     [
+      122.1,
+      "xrSolve index.html:22338 <- xrRagdollTick <- xUbDead <- xSolTick"
+     ],
+     [
+      119.9,
+      "tick index.html:3691 <- tick <- tick <- tick"
+     ],
+     [
+      110.7,
+      "xUbW index.html:2908 <- xUbW <- xUbW <- xUbAnim"
+     ],
+     [
+      97.8,
+      "xUbAnim index.html:2862 <- xUbAnim <- xUbAnim <- xUbAnim"
+     ],
+     [
+      90.1,
+      "xrmCycle index.html:32392 <- xrmWeights <- xUbW <- xUbW"
+     ],
+     [
+      83.2,
+      " index.html:23097 <- "
+     ],
+     [
+      81.6,
+      "nmSc index.html:21421 <- nmSc <- nmSc <- nmSc"
+     ],
+     [
+      70,
+      "xUbW index.html:32516 <- xUbW <- xUbAnim <- xUbAnim"
+     ],
+     [
+      54,
+      "nmMinimap index.html:21688 <- nmMinimap <- (anon) <- loop"
+     ],
+     [
+      46.4,
+      "xrmAdditives index.html:32430 <- xrmWeights <- xUbW <- xUbW"
+     ]
+    ],
+    "worstOwner": [
+     [
+      155.8,
+      "scene.updateMatrixWorld index.html:3671"
+     ],
+     [
+      147,
+      "r.render index.html:22031"
+     ],
+     [
+      72.6,
+      "$ index.html:3"
+     ],
+     [
+      63.3,
+      "xUbAnim index.html:2862"
+     ],
+     [
+      50.5,
+      "xdPrompt index.html:9736"
+     ],
+     [
+      28.5,
+      "xrSolve index.html:22338"
+     ],
+     [
+      27.2,
+      "loop index.html:3521"
+     ],
+     [
+      26.2,
+      "tick index.html:3691"
+     ],
+     [
+      24.4,
+      "xUbPost index.html:20552"
+     ],
+     [
+      22,
+      "nmSc index.html:21421"
+     ],
+     [
+      21.1,
+      "xsgrSkRun index.html:3607"
+     ],
+     [
+      17.5,
+      "xrSupports index.html:22301"
+     ],
+     [
+      15.3,
+      "nmRfBox index.html:21421"
+     ],
+     [
+      13,
+      "xUbW index.html:32516"
+     ],
+     [
+      12.7,
+      "xUbW index.html:2908"
+     ],
+     [
+      12.4,
+      "nmRfLeaf index.html:21421"
+     ],
+     [
+      11.5,
+      "xrRagdollTick index.html:22457"
+     ],
+     [
+      9.4,
+      "nmMinimap index.html:32817"
+     ],
+     [
+      8.3,
+      "xSolTick index.html:2976"
+     ],
+     [
+      8.3,
+      "nmRaPush index.html:21421"
+     ],
+     [
+      7.7,
+      "xUn index.html:28068"
+     ],
+     [
+      7.6,
+      "botAb index.html:8955"
+     ],
+     [
+      6.4,
+      "xrRagdoll index.html:22241"
+     ],
+     [
+      6.2,
+      "xbRand index.html:27239"
+     ],
+     [
+      6.2,
+      "xUbAnim index.html:25457"
+     ]
+    ],
+    "worstFrames": 11,
+    "thr": 50,
+    "w3": [
+     {
+      "i": 14,
+      "cpu": 60,
+      "top": [
+       [
+        17.3,
+        "xUbAnim index.html:2862"
+       ],
+       [
+        14.7,
+        "scene.updateMatrixWorld index.html:3671"
+       ],
+       [
+        9.4,
+        "r.render index.html:22031"
+       ],
+       [
+        7.4,
+        "$ index.html:3"
+       ],
+       [
+        6.1,
+        "xUbPost index.html:20552"
+       ],
+       [
+        6.1,
+        "nmSc index.html:21421"
+       ],
+       [
+        3.2,
+        "xbBest index.html:27866"
+       ],
+       [
+        3.2,
+        "xUbPre index.html:2943"
+       ]
+      ]
+     },
+     {
+      "i": 21,
+      "cpu": 60,
+      "top": [
+       [
+        31.4,
+        "xUbAnim index.html:2862"
+       ],
+       [
+        12.1,
+        "$ index.html:3"
+       ],
+       [
+        7.2,
+        "scene.updateMatrixWorld index.html:3671"
+       ],
+       [
+        4.8,
+        "loop index.html:3521"
+       ],
+       [
+        4,
+        "r.render index.html:22031"
+       ],
+       [
+        4,
+        "xsgrSkRun index.html:3607"
+       ],
+       [
+        4,
+        "xGoal index.html:27927"
+       ],
+       [
+        2.4,
+        "xrmGround index.html:32307"
+       ]
+      ]
+     },
+     {
+      "i": 87,
+      "cpu": 60,
+      "top": [
+       [
+        15.7,
+        "loop index.html:3521"
+       ],
+       [
+        14.1,
+        "xrSolve index.html:22338"
+       ],
+       [
+        8.7,
+        "nmSc index.html:21421"
+       ],
+       [
+        8.5,
+        "xUbW index.html:32516"
+       ],
+       [
+        8,
+        "scene.updateMatrixWorld index.html:3671"
+       ],
+       [
+        6.2,
+        "tick index.html:3691"
+       ],
+       [
+        5.7,
+        "xrFresh index.html:22427"
+       ],
+       [
+        5.5,
+        "xcPlayerBody index.html:32870"
+       ]
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "errors": [],
+ "secs": 27
+}

@@ -1,0 +1,2 @@
+  contact sampling: precomputed-matrix 6.6 ms vs per-vertex boneTransform 39.9 ms (2 agents, same points)
+Ragdoll perf: corpse re-solve 30/15 Hz on real time, <=4 simulating, cached contact samples, same contact points from precomputed bone matrices

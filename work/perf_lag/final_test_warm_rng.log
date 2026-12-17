@@ -1,0 +1,4 @@
+staged warm-up: 0 draws (3 steps, 91 textures, 96 geometries)
+warm-up: 0 draws (precompile ran true, corpse warm runs +0, 19 magazine(s) in the warm list)
+reload drop draws: pre-pool 16, first 16, reused 16, overlapping 16
+warm-ups and the drop pool leave the seeded game generator as the base code did ok

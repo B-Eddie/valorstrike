@@ -1,0 +1,92 @@
+agent Jett rigs 9 ["Astra=Astra","Waylay=Waylay","Vyse=Vyse","Harbor=Harbor","Brimstone=Brimstone","Miks=Miks","Sova=Sova","Veto=Veto","Breach=Breach"]
+RUN {"agent":"Jett","rep":0,"frames":180,"cpuP50":20,"cpuP99":70,"p50":56.25,"p95":110.09,"p99":174.66,"max":214.19,"mean":60.47,"cpuP95":40,"cpuMax":70,"long25":177,"gcms":0,"gcMax":0,"gcAtMax":0,"casts":[[2,1,1,8],[1,1,1,8],[1,0,1,8],[1,0,0,8]],"geoWho":[[1,"BufferGeometry","Sprite{s}<Group<PerspectiveCamera<Scene"],[1,"BufferGeometry","character-hit-impact-shards{xSky}<Scene"],[1,"BufferGeometry","character-hit-impact{xSky}<Scene"],[1,"PlaneGeometry","Mesh<Scene"],[21,"BufferGeometry","Mesh<Scene"],[21,"BufferGeometry","Mesh<Scene"],[40,"SphereGeometry","Mesh{jp,kids}<Scene"],[40,"BufferGeometry","Mesh<Scene"],[40,"BufferGeometry","Mesh<Scene"],[40,"BufferGeometry","Mesh<Scene"],[40,"BufferGeometry","Mesh<Scene"],[40,"BufferGeometry","Mesh<Scene"],[40,"BufferGeometry","Mesh<Scene"],[40,"BufferGeometry","Mesh<Scene"],[55,"BoxGeometry","Mesh{jp}<Scene"],[60,"PlaneGeometry","Mesh<Scene"],[60,"RingGeometry","Mesh{jp}<Scene"],[60,"PlaneGeometry","Mesh<Scene"],[60,"PlaneGeometry","Mesh<Scene"],[60,"PlaneGeometry","Mesh<Scene"],[60,"PlaneGeometry","Mesh<Scene"],[60,"PlaneGeometry","Mesh<Scene"],[60,"BufferGeometry","Points<Scene"],[81,"BufferGeometry","Mesh<Scene"],[81,"BufferGeometry","Mesh<Scene"],[81,"BufferGeometry","Mesh<Scene"],[130,"PlaneGeometry","Mesh<Scene"],[130,"PlaneGeometry","Mesh<Scene"],[130,"PlaneGeometry","Mesh<Scene"],[130,"PlaneGeometry","Mesh<Scene"],[130,"PlaneGeometry","Mesh<Scene"]],"prog":0,"progs":[],"tex":0,"texs":[],"geo":31,"dom":{"create":32,"html":29,"text":75,"style":0,"layoutReads":31},"objs":3064,"worst":[{"i":0,"cpu":70,"ms":214.2,"gc":0,"prog":0,"tex":0,"geo":4,"obj":11,"txt":2,"lay":0},{"i":19,"cpu":70,"ms":97.4,"gc":0,"prog":0,"tex":0,"geo":0,"obj":0,"txt":0,"lay":0},{"i":42,"cpu":70,"ms":116.9,"gc":0,"prog":0,"tex":0,"geo":0,"obj":0,"txt":0,"lay":0},{"i":15,"cpu":60,"ms":119.9,"gc":0,"prog":0,"tex":0,"geo":0,"obj":0,"txt":0,"lay":0},{"i":71,"cpu":50,"ms":79.6,"gc":0,"prog":0,"tex":0,"geo":0,"obj":0,"txt":0,"lay":0},{"i":75,"cpu":50,"ms":101,"gc":0,"prog":0,"tex":0,"geo":0,"obj":0,"txt":0,"lay":0},{"i":1,"cpu":40,"ms":142.3,"gc":0,"prog":0,"tex":0,"geo":0,"obj":0,"txt":0,"lay":0},{"i":2,"cpu":40,"ms":68.5,"gc":0,"prog":0,"tex":0,"geo":0,"obj":0,"txt":0,"lay":1}],"J":{"c":1,"q":0,"e":0,"ult":8,"bs":false,"sm":0,"w":0,"z":0,"uc":{"Astra":7,"Waylay":8,"Vyse":8,"Miks":8,"Sova":3,"Breach":1}}}
+  worst-frame self ms (>= p95 40 ms, 19 frames):
+     236.8 updateMatrixWorld three.min.js:6
+     168.5 walk :149
+     139.1 project :84
+     55.9 multiplyMatrices three.min.js:6
+     54 get id :77
+     44.8 xrmWeights index.html:32459
+     31.7 getAttribute :72
+     25.5 updateWorldMatrix three.min.js:6
+     25.4 nmNear index.html:21401
+     24.7 tick index.html:3691
+     24.5 drawObj :75
+     24.4 nmRf index.html:21421
+     23.7 xrSolve index.html:22338
+     21.2 nmLeash index.html:21430
+     20.6 xUbPre index.html:2943
+  all-frame self ms:
+     1914.5 updateMatrixWorld three.min.js:6
+     762.7 walk :149
+     586 multiplyMatrices three.min.js:6
+     467.6 project :84
+     435.8 getAttribute :72
+     272.5 xrmWeights index.html:32459
+     245.7  :208
+     237.9 get id :77
+     223.3 tick index.html:3691
+     194.5 threadCpuUsage :0
+     190.9 updateWorldMatrix three.min.js:6
+     174.2 xUbW index.html:2908
+     124.9 nmRf index.html:21421
+     122.5 nmRfBox index.html:21421
+     122.1 nmRfLeaf index.html:21421
+  worst-frame page owners:
+     195.7 r.render index.html:22031
+     161.4 scene.updateMatrixWorld index.html:3671
+     115.7 $ index.html:3
+     101.2 xdPrompt index.html:9736
+     84.9 xUbPost index.html:20552
+     50.3  index.html:23097
+     44.8 xrmWeights index.html:32459
+     40.4 xSolTick index.html:2976
+     33.9 nmLeash index.html:21430
+     33.7 loop index.html:3521
+     25.4 nmNear index.html:21401
+     24.7 tick index.html:3691
+     24.4 nmRf index.html:21421
+     24.3 xrHitboxes index.html:22195
+     23.7 xrSolve index.html:22338
+  owner chains:
+     1574.5 scene.updateMatrixWorld index.html:3671 <- r.render <- loop
+     732 xdPrompt index.html:9736 <- (anon) <- loop
+     724.4 r.render index.html:22031 <- loop
+     711.7 $ index.html:3 <- xADov <- xADu <- vmTick
+     331.3 xSolTick index.html:2976 <- loop
+     272.6 xUbPost index.html:20552 <- xUbPost <- xUbPost <- xUbPost
+     271.4 xrmWeights index.html:32459 <- xUbW <- xUbW <- xUbAnim
+     255.4 loop index.html:3521 <- 
+     225.3 tick index.html:3691 <- tick <- tick <- tick
+     222.4  index.html:23097 <- 
+     194.5 (no page frame) threadCpuUsage :0 <- 
+     174.2 xUbW index.html:2908 <- xUbW <- xUbW <- xUbAnim
+     129.6 xrPose index.html:22431 <- xrRagdollTick <- xUbDead <- xSolTick
+     122.1 nmRfLeaf index.html:21421 <- nmRf <- nmRf <- nmRf
+     120.4 nmRf index.html:21421 <- nmRf <- nmRf <- nmRf
+  all-frame page owners:
+     1574.5 scene.updateMatrixWorld index.html:3671
+     733.6 $ index.html:3
+     732 xdPrompt index.html:9736
+     724.4 r.render index.html:22031
+     331.3 xSolTick index.html:2976
+     272.6 xUbPost index.html:20552
+     272.5 xrmWeights index.html:32459
+     255.4 loop index.html:3521
+     225.3 tick index.html:3691
+     222.4  index.html:23097
+     194.5 (no page frame) threadCpuUsage :0
+     174.2 xUbW index.html:2908
+     131.3 nmLeash index.html:21430
+     129.6 xrPose index.html:22431
+     126.2 xrHitboxes index.html:22195
+     124.9 nmRf index.html:21421
+     122.5 nmRfBox index.html:21421
+     122.1 nmRfLeaf index.html:21421
+     114 xsgrSkRun index.html:3607
+     108.4 xrSolve index.html:22338
+  frame 0 cpu 70 [[52.8,"r.render index.html:22031"],[21.2,"nmLeash index.html:21430"],[14,"nmRf index.html:21421"],[12.6," index.html:9643"],[9.9,"nmTsn index.html:21421"],[9.1," index.html:1524"],[8.9,"xFight index.html:7110"],[8.9,"moveP index.html:21966"]]
+  frame 19 cpu 70 [[20.5,"scene.updateMatrixWorld index.html:3671"],[15.6,"xUbAnim index.html:25457"],[13.8,"xdPrompt index.html:9736"],[8.7,"r.render index.html:22031"],[7.1,"jFxTick index.html:7853"],[6,"botAb index.html:27603"],[5.6,"xUbAnim index.html:2862"],[5.4,"xVisB index.html:22206"]]
+  frame 42 cpu 70 [[14.2,"xBlobs index.html:11601"],[12.4,"nmNearV index.html:21753"],[11.5,"scene.updateMatrixWorld index.html:3671"],[11.4,"tick index.html:7373"],[10.7,"xgPose index.html:23799"],[9.4," index.html:23097"],[8.8,"r.render index.html:22031"],[7.8,"xSolTick index.html:2976"]]
+errors 0 []
+secs 28

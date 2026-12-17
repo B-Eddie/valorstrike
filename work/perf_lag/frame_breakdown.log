@@ -1,0 +1,29 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+=== idle {"n":30,"mean":201.66,"p50":166.6,"p95":649.9,"p99":850,"max":850,"over33":26}
+top frames:
+  850 [["xSimStep",30.6],["xSimRun",30.6],["dmTick",28],["tick",27.6],["nmMinimap",20.2],["XHK:24",20.2],["jTick",2],["los",1.8]]
+  649.9 [["xSimStep",14.6],["xSimRun",14.6],["tick",13.5],["dmTick",13.5],["nmMinimap",4.6],["XHK:24",4.6],["los",1],["jTick",1]]
+  550 [["xVis",25.3],["xVisB",25],["xSimRun",20.7],["xSimStep",20.6],["dmTick",17.4],["tick",14],["nmMinimap",13],["XHK:24",13]]
+  366.7 [["nmMinimap",12],["XHK:24",12],["xSimStep",6.2],["xSimRun",6.2],["dmTick",5.6],["tick",5.4],["xSolTick",0.9],["xVis",0.8]]
+  300 [["nmMinimap",13.1],["XHK:24",13.1],["xSimStep",3],["xSimRun",3],["dmTick",2.9],["tick",2.8],["xVisB",0.7],["xVis",0.7]]
+  283.3 [["nmMinimap",19.6],["XHK:24",19.6],["xSimStep",5.5],["xSimRun",5.5],["dmTick",5],["tick",4.9],["xVisB",1.1],["xVis",1.1]]
+  233.3 [["nmMinimap",12.9],["XHK:24",12.9],["xSimStep",4],["xSimRun",4],["tick",3.8],["dmTick",3.8],["xVisB",1],["xVis",1]]
+  233.3 [["xSimStep",25.7],["xSimRun",25.7],["dmTick",23.5],["tick",23.3],["nmMinimap",14.4],["XHK:24",14.4],["xVisB",3.4],["xVis",3.4]]
+  216.7 [["nmMinimap",17.8],["XHK:24",17.8],["xSimStep",8.1],["xSimRun",8.1],["tick",7.4],["dmTick",7.4],["xVis",1.2],["xVisB",1]]
+  216.6 [["xSimRun",15],["xSimStep",14.9],["nmMinimap",13.6],["XHK:24",13.6],["dmTick",13.5],["tick",13.4],["xSolTick",7],["xVis",3.4]]
+  200 [["nmMinimap",12.6],["XHK:24",12.6],["xSimStep",6.8],["xSimRun",6.8],["tick",6.5],["dmTick",6.5],["xSolTick",1.6],["XHK:nmGroundUnits",1.3]]
+  166.7 [["xSimRun",13.3],["xSimStep",13.2],["nmMinimap",13.1],["XHK:24",13.1],["dmTick",12.5],["tick",12.4],["xSolTick",2.9],["xVisB",1]]
+=== fight {"n":109,"mean":57.95,"p50":16.7,"p95":233.3,"p99":383.3,"max":666.5,"over33":28}
+top frames:
+  666.5 [["nmMinimap",16.4],["XHK:24",16.4],["xSimRun",14],["xSimStep",13.9],["dmTick",12.9],["tick",12.4],["xSolTick",7.3],["XHK:nmGroundUnits",1.2]]
+  383.3 [["xSimRun",34.7],["xSimStep",34.6],["dmTick",32.7],["tick",32.4],["nmMinimap",13.9],["XHK:24",13.9],["xSolTick",7.4],["los",3.5]]
+  383.3 [["XHK:24",18.3],["nmMinimap",18.2],["xSimStep",9.8],["xSimRun",9.8],["dmTick",8.9],["tick",8.3],["xVis",5.6],["xVisB",5.3]]
+  333.4 [["xSolTick",26.8],["xSimStep",19.2],["xSimRun",19.2],["dmTick",17.2],["tick",16.8],["nmMinimap",12.5],["XHK:24",12.5],["los",1.1]]
+  316.7 [["xSimStep",23.8],["xSimRun",23.8],["nmMinimap",23],["XHK:24",23],["dmTick",21.8],["tick",21.5],["xSolTick",12.3],["los",3.7]]
+  233.3 [["xSolTick",37.2],["nmMinimap",28.2],["XHK:24",28.2],["xSimStep",10.8],["xSimRun",10.8],["dmTick",9.5],["tick",9.4],["los",1.3]]
+  216.7 [["nmMinimap",32.7],["XHK:24",32.7],["xSolTick",11.3],["xSimStep",2.7],["xSimRun",2.7],["tick",2.2],["dmTick",2.2],["xVisB",2.2]]
+  200 [["xSimRun",18.5],["xSimStep",18.4],["tick",17.2],["dmTick",17.2],["nmMinimap",12.5],["XHK:24",12.5],["xSolTick",5.5],["XHK:xsdGate",1.6]]
+  183.4 [["xSolTick",39.7],["xSimRun",10],["xSimStep",9.9],["dmTick",9.4],["tick",7.6],["xHud",1.7],["xVisB",1.4],["xVis",1.4]]
+  183.3 [["xSimStep",16.4],["xSimRun",16.4],["dmTick",15.2],["tick",14],["nmMinimap",8.9],["XHK:24",8.9],["xVis",7.2],["xVisB",7.1]]
+  166.7 [["nmMinimap",27.8],["XHK:24",27.8],["xSolTick",18.2],["xSimRun",12.7],["xSimStep",12.6],["dmTick",12],["tick",11.6],["xVis",4.1]]
+  166.7 [["xSimStep",21],["xSimRun",21],["dmTick",18.8],["tick",18.7],["xSolTick",10.4],["nmMinimap",9.8],["XHK:24",9.8],["jTick",1.7]]

@@ -918,7 +918,16 @@ function nmMmWhole(C,pr,W,H,px,V){const key=W+','+H+','+px+','+(typeof S!=='unde
  return C.mmWh={key,pr,m,q,k,fr};}
 function nmMmFaceOf(u,vy){const ry=u.g.rotation?u.g.rotation.y||0:0;return Math.atan2(Math.cos(ry),Math.sin(ry))+vy;}/* bots / puppets face +z (rotation.y = atan2(dx, dz)) */
 function nmMmDia(ctx,x,z,r){const m=nmMmP(x,z);ctx.beginPath();ctx.moveTo(m[0],m[1]-r);ctx.lineTo(m[0]+r,m[1]);ctx.lineTo(m[0],m[1]+r);ctx.lineTo(m[0]-r,m[1]);ctx.closePath();}
-function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mode==='retake');g.classList.toggle('x-mm',!!show);g.classList.toggle('x-five',mode==='five');XCALL.visible=false;if(!show)return;const now=performance.now();if(now-(nmMinimap.last||0)<80)return;nmMinimap.last=now;
+function nmMmWholeLayer(C,pr,W,H,px,V,bL,bz){try{if(typeof document==='undefined'||!document.createElement)return null;if(!(C.image&&C.image.complete&&C.image.naturalWidth))return null;
+ const key=(C.key||'')+'|'+W+','+H+','+px+','+bz+','+bL.join(',')+','+(C.mmWh?C.mmWh.key:'')+','+(C.image.src||C.image.currentSrc||'');let Wl=C.mmWF;if(Wl&&Wl.key===key&&Wl.cv.width===W&&Wl.cv.height===H)return Wl.cv;
+ const cv=Wl&&Wl.cv?Wl.cv:document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');if(!g)return null;
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.save();const f=V.fr;g.beginPath();g.rect(f[0],f[1],f[2]-f[0],f[3]-f[1]);g.clip();
+ const s=pr.s,M=V.m,L=nmMmImg(C,s,pr.X,pr.Z,[0,0,0,0,0,0]),F=[M[0]*L[0]+M[2]*L[1],M[1]*L[0]+M[3]*L[1],M[0]*L[2]+M[2]*L[3],M[1]*L[2]+M[3]*L[3],M[0]*L[4]+M[2]*L[5]+M[4],M[1]*L[4]+M[3]*L[5]+M[5]];
+ const B=nmMmBake(C,bL,bz);if(B){g.setTransform(1,0,0,1,F[4]+B.x0,F[5]+B.y0);g.drawImage(B.cv,0,0);}else{g.setTransform(F[0],F[1],F[2],F[3],F[4],F[5]);g.imageSmoothingEnabled=true;g.drawImage(C.mmArt||C.image,0,0,1024,1024);}
+ g.setTransform(1,0,0,1,0,0);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.font='700 '+Math.round(15*px)+'px '+nmMmFont();const st=C.meta.sites,P=nmMmP;
+ for(const k in st){const q=st[k],m=P(q[0],q[2]);g.lineWidth=2.5*px;g.strokeStyle='rgba(8,12,16,.45)';g.strokeText(k,m[0],m[1]);g.fillStyle='rgba(246,244,236,.95)';g.fillText(k,m[0],m[1]);}
+ g.restore();return (C.mmWF={key,cv}).cv;}catch(e){return null;}}
+function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mode==='retake');if(nmMinimap.hs!==!!show){nmMinimap.hs=!!show;g.classList.toggle('x-mm',!!show);}if(nmMinimap.hm!==mode){nmMinimap.hm=mode;g.classList.toggle('x-five',mode==='five');}XCALL.visible=false;if(!show)return;const now=performance.now();if(now-(nmMinimap.last||0)<80)return;nmMinimap.last=now;
  if(now-(nmMinimap.ct||-1e9)>1000||!nmMinimap.cw){nmMinimap.ct=now;nmMinimap.cw=nmMmSize();}
  const ctx=mmx,W=MM.width,H=MM.height,px=W/(nmMinimap.cw||W/2),lw=Math.max(1,px);let pr=nmMinimap.pr;if(!pr||pr.C!==C||pr.W!==W||pr.H!==H){pr=nmMinimap.pr=nmMapProjection(C,W,H);pr.C=C;pr.W=W;pr.H=H;}/* projection cached per map / canvas size */
  const s=pr.s,V=nmMmCircle(W,H,px);
@@ -929,7 +938,8 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
  V.rc=Math.cos(vy);V.rs=Math.sin(vy);V.zm=zm;
  const P=nmMmP;nmMinimap.P=P;nmMinimap.zm=zm;nmMinimap.clip=nmMmClip;minimap.r=vy;
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.save();nmMmClip(ctx);
- if(C.image&&C.image.complete&&C.image.naturalWidth){const L=nmMmImg(C,s,pr.X,pr.Z,nmMinimap.L||(nmMinimap.L=[0,0,0,0,0,0])),F=NM_MF;
+ const WL=whole?nmMmWholeLayer(C,pr,W,H,px,V,bL,bz):null;if(WL)ctx.drawImage(WL,0,0);
+ if(!WL&&C.image&&C.image.complete&&C.image.naturalWidth){const L=nmMmImg(C,s,pr.X,pr.Z,nmMinimap.L||(nmMinimap.L=[0,0,0,0,0,0])),F=NM_MF;
   // image pixel -> canvas: M (L u + L45)
   F[0]=M[0]*L[0]+M[2]*L[1];F[1]=M[1]*L[0]+M[3]*L[1];F[2]=M[0]*L[2]+M[2]*L[3];F[3]=M[1]*L[2]+M[3]*L[3];F[4]=M[0]*L[4]+M[2]*L[5]+M[4];F[5]=M[1]*L[4]+M[3]*L[5]+M[5];nmMinimap.F=F;V.F=F;
   const B=nmMmBake(C,whole?bL:L,bz);if(B){ctx.setTransform(brc,brs,-brs,brc,F[4]+brc*B.x0-brs*B.y0,F[5]+brs*B.x0+brc*B.y0);ctx.drawImage(B.cv,0,0);}/* bake linear x (brc, brs) turn == F's linear part */
@@ -937,7 +947,7 @@ function nmMinimap(C){const g=$('game'),show=running&&player&&(mode==='five'||mo
   ctx.setTransform(1,0,0,1,0,0);}
  const F0=nmMmFont();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
  // site letters: large, upright, light type with a thin dark edge (they follow the map as it turns)
- ctx.font='700 '+Math.round(15*px)+'px '+F0;const st=C.meta.sites;for(const k in st){const q=st[k],m=P(q[0],q[2]);ctx.lineWidth=2.5*px;ctx.strokeStyle='rgba(8,12,16,.45)';ctx.strokeText(k,m[0],m[1]);ctx.fillStyle='rgba(246,244,236,.95)';ctx.fillText(k,m[0],m[1]);}
+ if(!WL){ctx.font='700 '+Math.round(15*px)+'px '+F0;const st=C.meta.sites;for(const k in st){const q=st[k],m=P(q[0],q[2]);ctx.lineWidth=2.5*px;ctx.strokeStyle='rgba(8,12,16,.45)';ctx.strokeText(k,m[0],m[1]);ctx.fillStyle='rgba(246,244,236,.95)';ctx.fillText(k,m[0],m[1]);}}
  const vis=nmSpot(now),ur=4.6*px,ac=(typeof XAC!=='undefined'&&XAC.on&&XAC.hex)||'#5fe4df',ec=(typeof XEC!=='undefined'&&XEC.hex)||'#ff4655';
  // you: the flat view cone (as wide as the current horizontal FOV, scoping narrows it) under every marker
  const yf=Math.atan2(-Math.cos(yaw),-Math.sin(yaw)),yd=yf+vy;if(player.hp>0&&(typeof S==='undefined'||!S||S.mmCone!==false)){const half=nmViewHalf(),m=P(player.x,player.z),r=Math.max(22*px,Math.min(44*px,NM_CONE_M*s*zm));nmMmCone(ctx,m[0],m[1],r,yd,half,'rgba(255,255,255,.22)',{C,x:player.x,z:player.z,y:(player.y||0)+1.2,face:yf});}

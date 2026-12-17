@@ -1,0 +1,64 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+goto
+dom
+assets
+running
+norender
+instrumented
+idle {"n":216,"mean":41.2,"p50":16.7,"p95":149.9,"max":933.3000000000029,"over33":45}
+frame sections top: [{"nmMinimap":1137.4,"xdTick":1.8,"bfxTick":14.6,"los":60.9,"updHud":13.5,"tick":898.8,"dmTick":922.4,"fiveTick":937.7,"jTick":110.9,"xSimRun":1058.4,"xHud":19.8,"vmTick":66.8,"xVisB":281.4,"xSolTick":346.3}]
+TOP SELF (ms, %):
+  3284.1 40.3% (program) :0
+  1663.4 20.4% (idle) :0
+  546.3 6.7% strokeText :0
+  521.4 6.4% fillText :0
+  127 1.6% updateMatrixWorld three.min.js?v=e31ed6ce8d:6
+  88.5 1.1% (garbage collector) :0
+  65.7 0.8% nmRfLeaf :24376
+  65.4 0.8% createGain :0
+  54.3 0.7% createBufferSource :0
+  54.3 0.7% tick :6646
+  46.1 0.6% nmRfBox :24376
+  45.4 0.6% nmPath :24866
+  42.6 0.5% nmSc :24376
+  40.8 0.5% multiplyMatrices three.min.js?v=e31ed6ce8d:6
+  39.6 0.5% xrmWeights :35414
+  34.4 0.4% xUbW :35471
+  34 0.4% nmRf :24376
+  33.2 0.4% xrmAdditives :35385
+  31.8 0.4% xUbW :5863
+  26.6 0.3% g :2
+  23.2 0.3% updateWorldMatrix three.min.js?v=e31ed6ce8d:6
+  22.7 0.3% leashOk valorant-feel.js?v=1f6b480016:130
+  22.5 0.3% drawImage :0
+  22.1 0.3% nmNearV :24708
+  21.9 0.3% xrRagdollTick :25412
+fight {"n":159,"mean":54.61,"p50":16.8,"p95":183.3,"max":483.3000000000029,"over33":53}
+frame sections top: [{"los":47.5,"nmMinimap":1044.2,"xdTick":0.4,"bfxTick":20.4,"updHud":10.4,"tick":715.8,"dmTick":750.4,"fiveTick":760.3,"jTick":76.2,"xSimRun":843.2,"xHud":21.4,"vmTick":75.2,"xVisB":309.8,"xSolTick":999.8}]
+TOP SELF (ms, %):
+  3858 48.1% (program) :0
+  512.1 6.4% strokeText :0
+  505.7 6.3% (idle) :0
+  450.9 5.6% fillText :0
+  367.7 4.6% updateMatrixWorld three.min.js?v=e31ed6ce8d:6
+  169.7 2.1% (garbage collector) :0
+  96.8 1.2% nmNear :24356
+  93.1 1.2% createBufferSource :0
+  79.9 1% createGain :0
+  64.1 0.8% multiplyMatrices three.min.js?v=e31ed6ce8d:6
+  59.4 0.7% updateWorldMatrix three.min.js?v=e31ed6ce8d:6
+  42 0.5% xrSupports :25256
+  40.6 0.5% xrSolve :25293
+  39.1 0.5% tick :6646
+  38.5 0.5% nmRfLeaf :24376
+  37.2 0.5% xgPose :26754
+  36.2 0.5% nmRfBox :24376
+  33.4 0.4% xUbPre :5898
+  31.4 0.4% leashOk valorant-feel.js?v=1f6b480016:130
+  30.7 0.4% xrmWeights :35414
+  27 0.3% getObjectByProperty three.min.js?v=e31ed6ce8d:6
+  26.9 0.3% evaluate three.min.js?v=e31ed6ce8d:6526
+  26.8 0.3% setFromRotationMatrix three.min.js?v=e31ed6ce8d:6
+  26.4 0.3% xUbW :5863
+  23.7 0.3% xgPose :27026
+state {"hp":766,"ammo":0,"shots":0,"errs":null}

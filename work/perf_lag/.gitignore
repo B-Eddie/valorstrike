@@ -1,0 +1,6 @@
+pw/
+libs/
+node_modules/
+check.js
+run_pair.done
+*.tmp
