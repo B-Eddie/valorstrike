@@ -11,11 +11,11 @@
 //   node work/test_online_showstopper.cjs
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..'),h=fs.readFileSync(path.join(root,'index.html'),'utf8'),rt=fs.readFileSync(path.join(__dirname,'server_runtime.js'),'utf8');
-const line=(src,key)=>{const i=src.indexOf(key);assert(i>=0,key+' missing');return src.slice(i,src.indexOf('\n',i));};
+const block=(src,key)=>{const i=src.indexOf(key);assert(i>=0,key+' missing');let k=src.indexOf('{',i),d=0,q=null,lc=false,bc=false;for(;k<src.length;k++){const c=src[k],n=src[k+1];if(lc){if(c==='\n')lc=false;continue;}if(bc){if(c==='*'&&n==='/'){bc=false;k++;}continue;}if(q){if(c==='\\'){k++;continue;}if(c===q)q=null;continue;}if(c==='/'&&n==='/'){lc=true;k++;continue;}if(c==='/'&&n==='*'){bc=true;k++;continue;}if(c==='\''||c==='"'||c==='`'){q=c;continue;}if(c==='{')d++;else if(c==='}'&&--d===0)return src.slice(i,k+1)+';';}assert.fail('unbalanced '+key);};
 for(const s of [h,rt])for(const k of ['function netShowstopperSync(st){','{const netRsFire0=rsFire;','const netShoot0=shoot;','function netInputMsg(','if(J.pick===\'Raze\'&&m.status)netShowstopperSync(m.status);'])assert(s.includes(k),k+' missing');
 // the click paths really bypass shoot(): mouse (xMD) and touch FIRE call rsFire first
 assert(h.includes('  if (rsFire()) return;\n  if (jOn() && J.bs > 0 && rw === "knife") return jThrow();\n  if (jOn() && J.bsU > 0 && rw === "knife") return; // Blade Storm burst unequip: no knife swing before the gun is back\n  if (mode === "duel") duelShoot(); else { fireHeld = true; shoot(); }'),'mouse click path');
-const src=[line(h,'function netShowstopperSync(st){'),line(h,'{const netRsFire0=rsFire;'),line(h,'const netShoot0=shoot;'),line(h,'function netInputMsg(')].join('\n');
+const src=[block(h,'function netShowstopperSync(st){'),block(h,'{const netRsFire0=rsFire;'),block(h,'const netShoot0=shoot;'),block(h,'function netInputMsg(')].join('\n');
 const T={NET:{socket:{},seq:0,firePulse:0,fireHeavy:0},MP:{st:'game'},J:{pick:'Raze'},RS:{ss:0,ssd:0,sst:0},rw:'pis',ammo:12,kSwing:0,kHv:0,netReyna:null,netChannel:null,ads:0,fireHeld:false,yaw:0,pitch:0,
  WEAP:{Classic:{semi:true},Vandal:{}},performance:{t:1000,now(){return this.t;}},rockets:0,
  rsFire(){/* index.html rsFire: swallowed while the launcher comes up, launches when it is up */if(!T.RS.ss)return false;if(T.RS.ssd>0)return true;T.RS.ss=0;T.rockets++;return true;},shoot(){}};

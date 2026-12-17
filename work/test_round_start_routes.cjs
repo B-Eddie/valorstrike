@@ -15,11 +15,11 @@
 //     with the warm-up off (XHPW.win = 0) - the routes are only found earlier, never different.
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');const root=path.join(__dirname,'..');
 const nm=fs.readFileSync(path.join(root,'work/native_maps_runtime.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const one=(a)=>{const i=nm.indexOf(a);assert(i>=0,'missing '+a);return nm.slice(i,nm.indexOf('\n',i));},fn=(a)=>{const i=nm.indexOf(a);assert(i>=0,'missing '+a);return nm.slice(i,nm.indexOf('\n}',i)+2);};
+const one=(a)=>{const i=nm.indexOf(a);assert(i>=0,'missing '+a);return nm.slice(i,nm.indexOf('\n',i));},fn=(a)=>{const s=nm,i=s.indexOf(a);assert(i>=0,'missing '+a);let k=s.indexOf('{',i),d=0,q=null,lc=false,bc=false;for(;k<s.length;k++){const c=s[k],n=s[k+1];if(lc){if(c==='\n')lc=false;continue;}if(bc){if(c==='*'&&n==='/'){bc=false;k++;}continue;}if(q){if(c==='\\'){k++;continue;}if(c===q)q=null;continue;}if(c==='/'&&n==='/'){lc=true;k++;continue;}if(c==='/'&&n==='*'){bc=true;k++;continue;}if(c==='\''||c==='"'||c==='`'){q=c;continue;}if(c==='{')d++;else if(c==='}'&&--d===0)return s.slice(i,k+1);}assert.fail('unbalanced '+a);};
 assert(html.includes(fn('function nmPath(').split('\n')[0]),'index.html carries the regenerated nmPath');
 // ---- 1. nmPath caches ----
 {const ctx={NM:{routeCache:new Map()},window:{}};ctx.nmClimbOk=(C,a,b)=>((a*7919+b*104729)%5)!==0;vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'work/hypot_runtime.js'),'utf8'),ctx);
- vm.runInContext([one('const NM_NONE=[];function nmCellNum('),fn('function nmPath('),one('function nmConnected('),'globalThis.X={nmPath,nmConnected};'].join('\n'),ctx);const X=ctx.X;
+ vm.runInContext([one('const NM_NONE=[];function nmCellNum('),fn('function nmPath('),fn('function nmConnected('),'globalThis.X={nmPath,nmConnected};'].join('\n'),ctx);const X=ctx.X;
  const nav=JSON.parse(fs.readFileSync(path.join(root,'models/valorant/maps/ascent/navigation.json'),'utf8')),C={nav,cells:new Map()};X.nmConnected(C);const N=nav.nodes;
  const play=[];for(let i=0;i<N.length;i++)if(C.playable[i])play.push(i);let seed=5;const rnd=()=>(seed=(seed*1103515245+12345)>>>0)/4294967296,pick=()=>play[Math.floor(rnd()*play.length)];
  // a fresh search (nothing cached anywhere): the reference answer

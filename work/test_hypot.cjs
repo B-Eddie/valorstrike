@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const i0 = html.indexOf('<script>/* perf2: allocation-free Math.hypot.'); assert(i0 > 0, 'Math.hypot patch present in index.html');
 const firstScript = html.indexOf('<script'); const between = html.slice(firstScript, i0);
 assert(!/<script[^>]*src=/.test(between), 'no external script loads before the Math.hypot patch');
-const three = html.indexOf('three.min.js'); assert(three > i0, 'patch runs before three.js');
+const three = html.search(/<script[^>]*src=["'][^"']*three\.min\.js/); assert(three > i0, 'patch runs before three.js');
 const code = html.slice(i0 + 8, html.indexOf('</script>', i0));
 assert.equal(code, fs.readFileSync(path.join(__dirname, 'hypot_runtime.js'), 'utf8').replace(/\n$/, ''), 'index.html carries work/hypot_runtime.js verbatim (work/install_valorant.py inserts it)');
 const ctx = vm.createContext({}); vm.runInContext(code, ctx); const P = vm.runInContext('Math.hypot', ctx), NATIVE = Math.hypot;

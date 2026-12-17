@@ -33,7 +33,7 @@ const line=(src,start)=>{const i=src.indexOf(start);assert(i>=0,'missing '+start
  assert(!/J\.emp > 0 \? 1\.3/.test(html)&&html.includes('XU.b[u.name] = 1.1; return 1; } // Empress: +10% fire rate (v11.08)')&&!/J\.emp > 0 \? 1\.15/.test(html),'Empress offline bots / base cadence not +10 %');
  // Native clip durations from the authored montages; playback on the real rigs.
  const FP=await import(path.join(root,'server/tools/fp-view.mjs'));const base=FP.runtime();
- const P={THREE:require(require.resolve('three',{paths:[path.join(root,'server')]})),Math,vfDuration:A.vfDuration};vm.createContext(P);vm.runInContext(line(feel,'var XVK=')+'\nvar xvFPPlay;'+line(feel,'xvFPPlay=function(F,kind,phase){')+'\n'+feel.slice(feel.indexOf(' if(F.kind!==kind){const prior=F.action'),feel.indexOf('// A separate lens keeps'))+';globalThis.play=xvFPPlay;globalThis.XVK=XVK;',P);
+ const P={THREE:require(require.resolve('three',{paths:[path.join(root,'server')]})),Math,vfDuration:A.vfDuration};vm.createContext(P);vm.runInContext(line(feel,'var XVK=')+'\nvar xvFPPlay;'+feel.slice(feel.indexOf('xvFPPlay=function(F,kind,phase){'),feel.indexOf('// A separate lens keeps'))+';globalThis.play=xvFPPlay;globalThis.XVK=XVK;',P);
  const step=(F,t)=>{for(let k=0;k<Math.round(t/0.01);k++){F.am.update(0.01);F.gm.update(0.01);F.age+=0.01;}};
  for(const [w,kind] of [['operator','fire'],['marshal','fire'],['bucky','fire'],['vandal','fire'],['classic','idle'],['melee','attack 1'],['melee','alt Attack']]){
   const R=await FP.build('jett',w,base),F=R.F,label=kind==='idle'?'Idle':kind.charAt(0).toUpperCase()+kind.slice(1),entry=F.entries.find(e=>e.Translatable===label)||F.entries.find(e=>e.Translatable.startsWith(label));

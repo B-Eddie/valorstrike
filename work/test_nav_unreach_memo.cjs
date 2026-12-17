@@ -7,7 +7,7 @@
 // an empty cache, with a deterministic stand-in for the BVH climb rule, and the memo is used (searches skipped).
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');const root=path.join(__dirname,'..');
 const nm=fs.readFileSync(path.join(root,'work/native_maps_runtime.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const fn=(s,a)=>{const i=s.indexOf(a);assert(i>=0,'missing '+a);return s.slice(i,s.indexOf('\n}',i)+2);},one=(s,a)=>{const i=s.indexOf(a);assert(i>=0,'missing '+a);return s.slice(i,s.indexOf('\n',i));};
+const fn=(s,a)=>{const i=s.indexOf(a);assert(i>=0,'missing '+a);let k=s.indexOf('{',i),d=0,q=null,lc=false,bc=false;for(;k<s.length;k++){const c=s[k],n=s[k+1];if(lc){if(c==='\n')lc=false;continue;}if(bc){if(c==='*'&&n==='/'){bc=false;k++;}continue;}if(q){if(c==='\\'){k++;continue;}if(c===q)q=null;continue;}if(c==='/'&&n==='/'){lc=true;k++;continue;}if(c==='/'&&n==='*'){bc=true;k++;continue;}if(c==='\''||c==='"'||c==='`'){q=c;continue;}if(c==='{')d++;else if(c==='}'&&--d===0)return s.slice(i,k+1);}assert.fail('unbalanced '+a);},one=(s,a)=>{const i=s.indexOf(a);assert(i>=0,'missing '+a);return s.slice(i,s.indexOf('\n',i));};
 const CUR=fn(nm,'function nmPath(');assert(html.includes(CUR.split('\n')[0]),'index.html carries the regenerated nmPath');
 assert(CUR.includes("UK=-1-end")&&CUR.includes('banN.has(a*N.length+b)'),'nmPath memo + numeric bans present');
 let seed=41;const rnd=()=>(seed=(seed*1103515245+12345)>>>0)/4294967296;let skipped=0,fails=0,total=0;
@@ -15,7 +15,7 @@ for(const map of ['ascent','bind','haven','split','lotus','breeze']){
  const nav=JSON.parse(fs.readFileSync(path.join(root,'models/valorant/maps',map,'navigation.json'),'utf8')),N=nav.nodes;
  const climb=(C,a,b)=>((a*7919+b*104729)%5)!==0;
  const X={Map,Set,Number,Object,Array,Math,Float32Array,Float64Array,Int32Array,Uint8Array,Infinity,Error,JSON,String,WeakMap,nmClimbOk:climb,NM:{routeCache:new Map()},window:{}};vm.createContext(X);
- vm.runInContext([one(nm,'function nmConnected('),CUR,'globalThis.F={nmConnected,nmPath};'].join('\n'),X);const F=X.F;
+ vm.runInContext([fn(nm,'function nmConnected('),CUR,'globalThis.F={nmConnected,nmPath};'].join('\n'),X);const F=X.F;
  const C={key:map,nav};F.nmConnected(C);const play=[],off=[];for(let i=0;i<N.length;i++)(C.playable[i]?play:off).push(i);
  const pick=a=>a[Math.floor(rnd()*a.length)];
  // a few hard ends: off-map nodes (other components) and playable ones; starts walk along like a moving bot (neighbours)
