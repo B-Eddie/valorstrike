@@ -6692,7 +6692,7 @@ function loop(ts) {
       XOB.fp = XOB.orb = null;
       if (mode !== "duel" && player.hp <= 0) { const a = xSpec(rt); xTP.cur = null; if (a) { const e = xObsEye(a, dt); XOB.fp = a; cx = e.x; cy = e.y; cz = e.z; } else if (xKL.sp && XOB.hold) { const h = XOB.hold; XOB.orb = h; cx = h.x; cy = h.y; cz = h.z; } // nobody left to follow: hold the last teammate view (no enemy cam, no orbit)
         try { const f = a && a.g ? xSpecGuard(a) : null; if (Number.isFinite(f) && cy < f + 1.2) cy = f + 1.2; } catch (e) { xE(e); } if (a) { const h = XOB.hold || (XOB.hold = { x: 0, y: 0, z: 0, yw: 0, p: 0 }); h.x = cx; h.y = cy; h.z = cz; h.yw = XOB.fpY; h.p = XOB.fpP; } } else { xTP.cur = null; XOB.hold = null; } // spectate floor guard: never under the followed player's floor
-      if (J.dr) { const tb = J.dr.tb ? 2.3 : 0; cx = J.dr.x + Math.sin(yaw) * tb; cy = J.dr.y + tb * 0.42; cz = J.dr.z + Math.cos(yaw) * tb; /* Trailblazer chase camera: further back and higher, so the creature no longer fills the lower half of the view */ gun.visible = false; knife.visible = false; }
+      if (J.dr) { const fpT = J.dr.a18 === "thrash" && typeof XCA !== "undefined" && XCA.on; if (!fpT) { const tb = J.dr.tb ? 2.3 : 0; cx = J.dr.x + Math.sin(yaw) * tb; cy = J.dr.y + tb * 0.42; cz = J.dr.z + Math.cos(yaw) * tb; /* Trailblazer chase camera: further back and higher, so the creature no longer fills the lower half of the view */ } gun.visible = false; knife.visible = false; } // Gekko Thrash: the authored X cast plays in first person for its XCA window, then the chase camera takes over
       if (shk > 0) { shk = Math.max(0, shk - 0.015); cx += (Math.random() - 0.5) * shk; cy += (Math.random() - 0.5) * shk * 0.6; cz += (Math.random() - 0.5) * shk; }
       // no head bob: the camera stays level while moving, as in Valorant
       // G14 landing dip (phase 2A): VALORANT drops the eye briefly on a landing, no pitch kick: drop 0.012 m per m/s of fall speed above 2 (cap 0.10 m; a 6.6 m/s jump lands at ~0.055 m), down in 0.05 s, back up over 0.22 s (estimates; no clean reference)
@@ -38130,8 +38130,8 @@ addEventListener("keydown", (e) => { if (e.repeat || typeof xRecall !== "functio
 { const a18FpJ = jKey; jKey = function (code) {
     if (typeof XAF !== "undefined" && typeof code === "string" && /^Key[CQEX]$/.test(code)) XAF.nk = code[3].toLowerCase(); // the nk wrapper in the FP block sits under the a18 wrapper: a18 keys never reach it
     const on = A18SET.has(J.pick) && typeof code === "string" && /^Key[CQEX]$/.test(code) && typeof jOn === "function" && jOn() && player.hp > 0 && !(mode === "five" && FV.buy > 0 && FV.menu) && !(NET.socket && MP.st === "game" && (MP.m5 || NET.tab));
-    const s0 = on ? xCaSig() : 0, r = a18FpJ.apply(this, arguments);
-    if (on && !(J.dr && J.dr.a18)) { try { if (xCaSig() !== s0) xCaStart(XCA_T[(ABI_M[J.pick] || ABI_M.Jett)["CQEX".indexOf(code[3])]] || "cast"); } catch (e) {} }
+    const dr0 = !!(J.dr && J.dr.a18), s0 = on ? xCaSig() : 0, r = a18FpJ.apply(this, arguments);
+    if (on && !dr0 && (!(J.dr && J.dr.a18) || (J.pick === "Gekko" && code === "KeyX"))) { try { if (xCaSig() !== s0) xCaStart(XCA_T[(ABI_M[J.pick] || ABI_M.Jett)["CQEX".indexOf(code[3])]] || "cast"); } catch (e) {} } // Gekko X (Thrash): play its authored cast clip first; recasts / cancels and Tejo's drone stay silent
     return r; }; }
 // Equip release must reach this final dispatch, not the pre-A18 captured jKey. Other kits retain their prior release path.
 const a18CastKey0 = XABT.castKey; XABT.castKey = code => (J.pick === "Deadlock" && code === "KeyC") || (typeof a18EqOff === "function" && a18EqOff(code)) ? jKey(code) : (a18CastKey0 || xEqKey0)(code);

@@ -816,8 +816,8 @@ addEventListener("keydown", (e) => { if (e.repeat || typeof xRecall !== "functio
 { const a18FpJ = jKey; jKey = function (code) {
     if (typeof XAF !== "undefined" && typeof code === "string" && /^Key[CQEX]$/.test(code)) XAF.nk = code[3].toLowerCase(); // the nk wrapper in the FP block sits under the a18 wrapper: a18 keys never reach it
     const on = A18SET.has(J.pick) && typeof code === "string" && /^Key[CQEX]$/.test(code) && typeof jOn === "function" && jOn() && player.hp > 0 && !(mode === "five" && FV.buy > 0 && FV.menu) && !(NET.socket && MP.st === "game" && (MP.m5 || NET.tab));
-    const s0 = on ? xCaSig() : 0, r = a18FpJ.apply(this, arguments);
-    if (on && !(J.dr && J.dr.a18)) { try { if (xCaSig() !== s0) xCaStart(XCA_T[(ABI_M[J.pick] || ABI_M.Jett)["CQEX".indexOf(code[3])]] || "cast"); } catch (e) {} }
+    const dr0 = !!(J.dr && J.dr.a18), s0 = on ? xCaSig() : 0, r = a18FpJ.apply(this, arguments);
+    if (on && !dr0 && (!(J.dr && J.dr.a18) || (J.pick === "Gekko" && code === "KeyX"))) { try { if (xCaSig() !== s0) xCaStart(XCA_T[(ABI_M[J.pick] || ABI_M.Jett)["CQEX".indexOf(code[3])]] || "cast"); } catch (e) {} } // Gekko X (Thrash): play its authored cast clip first; recasts / cancels and Tejo's drone stay silent
     return r; }; }
 // Equip release must reach this final dispatch, not the pre-A18 captured jKey. Other kits retain their prior release path.
 const a18CastKey0 = XABT.castKey; XABT.castKey = code => (J.pick === "Deadlock" && code === "KeyC") || (typeof a18EqOff === "function" && a18EqOff(code)) ? jKey(code) : (a18CastKey0 || xEqKey0)(code);
