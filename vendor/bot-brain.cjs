@@ -797,7 +797,7 @@
  // in sight, a remembered one (seen / heard within ULTX.memAge s; never the real position) inside the band (Hunter's Fury
  // and Seekers reach round corners, Rolling Thunder goes through walls, Run It Back before a re-peek, the Showstopper (1.4 s)
  // and Tour De Force (2.3 s) equipped behind cover before the re-peek: drawn mid-fight the bot died holding them); 'mateCorpse' (Sage:
- // a dead teammate within ULTX.corpse.Sage m, no enemy in sight - lane-adad: 15 -> 25 m, a Sage walks across a site to a
+ // a dead teammate within ULTX.corpse.Sage m (a seen enemy does not block it: the real kit only needs a dead ally) - lane-adad: 15 -> 25 m, a Sage walks across a site to a
  // body when nothing is in sight; at 15 m a lost-to-chaos round had bodies 20-30 m off for seconds and no rez); 'foeCorpse' (Cypher: a dead enemy close by); 'spike' (Killjoy: Lockdown
  // on a planted Spike it plays around; Omen: From the Shadows to a far planted Spike on a retake; 'mem' for Omen = behind
  // a remembered enemy 20-60 m off, the flank; Killjoy 'mem' = Lockdown on a site / choke a remembered enemy holds; Phoenix
@@ -811,7 +811,7 @@
   mem:{Jett:[0,25],Sova:[8,60],Skye:[4,50],Breach:[10,38],Phoenix:[0,25],Raze:[6,35],Chamber:[10,60],Omen:[20,60],Killjoy:[8,30]},corpse:{Sage:25,Cypher:16},kj:30,omen:[28,95]};
  function ultCall(agent,s){if(!s)return null;const S=ULTX.see[agent];if(S&&s.see&&s.dist>=S[0]&&s.dist<=S[1])return 'enemy';
   const M=ULTX.mem[agent];if(M&&!s.see&&s.memD!=null&&s.memAge<=ULTX.memAge&&s.memD>=M[0]&&s.memD<=M[1])return 'mem';
-  if(agent==='Sage'&&!s.see&&s.mateCorpseD!=null&&s.mateCorpseD<=ULTX.corpse.Sage)return 'mateCorpse';
+  if(agent==='Sage'&&s.mateCorpseD!=null&&s.mateCorpseD<=ULTX.corpse.Sage)return 'mateCorpse';
   if(agent==='Cypher'&&!s.see&&s.foeCorpseD!=null&&s.foeCorpseD<=ULTX.corpse.Cypher)return 'foeCorpse';
   if(agent==='Killjoy'&&s.planted&&s.spikeD!=null&&s.spikeD<=ULTX.kj)return 'spike';
   if(agent==='Omen'&&!s.see&&s.planted&&!s.atk&&s.spikeD!=null&&s.spikeD>=ULTX.omen[0]&&s.spikeD<=ULTX.omen[1])return 'spike';
