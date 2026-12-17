@@ -3,8 +3,8 @@
 //  - FIRE -> effect (aftershock, flashpoint, faultLine, rollingThunder, curveball, leer): the equip flow's hand release
 //    (XAB_REL, client XABT.rel) happens before the cast reaches the server, so the server fuse is the windup minus it (wf).
 //  - arm time from placement (trapwire, trademark, blastPack damage, lockdown): counted from the cast.
-//  - ult gun equip time (showstopper, tourDeForce): the gun cannot fire until it is up.
-export const WINDUP={aftershock:2.2,flashpoint:.5,faultLine:1.1,rollingThunder:1.2,curveball:.6,leer:.4,lockdown:13,trapwire:.7,trademark:2,blastPack:1.5,showstopper:1.4,tourDeForce:2.3};
+//  - ult gun / weapon equip time (showstopper, tourDeForce, headhunter, bladeStorm): the weapon cannot fire until it is up.
+export const WINDUP={aftershock:2.2,flashpoint:.5,faultLine:1.1,rollingThunder:1.2,curveball:.6,leer:.4,lockdown:13,trapwire:.7,trademark:2,blastPack:1.5,showstopper:1.4,tourDeForce:2.3,headhunter:.3,bladeStorm:1.02};
 export const XAB_REL=.2;
 export const wf=k=>Math.max(0,Math.round((WINDUP[k]-XAB_REL)*1e6)/1e6);
 // Ability unequip + weapon re-equip (qa-34). wiki.playvalorant.com Abilities: "After casting an ability, an agent will reequip
