@@ -14406,6 +14406,7 @@ function xWarmLazy() { return xNoRng(() => { const warm = []; try {
   if (XWARM) warm.push(XWARM);
   if (XWARM_BAR) warm.push(XWARM_BAR);
   try { const m = new THREE.Mesh(smokeGeo, xCbM()); m.frustumCulled = false; m.raycast = () => {}; warm.push(m); if (XCBT && renderer.initTexture) renderer.initTexture(XCBT); } catch (e) {}
+  try { const m = new THREE.Mesh(slowGeo, slowMat()); m.frustumCulled = false; m.raycast = () => {}; warm.push(m); if (SLM && SLM.t && renderer.initTexture) renderer.initTexture(SLM.t); } catch (e) {} // Sage Slow Orb field (slowMat): its 256 px ice texture was uploaded by the first bot Slow Orb
   try { if (renderer.initTexture && typeof jfxWispTex === "function") for (const f of [jfxWispTex, jfxGlowTex, jfxPuffTex, jfxDomeTex]) renderer.initTexture(f()); } catch (e) {} // Jett's wisp / glow / puff / dome canvas textures (jfx sprites of Updraft, Tailwind, Cloudburst, Blade Storm): uploaded by the first cast otherwise // Cloudburst smoke ball (xCbM): its shader program and 256 streak texture were built by the first Cloudburst cast
   try { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), rvMat); m.frustumCulled = false; m.raycast = () => {}; warm.push(m); } catch (e) {} // bug 11: reveal outline (rvAdd) // Barrier Orb segments (xBarMake: clones of its material, same program)
   try { const g = ryLeerGet(); g.scale.setScalar(1); warm.push(g); } catch (e) {} // bug 5: Reyna's Leer eye (pooled; free again once the caller removes it) - its additive / pupil programs were linked by the first cast mid-round
