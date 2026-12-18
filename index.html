@@ -3586,8 +3586,8 @@ body:has(#game[style*="display: block"]) #xMicBtn.on::before{filter:brightness(0
 <style id="xHudTop">
 /* top bar like VALORANT: teal/red gradient bands fading outward, plain timer, score inside the band, bar under each portrait */
 @media (min-width:821px){
-  #game .x-top .x-al{background:linear-gradient(90deg,rgba(80,220,175,.06),rgba(64,196,160,.62) 70%,rgba(64,196,160,.7))!important;clip-path:polygon(14px 0,100% 0,100% 100%,0 100%,0 14px)!important;box-shadow:none!important;border:0!important;color:transparent!important;font-size:0!important}
-  #game .x-top .x-al.x-en{background:linear-gradient(270deg,rgba(255,110,100,.06),rgba(226,84,78,.66) 70%,rgba(226,84,78,.74))!important;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)!important}
+  #game .x-top .x-al{background:linear-gradient(90deg,rgba(64,196,160,.3),rgba(64,196,160,.62) 60%,rgba(64,196,160,.7))!important;clip-path:polygon(14px 0,100% 0,100% 100%,0 100%,0 14px)!important;box-shadow:none!important;border:0!important;color:transparent!important;font-size:0!important}
+  #game .x-top .x-al.x-en{background:linear-gradient(270deg,rgba(226,84,78,.3),rgba(226,84,78,.66) 60%,rgba(226,84,78,.74))!important;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)!important}
   #game .x-top .x-al>b{display:none!important}
   #game .x-top .x-al .x-pp i{border-radius:0!important;box-shadow:none!important;outline:0!important}
   #game .x-top .x-al .x-pp i::after{height:3px!important;left:15%!important;right:15%!important;bottom:-6px!important;border-radius:0!important;background:#fff!important;opacity:.9}
@@ -3595,8 +3595,9 @@ body:has(#game[style*="display: block"]) #xMicBtn.on::before{filter:brightness(0
   #game .x-top .x-sc b,#game .x-top .x-sc b:first-child,#game .x-top .x-sc b:last-child{background:linear-gradient(90deg,rgba(64,196,160,.7),rgba(64,196,160,.7))!important;box-shadow:none!important;border:0!important;color:#fff!important;font-weight:500!important;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,0 100%)!important;padding:0 14px 0 6px!important;min-width:44px!important}
   #game .x-top .x-sc b:last-child{background:rgba(226,84,78,.74)!important;clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)!important;padding:0 6px 0 14px!important}
   #game .x-top .x-tm::before{display:none!important;content:none!important}
-  #game .x-top .x-al .x-pp i{height:calc(var(--hud-bar) - 11px)!important;width:calc(var(--hud-bar) - 11px)!important;margin-top:-5px!important}
-  #game .x-top .x-al .x-pp i::after{bottom:-6px!important}
+  #game .x-top .x-al .x-pp i{height:calc(var(--hud-bar) - 9px)!important;width:calc(var(--hud-bar) - 9px)!important;margin-top:-5px!important}
+  #game .x-top .x-al .x-pp i::after{bottom:-5px!important;height:2px!important}
+  #game .x-top .x-al .x-pp{overflow:visible!important}
   #game .x-top .x-tm,#game .x-top #xTm{background:transparent!important;border:0!important;box-shadow:none!important;clip-path:none!important;color:#fff!important;font-weight:500!important;text-shadow:0 1px 3px rgba(0,0,0,.45)!important}
 }
 </style>
