@@ -187,7 +187,7 @@ function vfWarm(r,only){const add=R=>{if(R&&!VF_WARMQ.includes(R))VF_WARMQ.push(
 function vfWarmFlush(r,draw){const V=VF_VIEW.scene,roots=VF_WARMQ.splice(0),add=[],hid=[],cul=[];let n=0;
   for(const R of roots)if(R.parent!==V){add.push([R,R.parent,R.visible,R.parent?R.parent.children.indexOf(R):-1]);V.add(R);R.visible=true;}
   // a weapon glTF queued by the loading gate (xvFPPreload) keeps its frustum culling (its rigs turn it off): off for this draw
-  V.traverse(o=>{if(!o.visible&&o!==V){hid.push(o);o.visible=true;}if(o.isMesh){n++;if(o.frustumCulled){cul.push(o);o.frustumCulled=false;}}});
+  const phw=typeof xWsPh==='function'&&xWsPh();V.traverse(o=>{if(!o.visible&&o!==V){if(phw)return;hid.push(o);o.visible=true;}if(o.isMesh){n++;if(o.frustumCulled){cul.push(o);o.frustumCulled=false;}}});
   const sc=r.getScissor(new THREE.Vector4()),st=r.getScissorTest(),auto=r.autoClear;
   try{r.autoClear=false;r.setScissorTest(true);r.setScissor(0,0,1,1);VF_VIEW.camera.aspect=camera.aspect;VF_VIEW.camera.updateProjectionMatrix();draw(V,VF_VIEW.camera);}catch(e){console.warn('viewmodel warmup',e);}
   finally{r.setScissor(sc);r.setScissorTest(st);r.autoClear=auto;}

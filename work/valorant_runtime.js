@@ -41,7 +41,9 @@ var XV = { config: window.VALORANT_ASSETS || {}, cache: {}, agents: {}, guns: {}
 function xvGlassPrep(g) { if (g && g.scene) g.scene.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { if (m && /BattleRifle_S0_Glass/.test(m.name)) m.transparent = true; }); }); }
 function xvLoad(name) {
   if (!XV.cache[name]) XV.cache[name] = new Promise((resolve, reject) => {
-    new THREE.GLTFLoader().load('models/valorant/' + name + '.glb', (g) => { try { xvGlassPrep(g); } catch (e) {} resolve(g); }, undefined, reject);
+    let url = 'models/valorant/' + name + '.glb';
+    try { if (xvaPhone(name + '.glb') && typeof vsAssetHas === 'function' && vsAssetHas('models/valorant-m/' + name + '.glb')) url = 'models/valorant-m/' + name + '.glb'; } catch (e) {}
+    new THREE.GLTFLoader().load(url, (g) => { try { xvGlassPrep(g); } catch (e) {} resolve(g); }, undefined, reject);
   }).catch((e) => { XV.failures[name] = String(e); delete XV.cache[name]; throw e; });
   return XV.cache[name];
 }
@@ -106,7 +108,7 @@ function xvAgentName(n) { const a = xAgOf(n); return XUB_AG[a] ? a : Object.keys
 // repeat visits skip the network, and integrity-checked before it is stored. Kits are built in pick order.
 var XVA = { files: (window.VALORANT_AGENT_FILES || {}).files || {}, dir: 'models/valorant/agents/', buf: {}, got: {}, kits: {}, loco: null, cache: null, subs: [], tries: 4, wait: 800, started: false };
 function xvaPhone(f) { try { return /\.glb$/.test(f) && ((typeof xLowDev !== 'undefined' && xLowDev) || (typeof nmIOSWebKit === 'function' && nmIOSWebKit())) && !/[?&]fulltex\b/.test(location.search || ''); } catch (e) { return false; } }
-function xvaUrl(f) { const m = XVA.files[f]; return XVA.dir + f + (m && m.sha256 ? '?v=' + m.sha256.slice(0, 16) : ''); }
+function xvaUrl(f) { const m = XVA.files[f]; try { if (xvaPhone(f) && typeof vsAssetHas === 'function' && vsAssetHas('models/valorant/agents-m/' + f)) return 'models/valorant/agents-m/' + f; } catch (e) {} return XVA.dir + f + (m && m.sha256 ? '?v=' + m.sha256.slice(0, 16) : ''); }
 function xvaNotify() { XVA.subs.slice().forEach((f) => { try { f(); } catch (e) {} }); }
 function xvaHex(b) { return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join(''); }
 function xvaCache() {
@@ -137,7 +139,7 @@ function xvaFetch(f) {
   if (XVA.buf[f]) return XVA.buf[f];
   const url = xvaUrl(f);
   return XVA.buf[f] = xvaCache().then((c) => Promise.resolve(c && c.match(url)).catch(() => null).then((hit) => hit ? hit.arrayBuffer() : xvaDownload(f, url).then((b) => {
-    if (c) xvaVerify(f, b).then((ok) => { if (ok) return c.put(url, new Response(b.slice(0), { headers: { 'content-type': 'application/octet-stream' } })); console.warn('agent asset hash mismatch, not cached: ' + f); }).catch(() => {});
+    if (c) (xvaPhone(f) ? Promise.resolve(true) : xvaVerify(f, b)).then((ok) => { if (ok) return c.put(url, new Response(b.slice(0), { headers: { 'content-type': 'application/octet-stream' } })); console.warn('agent asset hash mismatch, not cached: ' + f); }).catch(() => {});
     return b;
   }))).then((b) => { XVA.got[f] = b.byteLength; xvaNotify(); return b; }).catch((e) => { delete XVA.buf[f]; XVA.got[f] = 0; throw e; });
 }
