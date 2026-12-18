@@ -3486,9 +3486,6 @@ body.x-obs-on #xReplay{display:none!important}
   #game #xAb #xPips{height:clamp(4px,.42vw,6px)!important;gap:clamp(2px,.2vw,3px)!important}
   #game #xAb #jX .x-pip{width:clamp(3.4px,.29vw,4.4px)!important;height:clamp(3.4px,.29vw,4.4px)!important;min-width:0!important;border-width:1px!important;background:rgba(214,224,222,.38)!important;border-color:rgba(23,37,40,.85)!important}
   #game #xAb #jX .x-pip.on{background:#b9fff0!important;border-color:#ecfffb!important;box-shadow:0 0 3px rgba(95,231,201,.6)!important}
-  /* two-charge abilities read as two segments, like the real plate (teal while charged, pale once spent) */
-  #game #xAb .x-as:has(.x-pp s:nth-child(2)):not(.off)>i{background:linear-gradient(90deg,transparent calc(50% - 1.5px),rgba(10,28,28,.5) calc(50% - 1.5px),rgba(10,28,28,.5) calc(50% + 1.5px),transparent calc(50% + 1.5px)),linear-gradient(180deg,#a6fbe9 0%,#6cefd5 50%,#34cfb3 100%)!important}
-  #game #xAb .x-as:has(.x-pp s:nth-child(2):not(.on)):not(.off)>i{background:linear-gradient(90deg,transparent calc(50% - 1.5px),rgba(10,28,28,.5) calc(50% - 1.5px),rgba(10,28,28,.5) calc(50% + 1.5px),transparent calc(50% + 1.5px)),linear-gradient(90deg,#a6fbe9 0%,#6cefd5 28%,#34cfb3 47%,rgba(248,246,240,.62) 50%,rgba(222,228,228,.52) 54%,rgba(194,201,201,.5) 100%)!important}
   #game .x-bl::before{content:""!important;position:absolute!important;display:block!important;left:100%!important;right:auto!important;bottom:2px!important;width:clamp(40px,3.8vw,60px)!important;height:clamp(26px,2.5vw,38px)!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M0 59H28L62 12H100' fill='none' stroke='%23f4f1e8' stroke-opacity='.85' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") left bottom/100% 100% no-repeat!important;pointer-events:none!important}
   #game .x-brs .x-br::before{content:""!important;position:absolute!important;display:block!important;right:100%!important;left:auto!important;bottom:2px!important;width:clamp(40px,3.8vw,60px)!important;height:clamp(26px,2.5vw,38px)!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M0 12H38L72 59H100' fill='none' stroke='%23f4f1e8' stroke-opacity='.85' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") left bottom/100% 100% no-repeat!important;pointer-events:none!important}
   /* low health: red slanted wash behind the number */
@@ -3555,6 +3552,31 @@ body:has(#game[style*="display: block"]) #xMicBtn.on::before{filter:brightness(0
   /* health and ammo ride the rails: numbers sit on the flat run, right/left of the slope */
   #game .hud.x-bl{right:calc(50vw + 317 * var(--u))!important;bottom:calc(var(--hud-bottom) + 18 * var(--u))!important}
   #game .x-brs .x-br{left:calc(50vw + 317 * var(--u))!important;bottom:calc(var(--hud-bottom) + 18 * var(--u))!important}
+}
+</style>
+<style id="xHudFix">
+/* colors from SPELLS BAR.svg only: teal #5FEEB8 + white. Charge pips become small diamonds, top bar gets even slots, toast clears the bar. */
+@media (min-width:821px){
+  #game #xAb .x-as.off>i,#game #xAb .x-as.off:not(#jX)>i,#game #xAb #jX:not(.rdy)>i{background:rgba(255,255,255,.3)!important}
+  #game #xAb .x-as:not(.off)>i,#game #xAb #jX.rdy>i{background:#5feeb8!important}
+  #game #xAb .x-as.off .x-ai,#game #xAb .x-as.x-empty .x-ai{opacity:.5!important;filter:none!important}
+  #game #xAb .x-as em,#game #xAb .x-as>span:not(#xPips){display:none!important}
+  #game #xAb .x-as .x-pp{display:flex!important;position:absolute!important;left:0!important;right:0!important;bottom:calc(35 * var(--u))!important;top:auto!important;height:calc(7 * var(--u))!important;justify-content:center!important;align-items:center!important;gap:calc(4 * var(--u))!important;margin:0!important;padding:0!important;text-decoration:none!important;pointer-events:none!important}
+  #game #xAb .x-as .x-pp s{display:block!important;position:static!important;width:calc(4.5 * var(--u))!important;height:calc(4.5 * var(--u))!important;min-width:3px!important;min-height:3px!important;margin:0!important;padding:0!important;transform:rotate(45deg)!important;border:1px solid rgba(255,255,255,.7)!important;border-radius:0!important;background:transparent!important;clip-path:none!important;box-shadow:none!important;text-decoration:none!important}
+  #game #xAb .x-as .x-pp s::before,#game #xAb .x-as .x-pp s::after{display:none!important;content:none!important}
+  #game #xAb .x-as .x-pp s.on{background:#5feeb8!important;border-color:#5feeb8!important}
+  /* top bar: five even portrait slots per side, no skew, readable dead state */
+  #game .x-top .x-al,#game .x-top .x-en{min-width:calc(5 * (var(--hud-bar) - 4px) + 4 * 6px + 28px)!important;width:calc(5 * (var(--hud-bar) - 4px) + 4 * 6px + 28px)!important;justify-content:center!important;align-items:center!important;padding:0 14px!important;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)!important}
+  #game .x-top .x-en{clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)!important}
+  #game .x-top .x-pp{gap:6px!important;align-items:center!important}
+  #game .x-top .x-pp i{width:calc(var(--hud-bar) - 4px)!important;height:calc(var(--hud-bar) - 4px)!important;clip-path:none!important;border-radius:2px!important}
+  #game .x-top .x-pp i::after{left:0!important;right:0!important;bottom:-3px!important}
+  #game .x-top .x-pp i.dead{filter:grayscale(1)!important;opacity:.55!important}
+  /* frame line stays above the bars with a shallow V; toast sits below the timer chevron */
+  #game .hud.x-top::before{height:calc(var(--hud-bar) + 8px)!important}
+  #toast{top:calc(var(--hud-bar) + 34px)!important}
+  #game .x-ki{bottom:calc(var(--hud-bottom) + 100 * var(--u) + 18px)!important}
+  #game .x-brs .x-br,#game .hud.x-bl{bottom:calc(var(--hud-bottom) + 22 * var(--u))!important}
 }
 </style>
 <div id="game">
