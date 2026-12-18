@@ -3467,16 +3467,25 @@ body.x-obs-on #xReplay{display:none!important}
 /* HUD calm pass (18 Dec): sizes and clutter brought back to VALORANT proportions. Top-left minimap, top-centre score bar, bottom-centre
    health | abilities | ammo, small ally loadout list in the buy phase only. Numerals ~40 px, ability icons ~32 px, no connector lines. */
 @media (min-width:821px){
-  #game{--hud-bar:clamp(28px,2.55vw,40px);--hud-slot:clamp(50px,4.5vw,72px);--hud-gap:clamp(6px,.6vw,10px);--hud-slot-h:clamp(64px,5.7vw,86px);--hud-icon:clamp(24px,2.2vw,34px);--hud-icon-x:clamp(26px,2.35vw,36px);--hud-plate-h:clamp(12px,1.05vw,16px);--hud-plate-b:clamp(14px,1.3vw,20px);--hud-num:clamp(30px,2.9vw,44px);--hud-res:clamp(18px,1.7vw,26px);--hud-vital-lift:0px;--hud-bottom:clamp(10px,1.1vw,18px);--x-marg:clamp(2px,.3vw,6px)}
+  #game{--hud-bar:clamp(28px,2.55vw,40px);--hud-slot:clamp(50px,4.5vw,72px);--hud-gap:clamp(6px,.6vw,10px);--hud-slot-h:clamp(64px,5.7vw,86px);--hud-icon:clamp(26px,2.42vw,37px);--hud-icon-x:clamp(27px,2.5vw,38px);--hud-plate-h:clamp(12px,1.05vw,16px);--hud-plate-b:clamp(14px,1.3vw,20px);--hud-num:clamp(30px,2.9vw,44px);--hud-res:clamp(18px,1.7vw,26px);--hud-vital-lift:0px;--hud-bottom:clamp(10px,1.1vw,18px);--x-marg:clamp(2px,.3vw,6px)}
   #game .hud.x-bl{left:auto!important;right:calc(50vw + var(--hud-slot) * 2 + var(--hud-gap) * 1.5 + clamp(40px,3.8vw,60px))!important;height:auto!important;bottom:calc(var(--hud-bottom) + 2px)!important}
   #game .x-bl #xArm{width:clamp(20px,1.7vw,26px)!important;height:clamp(24px,2vw,30px)!important;margin-bottom:3px!important;font-size:clamp(9px,.8vw,12px)!important}
   #game .x-brs .x-br{right:auto!important;left:calc(50vw + var(--hud-slot) * 2 + var(--hud-gap) * 1.5 + clamp(40px,3.8vw,60px))!important;bottom:calc(var(--hud-bottom) + 2px)!important}
   #game .x-brs .x-br em{width:clamp(11px,1vw,15px)!important;height:clamp(12px,1.1vw,16px)!important}
   #game #xAb .x-as b{font-size:clamp(9px,.78vw,11px)!important}
   #game .x-top .x-al,#game .x-top .x-en{min-width:clamp(150px,14.5vw,250px)!important}
-  #game #xMap{width:clamp(170px,17vw,270px)!important;height:clamp(170px,17vw,270px)!important;left:clamp(12px,1.4vw,24px)!important;top:clamp(14px,1.4vw,24px)!important}
+  #game #xMap{border-radius:50%!important;clip-path:circle(50%)!important;background:rgba(10,16,22,.38)!important;box-shadow:inset 0 0 0 1px rgba(236,232,225,.3)!important;width:clamp(170px,17vw,270px)!important;height:clamp(170px,17vw,270px)!important;left:clamp(12px,1.4vw,24px)!important;top:clamp(14px,1.4vw,24px)!important}
   /* connector lines: health -> abilities -> ammo, sloped up to the plate row then flat, as in the real bar */
-  #game #xAb{--G:clamp(40px,3.8vw,60px)}
+  #game #xAb{--G:clamp(40px,3.8vw,60px);--xi-top:clamp(2px,.28vw,5px)!important;--pip-b:calc(var(--plate-b) + var(--plate-h) + 1px)!important}
+  /* ability glyphs: crisp white when charged, readable pale grey when unbought; X pips stay tiny dots between icon and plate */
+  #game #xAb .x-ai{opacity:1!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))!important}
+  #game #xAb .x-as:not(.off) .x-ai{opacity:1!important;filter:drop-shadow(0 0 4px rgba(250,246,236,.2)) drop-shadow(0 1px 2px rgba(0,0,0,.7))!important}
+  #game #xAb .x-as.off .x-ai,#game #xAb .x-as.x-empty .x-ai{opacity:.78!important;filter:grayscale(.2) brightness(1.04) drop-shadow(0 1px 2px rgba(0,0,0,.6))!important}
+  #game #xAb #jX:not(.rdy) .x-ai{opacity:.86!important;filter:grayscale(.12) drop-shadow(0 1px 2px rgba(0,0,0,.65))!important}
+  #game #xAb #jX.rdy .x-ai{opacity:1!important;filter:drop-shadow(0 0 4px rgba(250,246,236,.24)) drop-shadow(0 1px 2px rgba(0,0,0,.7))!important}
+  #game #xAb #xPips{height:clamp(4px,.42vw,6px)!important;gap:clamp(2px,.2vw,3px)!important}
+  #game #xAb #jX .x-pip{width:clamp(3.4px,.29vw,4.4px)!important;height:clamp(3.4px,.29vw,4.4px)!important;min-width:0!important;border-width:1px!important;background:rgba(214,224,222,.38)!important;border-color:rgba(23,37,40,.85)!important}
+  #game #xAb #jX .x-pip.on{background:#b9fff0!important;border-color:#ecfffb!important;box-shadow:0 0 3px rgba(95,231,201,.6)!important}
   #game .x-bl::before{content:""!important;position:absolute!important;display:block!important;left:100%!important;right:auto!important;bottom:2px!important;width:clamp(40px,3.8vw,60px)!important;height:clamp(26px,2.5vw,38px)!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M0 59H28L62 12H100' fill='none' stroke='%23f4f1e8' stroke-opacity='.85' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") left bottom/100% 100% no-repeat!important;pointer-events:none!important}
   #game .x-brs .x-br::before{content:""!important;position:absolute!important;display:block!important;right:100%!important;left:auto!important;bottom:2px!important;width:clamp(40px,3.8vw,60px)!important;height:clamp(26px,2.5vw,38px)!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M0 12H38L72 59H100' fill='none' stroke='%23f4f1e8' stroke-opacity='.85' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") left bottom/100% 100% no-repeat!important;pointer-events:none!important}
   /* low health: red slanted wash behind the number */
@@ -3492,6 +3501,21 @@ body.x-obs-on #xReplay{display:none!important}
 .x-obs.x-buy .x-obr{height:clamp(22px,2.2vw,28px)!important;background:linear-gradient(90deg,rgba(10,16,22,.62),rgba(10,16,22,.18))!important;border-left:2px solid rgba(236,232,225,.5)!important}
 .x-obs.x-buy .x-obh,.x-obs.x-buy .x-obu{display:none!important}
 .x-obs.x-buy .x-obm p{margin:0!important}
+/* in-match calm: ult-ready toast sits small above the ability bar (no 40 px star over the view) */
+.x-ur{position:fixed!important;left:50%!important;top:auto!important;bottom:calc(var(--hud-bottom,12px) + var(--hud-slot-h,clamp(64px,5.7vw,86px)) + 12px)!important;transform:translateX(-50%)!important;gap:1px!important;padding:3px 10px!important;background:rgba(11,17,24,.42)!important;border-radius:2px!important;text-shadow:0 1px 2px rgba(0,0,0,.85)!important}
+.x-ur::before{display:none!important}
+.x-ur b{font:600 clamp(10px,.82vw,12px)/1.15 var(--hf,"Arial Narrow",Arial,sans-serif)!important;letter-spacing:.1em!important;text-transform:uppercase!important;color:#f4f2ec!important}
+.x-ur small{font:500 clamp(8px,.68vw,10px)/1.15 var(--hf,"Arial Narrow",Arial,sans-serif)!important;letter-spacing:.16em!important;color:#9fe0d4!important}
+/* in-match toast: slim subtitle under the score bar, not a bordered plate across the view */
+body:has(#game[style*="display: block"]) #toast{top:clamp(52px,4.6vw,68px)!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:min(70vw,560px)!important;padding:3px 12px!important;background:rgba(11,17,24,.46)!important;color:#f4f2ec!important;border:0!important;border-bottom:1px solid rgba(159,224,212,.4)!important;border-radius:2px!important;font:600 clamp(9px,.78vw,11px)/1.35 var(--hf,"Arial Narrow",Arial,sans-serif)!important;letter-spacing:.14em!important;text-transform:uppercase!important;text-shadow:0 1px 2px rgba(0,0,0,.85)!important;box-shadow:none!important}
+/* in-match voice: tuck the mic chip into the top-right corner so it never covers credits or the weapon view */
+body:has(#game[style*="display: block"]) #xVoice{top:clamp(8px,.9vw,12px)!important;right:clamp(8px,.9vw,12px)!important;bottom:auto!important;gap:5px!important;max-width:min(260px,52vw)!important;padding:2px 3px!important;background:rgba(11,17,24,.34)!important;border:1px solid rgba(236,232,225,.14)!important;color:rgba(236,232,225,.85)!important;font:500 10px/1.2 var(--hf,"Arial Narrow",Arial,sans-serif)!important;z-index:20!important;opacity:.55!important}
+body:has(#game[style*="display: block"]) #xMicBtn{min-height:20px!important;padding:0 7px!important;border:1px solid rgba(236,232,225,.28)!important;color:rgba(236,232,225,.9)!important;font:600 8.5px/1 var(--hf,"Arial Narrow",Arial,sans-serif)!important;letter-spacing:.08em!important;text-transform:uppercase!important;background:transparent!important}
+body:has(#game[style*="display: block"]) #xMicBtn.on{background:#ff4655!important;border-color:#ff4655!important;color:#fff!important}
+body:has(#game[style*="display: block"]) #xVoiceWho:not(.talk){display:none!important}
+body:has(#game[style*="display: block"]) #xVoiceWho{color:rgba(236,232,225,.78)!important;font-weight:500!important}
+body:has(#game[style*="display: block"]) #xVoiceWho.talk{color:#7ee787!important}
+body:has(#game[style*="display: block"]) #xVoiceMsg{color:#ffb4b4!important;font-weight:500!important}
 </style>
 <div id="game">
   <div class="hud" id="scope"><i id="xScD" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#ff0000;width:2px;height:2px;opacity:.75"></i></div>
