@@ -2182,6 +2182,7 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
       <span class="x-now" aria-current="page">Home</span>
       <button id="navCareer" data-nav="career" aria-label="Career"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="x-nl">Career</span></button>
       <button id="navInv" data-nav="collection" aria-label="Collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18v13H3z"/><path d="M8 7V4h8v3M3 12h18M11 12v2h2v-2"/></svg><span class="x-nl">Collection</span></button>
+      <button id="navBP" data-nav="battlepass" aria-label="Battlepass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17l-5.9 3.2 1.3-6.6L2.5 9l6.6-.8z"/></svg><span class="x-nl">Battlepass</span></button>
       <button id="navAg" data-nav="agents" aria-label="Agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span class="x-nl">Agents</span></button>
       <button id="setBtn" data-nav="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="x-nl">Settings</span></button>
     </nav>
@@ -2304,7 +2305,7 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <section class="x-qon" id="xOn" aria-labelledby="xOnH">
     <div class="x-qon__h"><h3 id="xOnH">Online</h3><small>Party with friends · the leader picks the mode · bots fill empty slots</small><label class="x-qon__nm">Name <input id="xOnName" placeholder="Your name" maxlength="16" autocomplete="off" spellcheck="false"></label></div>
     <div class="x-qon__row">
-      <div class="x-qon__seg" role="group" aria-label="Online mode"><button type="button" data-om="dm" aria-pressed="false">Deathmatch</button><button type="button" data-om="tdm" aria-pressed="true">Team Deathmatch</button><button type="button" data-om="five" aria-pressed="false">Unrated (Spike)</button><button type="button" data-om="comp" aria-pressed="false">Competitive</button><button type="button" data-om="esc" aria-pressed="false">Escalation</button><button type="button" data-om="swift" aria-pressed="false">Swiftplay</button><button type="button" data-om="sr" aria-pressed="false">Spike Rush</button><button type="button" data-om="rep" aria-pressed="false" hidden style="display:none!important">Replication</button><button type="button" data-om="skm" aria-pressed="false">Skirmish 1v1</button><button type="button" data-om="surf" aria-pressed="false">Surf (solo)</button><button type="button" data-om="aim" aria-pressed="false">Aim Training (solo)</button><button type="button" data-om="range" aria-pressed="false">Range (solo)</button><button type="button" data-om="retake" aria-pressed="false">Retake 3v3</button><button type="button" data-om="rifle" aria-pressed="false">Rifle 2v2</button><button type="button" data-om="duel" aria-pressed="false">Operator Duel</button><button type="button" data-om="custom" aria-pressed="false">Custom (hub)</button></div>
+      <div class="x-qon__seg" role="group" aria-label="Online mode"><button type="button" data-om="dm" aria-pressed="false">Deathmatch</button><button type="button" data-om="tdm" aria-pressed="true">Team Deathmatch</button><button type="button" data-om="five" aria-pressed="false">Unrated (Spike)</button><button type="button" data-om="comp" aria-pressed="false">Competitive</button><button type="button" data-om="premier" aria-pressed="false">Premier</button><button type="button" data-om="esc" aria-pressed="false">Escalation</button><button type="button" data-om="swift" aria-pressed="false">Swiftplay</button><button type="button" data-om="sr" aria-pressed="false">Spike Rush</button><button type="button" data-om="rep" aria-pressed="false" hidden style="display:none!important">Replication</button><button type="button" data-om="skm" aria-pressed="false">Skirmish 1v1</button><button type="button" data-om="surf" aria-pressed="false">Surf (solo)</button><button type="button" data-om="aim" aria-pressed="false">Aim Training (solo)</button><button type="button" data-om="range" aria-pressed="false">Range (solo)</button><button type="button" data-om="retake" aria-pressed="false">Retake 3v3</button><button type="button" data-om="rifle" aria-pressed="false">Rifle 2v2</button><button type="button" data-om="duel" aria-pressed="false">Operator Duel</button><button type="button" data-om="custom" aria-pressed="false">Custom (hub)</button></div>
       <label class="x-qon__nm">Map <select id="xOnMap"><option value="ascent">Ascent</option><option value="bind">Bind</option><option value="haven">Haven</option><option value="split">Split</option><option value="lotus">Lotus</option><option value="breeze">Breeze</option><option value="sunset">Sunset</option><option value="abyss">Abyss</option><option value="fracture">Fracture</option><option value="pearl">Pearl</option><option value="icebox">Icebox</option><option value="random">Random</option></select></label>
       <label class="x-qon__nm">Bots <select id="xOnDiff"><option value="easy">Easy (practice)</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
       <label class="x-qon__nm" id="xOnRankedRow"><input type="checkbox" id="xOnRanked"> Ranked (Retake/Rifle)</label>
@@ -2727,6 +2728,11 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
 <div class="modal" id="mInv"><div class="mbox" role="dialog" aria-labelledby="hInv"><button class="x" data-close aria-label="Close">×</button>
   <h2 id="hInv">Inventory</h2><p>Pick a skin collection for each weapon: Default, Arctic, Ember, Jade, Neon Pulse or Sandstorm. Every weapon and the knife has its own skin. Tap Vandal, Phantom, Operator or Classic to equip it for the retake.</p>
   <div id="invList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;max-height:60vh;overflow-y:auto;overscroll-behavior:contain;padding-right:4px"></div>
+  <div class="row"><button class="play" data-close>Done</button></div>
+</div></div>
+<div class="modal" id="mBP"><div class="mbox" role="dialog" aria-labelledby="hBP"><button class="x" data-close aria-label="Close">×</button>
+  <p class="eyebrow">Free track · saved on your account</p><h2 id="hBP">Battlepass</h2>
+  <div id="xBattlepass"><p>Loading Battlepass…</p></div>
   <div class="row"><button class="play" data-close>Done</button></div>
 </div></div>
 <div class="modal" id="mAg"><div class="mbox" role="dialog" aria-labelledby="hAgR"><button class="x" data-close aria-label="Close">×</button>
@@ -26740,6 +26746,7 @@ function netConnect(create,code,publicRoom){
 }
 function netOpenSocket(create,code,publicRoom){
  const q=new URLSearchParams({code,create:create?'1':'0',mode:MP.mode,map:MP.map==='random'?(MP.mode==='surf'?['boreas','utopia'][Math.floor(Math.random()*2)]:['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'][Math.floor(Math.random()*11)]):MP.map,public:publicRoom?'1':'0',diff:(typeof S!=='undefined'&&S.diff)||'normal',ranked:MP.ranked&&['retake','rifle'].includes(MP.mode)?'1':'0'});
+ if(MP.compq){q.set('compq','1');q.set('expect',String(MP.compq.expect||10));}
  if(NET.reconnecting&&NET.resume)q.set('resume',NET.resume);
  let ws;try{ws=new WebSocket(NET.url.replace(/^http/,'ws')+'/connect?'+q);}catch(e){return netFinishConnection({code:1006,reason:''});}
  try{ws.addEventListener('close',e=>{try{if(window.xCrash)xCrash.ws(e.code,e.reason);}catch(x){}});}catch(e){}/* crash report: every online socket close, code + reason */
@@ -44871,6 +44878,134 @@ body.vs-menu #vsHome{position:absolute!important;inset:64px 0 0 0!important;left
  }
  netProfileStats=netProfileStats2;
  }catch(e){try{console.warn('competitive client unavailable',e);}catch(x){}}
+})();
+</script>
+<script>
+/* Premier and Battlepass client: Premier team create/join/leave, weekly match, queue (/premier) and profile team + next match; free Battlepass tiers, XP, claim rewards (/battlepass), collection unlocks. */
+(function(){
+ try{
+  try{if(typeof NM_NAMES==='object'&&NM_NAMES){NM_NAMES.premier='Premier · 5v5 team ladder';}}catch(e){}
+  try{var acc=new URLSearchParams(location.search).get('account');if(acc&&/^[a-f0-9]{64}$/.test(acc)){localStorage.setItem('vs.serverToken',acc);netSessionToken=acc;}}catch(e){}
+  var st=document.createElement('style');st.id='xBpCss';st.textContent=
+  '#xPremQ{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:14px;padding:10px 14px;background:linear-gradient(180deg,rgba(20,38,50,.97),rgba(10,22,32,.97));border:1px solid #ff4655;border-left:5px solid #ff4655;color:#ece8e1;font:700 12px "Arial Narrow",Roboto Condensed,sans-serif;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 8px 30px rgba(0,0,0,.5);min-width:min(420px,92vw)}'+
+  '#xPremQ .x-pq-b{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}#xPremQ .x-pq-t{color:#ff4655;font-size:11px;letter-spacing:.18em}#xPremQ .x-pq-s{font-weight:600;letter-spacing:.02em;text-transform:none;font-size:12px;opacity:.92}'+
+  '#xPremQ button,#xPremierBox button,#xBattlepass button{font:700 11px inherit;letter-spacing:.1em;text-transform:uppercase;background:transparent;color:#ece8e1;border:1px solid rgba(236,232,225,.4);padding:7px 10px;cursor:pointer}#xPremQ button:hover,#xPremierBox button:hover,#xBattlepass button:hover{border-color:#ff4655;color:#ff4655}'+
+  '#xPremierBox h3,#xBPBox h3{margin:0 0 10px;font-size:13px;letter-spacing:.14em;color:#ff4655}'+
+  '#xPremierBox input,#xPremierBox select{background:#0f1923;border:1px solid #455c67;color:#ece8e1;padding:6px 8px;font-size:12px}#xPremierBox .x-pf{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}'+
+  '#xPremierBox .x-pc{width:52px;height:52px;border:2px solid #ece8e1;flex:none;display:flex;align-items:center;justify-content:center;font:900 13px "Arial Narrow",sans-serif;color:#0f1923}'+
+  '#xPremierBox .x-phead{display:flex;gap:12px;align-items:center}#xPremierBox .x-pn{font:900 20px "Arial Narrow",Roboto Condensed,sans-serif;letter-spacing:.04em;text-transform:uppercase}#xPremierBox .x-ps{font-size:12px;opacity:.85}#xPremierBox .x-pm{font-size:11px;opacity:.75;margin-top:8px}'+
+  '#mBP .mbox{max-width:860px}#xBattlepass .x-bp-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:13px}#xBattlepass .x-bp-bar{height:10px;background:#16212b;border:1px solid #455c67;margin-bottom:12px}#xBattlepass .x-bp-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff4655,#ffb84d)}'+
+  '#xBattlepass .x-bp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:55vh;overflow-y:auto;padding-right:4px}#xBattlepass .x-bp-tier{border:1px solid #455c67;background:rgba(10,22,32,.65);padding:10px;display:flex;flex-direction:column;gap:5px}#xBattlepass .x-bp-tier.on{border-color:#ff4655}#xBattlepass .x-bp-tier.done{opacity:.75}#xBattlepass .x-bp-n{font:900 15px "Arial Narrow",Roboto Condensed,sans-serif;letter-spacing:.06em;text-transform:uppercase}#xBattlepass .x-bp-r{font-size:12px;opacity:.9;flex:1}#xBattlepass .x-bp-x{font-size:10px;opacity:.6;letter-spacing:.08em;text-transform:uppercase}#xBattlepass .x-bp-col{font-size:11px;opacity:.75;margin-top:12px;line-height:1.5}';
+  document.head.appendChild(st);
+  function tokenGet(){var t=typeof netSessionToken!=='undefined'?netSessionToken:null;try{t=t||localStorage.getItem('vs.serverToken');}catch(e){}return t;}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function api(path,body){var headers=body?{'Content-Type':'application/json'}:{};var tok=tokenGet();if(tok)headers.Authorization='Bearer '+tok;return fetch(NET.url+path,{method:body?'POST':'GET',headers:headers,body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return {error:'Server error'};});}).catch(function(){return {error:'Network error'};});}
+  function fmtNext(nm){if(!nm)return 'No Premier match scheduled';return nm.name+' · '+nm.day+' '+nm.time;}
+  // ---- Premier queue ----
+  var PQ={on:false,timer:0};
+  function pqOverlay(show){var el=document.getElementById('xPremQ');if(!show){if(el)el.remove();return el;}if(!el){el=document.createElement('div');el.id='xPremQ';el.innerHTML='<div class="x-pq-b"><span class="x-pq-t">Premier · team queue</span><span class="x-pq-s">Joining the Premier queue…</span></div><button type="button">Cancel</button>';el.querySelector('button').addEventListener('click',function(){pqCancel();});document.body.appendChild(el);}return el;}
+  function pqSet(t){var el=document.getElementById('xPremQ');if(!el)return;var s=el.querySelector('.x-pq-s');if(s&&s.textContent!==t)s.textContent=t;}
+  function pqHandle(r){
+   if(!r||!PQ.on)return;
+   if(r.found){PQ.on=false;if(PQ.timer){clearInterval(PQ.timer);PQ.timer=0;}pqOverlay(false);mpMsg('Premier match found · '+String(r.map||'ascent').replace(/^./,function(c){return c.toUpperCase();})+' · the map was picked by matchmaking');MP.mode='premier';MP.map=r.map;window.xQMap=r.map;MP.ranked=false;MP.compq={expect:r.expect||10};try{netConnect(true,r.code,false);}catch(e){}return;}
+   var el=pqOverlay(true);if(!el)return;
+   if(r.queued===false){pqStop();mpMsg('Premier queue ended');return;}
+   var secs=Math.round((r.elapsed||0)/1000);
+   pqSet('Finding a Premier match ('+(r.players||1)+'/10) · '+secs+'s'+(r.teamId?' · queued with your team':' · solo with a bot team'));
+  }
+  function pqPoll(){if(!PQ.on)return;if(MP.mode!=='premier'){pqCancel();return;}var tok=tokenGet();if(!tok)return;api('/premier',{action:'status',token:tok}).then(pqHandle);}
+  async function pqStart(){
+   if(PQ.on)return pqCancel();
+   if(!MP.name)try{MP.name=(mpEl('xOnName')&&mpEl('xOnName').value)||'Agent';}catch(e){}
+   var token=await netProfileToken();if(!token){mpMsg('Could not create a player profile for Premier');return;}
+   MP.mode='premier';PQ.on=true;pqOverlay(true);pqSet('Joining the Premier queue…');
+   var r=await api('/premier',{action:'queue',token:token,name:MP.name||'Agent',agent:(typeof J!=='undefined'&&J.pick)||'Jett'});
+   if(!PQ.on)return;
+   if(!r||r.error){pqStop();mpMsg('Premier queue unavailable: '+String(r&&r.error||'server error'));return;}
+   pqHandle(r);if(PQ.on&&!PQ.timer)PQ.timer=setInterval(pqPoll,1000);
+  }
+  function pqStop(){PQ.on=false;if(PQ.timer){clearInterval(PQ.timer);PQ.timer=0;}pqOverlay(false);try{if(typeof mpUI==='function')mpUI();}catch(e){}}
+  async function pqCancel(){var was=PQ.on;pqStop();if(was&&tokenGet())await api('/premier',{action:'leaveQueue',token:tokenGet()});mpMsg('Premier queue cancelled');}
+  var mq=mpQuick;mpQuick=async function(mode){var m=mode||MP.mode;if(m==='premier')return pqStart();return mq.apply(this,arguments);};
+  var mc=mpCreate;mpCreate=function(pub,mode){if((mode||MP.mode)==='premier'&&!MP.compq){mpMsg('Premier is played through matchmaking: press Quick Match');return;}return mc.apply(this,arguments);};
+  var ui=mpUI;mpUI=function(){ui.apply(this,arguments);try{
+   var isP=MP.mode==='premier'&&!MP.on,map=mpEl('xOnMap');if(isP&&map){map.disabled=true;map.title='Premier map is picked by matchmaking';}
+   var cb=mpEl('xOnCreate');if(isP&&cb)cb.disabled=true;
+   var qb=mpEl('xOnQuick');if(qb&&MP.mode==='premier')qb.textContent=PQ.on?'Cancel queue':'Quick Match';
+  }catch(e){}};
+  // ---- profile page: Premier team + next match and Battlepass summary ----
+  function renderPremier(box,d,tok){
+   var team=d&&d.team;
+   var h='<h3>PREMIER</h3>';
+   if(team){
+    h+='<div class="x-phead"><span class="x-pc" style="background:'+esc(team.color||'#ff4655')+'" title="Team crest colour">'+esc(team.tag||'')+'</span><div><div class="x-pn">'+esc(team.name)+' <span style="opacity:.65">['+esc(team.tag)+']</span></div>'+
+     '<div class="x-ps">'+esc(team.division)+' Division · '+esc(team.score||0)+' Premier Score · '+esc(team.wins||0)+' W · '+esc(team.losses||0)+' L</div>'+
+     '<div class="x-ps">Next Premier match: '+esc(fmtNext(team.nextMatch||d.nextMatch))+'</div></div></div>';
+    h+='<div class="x-pm">Team code: <b>'+esc(team.code)+'</b> · '+(team.members||[]).length+' / 5 members'+(team.played?(' · this week: '+team.played+' match'+(team.played>1?'es':'')+' played'):'')+'</div>';
+    h+='<div class="x-pf"><button type="button" data-pa="pqueue">Find Premier match</button><button type="button" data-pa="leave">Leave team</button></div>';
+   }else{
+    h+='<div class="x-ps">No team yet. Create a team, join a friend\'s team with its 6 letter code, or play solo with a bot team.</div>';
+    h+='<div class="x-pf"><input id="xPremName" maxlength="24" placeholder="Team name"><input id="xPremTag" maxlength="5" placeholder="TAG"><input id="xPremColor" type="color" value="#ff4655" aria-label="Team crest colour"><button type="button" data-pa="create">Create team</button></div>';
+    h+='<div class="x-pf"><input id="xPremCode" maxlength="6" placeholder="TEAM CODE"><button type="button" data-pa="join">Join team</button></div>';
+    h+='<div class="x-pm">Next Premier match: '+esc(fmtNext(d&&d.nextMatch))+'</div>';
+   }
+   box.innerHTML=h;
+   box.querySelectorAll('[data-pa]').forEach(function(b){b.addEventListener('click',async function(){
+    var act=b.dataset.pa,body={action:act,token:tok};
+    if(act==='pqueue'){try{MP.mode='premier';mpUI();}catch(e){}PQ.on?pqCancel():pqStart();return;}
+    if(act==='create'){body.name=(document.getElementById('xPremName')||{}).value||'';body.tag=(document.getElementById('xPremTag')||{}).value||'';body.color=(document.getElementById('xPremColor')||{}).value||'#ff4655';}
+    if(act==='join'){body.code=(document.getElementById('xPremCode')||{}).value||'';}
+    var r=await api('/premier',body);if(r&&r.error){mpMsg('Premier: '+r.error);return;}
+    mpMsg(act==='create'?'Premier team created':act==='join'?'Joined Premier team':'Left Premier team');
+    try{netProfileStats();}catch(e){}
+   });});
+  }
+  function renderBPBox(box,d){
+   var bp=d&&d.battlepass;if(!bp)return;
+   var col=bp.collection||{};
+   box.innerHTML='<h3>BATTLEPASS</h3><div class="x-ps">Tier '+esc(bp.tier)+' / '+esc(bp.maxTier)+' · '+esc(bp.xp)+' XP'+(bp.nextXp?(' · next tier '+esc(bp.nextXp)+' XP'):' · free track complete')+'</div>'+
+    '<div class="x-pm">Claimed: '+((bp.claimed||[]).length)+' / '+esc(bp.maxTier)+' · Collection: '+((col.sprays||[]).length)+' sprays, '+((col.cards||[]).length)+' player cards, '+((col.titles||[]).length)+' titles, '+((col.skins||[]).length)+' skins, '+esc(col.currency||0)+' credits</div>'+
+    '<div class="x-pf"><button type="button" id="xOpenBP">Open Battlepass</button></div>';
+   var b=box.querySelector('#xOpenBP');if(b)b.addEventListener('click',function(){try{open('mBP');}catch(e){var m=document.getElementById('mBP');if(m){m.hidden=false;m.classList.add('on');}}loadBP();});
+  }
+  async function profileExtras(){
+   var tok=tokenGet();if(!tok)return;
+   var dl=mpEl('pDl');if(!dl)return;
+   var box=document.getElementById('netStats');if(!box){box=document.createElement('section');box.id='netStats';box.style.cssText='margin:12px 0 20px;padding:16px;border:1px solid #455c67;background:#142632';dl.parentNode.insertBefore(box,dl.parentNode.firstChild);}
+   ['xPremierBox','xBPBox'].forEach(function(id){var e=document.getElementById(id);if(e)e.remove();});
+   var pw=document.createElement('div');pw.id='xPremierBox';pw.style.cssText='margin:0 0 14px;padding:12px;border:1px solid #455c67;background:rgba(10,22,32,.55)';box.appendChild(pw);
+   var bw=document.createElement('div');bw.id='xBPBox';bw.style.cssText='margin:0 0 14px;padding:12px;border:1px solid #455c67;background:rgba(10,22,32,.55)';box.appendChild(bw);
+   var pr=await api('/premier',{action:'status',token:tok});if(pr&&!pr.error)renderPremier(pw,pr,tok);
+   var bd=await api('/battlepass',{action:'status',token:tok});if(bd&&!bd.error)renderBPBox(bw,bd);
+  }
+  var nps=netProfileStats;netProfileStats=async function(){var r=await nps.apply(this,arguments);try{await profileExtras();}catch(e){}return r;};
+  // ---- Battlepass modal ----
+  function renderBP(host,bp,tok){
+   var col=bp.collection||{},pct=bp.nextXp?Math.max(0,Math.min(100,Math.round(((bp.xp-(bp.tier*bp.tierXp))/(bp.tierXp))*100))):100;
+   var h='<div class="x-bp-top"><b>Tier '+esc(bp.tier)+' / '+esc(bp.maxTier)+'</b><span>'+esc(bp.xp)+' Battlepass XP'+(bp.nextXp?(' · next tier at '+esc(bp.nextXp)+' XP'):' · free track complete')+'</span></div><div class="x-bp-bar"><i style="width:'+pct+'%"></i><span style="display:none">'+pct+'%</span></div>';
+   h+='<div class="x-bp-grid">';
+   (bp.tiers||[]).forEach(function(t){var rw=t.reward||{};var can=t.earned&&!t.claimed;var cls='x-bp-tier'+(t.claimed?' done':t.earned?' on':'');h+='<div class="'+cls+'" data-tier="'+esc(t.tier)+'"><div class="x-bp-n">Tier '+esc(t.tier)+'</div><div class="x-bp-r">'+esc(rw.name||rw.id||rw.type)+'</div><div class="x-bp-x">'+esc(t.xp)+' XP · '+esc(rw.type)+(t.claimed?' · Claimed':t.earned?' · Ready':' · Locked')+'</div>'+(can?'<button type="button" data-claim="'+esc(t.tier)+'">Claim reward</button>':'')+'</div>';});
+   h+='</div><div class="x-bp-col">Collection: '+(col.sprays&&col.sprays.length?'Sprays: '+esc(col.sprays.join(', '))+'. ':'')+(col.cards&&col.cards.length?'Player cards: '+esc(col.cards.join(', '))+'. ':'')+(col.titles&&col.titles.length?'Titles: '+esc(col.titles.join(', '))+'. ':'')+(col.skins&&col.skins.length?'Weapon skins: '+esc(col.skins.join(', '))+'. ':'')+'Credits: '+esc(col.currency||0)+'. Claiming a reward unlocks it here and on every device signed in to this account.</div>';
+   host.innerHTML=h;
+   host.querySelectorAll('[data-claim]').forEach(function(b){b.addEventListener('click',async function(){
+    var tier=Number(b.dataset.claim);b.disabled=true;var r=await api('/battlepass',{action:'claim',token:tok,tier:tier});
+    if(r&&r.error){mpMsg('Battlepass: '+r.error);b.disabled=false;return;}
+    try{var c=r.collection||{};if(Array.isArray(c.skins))for(var i=0;i<c.skins.length;i++){var id=c.skins[i];if(typeof xskGiveBundle==='function'&&!(window.__vsBPGave&&window.__vsBPGave[id])){xskGiveBundle(id);window.__vsBPGave=window.__vsBPGave||{};window.__vsBPGave[id]=1;}}}catch(e){}
+    try{localStorage.setItem('vs.bpCollection',JSON.stringify(r.collection||{}));}catch(e){}
+    mpMsg('Battlepass reward claimed: '+((r.reward&&r.reward.name)||('Tier '+tier)));
+    if(r.battlepass)renderBP(host,r.battlepass,tok);try{profileExtras();}catch(e){}
+   });});
+  }
+  async function loadBP(){
+   var host=document.getElementById('xBattlepass');if(!host)return;
+   var tok=tokenGet();if(!tok){host.textContent='Play an online match or open the Competitive queue to create a profile and start the Battlepass.';return;}
+   host.textContent='Loading Battlepass…';
+   var d=await api('/battlepass',{action:'status',token:tok});
+   if(!d||d.error){host.textContent='Battlepass unavailable: '+String(d&&d.error||'server error');return;}
+   renderBP(host,d.battlepass,tok);
+  }
+  var nb=document.getElementById('navBP');if(nb)nb.addEventListener('click',function(){try{var q=document.getElementById('xQueue');if(q)q.hidden=true;}catch(e){}try{open('mBP');}catch(e){var m=document.getElementById('mBP');if(m){m.hidden=false;m.classList.add('on');}}loadBP();});
+ }catch(e){try{console.warn('Premier / Battlepass client unavailable',e);}catch(x){}}
 })();
 </script>
 </body>

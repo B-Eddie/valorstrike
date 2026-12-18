@@ -18,9 +18,9 @@ import {srPickSet,srOrbTypes,srEffect,srTick,srReset,srActive} from './srpowerup
 import kits from './kits.json' with {type:'json'};
 
 export const SPIKE_VARIANTS=Object.freeze(['swift','sr','rep']);
-export const ALL_MODES=Object.freeze(['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel','five','comp','swift','sr','rep']);
+export const ALL_MODES=Object.freeze(['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel','five','comp','premier','swift','sr','rep']);
 export const isSpikeMode=m=>m==='five'||SPIKE_VARIANTS.includes(m);
-export const MODE_NAMES=Object.freeze({dm:'Deathmatch',tdm:'Team Deathmatch',esc:'Escalation',five:'Unrated',comp:'Competitive',swift:'Swiftplay',sr:'Spike Rush',rep:'Replication',skm:'Skirmish 1v1',surf:'Surf',aim:'Aim Training',range:'Range',retake:'Retake 3v3',rifle:'Rifle 2v2',duel:'Operator Duel'});
+export const MODE_NAMES=Object.freeze({dm:'Deathmatch',tdm:'Team Deathmatch',esc:'Escalation',five:'Unrated',comp:'Competitive',premier:'Premier',swift:'Swiftplay',sr:'Spike Rush',rep:'Replication',skm:'Skirmish 1v1',surf:'Surf',aim:'Aim Training',range:'Range',retake:'Retake 3v3',rifle:'Rifle 2v2',duel:'Operator Duel'});
 
 // ---- Escalation ----
 // Weapon ladder = the offline page's ESC_W (index.html ESCALATION block), so online and offline play the same 12 levels. The live
@@ -210,6 +210,15 @@ export class CompetitiveSimulation extends SpikeSimulation{
  }
 }
 
+// ---- Premier ----
+// Real VALORANT Premier (playvalorant.com / wiki.playvalorant.com/en-us/Premier, checked 2026-12-18): teams enter a division,
+// play one weekly match on the schedule, and earn Premier Score from wins to climb the division and reach the playoff bracket.
+// Matches use the competitive rules (first to 13, win by two, Overtime at 12-12), so PremierSimulation is the Competitive
+// simulation with its own game-mode id: the worker and the page keep the mode, team and score on the server profile.
+export class PremierSimulation extends CompetitiveSimulation{
+ constructor(world,mode='premier',map='ascent',random=Math.random){super(world,mode,map,random);this.mode='five';this.gm='premier';this.comp=true;}
+}
+
 // Room factory: the simulation class for a mode id. `five` = Unrated (as before), dm / tdm = Simulation.
 export function createSim(world,mode,map,random){
  if(SOLO_MODES.includes(mode))return new SoloSimulation(world,mode,map,random);
@@ -218,6 +227,7 @@ export function createSim(world,mode,map,random){
  if(mode==='skm')return new SkirmishSimulation(world,'skm',map,random);
  if(SPIKE_VARIANTS.includes(mode))return new VariantSpikeSimulation(world,mode,map,random);
  if(mode==='comp')return new CompetitiveSimulation(world,mode,map,random);
+ if(mode==='premier')return new PremierSimulation(world,mode,map,random);
  if(mode==='five')return new SpikeSimulation(world,mode,map,random);
  if(mode==='tdm')return new TdmSimulation(world,'tdm',map,random);/* TDM armour by loadout (simulation.js tdmArmor), Recovery Orbs (tdmorbs.js), abilities + ults on TDM cooldowns / points (tdm.js, tdmabil.js) */
  if(mode==='dm')return new DmSimulation(world,'dm',map,random);/* Deathmatch with the offline kit: full charges at start, 40 s refill, +1 ult per kill (dm.js) */

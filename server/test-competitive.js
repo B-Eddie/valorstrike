@@ -114,20 +114,20 @@ const qE=await placedPlayer(1000);now+=1000;assert.equal((await call('/queue',{a
 assert.equal((await call('/queue',{action:'join',token:'bad'})).error,'Profile not connected');
 note('directory: 9 tiers / 25 divisions, RR with performance, 5 placements (max Ascendant, 50 RR), rank up / down, Radiant, persistent profile, queue grouped by rank with wait and bot fill');
 // ---- 3. Worker and page wiring ----
-assert(src.includes("function supportedModes(env){return env.ENABLE_SPIKE==='true'?[...MODES,'five','comp',...SPIKE_VARIANTS]:MODES;}"),'comp behind the Spike gate');
+assert(src.includes("function supportedModes(env){return env.ENABLE_SPIKE==='true'?[...MODES,'five','comp','premier',...SPIKE_VARIANTS]:MODES;}"),'comp behind the Spike gate');
 assert(src.includes("if(u.pathname==='/queue'&&(request.method==='GET'||request.method==='POST'))"),'worker /queue route');
 assert(src.includes("this.comp=mode==='comp'"),'room comp flag');
 assert(src.includes("this.compq&&this.sim.phase==='room'"),'comp room auto-start when assigned humans are seated or after grace');
 assert(src.includes("if(this.comp)return reply(false,'Competitive mode and map are set by matchmaking');"),'comp map/mode rule: no lobby switching');
 assert(src.includes("sendRanks(rows){"),"end-of-match rank change frame to seated players");
 assert(src.includes("if(mode==='comp'&&!KEYS.includes(map))map=KEYS[Math.floor(Math.random()*KEYS.length)]"),'server picks the competitive map');
-assert(src.includes("const FEATURES=['party-mode','queue','bots','agent-select','rematch','competitive','matchmaking','ranks'];"));
+assert(src.includes("const FEATURES=['party-mode','queue','bots','agent-select','rematch','competitive','matchmaking','ranks','premier','battlepass'];"));
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 for(const q of ['data-om="comp"','xRankMoment','xCompQ','assets/ranks/','/queue'])assert(html.includes(q),'page competitive wiring: '+q);
 for(const f of ['iron1','bronze2','silver3','gold1','platinum2','diamond3','ascendant1','immortal2','radiant','unranked'])assert(fs.existsSync(new URL('../assets/ranks/'+f+'.png',import.meta.url)),'rank badge art '+f);
-// /health modes (the same supportedModes + FEATURES the worker serves): the 14 existing modes stay, comp joins behind ENABLE_SPIKE.
+// /health modes (the same supportedModes + FEATURES the worker serves): the 14 existing modes stay, comp and premier join behind ENABLE_SPIKE.
 {const c={};vm.createContext(c);vm.runInContext('const SPIKE_VARIANTS=["swift","sr","rep"];'+src.slice(src.indexOf('const KEYS='),src.indexOf('const SURF_WORLD'))+src.slice(src.indexOf('function supportedModes'),src.indexOf('// Lobby features'))+src.slice(src.indexOf('const FEATURES='),src.indexOf('function localOrigin'))+';globalThis.supportedModes=supportedModes;globalThis.FEATURES=FEATURES;',c);
  assert.deepEqual(Array.from(c.supportedModes({})),['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel']);
- const hs=Array.from(c.supportedModes({ENABLE_SPIKE:'true'}));for(const m of ['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel','five','comp','swift','sr','rep'])assert(hs.includes(m),m+' offered');assert.equal(hs.length,15,'14 existing modes + Competitive');assert(c.FEATURES.includes('competitive')&&c.FEATURES.includes('matchmaking')&&c.FEATURES.includes('ranks'));assert(src.includes("if(u.pathname==='/health')return json({ok:true,version:2,authority:'input-simulation',modes:supportedModes(env),features:FEATURES});"));}
+ const hs=Array.from(c.supportedModes({ENABLE_SPIKE:'true'}));for(const m of ['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel','five','comp','premier','swift','sr','rep'])assert(hs.includes(m),m+' offered');assert.equal(hs.length,16,'14 existing modes + Competitive + Premier');assert(c.FEATURES.includes('competitive')&&c.FEATURES.includes('matchmaking')&&c.FEATURES.includes('ranks')&&c.FEATURES.includes('premier')&&c.FEATURES.includes('battlepass'));assert(src.includes("if(u.pathname==='/health')return json({ok:true,version:2,authority:'input-simulation',modes:supportedModes(env),features:FEATURES});"));}
 note('worker: /health keeps the 14 modes and adds comp behind ENABLE_SPIKE; /queue, comp rooms, map rule, end-of-match rank frame; page and badge art present');
 console.log('Competitive: '+out.join('; '));
