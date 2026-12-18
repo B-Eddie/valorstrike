@@ -2673,7 +2673,7 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <div class="srow"><label for="xTogCrouch">Toggle Crouch<br /><small class="st-n">Press Crouch once to crouch, again to stand</small></label><input type="checkbox" id="xTogCrouch" role="switch" /></div>
   <p class="st-h x-tch">Touch</p>
   <div class="st-sl x-tch"><div class="srow"><label for="sTs">Touch aim</label><b id="vTs">1.00</b></div><input type="range" id="sTs" min="0.2" max="3" step="0.01" value="1" /></div>
-  <div class="srow x-sr x-tch x-nv"><span class="st-l">Aim assist</span><div class="seg" id="xAim"><button data-v="aim" class="on">Aim only</button><button data-v="fire">Aim and fire</button><button data-v="off">Off</button></div></div>
+  <div class="srow x-sr x-tch"><span class="st-l">Aim assist</span><div class="seg" id="xAim"><button data-v="off" class="on">Off</button><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div></div>
   <div class="srow x-tch">Touch buttons<button class="ghost" id="xArr">Arrange on screen</button></div>
   <div class="st-sl x-tch"><div class="srow"><label for="sTz">Touch button size</label><b id="vTz">100%</b></div><input type="range" id="sTz" min="70" max="140" step="5" value="100" /></div>
   <div class="st-sl x-tch"><div class="srow"><label for="sTo">Touch button opacity</label><b id="vTo">80%</b></div><input type="range" id="sTo" min="30" max="100" step="5" value="80" /></div>
@@ -3804,7 +3804,7 @@ document.querySelectorAll(".soon").forEach((b) => b.onclick = () => say("Coming 
 // ---- settings, inventory, stats (in memory) ----
 const S = { sens: 0.4, vol: 100, sfx: 100, voice: 100, bright: 100, fps: false, xh: "#ffffff", diff: "normal", muted: false, weapon: "Vandal", hm: false, dn: false,
   scopedSens: 1, adsSens: 1, invMouse: false, adsHold: false, sniperHold: false, autoRescope: false, togWalk: false, togCrouch: false, mmSize: 1, mmZoom: 1, mmCone: true, vsync: false, autoReload: false,
-  agentMus: 40, videoMus: 40, muteBg: true, mapNames: "always", leftHand: false, invHoriz: false, netBuf: false, corpses: true, blood: true, tracers: true, sharpen: false, outlines: true, opZoom: "cycle", adsSep: false, allMus: 100, hrtf: false, showInv: false, hideHud: false, teamXh: false }; // VALORANT parity pass 5: Master volume 100, Auto Re-enter Scope Off, HRTF Off, Show inventory Off, ADS and Sniper Rifle Aim default Toggle, no auto-reload default, aim assist removed (hidden row x-nv keeps legacy state) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
+  agentMus: 40, videoMus: 40, muteBg: true, mapNames: "always", leftHand: false, invHoriz: false, netBuf: false, corpses: true, blood: true, tracers: true, sharpen: false, outlines: true, opZoom: "cycle", adsSep: false, allMus: 100, hrtf: false, showInv: false, hideHud: false, teamXh: false }; // VALORANT parity pass 5: Master volume 100, Auto Re-enter Scope Off, HRTF Off, Show inventory Off, ADS and Sniper Rifle Aim default Toggle, no auto-reload default; phone-only aim assist state is XS.aim (Off on desktop, Medium on phones) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
 let mode = "retake";
 // rate = shots/s, body/head/legs = damage 0-30 m, ff = [body, head, legs] past ffd m (ff2 past ffd2), rec = recoil. mag / rate / pel / damage
 // = models/valorant/weapon-calibration.js (= server weapons.json = valorant-api 13.08, floored; qa-36: was stale - Operator 0.75/s,
@@ -7356,6 +7356,7 @@ function loop(ts) {
   try { if (S.fps) { fr++; const now = performance.now(); if (xFpsL && now - xFpsL > xFpsW) xFpsW = now - xFpsL; xFpsL = now; if (now - fpsT > 500) { const i = renderer.info.render, el = renderer.domElement; $("fps").textContent = xFpsText(fr * 1000 / (now - fpsT), (now - fpsT) / fr, xFpsW, xPing(), i.calls, i.triangles, el.width, el.height, renderer.getPixelRatio(), devicePixelRatio || 1); fr = 0; fpsT = now; xFpsW = 0; } } else xFpsL = 0; } catch (e) { xE(e); }
   try {
     if (player) {
+      XAA.slow = 1;
       let cx = player.x, cy = 1.6 - (player.ch || 0) + (player.y || 0) + (player.eyeOffset || 0) + (typeof vfCamDip === "function" ? vfCamDip(running && !paused ? dt : 0) : 0), cz = player.z; // + VALORANT landing view dip (spring, <= 2.5 cm)
       if (player !== xKL.p || (xKL.on && player.hp > 0)) xKLReset(); // observer pass: alive again (next round / revive) = back to own view
       XOB.fp = XOB.orb = null;
@@ -7367,6 +7368,7 @@ function loop(ts) {
       // G14 landing dip (phase 2A): VALORANT drops the eye briefly on a landing, no pitch kick: drop 0.012 m per m/s of fall speed above 2 (cap 0.10 m; a 6.6 m/s jump lands at ~0.055 m), down in 0.05 s, back up over 0.22 s (estimates; no clean reference)
       if (XLD.a > 0 && !J.dr) { XLD.t += dt; const u = XLD.t < 0.05 ? XLD.t / 0.05 : 1 - (XLD.t - 0.05) / 0.22; if (u <= 0) XLD.a = 0; else cy -= XLD.a * u; }
       camera.position.set(cx, cy, cz);
+      if (!((XOB.orb || XOB.fp) && !J.dr)) { try { if (xTouch) xAimAssist(dt, cx, cy, cz); } catch (e) { xE(e); } } // phone aim assist before the camera rotation is applied
       const rk = Math.min(1, dt * (since > 0.1 ? (sprW === "Phantom" ? 11 : 8) : 1.5)); rcl -= rcl * rk; rclH -= rclH * rk; // smooth recovery
       XOB.vx = cx; XOB.vz = cz; XOB.vy = J.dr ? yaw : XOB.orb ? XOB.orb.yw : XOB.fp ? XOB.fpY : yaw - rclH;
       if (XOB.orb && !J.dr) camera.rotation.set(XOB.orb.p, XOB.orb.yw, 0, "YXZ"); else if (XOB.fp && !J.dr) camera.rotation.set(XOB.fpP, XOB.fpY, 0, "YXZ"); else { const cq = xCU > 0 ? xCon() : 0; if (xCOn && cq <= 0) xConEnd(); else if (xCOn) xConTick(performance.now()); camera.rotation.set(pitch + rcl, yaw - rclH, cq > 0 ? Math.sin(performance.now() * 0.0042) * 0.02618 * Math.min(1, cq * 4) : 0, "YXZ"); } camera.updateMatrixWorld(); sfxL();
@@ -15608,9 +15610,6 @@ xSeg("xAA", (v) => { const on = v === "1"; xAASet(on); if (on !== XS.aa) { XS.aa
 function xAASync() { try { const on = xAAGet(); XS.aa = XS.aa === undefined ? on : XS.aa; $("xAA").querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.v === "1") === XS.aa)); } catch (e) {} }
 xAASync();
 ["xGear", "xSet"].forEach((id) => { try { $(id).addEventListener("click", xAASync); } catch (e) {} });
-xSeg("xAim", (v) => { XS.aim = v; xAAMem.aim = v; try { localStorage.setItem("vs.aim", v); } catch (e) {} });
-try { let v = null; try { v = localStorage.getItem("vs.aim"); } catch (e) {} if (v == null) v = xAAMem.aim; if (["aim", "fire", "off"].includes(v)) XS.aim = v; } catch (e) {}
-xSegOn("xAim", XS.aim);
 xSeg("xAimMode", (v) => { S.adsHold = v !== "toggle"; });
 xSeg("xSniperAim", (v) => { S.sniperHold = v !== "toggle"; });
 xSeg("xAutoRS", (v) => { S.autoRescope = v !== "0"; });
@@ -15669,8 +15668,46 @@ XS.cap = (() => { try { const c = localStorage.getItem("vs.cap"); if (c) return 
 try { let g = null; try { g = localStorage.getItem("vs.gq"); } catch (e) {} if (!g) g = xLowDev ? "low" : "medium"; if (g === "custom") { let o = null; try { o = JSON.parse(localStorage.getItem("vs.vid") || "null"); } catch (e) {}
     if (o && typeof o === "object") { if (["std", "retina"].includes(o.res)) XS.res = o.res; if (["off", "map", "all"].includes(o.shd)) XS.shd = o.shd; if (typeof o.sky === "boolean") XS.sky = o.sky; }
     xGQUi(); xGQSync(); xApplyShadows(); xSkyApply(); resize(); } else xGQApply(g); } catch (e) {}
-// Aim assist removed for VALORANT parity (PC Valorant has no aim assist or auto-shoot; the hidden row is x-nv). xTouch stays the touch-device flag.
+// Aim assist (phones with touch controls only): gentle pull toward a visible enemy near the crosshair plus a slight look slowdown. Off / Low / Medium / High; default Medium on phones, Off on desktop (the Controls row is hidden there by x-tch).
 const xTouch = matchMedia("(pointer: coarse)").matches;
+const XAIM_LV = ["off", "low", "medium", "high"];
+const XAIM_P = { off: { r: 0, m: 0, s: 1 }, low: { r: 0.85, m: 0.12, s: 0.94 }, medium: { r: 1.5, m: 0.22, s: 0.86 }, high: { r: 2.3, m: 0.34, s: 0.78 } };
+const XAIM_ZONE = 5 * Math.PI / 180, XAIM_DEAD = 0.3 * Math.PI / 180, XAIM_COS2 = Math.cos(XAIM_ZONE) ** 2;
+const XAA = { slow: 1 }, XAA_EYE = new THREE.Vector3(), XAA_TGT = new THREE.Vector3();
+const xAimDef = () => (xTouch ? "medium" : "off");
+function xAimAssist(dt, ex, ey, ez) {
+  XAA.slow = 1;
+  if (!xTouch || !running || paused || !player || player.hp <= 0 || mode === "surf" || mode === "duel" || mode === "aim" || rw === "knife" || J.dr || J.eq || (mode === "five" && FV.menu)) return;
+  const cfg = XAIM_P[XS.aim]; if (!cfg || cfg.r <= 0) return;
+  const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), tp = sp / cp; // camera basis from yaw / pitch; tp = tan(pitch)
+  const fx = -sy * cp, fy = sp, fz = -cy * cp, rx = cy, rz = -sy, ux = sy * sp, uy = cp, uz = cy * sp;
+  const tanY = Math.tan(camera.fov * Math.PI / 360), tanX = tanY * (camera.aspect || 1);
+  XAA_EYE.set(ex, ey, ez);
+  let best = 0, bestA = XAIM_ZONE, bestY = 0, bestP = 0;
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i]; if (!b || !b.alive || b.fog) continue;
+    const q = b.g && b.g.position; if (!q) continue;
+    const dx = q.x - ex, dz = q.z - ez, h2 = dx * dx + dz * dz; if (h2 < 0.09) continue;
+    const hd = Math.sqrt(h2);
+    let ty = ey + tp * hd; const lo = q.y + 0.55, hi = q.y + 1.70; if (ty < lo) ty = lo; else if (ty > hi) ty = hi; // aim point on the enemy's body at crosshair height (not head-only, no pull across the body)
+    const dy = ty - ey, d2 = h2 + dy * dy; if (d2 > 6400) continue;
+    const depth = dx * fx + dy * fy + dz * fz; if (depth <= 0.05 || depth * depth < d2 * XAIM_COS2) continue; // in front and inside the small cone
+    const xc = dx * rx + dz * rz; if (xc > depth * tanX || xc < -depth * tanX) continue; // only enemies in the camera view (on screen)
+    const yc = dx * ux + dy * uy + dz * uz; if (yc > depth * tanY || yc < -depth * tanY) continue;
+    const ea = -Math.atan2(xc, depth), ep = Math.atan2(yc, depth), ang = Math.hypot(ea, ep); if (ang >= bestA) continue;
+    XAA_TGT.set(q.x, ty, q.z); if (!los(XAA_EYE, XAA_TGT)) continue; // walls, boxes and smokes block the assist
+    best = b; bestA = ang; bestY = ea; bestP = ep;
+  }
+  if (!best) return;
+  XAA.slow = cfg.s; // slight look slowdown while on or near a visible enemy
+  if (bestA <= XAIM_DEAD || !(dt > 0)) return; // inner dead zone: never locks on the target
+  const k = Math.min(bestA - XAIM_DEAD, cfg.r * bestA * dt, cfg.m * dt) / bestA; // gentle, frame-rate independent, capped angular speed
+  yaw += bestY * k; pitch = Math.max(-1.4, Math.min(1.4, pitch + bestP * k));
+}
+xSeg("xAim", (v) => { if (!XAIM_LV.includes(v)) return; XS.aim = v; xAAMem.aim = v; try { localStorage.setItem("vs.aim", v); } catch (e) {} });
+try { let v = null; try { v = localStorage.getItem("vs.aim"); } catch (e) {} if (v == null) v = xAAMem.aim; XS.aim = XAIM_LV.includes(v) ? v : xAimDef(); } catch (e) { XS.aim = xAimDef(); }
+if (xRowDef && xRowDef.seg) xRowDef.seg.xAim = xAimDef();
+xSegOn("xAim", XS.aim);
 function resize() { renderer.setPixelRatio(xPR()); renderer.setSize(innerWidth, innerHeight); if (XEC.w) xEnW(XEC.w.value); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 let xRzT = 0; addEventListener("resize", () => { clearTimeout(xRzT); xRzT = setTimeout(resize, 150); }); resize(); if (!loop.id) loop(); // perf pass 15: resize debounced to 150 ms
 // lag (17 Nov 2026): the embedded HUD fonts load on first use; "VS Hud" is first used by the banner subtitle, so it decoded inside the
@@ -15833,6 +15870,7 @@ html.xt-nocm .x-cmb{display:none!important}
   const live = () => running && !paused && player;
   function aim(dx, dy) {
     if (!live()) return;
+    if (XAA.slow < 1) { dx *= XAA.slow; dy *= XAA.slow; } // slight slowdown near a visible enemy; the player's swipe still drives the look
     const zm = ads === 2 ? (S.scopedSens == null ? 1 : +S.scopedSens) : ads === 1 ? (S.adsSens == null ? 1 : +S.adsSens) : 1;
     const k = 0.005 * S.tsens * zm * (Math.tan((camera.fov * Math.PI) / 360) / Math.tan((37.5 * Math.PI) / 180)); // scoped sens = 1 / zoom * multiplier
     yaw -= dx * k; pitch = Math.max(-1.4, Math.min(1.4, pitch - dy * k));

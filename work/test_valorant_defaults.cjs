@@ -109,7 +109,7 @@ const EXPECTED = {
   adsHold: false, aimMode: "toggle", sniperHold: false, sniperMode: "toggle",
   autoRescope: false, autoRsUi: "0", opZoom: "cycle", opZoomUi: "cycle",
   togWalk: false, togWalkCk: false, togCrouch: false, togCrouchCk: false,
-  tsens: 1, tsensUi: "1", aimAssist: "aim", tzUi: "100", toUi: "80", tf2: "0",
+  tsens: 1, tsensUi: "1", aimAssist: "off", tzUi: "100", toUi: "80", tf2: "0", // phone-only Aim assist row is hidden on desktop and defaults to Off here (Medium on phones)
   keys: {
     fwd: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", walk: "ShiftLeft", crouch: "ControlLeft", jump: "Space", jumpW: "",
     use: "KeyF", abC: "KeyC", abQ: "KeyQ", abE: "KeyE", abX: "KeyX", reload: "KeyR", inspect: "KeyY", drop: "KeyG",
@@ -136,7 +136,7 @@ const EXPECTED = {
     miniCtr: false, miniRot: true, mmSize: "1", mmZoom: "1", mmCone: true,
     mapNames: "always", hand: "right", invO: "v", showInv: false, hideHud: false, teamXh: false, netBuf: false,
     corpses: true, blood: true, tracers: true, autoReload: false, diff: "normal",
-    aimMode: "toggle", sniperMode: "toggle", autoRs: "0", opZoom: "cycle", togWalk: false, togCrouch: false, aimAssist: "aim",
+    aimMode: "toggle", sniperMode: "toggle", autoRs: "0", opZoom: "cycle", togWalk: false, togCrouch: false, aimAssist: "off",
     xhM: "dynamic", hm: "0", dn: "0", gq: "medium", fpsL: "0", vsync: "0", gov: "0", fpsShow: "0",
     res: "std", rsc: "1", aa: "1", sharp: "0", outl: "1", shd: "map", sky: "1",
     vol: "100", sfx: "100", voice: "100", hrtf: false, allMus: "100", mvol: "40", agentMus: "40", videoMus: "40", muteBg: true
