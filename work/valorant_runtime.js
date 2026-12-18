@@ -39,11 +39,15 @@ var XV = { config: window.VALORANT_ASSETS || {}, cache: {}, agents: {}, guns: {}
 // The Warden's scope glass is see-through at ADS (feel_runtime vfAdsEye fades it): its material is made transparent at load (opacity
 // 1, so hip looks the same), before any warm draw links its program, so the ADS fade never swaps the program mid-match.
 function xvGlassPrep(g) { if (g && g.scene) g.scene.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { if (m && /BattleRifle_S0_Glass/.test(m.name)) m.transparent = true; }); }); }
+// The Spectre's holographic ammo panel (Weapon_Holo_Translucent_Mi in the standard, Prism and Yoonseul models) shipped
+// with no texture and no alphaMode, so it draws as a solid glowing slab across the receiver. The body is complete
+// under it, so hide that one panel.
+function xvHoloPrep(g) { if (g && g.scene) g.scene.traverse((o) => { if (!o.isMesh) return; const ms = [].concat(o.material); if (ms.some((m) => m && /Holo_Translucent/i.test(m.name || ''))) o.visible = false; }); }
 function xvLoad(name) {
   if (!XV.cache[name]) XV.cache[name] = new Promise((resolve, reject) => {
     let url = 'models/valorant/' + name + '.glb';
     try { if (xvaPhone(name + '.glb') && typeof vsAssetHas === 'function' && vsAssetHas('models/valorant-m/' + name + '.glb')) url = 'models/valorant-m/' + name + '.glb'; } catch (e) {}
-    new THREE.GLTFLoader().load(url, (g) => { try { xvGlassPrep(g); } catch (e) {} resolve(g); }, undefined, reject);
+    new THREE.GLTFLoader().load(url, (g) => { try { xvHoloPrep(g); xvGlassPrep(g); } catch (e) {} resolve(g); }, undefined, reject);
   }).catch((e) => { XV.failures[name] = String(e); delete XV.cache[name]; throw e; });
   return XV.cache[name];
 }
