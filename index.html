@@ -41,6 +41,7 @@ document.documentElement.classList.add("vs-boot");setTimeout(function(){document
     if (fatal && r.inMatch) r.fatal = { type: type, d: str(detail, 200), stage: r.stage }; save();
   };
   XCR.stage = function (s) { var r = XCR.rec; if (r.stage === s) return; r.stage = String(s).slice(0, 60); r.stageAt = now(); save(); try { if (G.nmGcNudge) G.nmGcNudge(String(s)); } catch (e) {} };
+  XCR.setRes = function (o) { try { var r = XCR.rec; r.res = r.res || {}; for (var k in o) r.res[k] = o[k]; save(); } catch (e) {} };
   XCR.begin = function (what) { var r = XCR.rec; r.inMatch = true; r.clean = false; r.fatal = null; r.match = String(what || '').slice(0, 60); r.matchAt = now(); XCR.stage('match-load'); };
   XCR.end = function () { var r = XCR.rec; if (!r.inMatch) return; r.inMatch = false; r.clean = !r.fatal; XCR.stage('menu'); };
   XCR.ws = function (code, reason) { var abn = code !== 1000 && code !== 1001; XCR.log('ws-close', code + (reason ? ' ' + reason : ''), abn && code !== 4000); };
@@ -7328,6 +7329,7 @@ function xSimRun(real, f) { // returns the game time advanced
   return t;
 }
 function xCov() { if (xLob0 || xResUp() || xSetFull()) return true; for (const el of xCovEl) if (el.style.display === "flex") return true; return false; }
+let xPlF = 0, xPlOk = 0, xPlLive = 0;
 function loop(ts) {
   loop.id = requestAnimationFrame(loop); XRT.ts = typeof ts === "number" ? ts : 0; XNF++; SKU.value = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(performance.now() * 0.005)); // perf pass 36: id stored so loop() can never start a second chain
   { const hk = window.XHK; if (hk) for (let i = 0; i < hk.length; i++) try { hk[i](); } catch (e) { xE(e); } } // perf pass 37: screen-bound ticks (teleporters, minimap, blobs) driven from this one rAF; each early-returns when its screen is hidden
@@ -7387,7 +7389,9 @@ function loop(ts) {
   if (XEC.w) xEnW(XEC.w.value); // enemy edge width follows the zoom (ADS / scope)
   try { xGpuBegin(); } catch (e) {}
   const xcVm = xCOn && xCU > performance.now() ? camera.children.filter((o) => o.visible).concat(typeof VF_VIEW !== "undefined" && VF_VIEW ? VF_VIEW.scene.children.filter((o) => o.visible) : []) : null; if (xcVm) for (const o of xcVm) o.visible = false; /* concussed: no first-person weapon (reference frames); the gun rig lives in the viewmodel scene (feel_runtime VF_VIEW), not under the camera */
+  try { if (running && window.xCrash && typeof xWsPh === "function" && xWsPh()) { if (xPlF < 3) xCrash.stage("play:f" + (++xPlF)); else if (!xPlLive) { xPlLive = 1; xCrash.stage("play:live"); } } } catch (e) {}
   try { renderer.render(scene, camera); } catch (e) { xE(e); }
+  try { if (running && xPlF > 0 && xPlF <= 3 && xPlOk < xPlF && window.xCrash && typeof xWsPh === "function" && xWsPh()) { xPlOk = xPlF; xCrash.stage("play:f" + xPlF + " ok"); } } catch (e) {}
   if (xcVm) for (const o of xcVm) o.visible = true;
   try { xGpuEnd(); } catch (e) {}
 }
@@ -15200,16 +15204,16 @@ window.xWarmShaders = function () {
   // iPhone (nmMemSave): the five steps ran back to back in one task, so their garbage (agent bodies, shader source strings of 12 MB each, uploads) was all alive at the first frames
   // (JS 270 -> 720 MB, page +250 MB in 2 s, then iOS closed the page). On a phone each step is its own task with a gap and a collection nudge; the caller waits for the returned promise.
   const steps = [
-    () => { try { const now = performance.now() / 1000; for (let i = 0; i < bots.length; i++) xVisB(bots[i], 0, now, false); for (let i = 0; i < allies.length; i++) xVisB(allies[i], 0, now, true); if (typeof xDbOK !== "undefined" && xDbOK && duelBot) xVisB(duelBot, 0, now, false); } catch (e) {}
-      try { shellInit(); } catch (e) {} }, // hitch: the first shot's casing mesh (instanced Lambert + instanceColor) linked its program live
-    () => { cs("warm:precompile"); xPC = false; try { xPrecompile(); } catch (e) {} },
-    () => { cs("warm:draw"); try { renderer.render(scene, camera); } catch (e) {} },
+    () => { cs("warm:vis"); try { const now = performance.now() / 1000; for (let i = 0; i < bots.length; i++) xVisB(bots[i], 0, now, false); for (let i = 0; i < allies.length; i++) xVisB(allies[i], 0, now, true); if (typeof xDbOK !== "undefined" && xDbOK && duelBot) xVisB(duelBot, 0, now, false); } catch (e) {}
+      try { shellInit(); } catch (e) {} cs("warm:vis-done"); }, // hitch: the first shot's casing mesh (instanced Lambert + instanceColor) linked its program live
+    () => { cs("warm:precompile"); xPC = false; try { xPrecompile(); } catch (e) {} cs("warm:pre-done"); },
+    () => { cs("warm:draw"); try { renderer.render(scene, camera); } catch (e) {} cs("warm:draw-done"); },
     () => { cs("warm:post");
       try { if (typeof xfwFlush === "function") xfwFlush(); } catch (e) {} // FX WARM: the warm casts / reveal overlays end after the warm frame
-      xWarmFade(); xPrimeProgs(); },
-    () => { try { xNavWarm(); } catch (e) {} }];
+      xWarmFade(); xPrimeProgs(); cs("warm:post-done"); },
+    () => { cs("warm:nav"); try { xNavWarm(); } catch (e) {} cs("warm:nav-done"); }];
   if (!(typeof nmMemSave === "function" && nmMemSave())) { for (const f of steps) xNoRng(f); return; }
-  return (async () => { for (const f of steps) { if (!running) return; xNoRng(f); await new Promise((r) => setTimeout(r, 160)); if (f === steps[0] || f === steps[1]) try { nmGcNudge("warm-step"); } catch (e) {} } })();
+  return (async () => { for (const f of steps) { if (!running) return; xNoRng(f); await new Promise((r) => setTimeout(r, 160)); if (f === steps[0] || f === steps[1]) try { nmGcNudge("warm-step"); } catch (e) {} } cs("warm:shaders-done"); })();
 };
 // hitch lane (2 Dec 2026): the nav's lazily built lookups (the movement leash grid, the node cell grid) are built here behind
 // the gate - the same pure builds nmLeash / nmNear would make on the first frames of the match (leash grid ~14 ms there)
@@ -15290,12 +15294,13 @@ function xwsGeoWalk(root, cam, add, all, ph) { if (!root) return; const F = new 
 function xwsSteps(items, mb) { const cap = mb * 1048576, steps = []; let cur = [], b = 0;
   for (const it of items) { if (cur.length && b + it[2] > cap) { steps.push(cur); cur = []; b = 0; } cur.push(it); b += it[2]; }
   if (cur.length) steps.push(cur); return steps; }
-function xwsYield(fn) { let d = false; const f = () => { if (!d) { d = true; fn(); } }; setTimeout(f, 50); try { requestAnimationFrame(f); } catch (e) {} }
+function xwsYield(fn, ms) { let d = false; const f = () => { if (!d) { d = true; fn(); } }; setTimeout(f, ms == null ? 50 : ms); try { requestAnimationFrame(f); } catch (e) {} }
 // iOS WebKit: once every texture sharing a source is on the GPU, drop the decoded image (WebKit kept both copies)
 function xwsRelease(t) { try { const s = t && t.source; if (!s) return; if (s.nmRefs > 1) { s.nmRefs--; return; } s.nmRefs = 0; const d = s.data; if (d && typeof d.close === 'function') d.close(); else if (d && typeof d.getContext === 'function' && d.width > 0) d.width = d.height = 0; s.data = null; } catch (e) {} }
 function xWarmStaged(alive) {
   const t0 = performance.now(), R = (XWST.last = { steps: [], mb: [], capped: false, ms: 0, tex: 0, geo: 0 });
   const ph = xWsPh();
+  const stepMB = ph ? 12 : XWST.mb, capMs = (ph ? 60 : XWST.cap) * 1000, gapMs = ph ? 180 : 50;
   if (!running || typeof renderer === "undefined" || !renderer || !renderer.initTexture) return Promise.resolve(R);
   // 1. the agent bodies the warm step builds (xVisB, dt 0) and the native-map precompile's effect pools: same calls, same order
   try { xNoRng(() => { const now = performance.now() / 1000; for (let i = 0; i < bots.length; i++) xVisB(bots[i], 0, now, false); for (let i = 0; i < allies.length; i++) xVisB(allies[i], 0, now, true); if (typeof xDbOK !== "undefined" && xDbOK && duelBot) xVisB(duelBot, 0, now, false); }); } catch (e) {}
@@ -15316,7 +15321,7 @@ function xWarmStaged(alive) {
   try { scene.updateMatrixWorld(); xwsGeoWalk(scene, camera, addG, false, ph); } catch (e) {}
   if (ph) { try { const refs = new Map(); for (const t of T) { const s = t.source; if (s) refs.set(s, (refs.get(s) || 0) + 1); } for (const [s, n] of refs) s.nmRefs = n; } catch (e) {} }
   const items = []; for (const t of T) items.push([0, t, xwsTexBytes(t)]); for (const g of G) items.push([1, g, xwsGeoBytes(g)]);
-  R.tex = T.length; R.geo = G.length; const steps = xwsSteps(items, XWST.mb);
+  R.tex = T.length; R.geo = G.length; R.lim = stepMB; R.cap = ph ? 60 : XWST.cap; const steps = xwsSteps(items, stepMB);
   // 3. one step per frame
   let rt = null, pm = null, ps = null, pc = null, i = 0, cum = 0; const gl = renderer.getContext && renderer.getContext();
   const draw = (list) => { if (!list.length) return;
@@ -15324,12 +15329,12 @@ function xWarmStaged(alive) {
     const keep = []; for (const g of list) { const m = new THREE.Mesh(g, pm); m.frustumCulled = false; ps.add(m); const n = g.index ? g.index.count : g.attributes.position.count; keep.push([g, g.drawRange.start, g.drawRange.count]); g.drawRange.start = 0; g.drawRange.count = Math.min(3, n); }
     const prev = renderer.getRenderTarget(); try { renderer.setRenderTarget(rt); renderer.render(ps, pc); } catch (e) {} finally { renderer.setRenderTarget(prev); for (const [g, s, c] of keep) { g.drawRange.start = s; g.drawRange.count = c; } ps.clear(); } };
   return new Promise((done) => {
-    const fin = () => { try { if (rt) rt.dispose(); if (pm) pm.dispose(); } catch (e) {} R.ms = Math.round(performance.now() - t0); done(R); };
-    const step = () => { if ((alive && !alive()) || !running || i >= steps.length) return fin(); if (performance.now() - t0 > XWST.cap * 1000) { R.capped = true; return fin(); }
+    const fin = () => { try { if (window.xCrash) xCrash.stage("warm:fin " + i + "/" + steps.length + (R.capped ? " cap" : "")); } catch (e) {} try { if (rt) rt.dispose(); if (pm) pm.dispose(); } catch (e) {} R.ms = Math.round(performance.now() - t0); try { if (window.xCrash) { xCrash.stage("warm:fin:ok " + R.ms + "ms"); if (xCrash.setRes) xCrash.setRes({ stMB: Math.round(cum / 1048576), of: steps.length, i: i, tex: R.tex, geo: R.geo, cap: R.capped ? 1 : 0, ms: R.ms, lim: stepMB }); } } catch (e) {} done(R); };
+    const step = () => { if ((alive && !alive()) || !running || i >= steps.length) return fin(); if (performance.now() - t0 > capMs) { R.capped = true; return fin(); }
       const s = steps[i++], geo = []; let b = 0;
       try { if (window.xCrash) xCrash.stage("warm:staged " + i + "/" + steps.length + " " + Math.round(cum / 1048576) + "MB"); } catch (e) {}
       xNoRng(() => { for (const it of s) { b += it[2]; if (it[0] === 0) { try { renderer.initTexture(it[1]); if (ph) xwsRelease(it[1]); } catch (e) {} } else geo.push(it[1]); } draw(geo); });
-      try { if (gl && gl.flush) gl.flush(); } catch (e) {} R.steps.push(s.length); R.mb.push(+(b / 1048576).toFixed(1)); cum += b; try { if (window.xCrash) xCrash.setRes({ stMB: Math.round(cum / 1048576), of: steps.length, i: i, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries }); } catch (e) {} xwsYield(step); };
+      try { if (gl && gl.flush) gl.flush(); } catch (e) {} R.steps.push(s.length); R.mb.push(+(b / 1048576).toFixed(1)); cum += b; try { if (window.xCrash) { xCrash.stage("warm:staged-ok " + i + "/" + steps.length + " " + Math.round(cum / 1048576) + "MB"); if (xCrash.setRes) xCrash.setRes({ stMB: Math.round(cum / 1048576), of: steps.length, i: i, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries, cap: R.capped ? 1 : 0, lim: stepMB }); } } catch (e) {} xwsYield(step, gapMs); };
     xwsYield(step); });
 }
 window.xWarmStaged = xWarmStaged;
@@ -25245,7 +25250,7 @@ function nmOptLast(root,plan,items){const users=new Map();root.traverse(o=>{if(o
  const at=new Map();for(const [o,ci] of last){if(whole.has(o)||users.get(o.geometry)!==1)continue;if(!at.has(ci))at.set(ci,[]);at.get(ci).push(o);}return {at,items:its};}
 function nmOptRelease(o,its){const g=o.geometry;if(o.parent)o.parent.remove(o);g.dispose();for(const k of Object.keys(g.attributes))g.deleteAttribute(k);g.setIndex(null);if(its)for(const it of its){it.pos=it.index=null;it.stamp=it.map=null;}o.userData.nmReleased=true;if(typeof NM!=='undefined'&&NM)NM.optReleased=(NM.optReleased||0)+1;}
 function nmMemSave(){try{return !!((typeof xLowDev!=='undefined'&&xLowDev)||(typeof nmIOSWebKit==='function'&&nmIOSWebKit()))&&!/[?&]nomemsave\b/.test(location.search||'');}catch(e){return false;}}
-function nmGcNudge(s){if(!nmMemSave())return;const Q=location.search||'';try{if(!/[?&]notexcap\b/.test(Q)&&typeof renderer!=='undefined'&&renderer&&renderer.capabilities&&renderer.capabilities.maxTextureSize>256)renderer.capabilities.maxTextureSize=256;try{const gl=renderer.getContext();if(gl&&!gl.nmBD&&!/[?&]noslice\b/.test(Q)){gl.nmBD=1;const bd=gl.bufferData;/* phones: the map's merged mesh is one 133 MB vertex / index buffer; WebKit copied it whole into the GPU process in one call (page +250 MB in a frame). Buffers over 24 MB are allocated, then filled in 12 MB slices. */gl.bufferData=function(t,d,u){if(arguments.length===3&&d&&ArrayBuffer.isView(d)&&d.byteLength>25165824){bd.call(this,t,d.byteLength,u);const S=12582912,n=d.byteLength;for(let o=0;o<n;o+=S)this.bufferSubData(t,o,new Uint8Array(d.buffer,d.byteOffset+o,Math.min(S,n-o)));return;}return bd.apply(this,arguments);};}}catch(e){}/* phones: three downsizes every image wider than this when it uploads (agents, guns, abilities, HUD canvases: ~300 MB of non-map textures at their file size; the map's are already 128 px) */}catch(e){}/* real phone, 3 Dec: 3 x 48 MB per call, at every stage and again 0.3 / 1 / 2.5 s after 'playable', stacked faster than the collector freed them (JS graph 830 -> 1450 MB at the gate close, then the tab closed): one 24 MB buffer, at most every 700 ms, and none from the warm draw on */if(/[?&]nonudge\b/.test(Q)||/^warm:(draw|post)|^playable/.test(s||''))return;const t=performance.now();if(t-(nmGcNudge.t||0)<700)return;nmGcNudge.t=t;try{const b=new ArrayBuffer(24*1048576);b.byteLength;}catch(e){}}
+function nmGcNudge(s){if(!nmMemSave())return;const Q=location.search||'';const mx=(typeof nmIOSWebKit==='function'&&nmIOSWebKit())?128:256;try{if(!/[?&]notexcap\b/.test(Q)&&typeof renderer!=='undefined'&&renderer&&renderer.capabilities&&renderer.capabilities.maxTextureSize>mx)renderer.capabilities.maxTextureSize=mx;try{const gl=renderer.getContext();if(gl&&!gl.nmBD&&!/[?&]noslice\b/.test(Q)){gl.nmBD=1;const bd=gl.bufferData;/* phones: the map's merged mesh is one 133 MB vertex / index buffer; WebKit copied it whole into the GPU process in one call (page +250 MB in a frame). Buffers over 24 MB are allocated, then filled in 12 MB slices. */gl.bufferData=function(t,d,u){if(arguments.length===3&&d&&ArrayBuffer.isView(d)&&d.byteLength>25165824){bd.call(this,t,d.byteLength,u);const S=12582912,n=d.byteLength;for(let o=0;o<n;o+=S)this.bufferSubData(t,o,new Uint8Array(d.buffer,d.byteOffset+o,Math.min(S,n-o)));return;}return bd.apply(this,arguments);};}}catch(e){}/* phones: three downsizes every image wider than this when it uploads (agents, guns, abilities, HUD canvases: ~300 MB of non-map textures at their file size; the map's are already 128 px) */}catch(e){}/* real phone, 3 Dec: 3 x 48 MB per call, at every stage and again 0.3 / 1 / 2.5 s after 'playable', stacked faster than the collector freed them (JS graph 830 -> 1450 MB at the gate close, then the tab closed): one 24 MB buffer, at most every 700 ms, and none from the warm draw on */if(/[?&]nonudge\b/.test(Q)||/^warm|^play/.test(s||''))return;const t=performance.now();if(t-(nmGcNudge.t||0)<700)return;nmGcNudge.t=t;try{const b=new ArrayBuffer(24*1048576);b.byteLength;}catch(e){}}
 function nmPrepMobile(){try{return (typeof nmMemSave==='function'&&nmMemSave())||(typeof nmTexCap==='function'&&nmTexCap()>0);}catch(e){return false;}}
 function nmPrepMs(){try{const m=/[?&]prepms=(\d+)/.exec(location.search||'');return m?Math.min(300000,+m[1]):45000;}catch(e){return 45000;}}
 function nmYield0(){return new Promise(r=>setTimeout(r,0));}
@@ -25261,8 +25266,11 @@ function nmOptimizeScene(root,sched){const __gen=(function*(){const arr=typeof n
   geo.setIndex(new THREE.BufferAttribute(index,1));geo.userData.shared=true;geo.boundingSphere=nmSphere(out.position);const mesh=new THREE.Mesh(geo,mats.get(c.key));mesh.name=c.name+(c.cx!=null?'@'+c.cx+','+c.cz:'');mesh.castShadow=mesh.receiveShadow=false;mesh.matrixAutoUpdate=false;mesh.userData.nmChunk={maxDist:c.maxDist||0,c:geo.boundingSphere.center.clone(),r:geo.boundingSphere.radius,small:!!c.small};made.push(mesh);const done=rel.at.get(ci);if(done)for(const o of done)nmOptRelease(o,rel.items.get(o));if((ci&7)===7||__t()-__ty>50||cj===plan.length-1){__ty=__t();yield {phase:'merge',done:ci,total:plan.length};if(typeof sched==='function'&&sched()){stopped=true;break;}}}
  const keep=new Set(mats.values());for(const it of items){const o=it.mesh;if(reuse.has(o)){if(!keep.has(it.orig)){it.orig.dispose();keep.add(it.orig);}continue;}if(stopped){if(!o.userData.nmReleased)o.material=mats.get(it.key)||o.material;it.stamp=it.map=null;continue;}if(o.parent)o.parent.remove(o);if(!o.userData.nmReleased)o.geometry.dispose();if(!keep.has(o.material)){o.material.dispose();keep.add(o.material);}it.stamp=it.map=null;}const st=nmStrips(plan,made,reuse,root);root.userData.nmChunks=st.chunks;root.userData.nmStrips=st.strips;if(stopped)root.userData.nmLite=1;const aoPlain=typeof nmAOPlain==='function'?nmAOPlain(root):0;return stopped?{aoPlain,meshes:meshes.length,chunks:made.length,strips:st.strips.length,materials:mats.size,small,arrays:arr,lite:1,done:ci+1,total:plan.length}:{aoPlain,meshes:meshes.length,chunks:made.length,strips:st.strips.length,materials:mats.size,small,arrays:arr};})();if(typeof sched!=='function'){let r=__gen.next();while(!r.done)r=__gen.next();return r.value;}return __gen;}
 function nmStrips(plan,made,reuse,root){const chunks=[],strips=[];let i=0;
+ /* iOS WebKit: the warm staging indexes the map geometry per strip; one giant strip (Icebox snow build-up: 48 MB vertex / index buffer) uploaded in a single step and killed the page. Cap each strip at 12 MB there (desktop unchanged), so the big material groups become several small buffers. */
+ const lim=(typeof nmIOSWebKit==='function'&&nmIOSWebKit())?12582912:0;
+ const gsz=m=>{let b=0;const g=m&&m.geometry;if(!g)return 0;for(const k in g.attributes){const a=g.attributes[k];if(a&&a.array)b+=a.array.byteLength;}if(g.index&&g.index.array)b+=g.index.array.byteLength;return b;};
  const ok=k=>{const m=made[k];return NM_STRIP.on&&!reuse.has(m)&&m.geometry&&m.geometry.index&&!(m.material&&(m.material.transparent||m.material.isMeshBasicMaterial&&m.material.fog===false));};/* blended (decal / glass) chunks keep their own mesh: their draw order (object id) is unchanged */
- while(i<made.length){let j=i+1;if(ok(i))while(j<made.length&&ok(j)&&plan[j].key===plan[i].key&&made[j].material===made[i].material)j++;
+ while(i<made.length){let j=i+1,sb=lim?gsz(made[i]):0;if(ok(i))while(j<made.length&&ok(j)&&plan[j].key===plan[i].key&&made[j].material===made[i].material){const z=lim?gsz(made[j]):0;if(lim&&sb+z>lim)break;sb+=z;j++}
   if(j-i<2){const m=made[i];if(!reuse.has(m))root.add(m);chunks.push(m);i++;continue;}
   const st=nmStripBuild(made.slice(i,j));strips.push(st);for(const p of st.proxies)root.add(p);for(const c of st.chunks)chunks.push(c);i=j;}
  return {chunks,strips};}
@@ -25422,7 +25430,7 @@ var NM_VOIDBOX={lotus:[[42.72,43.15,-2.55,-1.05,5.8,9.4]]};/* drawn face set 0.1
 function nmVoidPanels(C,key){const L=NM_VOIDBOX[key];if(!L||!C||!C.M||!C.M.g)return 0;const g=C.M.g;g.updateMatrixWorld(true);const mat=nmVoidPanels.m||(nmVoidPanels.m=new THREE.MeshLambertMaterial({color:0x756445/* the lit sandstone wall around the slot */,side:THREE.DoubleSide}));let n=0;for(const b of L){const m=new THREE.Mesh(new THREE.BoxGeometry(b[1]-b[0],b[5]-b[4],b[3]-b[2]),mat),p=new THREE.Vector3((b[0]+b[1])/2,(b[4]+b[5])/2,(b[2]+b[3])/2);g.worldToLocal(p);m.position.copy(p);m.userData.nmVoid=true;m.raycast=()=>{};g.add(m);n++;}return n;}
 // bug 1 (Ascent not loading on iPhone Safari): WebKit has no navigator.deviceMemory, so iPhones never got the texture cap - Ascent
 // decodes ~320 MB of map textures, the most of any map. iOS WebKit is treated like a <=4 GB device (256 px cap).
-function nmTexCap(quality,deviceMemory){if(quality===undefined)quality=nmQuality();if(deviceMemory===undefined)deviceMemory=typeof navigator!=='undefined'?navigator.deviceMemory:undefined;return quality==='low'||(deviceMemory>0&&deviceMemory<=4)||(typeof nmIOSWebKit==='function'&&nmIOSWebKit())?256:0;}
+function nmTexCap(quality,deviceMemory){if(quality===undefined)quality=nmQuality();if(deviceMemory===undefined)deviceMemory=typeof navigator!=='undefined'?navigator.deviceMemory:undefined;if(typeof nmIOSWebKit==='function'&&nmIOSWebKit())return 128;return quality==='low'||(deviceMemory>0&&deviceMemory<=4)?256:0;}
 function nmBytes(g){let n=0;if(!g)return 0;for(const k in g.attributes){const a=g.attributes[k];n+=a.array?a.array.byteLength:0;}if(g.index&&g.index.array)n+=g.index.array.byteLength;return n;}
 function nmTexBytes(w,h,mips){return Math.round(w*h*4*(mips?4/3:1));}
 function nmDropArray(){this.array=null;}
@@ -26567,7 +26575,7 @@ function xrWarm(){const t0=performance.now();let calls=0;try{const L=(typeof XSO
    if(k===0){const t1=performance.now();for(let s=0;s<XR_WARM.solves&&performance.now()-t1<XR_WARM.sms;s++){xrSolve(R,1/60);if(s%8===7)xrPose(R);}}}}catch(e){}
   for(const [b,p,q,s]of bones){b.position.copy(p);b.quaternion.copy(q);b.scale.copy(s);}M.m.updateMatrixWorld(true);}
  }catch(e){}XR_WARM.runs++;XR_WARM.calls+=calls;XR_WARM.last=performance.now()-t0;return calls;}
-if(typeof window!=='undefined'){const warm=window.xWarmShaders;if(typeof warm==='function')window.xWarmShaders=function(){const go=running&&!xPC;const r=warm.apply(this,arguments);const after=()=>{if(go){if(typeof xNoRng==='function')xNoRng(xrWarm);else xrWarm();}};if(r&&typeof r.then==='function')return r.then(v=>{after();return v;});after();return r;};}
+if(typeof window!=='undefined'){const warm=window.xWarmShaders;if(typeof warm==='function')window.xWarmShaders=function(){const go=running&&!xPC;const st=s=>{try{if(window.xCrash)xCrash.stage(s);}catch(e){}};const r=warm.apply(this,arguments);const after=()=>{if(go){st('warm:ragdoll');if(typeof xNoRng==='function')xNoRng(xrWarm);else xrWarm();st('warm:ragdoll-done');}};if(r&&typeof r.then==='function')return r.then(v=>{after();return v;});after();return r;};}
 {const die=xDie;xDie=function(b){const r=die.apply(this,arguments);if(b&&b.xm&&b.xm.dead){b.xm.diedAt=b.xm.diedAt||performance.now();}return r;};}
 {const visual=xVis;xVis=function(dt){const now=performance.now();for(let i=XDEAD.length-1;i>=0;i--){const e=XDEAD[i],age=(now-(e.c.diedAt||now))/1000;// corpse lifetime: work/death_runtime.js decides (xdpGone: round modes keep bodies until the round resets); kept bodies hold e.t under the base loop's 3 s ring fade
  if(typeof xdpGone==='function'?xdpGone(e,age):age>4){scene.remove(e.c.m);scene.remove(e.gn);xDisp(e.gn);const j=XSOL.mx.indexOf(e.c);if(j>=0)XSOL.mx.splice(j,1);XDEAD.splice(i,1);}else e.t=typeof xdpGone==='function'?Math.min(2.5,age):Math.max(e.t,age);}return visual(dt);};}
@@ -43194,9 +43202,9 @@ window.vsB = {
       xLdSet("xLdAg", "textContent", "PREPARING\u2026");
       // iOS warm crash: the textures / geometry the warm frame needs go up a few MB per frame first (xWarmStaged, capped)
       var staged = null; try { if (typeof window.xWarmStaged === "function") staged = window.xWarmStaged(function () { return id === loadId; }); } catch (e) {}
-      return Promise.resolve(staged).then(null, function () {}).then(function () { if (id !== loadId) return v; return new Promise(function (r) { var done = false, fin = function () { if (done) return; done = true;
-        var wp = null; if (id === loadId) { try { wp = window.xWarmShaders(); } catch (e) {} } // re-checked: a superseded/abandoned load warms nothing and never reaches ready(); a phone's warm step returns a promise (steps with gaps)
-        Promise.resolve(wp).then(null, function () {}).then(function () { xLdSet("xLdAg", "textContent", ""); r(v); }); };
+      return Promise.resolve(staged).then(null, function () {}).then(function () { if (id !== loadId) return v; try { if (window.xCrash) xCrash.stage("warm:post-stage"); } catch (e) {} return new Promise(function (r) { var done = false, fin = function () { if (done) return; done = true;
+        var wp = null; if (id === loadId) { try { if (window.xCrash) xCrash.stage("warm:shaders"); wp = window.xWarmShaders(); } catch (e) {} } // re-checked: a superseded/abandoned load warms nothing and never reaches ready(); a phone's warm step returns a promise (steps with gaps)
+        Promise.resolve(wp).then(null, function () {}).then(function () { try { if (window.xCrash) xCrash.stage("warm:ended"); } catch (e) {} xLdSet("xLdAg", "textContent", ""); r(v); }); };
         setTimeout(fin, 4000); // rAF stops in a hidden tab: never leave the overlay stuck on the warm step
         requestAnimationFrame(function () { requestAnimationFrame(fin); }); }); });
     };

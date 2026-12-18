@@ -90,6 +90,7 @@ function world(phone){
   console.log(JSON.stringify({phoneProfile:'390x844 dpr3',beforeMB:+refMB.toFixed(1),beforeSteps:out.steps.length,beforeTex:refTex.length,afterMB:+pout.totalMB.toFixed(1),afterSteps:pout.R.steps.length,afterTex:pout.tags.length,afterGeo:pout.R.geo,maxStepMB:+Math.max(...pout.steps).toFixed(1),warmStepMB:+pout.warmMB.toFixed(1),decodedImagesReleased:rel}));
   if(/function xWsPh\(/.test(src)){
    assert(rel,'phone: decoded images are still held after the GPU upload');
+   if(pout.R.lim!==undefined){assert.equal(pout.R.lim,12,'phone: staging step limit is not 12 MB');assert.equal(pout.R.cap,60,'phone: staging cap is not 60 s');assert(Math.max(...pout.steps)<=12.5,'phone: a warm stage step uploaded '+Math.max(...pout.steps).toFixed(1)+' MB (> 12.5 MB)');}
    assert(pout.totalMB<refMB*0.75,'phone staging did not drop hidden work ('+pout.totalMB.toFixed(0)+' MB)');
    assert(pout.tags.length<refTex.length,'phone staging still uploads hidden textures ('+pout.tags.length+'/'+refTex.length+')');
    assert.deepEqual(pout.tags,pRefTags,'phone staging uploaded a different texture set than the phone warm step');
