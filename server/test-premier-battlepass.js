@@ -113,7 +113,7 @@ assert.equal(st2.profile.battlepass.xp,12000);assert.deepEqual(st2.profile.battl
 const st1b=await (await d2.fetch(new Request('https://internal/stats',{headers:{Authorization:'Bearer '+p1.token}}))).json();assert.equal(st1b.profile.premier.id,team.id);assert.equal(st1b.profile.premier.score,400);
 note('battlepass: any-mode XP + kill, win and Competitive bonuses, 10 tiers, claim sprays/cards/titles/skins/credits into the server collection, no double claim, persists across devices');
 // ---- 4. Worker and page wiring ----
-assert(src.includes("if(['/premier','/battlepass'].includes(u.pathname)&&(request.method==='GET'||request.method==='POST'))return env.DIRECTORY.get(env.DIRECTORY.idFromName('global')).fetch(request);"),'worker /premier and /battlepass routes');
+assert(src.includes("if(['/premier','/battlepass','/social'].includes(u.pathname)&&(request.method==='GET'||request.method==='POST'))return env.DIRECTORY.get(env.DIRECTORY.idFromName('global')).fetch(request);"),'worker /premier, /battlepass and /social routes');
 assert(src.includes("this.premier=mode==='premier';if(this.premier)this.comp=true;"),'premier rooms run the competitive room rules');
 assert(src.includes("if(mode==='premier'&&!KEYS.includes(map))map=KEYS[Math.floor(Math.random()*KEYS.length)];"),'server picks the Premier map');
 assert(src.includes("premierTeamView(pteam,Date.now())"),'profile stats carry the Premier team');

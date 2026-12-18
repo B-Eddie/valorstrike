@@ -26696,6 +26696,7 @@ async function netProfileToken(){if(netSessionToken)return netSessionToken;try{n
 // arrays the page iterates are made arrays of the right kind, and unit rows / events with missing fields are removed.
 function netClean(m){if(!m||typeof m!=='object'||Array.isArray(m)||typeof m.t!=='string')return null;
  const t=m.t;
+ if(t==='rtc')return m;/* social pass 7: WebRTC voice signalling relayed by the room */
  if(t==='room'){m.pl=nclKeep(m.pl,nclPl);if(!nclStr(m.code))m.code='';if(!nclStr(m.mode))m.mode='tdm';if(!nclStr(m.map))m.map='ascent';}
  else if(t==='welcome'){if(!nclStr(m.name)&&!nclNum(m.name))return null;}
  else if(t==='start'){if(!NCL_MODES.includes(m.mode)||!NCL_MAPS.includes(m.map)||!nclNum(m.you))return null;m.u=nclKeep(m.u,nclRow);m.k=nclKd(m.k);m.d=nclKd(m.d);if(m.rs!==undefined&&!nclRs(m.rs))delete m.rs;if(m.ld!==undefined&&!Array.isArray(m.ld))delete m.ld;if(m.tl!==undefined&&!nclNum(m.tl))delete m.tl;}
@@ -26793,7 +26794,7 @@ function netOpenSocket(create,code,publicRoom){
   /* Seated: 'welcome', or for a worker that never sends one (the deployed worker as of 2026-10-26 sends hello / room / start / s
      only) the room, the match start or a snapshot. The 20 s handshake watchdog used to fire on those workers mid-round (queue 1e). */
   if(m.t==='room'||m.t==='start'||m.t==='s')NET.welcomed=true;
-  if(m.t==='ping'){netSend({t:'pong',c:m.c});return;}if(m.t==='hello'||m.t==='hb')return;
+  if(m.t==='rtc'){try{if(window.xVoiceOnRtc)window.xVoiceOnRtc(m);}catch(e){}return;}if(m.t==='ping'){netSend({t:'pong',c:m.c});return;}if(m.t==='hello'||m.t==='hb')return;
   if((m.t==='sk'||m.t==='sks'||m.t==='skr')&&typeof xskNet==='function')return xskNet(m);
   if(m.t==='welcome'){NET.welcomed=true;if(typeof m.resume==='string')NET.resume=m.resume;MP.name=String(m.name);MP.me=m.you;const input=mpEl('xOnName');if(input)input.value=MP.name;return;}
   if(m.t==='room'){
@@ -43275,6 +43276,265 @@ try {
   try { xExtraApply(); } catch (e) {}
   try { setTimeout(function () { try { xcpSyncPull(); } catch (e) {} }, 0); } catch (e) {}
 } catch (e) {}
+/* ---- Social pass 7: friends list, party invites, voice chat ---- */
+(function () {
+  try {
+    var socBusy = false, socState = null;
+    function $(id) { return document.getElementById(id); }
+    function socMsg(t) { var e = $("xSocMsg"); if (e) e.textContent = String(t || ""); }
+    async function socApi(action, data) {
+      var t = null; try { t = await netProfileToken(); } catch (e) {}
+      if (!t) throw Error("No account yet");
+      var body = { token: t, action: action };
+      if (data) for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) body[k] = data[k];
+      var r = await fetch(NET.url + "/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      var j = null; try { j = await r.json(); } catch (e) {}
+      if (!r.ok || !j || j.error) throw Error((j && j.error) || ("HTTP " + r.status));
+      return j;
+    }
+    function mk(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function btn(txt, cls, fn) { var b = mk("button", "x-qrange " + (cls || ""), txt); b.type = "button"; b.addEventListener("click", function (ev) { ev.preventDefault(); try { fn(); } catch (e) { socMsg(String(e.message || e)); } }); return b; }
+    function applySocial(s) {
+      socState = s; window.xSocialState = s;
+      var code = $("xSocCode"); if (code) code.textContent = s.me ? s.me.code : "—";
+      var invL = $("xSocInvL"), invBox = $("xSocInv");
+      if (invL && invBox) { invL.textContent = ""; var inv = s.invites || []; invBox.hidden = !inv.length;
+        inv.forEach(function (it) {
+          var li = mk("li", "x-soc-row"); li.appendChild(mk("span", "x-soc-nm", it.name + " invites you to room " + it.code));
+          li.appendChild(btn("Accept", "x-qon__go", function () { respondInvite(it, true); }));
+          li.appendChild(btn("Decline", "", function () { respondInvite(it, false); }));
+          invL.appendChild(li);
+        });
+      }
+      var reqL = $("xSocReqL"), reqBox = $("xSocReq");
+      if (reqL && reqBox) { reqL.textContent = ""; var ri = s.freqIn || []; reqBox.hidden = !ri.length;
+        ri.forEach(function (it) {
+          var li = mk("li", "x-soc-row"); li.appendChild(mk("span", "x-soc-nm", it.name + " (" + it.code + ") wants to be friends"));
+          li.appendChild(btn("Accept", "x-qon__go", function () { respondReq(it, true); }));
+          li.appendChild(btn("Decline", "", function () { respondReq(it, false); }));
+          reqL.appendChild(li);
+        });
+      }
+      var outL = $("xSocOutL"), outBox = $("xSocOut");
+      if (outL && outBox) { outL.textContent = ""; var ro = s.freqOut || []; outBox.hidden = !ro.length;
+        ro.forEach(function (it) { var li = mk("li", "x-soc-row"); li.appendChild(mk("span", "x-soc-nm", "Waiting for " + it.name + " (" + it.code + ")")); outL.appendChild(li); });
+      }
+      var frL = $("xSocL"), frBox = $("xSocFriends");
+      if (frL && frBox) { frL.textContent = ""; var fr = s.friends || []; frBox.hidden = false;
+        if (!fr.length) frL.appendChild(mk("li", "x-soc-empty", "No friends yet. Share your account code or add a friend's code."));
+        fr.forEach(function (it) {
+          var li = mk("li", "x-soc-row");
+          li.appendChild(mk("span", "x-soc-nm", it.name + " · " + it.code + (it.room ? " · room " + it.room : "")));
+          li.appendChild(mk("span", "x-soc-st " + (it.online ? "on" : "off"), it.online ? "Online" : "Offline"));
+          var ib = btn("Invite", "", function () { inviteFriend(it); }); if (!it.online) { ib.disabled = true; ib.title = "Friend is offline"; } li.appendChild(ib);
+          li.appendChild(btn("Remove", "", function () { removeFriend(it); }));
+          frL.appendChild(li);
+        });
+      }
+      renderParty();
+    }
+    function renderParty() {
+      var T = $("xSocPartyT"); if (!T) return;
+      try {
+        var inR = typeof MP !== "undefined" && MP.role;
+        if (!inR) { T.textContent = "Not in a room. Inviting a friend opens a party room."; return; }
+        var R = MP.role === "host" ? (typeof mpRoomInfo === "function" ? mpRoomInfo() : null) : MP.room;
+        var names = R && Array.isArray(R.pl) ? R.pl.map(function (p) { return p.n + (p.n === MP.name ? " (you)" : ""); }) : [];
+        T.textContent = "Room " + (MP.code || "—") + " · " + (names.length ? names.join(", ") : "you");
+      } catch (e) {}
+    }
+    async function respondReq(it, accept) { try { await socApi("respond", { id: it.id, accept: accept }); socMsg(accept ? "Friend request accepted." : "Friend request declined."); await beat(); } catch (e) { socMsg("Request failed: " + String(e.message || e)); } }
+    async function removeFriend(it) { try { await socApi("remove", { id: it.id }); socMsg("Removed " + it.name + " from friends."); await beat(); } catch (e) { socMsg("Remove failed: " + String(e.message || e)); } }
+    async function addFriend() {
+      var inp = $("xSocAdd"); var v = (inp && inp.value || "").trim();
+      if (!v) { socMsg("Enter an account code."); return; }
+      try { await socApi("add", { code: v }); if (inp) inp.value = ""; socMsg("Friend request sent. If they already asked you, you are now friends."); await beat(); }
+      catch (e) { socMsg("Add failed: " + String(e.message || e)); }
+    }
+    async function inviteFriend(it) {
+      try {
+        var code = (typeof MP !== "undefined" && MP.role && MP.code) ? MP.code : null;
+        if (!code) {
+          socMsg("Opening a party room for your invite…");
+          try { if (typeof mpCreate === "function") mpCreate(false, (typeof MP !== "undefined" && MP.mode) || "five"); } catch (e) {}
+          for (var i = 0; i < 40 && !(typeof MP !== "undefined" && MP.role && MP.code); i++) await new Promise(function (r) { setTimeout(r, 150); });
+          code = (typeof MP !== "undefined" && MP.role && MP.code) ? MP.code : null;
+        }
+        if (!code) { socMsg("Could not open a room. Create or join a room, then invite again."); return; }
+        await socApi("invite", { to: it.id, code: code, mode: (typeof MP !== "undefined" && MP.mode) || "five" });
+        socMsg("Party invite sent to " + it.name + " for room " + code + ".");
+        await beat();
+      } catch (e) { socMsg("Invite failed: " + String(e.message || e)); }
+    }
+    var JOIN_MODES = ["dm", "tdm", "five", "esc", "skm", "swift", "sr", "rep", "surf", "aim", "range", "retake", "rifle", "duel", "comp", "premier"];
+    async function respondInvite(it, accept) {
+      try {
+        var r = await socApi("inviteRespond", { from: it.from, accept: accept });
+        if (accept && r && r.join) {
+          socMsg("Joining " + it.name + "'s party in room " + r.join + "…");
+          try { if (typeof MP !== "undefined" && JOIN_MODES.indexOf(r.mode) >= 0) MP.mode = r.mode; } catch (e) {}
+          if (typeof mpJoin === "function") mpJoin(r.join); else throw Error("Online play is not ready");
+        } else socMsg("Invite declined.");
+        await beat();
+      } catch (e) { socMsg("Invite failed: " + String(e.message || e)); }
+    }
+    async function beat() {
+      if (socBusy) return;
+      socBusy = true;
+      try {
+        var s = await socApi("heartbeat", { name: (typeof MP !== "undefined" && MP.name) || undefined, room: (typeof MP !== "undefined" && MP.role && MP.code) ? MP.code : null });
+        applySocial(s);
+      } catch (e) {}
+      socBusy = false;
+    }
+    window.xSocialBeat = beat;
+    function socialInit() {
+      try {
+        var style = document.createElement("style"); style.id = "xSocCss";
+        style.textContent = "#xSoc{margin-top:14px;padding-top:14px;border-top:1px solid rgba(236,232,225,.14);display:flex;flex-direction:column;gap:8px}" +
+          ".x-soc-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.x-soc-h b{font-size:16px;letter-spacing:.12em;text-transform:uppercase}" +
+          ".x-soc-h span{font-size:12px;color:#c9cdd2}.x-soc-h code{font-size:14px;letter-spacing:.12em;color:#fff;background:rgba(236,232,225,.1);padding:2px 6px}" +
+          ".x-soc h4{margin:6px 0 2px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#c9cdd2}" +
+          "#xSoc ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}" +
+          ".x-soc-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:rgba(15,25,35,.8);border:1px solid rgba(236,232,225,.14)}" +
+          ".x-soc-nm{font-size:13px;flex:1 1 160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.x-soc-st{font-size:11px;letter-spacing:.08em;text-transform:uppercase}" +
+          ".x-soc-st.on{color:#7ee787}.x-soc-st.off{color:#9aa3ad}.x-soc-empty{font-size:12px;color:#9aa3ad;padding:6px 2px}" +
+          "#xSocAdd{flex:1 1 150px;min-height:36px;background:rgba(236,232,225,.06);border:1px solid rgba(236,232,225,.3);color:#ece8e1;padding:0 8px;font:inherit}" +
+          "#xSocPartyT{font-size:12px;color:#c9cdd2}" +
+          "#xVoice{position:fixed;right:12px;bottom:12px;z-index:9500;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:min(420px,92vw);padding:6px 8px;background:rgba(15,25,35,.9);border:1px solid rgba(236,232,225,.25);color:#ece8e1;font:600 12px/1.2 system-ui,sans-serif}" +
+          "#xMicBtn{min-height:32px;padding:0 12px;border:1px solid rgba(236,232,225,.5);background:transparent;color:#ece8e1;font:inherit;letter-spacing:.06em;cursor:pointer}" +
+          "#xMicBtn.on{background:#ff4655;border-color:#ff4655;color:#fff}#xVoiceWho{color:#c9cdd2;font-weight:500}#xVoiceWho.talk{color:#7ee787}#xVoiceMsg{color:#ffb4b4;font-weight:500}";
+        document.head.appendChild(style);
+        var soc = document.createElement("div"); soc.className = "x-soc"; soc.id = "xSoc";
+        soc.innerHTML = '<div class="x-soc-h"><b>Friends</b><span>Your account code <code id="xSocCode">—</code></span></div>' +
+          '<div class="x-qon__row"><input id="xSocAdd" maxlength="36" placeholder="Enter a friend account code" aria-label="Friend account code" autocomplete="off" spellcheck="false"><button type="button" class="x-qrange" id="xSocAddBtn">Add friend</button></div>' +
+          '<p class="x-qon__msg" id="xSocMsg" role="status" aria-live="polite"></p>' +
+          '<div id="xSocInv" hidden><h4>Party invites</h4><ul id="xSocInvL"></ul></div>' +
+          '<div id="xSocReq" hidden><h4>Friend requests</h4><ul id="xSocReqL"></ul></div>' +
+          '<div id="xSocOut" hidden><h4>Sent requests</h4><ul id="xSocOutL"></ul></div>' +
+          '<div id="xSocFriends"><h4>Friends</h4><ul id="xSocL"></ul></div>' +
+          '<div><h4>Party members</h4><span id="xSocPartyT">Not in a room.</span></div>';
+        var onBox = $("xOn"); if (onBox) { var desc = $("xOnDesc"); if (desc && desc.parentNode === onBox) onBox.insertBefore(soc, desc); else onBox.appendChild(soc); }
+        var addB = $("xSocAddBtn"); if (addB) addB.addEventListener("click", addFriend);
+        var addI = $("xSocAdd"); if (addI) addI.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addFriend(); } });
+
+        var VC = { on: false, stream: null, peers: new Map(), localAn: null, localCtx: null, localSpeak: 0 };
+        window.xVoiceState = VC;
+        var bar = document.createElement("div"); bar.id = "xVoice";
+        bar.innerHTML = '<button type="button" id="xMicBtn" aria-pressed="false" title="Voice chat with your party">Mic off</button><span id="xVoiceWho">Voice: join a room to talk</span><span id="xVoiceMsg" role="status" aria-live="polite"></span>';
+        document.body.appendChild(bar);
+        function vsetMsg(t) { var e = $("xVoiceMsg"); if (e) e.textContent = String(t || ""); }
+        function vbtn() { var b = $("xMicBtn"); if (!b) return; b.textContent = VC.on ? "Mic on" : "Mic off"; b.classList.toggle("on", VC.on); b.setAttribute("aria-pressed", VC.on ? "true" : "false"); }
+        function vWho(txt, talk) { var e = $("xVoiceWho"); if (!e) return; if (e.textContent !== txt) e.textContent = txt; e.classList.toggle("talk", !!talk); }
+        function vPeers() { try { if (typeof MP === "undefined" || !MP.role) return []; var R = MP.role === "host" ? (typeof mpRoomInfo === "function" ? mpRoomInfo() : null) : MP.room; return (R && Array.isArray(R.pl) ? R.pl : []).filter(function (p) { return p.pid; }).map(function (p) { return { pid: p.pid, n: p.n }; }); } catch (e) { return []; } }
+        function vSend(to, kind, data) { try { if (typeof netSend === "function") netSend({ t: "rtc", to: to, kind: kind, data: data }); } catch (e) {} }
+        function vVol() { try { var v = Math.max(0, Math.min(100, (typeof S !== "undefined" && Number.isFinite(+S.vc)) ? +S.vc : 100)) / 100; VC.peers.forEach(function (r) { if (r.audio) { r.audio.volume = v; r.audio.muted = v <= 0.001; } }); } catch (e) {} }
+        function vMeter(an) { try { var a = new Uint8Array(an.fftSize); an.getByteTimeDomainData(a); var s = 0; for (var i = 0; i < a.length; i++) { var x = (a[i] - 128) / 128; s += x * x; } return Math.sqrt(s / a.length); } catch (e) { return 0; } }
+        function vAttach(pid, name, stream) {
+          var rec = VC.peers.get(pid);
+          if (!rec) { rec = { pc: new RTCPeerConnection({ iceServers: [] }), name: name || "Player" }; VC.peers.set(pid, rec); }
+          if (stream && !rec.audio) {
+            try {
+              var el = document.createElement("audio"); el.autoplay = true; el.playsInline = true; el.srcObject = stream; el.dataset.voice = pid; el.style.display = "none"; document.body.appendChild(el); rec.audio = el;
+              el.play && el.play().catch(function () {});
+              vVol();
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) { try { var ctx = new AC(); var src = ctx.createMediaStreamSource(stream); var an = ctx.createAnalyser(); an.fftSize = 512; src.connect(an); rec.ctx = ctx; rec.an = an; if (ctx.state === "suspended") ctx.resume().catch(function () {}); } catch (e) {} }
+            } catch (e) {}
+          }
+        }
+        function vPC(pid, name) {
+          var old = VC.peers.get(pid); if (old && old.pc) return old;
+          var pc; try { pc = new RTCPeerConnection({ iceServers: [] }); } catch (e) { vsetMsg("This browser cannot start voice chat."); return null; }
+          var rec = { pc: pc, name: name || "Player", audio: null, an: null, ctx: null, speak: 0 };
+          VC.peers.set(pid, rec);
+          pc.onicecandidate = function (ev) { if (ev.candidate) { var c = null; try { c = ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate; } catch (e) {} vSend(pid, "ice", c); } };
+          pc.ontrack = function (ev) { var st = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]); vAttach(pid, rec.name, st); };
+          return rec;
+        }
+        function vClosePeer(pid) { var r = VC.peers.get(pid); if (!r) return; try { if (r.pc) r.pc.close(); } catch (e) {} try { if (r.audio) r.audio.remove(); } catch (e) {} try { if (r.ctx) r.ctx.close(); } catch (e) {} VC.peers.delete(pid); }
+        async function vOffer(pid, name) {
+          var rec = vPC(pid, name); if (!rec) return;
+          try {
+            if (VC.stream) VC.stream.getTracks().forEach(function (t) { try { rec.pc.addTrack(t, VC.stream); } catch (e) {} });
+            var offer = await rec.pc.createOffer(); await rec.pc.setLocalDescription(offer);
+            vSend(pid, "offer", rec.pc.localDescription);
+          } catch (e) {}
+        }
+        function vLocalMeter() {
+          try {
+            var AC = window.AudioContext || window.webkitAudioContext; if (!AC || !VC.stream) return;
+            if (!VC.localCtx) VC.localCtx = new AC();
+            var src = VC.localCtx.createMediaStreamSource(VC.stream); var an = VC.localCtx.createAnalyser(); an.fftSize = 512; src.connect(an); VC.localAn = an;
+            if (VC.localCtx.state === "suspended") VC.localCtx.resume().catch(function () {});
+          } catch (e) {}
+        }
+        async function vEnable() {
+          if (typeof navigator === "undefined" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { vsetMsg("Voice chat needs a microphone and a secure browser."); return; }
+          if (typeof MP === "undefined" || !MP.role) { vsetMsg("Join a room before you turn on the mic."); return; }
+          vsetMsg("Asking for microphone…");
+          try { VC.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
+          catch (e) {
+            var nm = String(e && e.name || ""), tx = String(e && e.message || e);
+            vsetMsg(/NotAllowed|Permission|Security/i.test(nm) || /denied|blocked|permission/i.test(tx) ? "Microphone blocked. Allow microphone access in your browser, then try again." : /NotFound|Devices/i.test(nm) ? "No microphone found. Connect a microphone, then try again." : "Microphone is not available. Check browser permissions and try again.");
+            return;
+          }
+          VC.on = true; vbtn(); vsetMsg("Mic on. Your party can hear you."); vLocalMeter();
+          var me = socState && socState.me ? socState.me.id : null;
+          vPeers().forEach(function (p) { if (p.pid !== me) vOffer(p.pid, p.n); });
+        }
+        function vDisable(quiet) {
+          VC.on = false; vbtn();
+          try { VC.stream && VC.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+          VC.stream = null; try { VC.localCtx && VC.localCtx.close(); } catch (e) {} VC.localCtx = null; VC.localAn = null;
+          Array.from(VC.peers.keys()).forEach(function (pid) { try { vSend(pid, "bye", null); } catch (e) {} vClosePeer(pid); });
+          vWho("Voice: mic off");
+          if (!quiet) vsetMsg("Mic off.");
+        }
+        window.xVoiceOnRtc = async function (m) {
+          try {
+            var from = m && m.from; if (!from) return;
+            var kind = m.kind, d = m.data;
+            if (kind === "offer") {
+              var rec = vPC(from, m.name); if (!rec) return;
+              await rec.pc.setRemoteDescription(d);
+              if (VC.stream) VC.stream.getTracks().forEach(function (t) { try { rec.pc.addTrack(t, VC.stream); } catch (e) {} });
+              var ans = await rec.pc.createAnswer(); await rec.pc.setLocalDescription(ans); vSend(from, "answer", rec.pc.localDescription);
+            } else if (kind === "answer") { var r = VC.peers.get(from); if (r && r.pc) await r.pc.setRemoteDescription(d); }
+            else if (kind === "ice") { var r2 = VC.peers.get(from); if (r2 && r2.pc && d) { try { await r2.pc.addIceCandidate(d); } catch (e) {} } }
+            else if (kind === "bye") vClosePeer(from);
+          } catch (e) {}
+        };
+        function vToggle() { if (VC.on) vDisable(false); else vEnable(); }
+        var mb = $("xMicBtn"); if (mb) mb.addEventListener("click", function (e) { e.preventDefault(); try { vToggle(); } catch (err) { vsetMsg("Voice chat error: " + String(err.message || err)); } });
+        window.xVoiceToggle = vToggle;
+        setInterval(function () {
+          try {
+            if (!VC.on && !VC.peers.size) { if (!(typeof MP !== "undefined" && MP.role)) vWho("Voice: join a room to talk"); return; }
+            if (typeof MP === "undefined" || !MP.role) { if (VC.on) vDisable(true); return; }
+            var now = Date.now(), talk = [];
+            if (VC.on && VC.localAn && vMeter(VC.localAn) > 0.025) VC.localSpeak = now;
+            if (VC.localSpeak && now - VC.localSpeak < 600) talk.push("You");
+            VC.peers.forEach(function (rec, pid) { if (rec.an && vMeter(rec.an) > 0.025) rec.speak = now; else if (rec.audio && !rec.audio.paused && !rec.audio.muted && !rec.an) rec.speak = now; if (rec.speak && now - rec.speak < 600) talk.push(rec.name); });
+            var me = socState && socState.me ? socState.me.id : null;
+            var roster = vPeers(); var ids = new Set(roster.map(function (p) { return p.pid; }));
+            if (VC.on) roster.forEach(function (p) { if (p.pid !== me && !VC.peers.has(p.pid)) vOffer(p.pid, p.n); });
+            Array.from(VC.peers.keys()).forEach(function (pid) { if (!ids.has(pid)) vClosePeer(pid); });
+            vWho(talk.length ? "Talking: " + talk.join(", ") : (VC.on ? "Talking: no one" : "Voice: mic off"), talk.length > 0);
+            if (VC.on) vVol();
+          } catch (e) {}
+        }, 200);
+        try { var svc = $("sVc"); if (svc) { svc.addEventListener("input", vVol); svc.addEventListener("change", vVol); } } catch (e) {}
+
+        setInterval(function () { try { if (!document.hidden) beat(); } catch (e) {} }, 5000);
+        setInterval(function () { try { renderParty(); } catch (e) {} }, 1000);
+        setTimeout(function () { try { beat(); } catch (e) {} }, 500);
+      } catch (e) {}
+    }
+    if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", socialInit); else socialInit(); }
+  } catch (e) {}
+})();
+
 })();
 </script>
 <style>
