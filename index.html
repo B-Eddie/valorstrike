@@ -3567,8 +3567,8 @@ body:has(#game[style*="display: block"]) #xMicBtn.on::before{filter:brightness(0
   #game #xAb .x-as .x-pp s.on{background:#5feeb8!important;border-color:#5feeb8!important}
   /* desktop: charge count reads as the split plate (as in the official crops); basic pips stay compact-only */
   #game #xAb .x-as .x-pp{display:none!important}
-  #game #xAb .x-as:has(.x-pp s:nth-child(2)):not(.off)>i{background:linear-gradient(90deg,#5feeb8 calc(50% - 2.2*var(--u)),rgba(8,18,20,.8) calc(50% - 2.2*var(--u)),rgba(8,18,20,.8) calc(50% + 2.2*var(--u)),#5feeb8 calc(50% + 2.2*var(--u)))!important}
-  #game #xAb .x-as:has(.x-pp s:nth-child(2):not(.on)):not(.off)>i{background:linear-gradient(90deg,#5feeb8 0,#5feeb8 calc(50% - 2.2*var(--u)),rgba(8,18,20,.8) calc(50% - 2.2*var(--u)),rgba(8,18,20,.8) calc(50% + 2.2*var(--u)),rgba(255,255,255,.34) calc(50% + 2.2*var(--u)),rgba(255,255,255,.34) 100%)!important}
+  #game #xAb .x-as:has(.x-pp s:nth-child(2)):not(:has(.x-pp s:nth-child(3))):not(.off)>i{background:linear-gradient(90deg,#5feeb8 calc(50% - 2.2*var(--u)),rgba(8,18,20,.8) calc(50% - 2.2*var(--u)),rgba(8,18,20,.8) calc(50% + 2.2*var(--u)),#5feeb8 calc(50% + 2.2*var(--u)))!important}
+  #game #xAb .x-as:has(.x-pp s:nth-child(2):not(.on)):not(:has(.x-pp s:nth-child(3))):not(.off)>i{background:linear-gradient(90deg,#5feeb8 0,#5feeb8 calc(50% - 2.2*var(--u)),rgba(8,18,20,.8) calc(50% - 2.2*var(--u)),rgba(8,18,20,.8) calc(50% + 2.2*var(--u)),rgba(255,255,255,.34) calc(50% + 2.2*var(--u)),rgba(255,255,255,.34) 100%)!important}
   /* top bar: five even portrait slots per side, no skew, readable dead state */
   #game .x-top .x-al,#game .x-top .x-en{min-width:calc(5 * (var(--hud-bar) - 4px) + 4 * 6px + 28px)!important;width:calc(5 * (var(--hud-bar) - 4px) + 4 * 6px + 28px)!important;justify-content:center!important;align-items:center!important;padding:0 14px!important;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)!important}
   #game .x-top .x-en{clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)!important}
