@@ -3437,6 +3437,29 @@ body.x-obs-on #xReplay{display:none!important}
   #game .x-st-i{width:clamp(20px,1.7vw,28px)!important}
 }
 </style>
+<style id="xHudCalm">
+/* HUD calm pass (18 Dec): sizes and clutter brought back to VALORANT proportions. Top-left minimap, top-centre score bar, bottom-centre
+   health | abilities | ammo, small ally loadout list in the buy phase only. Numerals ~40 px, ability icons ~32 px, no connector lines. */
+@media (min-width:821px){
+  #game{--hud-bar:clamp(28px,2.55vw,40px);--hud-slot:clamp(50px,4.5vw,72px);--hud-gap:clamp(6px,.6vw,10px);--hud-slot-h:clamp(64px,5.7vw,86px);--hud-icon:clamp(24px,2.2vw,34px);--hud-icon-x:clamp(26px,2.35vw,36px);--hud-plate-h:clamp(12px,1.05vw,16px);--hud-plate-b:clamp(14px,1.3vw,20px);--hud-num:clamp(30px,2.9vw,44px);--hud-res:clamp(18px,1.7vw,26px);--hud-vital-lift:0px;--hud-bottom:clamp(10px,1.1vw,18px);--x-marg:clamp(2px,.3vw,6px)}
+  #game .hud.x-bl{left:auto!important;right:calc(50vw + var(--hud-slot) * 2 + var(--hud-gap) * 1.5 + clamp(20px,2vw,32px))!important;height:auto!important;bottom:calc(var(--hud-bottom) + 2px)!important}
+  #game .x-bl::before,#game .x-brs::before{display:none!important}
+  #game .x-bl #xArm{width:clamp(20px,1.7vw,26px)!important;height:clamp(24px,2vw,30px)!important;margin-bottom:3px!important;font-size:clamp(9px,.8vw,12px)!important}
+  #game .x-brs .x-br{right:auto!important;left:calc(50vw + var(--hud-slot) * 2 + var(--hud-gap) * 1.5 + clamp(20px,2vw,32px))!important;bottom:calc(var(--hud-bottom) + 2px)!important}
+  #game .x-brs .x-br em{width:clamp(11px,1vw,15px)!important;height:clamp(12px,1.1vw,16px)!important}
+  #game #xAb .x-as b{font-size:clamp(9px,.78vw,11px)!important}
+  #game .x-top .x-al,#game .x-top .x-en{min-width:clamp(150px,14.5vw,250px)!important}
+  #game #xMap{width:clamp(130px,13.5vw,210px)!important;height:clamp(130px,13.5vw,210px)!important;left:clamp(12px,1.4vw,24px)!important;top:clamp(14px,1.4vw,24px)!important}
+  #game #xCr{font-size:clamp(10px,.8vw,12px)!important;opacity:.85}
+}
+/* buy phase: allies only, compact rows. The enemy column never shows while you are alive (VALORANT hides the other team's loadouts). */
+.x-obs.x-buy .x-obc.en{display:none!important}
+.x-obs.x-buy{justify-content:flex-start!important;top:auto!important;bottom:clamp(120px,15vh,190px)!important}
+.x-obs.x-buy .x-obc{width:clamp(150px,14vw,200px)!important;gap:2px!important}
+.x-obs.x-buy .x-obr{height:clamp(22px,2.2vw,28px)!important;background:linear-gradient(90deg,rgba(10,16,22,.62),rgba(10,16,22,.18))!important;border-left:2px solid rgba(236,232,225,.5)!important}
+.x-obs.x-buy .x-obh,.x-obs.x-buy .x-obu{display:none!important}
+.x-obs.x-buy .x-obm p{margin:0!important}
+</style>
 <div id="game">
   <div class="hud" id="scope"><i id="xScD" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#ff0000;width:2px;height:2px;opacity:.75"></i></div>
   <div class="hud" id="xAdsT"></div>
@@ -14935,7 +14958,7 @@ function xMiniCtrLoad() { let v = null; try { v = localStorage.getItem("vs.minic
     c.appendChild(r); XOB.rows[ti].push({ r, a: r.querySelector(".x-oba"), n: r.querySelector(".x-obn"), w: r.querySelector(".x-obw"), cr: r.querySelector(".x-obcr"), hp: r.querySelector(".hp"), sh: r.querySelector(".sh"), u: r.querySelector(".x-obu"), k: "" }); }
     d.appendChild(c); }); document.body.appendChild(d); XOB.el = d; }
 function xObsShow() { try { return mode === "five" && !FV.dm && !!player && $("game").style.display !== "none" && ((player.hp <= 0 && xKL.sp) || FV.buy > 0); } catch (e) { return false; } }
-function xObsTick(force) { const on = xObsShow(); if (XOB.el.classList.contains("on") !== on) XOB.el.classList.toggle("on", on); if (!on) return;
+function xObsTick(force) { const on = xObsShow(); if (XOB.el.classList.contains("on") !== on) XOB.el.classList.toggle("on", on); if (!on) return; { let bo = false; try { bo = FV.buy > 0 && !!player && player.hp > 0; } catch (e) {} if (XOB.el.classList.contains("x-buy") !== bo) XOB.el.classList.toggle("x-buy", bo); }
   const now = performance.now(); if (!force && now - XOB.t < 120) return; XOB.t = now; const T = sbTeams(), buy = FV.buy > 0;
   T.forEach((L, ti) => XOB.rows[ti].forEach((R, i) => { const n = L[i]; R.r.hidden = !n; if (!n) return; const me = n === "You", u = me ? player : sbUnit(n);
     let ag = n; try { ag = me ? J.pick || "Jett" : (u && xAg(u)) || (typeof xAgOf === "function" ? xAgOf(n) : n); } catch (e) {}
@@ -45163,6 +45186,21 @@ body.vs-menu #vsHome{position:absolute!important;inset:64px 0 0 0!important;left
   #vsHome .vh-playbtn{height:46px;font-size:22px}
   #vsHome .vh-practice{height:46px}
   #vsHome .vh-strip{margin-top:8px;padding-top:8px}
+}
+/* home calm pass (18 Dec): one clear PLAY action, quiet mode row, agent art as the centrepiece; no watermark, news strip, kit text or friends row */
+@media (min-width:821px){
+  #vsHome .vh-wm,#vsHome .vh-strip,#vsHome .vh-shard,#vsHome .vh-agkit,#vsHome .vh-agline,#vsHome .vh-agstat,#vsHome .vh-cardready,#vsHome .vh-friends,#vsHome #vhInvB,#vsHome .vh-mode small,#vsHome .vh-agentinfo .vh-kicker{display:none!important}
+  #vsHome .vh-modebig{font-size:clamp(28px,2.6vw,40px)!important;text-shadow:none!important}
+  #vsHome .vh-sub{margin-top:6px!important;font-size:10px!important}
+  #vsHome .vh-actions{margin:clamp(14px,2.4vh,26px) 0 clamp(14px,2.2vh,22px)!important}
+  #vsHome .vh-modes{grid-template-columns:repeat(3,max-content)!important;gap:6px!important;justify-content:start}
+  #vsHome .vh-mode{padding:8px 14px 8px 16px!important;background:rgba(9,16,24,.45)!important}
+  #vsHome .vh-mode b{font-size:clamp(13px,1vw,15px)!important}
+  #vsHome .vh-agname{font-size:clamp(36px,3.8vw,58px)!important}
+  #vsHome .vh-agentinfo{display:none!important}
+  #vsHome .vh-stage{justify-content:center!important}
+  #vsHome .vh-rail{opacity:.9}
+  #xVoice:not(.on):not(.talk){opacity:.55}
 }
 </style>
 <script>
