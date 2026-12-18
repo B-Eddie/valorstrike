@@ -3468,14 +3468,21 @@ body.x-obs-on #xReplay{display:none!important}
    health | abilities | ammo, small ally loadout list in the buy phase only. Numerals ~40 px, ability icons ~32 px, no connector lines. */
 @media (min-width:821px){
   #game{--hud-bar:clamp(28px,2.55vw,40px);--hud-slot:clamp(50px,4.5vw,72px);--hud-gap:clamp(6px,.6vw,10px);--hud-slot-h:clamp(64px,5.7vw,86px);--hud-icon:clamp(24px,2.2vw,34px);--hud-icon-x:clamp(26px,2.35vw,36px);--hud-plate-h:clamp(12px,1.05vw,16px);--hud-plate-b:clamp(14px,1.3vw,20px);--hud-num:clamp(30px,2.9vw,44px);--hud-res:clamp(18px,1.7vw,26px);--hud-vital-lift:0px;--hud-bottom:clamp(10px,1.1vw,18px);--x-marg:clamp(2px,.3vw,6px)}
-  #game .hud.x-bl{left:auto!important;right:calc(50vw + var(--hud-slot) * 2 + var(--hud-gap) * 1.5 + clamp(20px,2vw,32px))!important;height:auto!important;bottom:calc(var(--hud-bottom) + 2px)!important}
-  #game .x-bl::before,#game .x-brs::before{display:none!important}
+  #game .hud.x-bl{left:auto!important;right:calc(50vw + var(--hud-slot) * 2 + var(--hud-gap) * 1.5 + clamp(40px,3.8vw,60px))!important;height:auto!important;bottom:calc(var(--hud-bottom) + 2px)!important}
   #game .x-bl #xArm{width:clamp(20px,1.7vw,26px)!important;height:clamp(24px,2vw,30px)!important;margin-bottom:3px!important;font-size:clamp(9px,.8vw,12px)!important}
-  #game .x-brs .x-br{right:auto!important;left:calc(50vw + var(--hud-slot) * 2 + var(--hud-gap) * 1.5 + clamp(20px,2vw,32px))!important;bottom:calc(var(--hud-bottom) + 2px)!important}
+  #game .x-brs .x-br{right:auto!important;left:calc(50vw + var(--hud-slot) * 2 + var(--hud-gap) * 1.5 + clamp(40px,3.8vw,60px))!important;bottom:calc(var(--hud-bottom) + 2px)!important}
   #game .x-brs .x-br em{width:clamp(11px,1vw,15px)!important;height:clamp(12px,1.1vw,16px)!important}
   #game #xAb .x-as b{font-size:clamp(9px,.78vw,11px)!important}
   #game .x-top .x-al,#game .x-top .x-en{min-width:clamp(150px,14.5vw,250px)!important}
-  #game #xMap{width:clamp(130px,13.5vw,210px)!important;height:clamp(130px,13.5vw,210px)!important;left:clamp(12px,1.4vw,24px)!important;top:clamp(14px,1.4vw,24px)!important}
+  #game #xMap{width:clamp(170px,17vw,270px)!important;height:clamp(170px,17vw,270px)!important;left:clamp(12px,1.4vw,24px)!important;top:clamp(14px,1.4vw,24px)!important}
+  /* connector lines: health -> abilities -> ammo, sloped up to the plate row then flat, as in the real bar */
+  #game #xAb{--G:clamp(40px,3.8vw,60px)}
+  #game .x-bl::before{content:""!important;position:absolute!important;display:block!important;left:100%!important;right:auto!important;bottom:2px!important;width:clamp(40px,3.8vw,60px)!important;height:clamp(26px,2.5vw,38px)!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M0 59H28L62 12H100' fill='none' stroke='%23f4f1e8' stroke-opacity='.85' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") left bottom/100% 100% no-repeat!important;pointer-events:none!important}
+  #game .x-brs .x-br::before{content:""!important;position:absolute!important;display:block!important;right:100%!important;left:auto!important;bottom:2px!important;width:clamp(40px,3.8vw,60px)!important;height:clamp(26px,2.5vw,38px)!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M0 12H38L72 59H100' fill='none' stroke='%23f4f1e8' stroke-opacity='.85' stroke-width='1.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") left bottom/100% 100% no-repeat!important;pointer-events:none!important}
+  /* low health: red slanted wash behind the number */
+  #game .x-bl:has(.x-hp.lo)::after{content:""!important;display:block!important;position:absolute!important;inset:-8px -14px -4px -34px!important;z-index:0!important;background:linear-gradient(90deg,rgba(255,70,85,0),rgba(255,70,85,.55))!important;clip-path:polygon(0 100%,18% 0,100% 0,100% 100%)!important;pointer-events:none!important}
+  /* top frame: thin line over both team bars that dips into a V at the timer */
+  #game .hud.x-top::before{content:""!important;display:block!important;position:absolute!important;left:50%!important;top:-5px!important;width:min(62vw,1100px)!important;height:calc(var(--hud-bar) + 22px)!important;transform:translateX(-50%)!important;margin:0!important;padding:0!important;border:0!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M0 1H36L50 59L64 1H100' fill='none' stroke='%23f4f1e8' stroke-opacity='.55' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center/100% 100% no-repeat!important;pointer-events:none!important;z-index:-1!important}
   #game #xCr{font-size:clamp(10px,.8vw,12px)!important;opacity:.85}
 }
 /* buy phase: allies only, compact rows. The enemy column never shows while you are alive (VALORANT hides the other team's loadouts). */
