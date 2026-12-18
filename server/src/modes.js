@@ -18,9 +18,9 @@ import {srPickSet,srOrbTypes,srEffect,srTick,srReset,srActive} from './srpowerup
 import kits from './kits.json' with {type:'json'};
 
 export const SPIKE_VARIANTS=Object.freeze(['swift','sr','rep']);
-export const ALL_MODES=Object.freeze(['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel','five','swift','sr','rep']);
+export const ALL_MODES=Object.freeze(['dm','tdm','esc','skm','surf','aim','range','retake','rifle','duel','five','comp','swift','sr','rep']);
 export const isSpikeMode=m=>m==='five'||SPIKE_VARIANTS.includes(m);
-export const MODE_NAMES=Object.freeze({dm:'Deathmatch',tdm:'Team Deathmatch',esc:'Escalation',five:'Unrated',swift:'Swiftplay',sr:'Spike Rush',rep:'Replication',skm:'Skirmish 1v1',surf:'Surf',aim:'Aim Training',range:'Range',retake:'Retake 3v3',rifle:'Rifle 2v2',duel:'Operator Duel'});
+export const MODE_NAMES=Object.freeze({dm:'Deathmatch',tdm:'Team Deathmatch',esc:'Escalation',five:'Unrated',comp:'Competitive',swift:'Swiftplay',sr:'Spike Rush',rep:'Replication',skm:'Skirmish 1v1',surf:'Surf',aim:'Aim Training',range:'Range',retake:'Retake 3v3',rifle:'Rifle 2v2',duel:'Operator Duel'});
 
 // ---- Escalation ----
 // Weapon ladder = the offline page's ESC_W (index.html ESCALATION block), so online and offline play the same 12 levels. The live
@@ -193,6 +193,23 @@ export class SkirmishSimulation extends Simulation{
  snapshot(){const s=super.snapshot(),S=this.skm;s.skm={r:S.r,sc:[...S.sc],win:SKM.win,ph:S.ph,t:Math.max(0,Math.round(S.t*10)/10),lw:S.lw,why:S.why};if(S.ph==='buy'&&S.ld>0)s.skm.ld=Math.max(.1,Math.round(S.ld*10)/10);return s;}
 }
 
+// ---- Competitive ----
+// Real VALORANT Competitive rules (wiki.playvalorant.com/en-us/Competitive, checked 2026-12-18): 5v5 plant/defuse, first to 13
+// rounds, two halves of 12 rounds with a side swap after round 12, 100 s rounds (45 s after plant), 45 s buy phase on the first
+// round of each half. At 12-12 the match goes to Overtime: teams swap sides every round, both teams play one attack and one
+// defence round in each pair, every player restarts each overtime round with 5,000 credits and ultimate points 3 short of the
+// ultimate, and the first team to lead by two rounds wins. Unrated ('five') keeps its single Sudden Death round 25 instead.
+export const COMP_RULES=Object.freeze({win:13,half:12,otStart:25,otCredits:5000,otUltGap:3,otBuy:45});
+export class CompetitiveSimulation extends SpikeSimulation{
+ constructor(world,mode='comp',map='ascent',random=Math.random){super(world,'five',map,random);this.gm='comp';this.comp=true;this.ot=false;}
+ matchOver(){const a=this.roundScores;return Math.max(a[0],a[1])>=COMP_RULES.win&&Math.abs(a[0]-a[1])>=2;}
+ newRound(){const r=this.round+1,ot=r>=COMP_RULES.otStart;
+  if(ot){this.ot=true;this.atk=1-this.atk;this.losses=[0,0];for(const u of this.units){u.credits=this.qaCredits??COMP_RULES.otCredits;u.primary=null;u.secondary='Classic';u.armor=0;u.rgn=null;}}
+  super.newRound();
+  if(ot){this.buy=this.qaBuy??COMP_RULES.otBuy;for(const u of this.units){const kit=kits[u.agent]||kits.Jett;if(u.ability)u.ability.ult=Math.max(0,kit.u-COMP_RULES.otUltGap);}}
+ }
+}
+
 // Room factory: the simulation class for a mode id. `five` = Unrated (as before), dm / tdm = Simulation.
 export function createSim(world,mode,map,random){
  if(SOLO_MODES.includes(mode))return new SoloSimulation(world,mode,map,random);
@@ -200,6 +217,7 @@ export function createSim(world,mode,map,random){
  if(mode==='esc')return new EscalationSimulation(world,'esc',map,random);
  if(mode==='skm')return new SkirmishSimulation(world,'skm',map,random);
  if(SPIKE_VARIANTS.includes(mode))return new VariantSpikeSimulation(world,mode,map,random);
+ if(mode==='comp')return new CompetitiveSimulation(world,mode,map,random);
  if(mode==='five')return new SpikeSimulation(world,mode,map,random);
  if(mode==='tdm')return new TdmSimulation(world,'tdm',map,random);/* TDM armour by loadout (simulation.js tdmArmor), Recovery Orbs (tdmorbs.js), abilities + ults on TDM cooldowns / points (tdm.js, tdmabil.js) */
  if(mode==='dm')return new DmSimulation(world,'dm',map,random);/* Deathmatch with the offline kit: full charges at start, 40 s refill, +1 ult per kill (dm.js) */
