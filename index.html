@@ -2224,6 +2224,7 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   </div>
   <section class="x-q" id="xQueue" aria-label="Queue" hidden>
   <button class="x-qx" id="xqClose" aria-label="Close play panel">×</button>
+  <div class="x-qview" role="tablist" aria-label="Where to play"><button type="button" role="tab" data-v="bots" aria-selected="true">Vs bots<small>Offline</small></button><button type="button" role="tab" data-v="online" aria-selected="false">Online<small>Rooms and quick match</small></button><button type="button" role="tab" data-v="friends" aria-selected="false">Friends<small>Party and invites</small></button></div>
   <div class="x-qtabs" role="tablist" aria-label="Queues">
     <button role="tab" class="on" aria-selected="true" data-q="unrated">Unrated</button>
     <button role="tab" aria-selected="false" data-q="swift" id="xqSwift">Swiftplay</button>
@@ -2342,6 +2343,13 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
     <p class="x-qon__msg" id="xOnMsg" role="status" aria-live="polite"></p>
   </section>
   </section>
+  <script>(function(){var q=document.getElementById("xQueue");if(!q)return;var bar=q.querySelector(".x-qview");
+    function set(v){q.setAttribute("data-view",v);bar.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.v===v?"true":"false");});}
+    bar.addEventListener("click",function(e){var b=e.target.closest("button");if(b)set(b.dataset.v);});
+    set("bots");window.xQueueView=set;
+    /* a live party room, or the Invite buttons on Home, belong on the Friends / Online views */
+    document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#vhInvA,#vhInvB,#xPtInv"))setTimeout(function(){set("friends");},0);},true);
+  })();</script>
   <script>
   (function () {
     var q = document.getElementById("xQueue"), cur = "unrated";
@@ -3436,6 +3444,24 @@ body.x-obs-on #xReplay{display:none!important}
   #game .x-st.on{display:flex!important}
   #game .x-st-i{width:clamp(20px,1.7vw,28px)!important}
 }
+</style>
+<style id="xPlayCalm">
+/* Play calm pass: one thing at a time. Vs bots (offline) | Online (rooms, quick match) | Friends (party, invites) */
+#xQueue .x-qview{order:1;display:flex;gap:8px;flex:none}
+#xQueue .x-qview button{display:flex;flex-direction:column;gap:3px;align-items:flex-start;padding:10px 18px;min-width:150px;background:rgba(9,16,24,.5);border:1px solid rgba(236,232,225,.14);border-bottom:2px solid transparent;color:rgba(236,232,225,.7);font:400 18px/1 var(--vs-t,inherit);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+#xQueue .x-qview button small{font:600 9px/1 var(--vs-s,inherit);letter-spacing:.12em;color:rgba(236,232,225,.45)}
+#xQueue .x-qview button:hover{color:#fff;border-color:rgba(236,232,225,.3)}
+#xQueue .x-qview button[aria-selected="true"]{color:#fff;background:rgba(255,70,85,.14);border-bottom-color:#ff4655}
+#xQueue[data-view="bots"] #xOn{display:none!important}
+#xQueue:not([data-view="bots"]) :is(.x-qtabs,.x-qbody,.x-qmaps,.x-qgo){display:none!important}
+#xQueue[data-view="online"] #xSoc{display:none!important}
+#xQueue[data-view="friends"] #xOn>:not(#xSoc):not(#xOnRoom):not(#xOnMsg){display:none!important}
+#xQueue[data-view="friends"] #xOn{border:0;background:none;padding:0}
+/* online mode picker: wrapped pills, not a bordered 4x3 table */
+#xQueue .x-qon__seg{display:flex!important;flex-wrap:wrap;gap:6px;border:0!important;background:none!important}
+#xQueue .x-qon__seg button{flex:none!important;width:auto!important;padding:8px 14px!important;border:1px solid rgba(236,232,225,.14)!important;font-size:13px!important}
+#xQueue .x-qon__seg button[aria-pressed="true"]{border-color:#ff4655!important;background:rgba(255,70,85,.14)!important}
+#xQueue .x-qon__h small{display:none}
 </style>
 <style id="xHudCalm">
 /* HUD calm pass (18 Dec): sizes and clutter brought back to VALORANT proportions. Top-left minimap, top-centre score bar, bottom-centre
