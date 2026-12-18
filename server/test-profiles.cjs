@@ -13,8 +13,9 @@ const html = fs.readFileSync('../index.html', 'utf8');
   const call = (path, body) => d.fetch(new Request('https://internal' + path, body ? { method: 'POST', body: JSON.stringify(body) } : {}));
   // worker route forwards POST /profile to the Directory (GET /profile still creates a profile)
   assert.ok(/u\.pathname==='\/profile'&&request\.method==='POST'\)\)return env\.DIRECTORY\.get\(env\.DIRECTORY\.idFromName\('global'\)\)\.fetch\(request\)/.test(src), 'worker routes POST /profile to Directory');
-  assert.ok(src.includes("if(u.pathname==='/profile'){const day=new Date().toISOString().slice(0,10)"), 'GET /profile still creates a profile');
+  assert.ok(src.includes("async createProfile(request,u){const day=new Date().toISOString().slice(0,10)") && src.includes("if(u.pathname==='/profile')return this.createProfile(request,u);"), 'GET and bodyless POST /profile still create a profile');
   const p = await (await call('/profile')).json(); assert.equal(p.token.length, 64);
+  const pPost = await (await call('/profile', {})).json(); assert.equal(pPost.token.length, 64, 'POST /profile with an empty body still returns a token');
   // auth
   let r = await call('/profile', { xcpGet: true }); assert.equal(r.status, 401);
   r = await call('/profile', { token: 'a'.repeat(64), xcpGet: true }); assert.equal(r.status, 401, 'unknown token rejected');
