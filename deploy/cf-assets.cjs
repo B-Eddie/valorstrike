@@ -36,7 +36,7 @@ const API = 'https://api.cloudflare.com/client/v4';
 const MAX_FILE = 25 * 1024 * 1024;
 const MAX_FILES = 20000;
 const ROOTS = ['models', 'assets', 'audio', 'vendor', 'lobby-bg.png', 'favicon.ico'];
-const RUN_WORKER_FIRST = ['/audio/*', '/assets/homescreens/*', '/assets/killbanners/*', '/assets/voicelines/*'];
+const RUN_WORKER_FIRST = ['/audio/*', '/assets/homescreens/*', '/assets/killbanners/*', '/assets/voicelines/*', '/assets/preview/*'];
 const MIME = {
   bin: 'application/octet-stream', glb: 'model/gltf-binary', gltf: 'model/gltf+json',
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif',
