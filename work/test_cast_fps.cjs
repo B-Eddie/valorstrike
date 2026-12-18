@@ -52,28 +52,32 @@ const mkCtx = () => { const made = []; class V3 { constructor(x, y, z) { this.x 
   class Sprite { constructor(m) { this.material = m; this.visible = false; this.position = new V3(); this.scale = new V3(1, 1, 1); } }
   class CanvasTexture { constructor(c) { this.canvas = c; made.push(this); } }
   const doc = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, set fillStyle(v) {} }) }) };
-  const ctx = { THREE: { Sprite, SpriteMaterial: SpriteM, CanvasTexture, AdditiveBlending: 2, Vector3: V3, Matrix4: M4 }, document: doc, Math, performance: { now: () => 1000 }, xAfPalm: (R, h) => R.sock, xAfSpec: (ag, k) => ({ orb: 0x123456 }) };
+  const ctx = { THREE: { Sprite, SpriteMaterial: SpriteM, CanvasTexture, AdditiveBlending: 2, Vector3: V3, Matrix4: M4 }, document: doc, Math, performance: { now: () => 1000 }, xAfPalm: (R, h) => R.sock, xAfSpec: (ag, k) => ({ orb: 0x123456 }), XAF: { t: 1 } };
   vm.createContext(ctx); vm.runInContext(html.slice(p0, p1), ctx); return { ctx, made }; };
 { const { ctx, made } = mkCtx();
   const t1 = ctx.xAfCastFxTex(), t2 = ctx.xAfCastFxTex(); ok(t1 && t1 === t2 && made.length === 1, 'one shared 64x64 cast flash texture');
   const R = { cfx: ctx.xAfCastFxMake(), cfxT: 0, sock: { getWorldPosition(v) { v.x = 0.2; v.y = -0.1; v.z = -0.6; return v; }, x: 0.2, y: -0.1, z: -0.6 }, root: { updateWorldMatrix() {}, matrixWorld: {} } };
-  ok(R.cfx && R.cfx.visible === false && R.cfx.material.map === t1, 'flash sprite made hidden with the shared texture');
+  ok(R.cfx && R.cfx.core.visible === false && R.cfx.halo.visible === false && R.cfx.core.material.map === t1 && R.cfx.halo.material.map === t1, 'flash core + halo sprites made hidden with the shared texture');
   const set = { hand: 'L', rel: 0.2 };
-  ctx.xAfCastMaybe(R, 'q', set, { ph: 'draw', u: 0.5 }); ok(!(R.cfxT > 0), 'no flash during the draw');
-  ctx.xAfCastMaybe(R, 'q', set, { ph: 'cast', u: 0 }); ok(R.cfxT > 0 && R.cfx.material.color.hex === 0x123456, 'equip cast: flash at the cast clip start, tinted with the ability colour');
+  ctx.xAfCastMaybe(R, 'q', set, { ph: 'draw', u: 0.5 }); ok(!(R.cfxT > 0), 'no release flash during the draw');
+  ctx.xAfCastMaybe(R, 'q', set, { ph: 'cast', u: 0 }); ok(R.cfxT > 0 && R.cfx.core.material.color.hex === 0x123456 && R.cfx.halo.material.color.hex === 0x123456, 'equip cast: flash at the cast clip start, tinted with the ability colour');
   const T0 = R.cfxT; ctx.xAfCastMaybe(R, 'q', set, { ph: 'cast', u: 0.3 }); ok(R.cfxT === T0, 'equip cast: no second flash inside the same cast');
   R.cfxT = 0; ctx.xAfCastMaybe(R, 'q', set, { ph: 'recover', u: 0.8 }); ok(!(R.cfxT > 0), 'no flash in recover');
-  R.cfxT = 0; ctx.xAfCastMaybe(R, 'q', set, { ph: 'cast', u: 0 }); R.cfxPh = '';
-  ctx.xAfCastFx(R, 0.05, { orb: 1 }, set); ok(R.cfxT > 0 && R.cfx.visible && R.cfx.material.opacity > 0.5, 'flash drawn and fading at the palm');
-  for (let i = 0; i < 10; i++) ctx.xAfCastFx(R, 0.05, { orb: 1 }, set); ok(!R.cfx.visible && ctx.XAF_CFX.v !== null, 'flash ends hidden, scratch vectors reused');
+  R.cfxT = 0; R.cfPh = ''; ctx.xAfCastMaybe(R, 'q', set, { ph: 'cast', u: 0 });
+  ctx.xAfCastFx(R, 0.05, { orb: 1 }, set, { ph: 'cast', u: 0 }); ok(R.cfxT > 0 && R.cfx.core.visible && R.cfx.halo.visible && R.cfx.core.material.opacity > 0.5 > R.cfx.halo.material.opacity && R.cfx.halo.scale.x > R.cfx.core.scale.x, 'flash core + wider halo drawn and fading at the palm');
+  for (let i = 0; i < 10; i++) ctx.xAfCastFx(R, 0.05, { orb: 1 }, set, { ph: 'recover', u: 0.8 }); ok(!R.cfx.core.visible && !R.cfx.halo.visible && ctx.XAF_CFX.v !== null, 'flash ends hidden, scratch vectors reused');
+  // held-charge glow: soft pulse at the holding hand while the ability is out
+  ctx.xAfCastFx(R, 0.016, { orb: 0x223344 }, set, { ph: 'hold', u: -1 }); ok(R.cfxT === 0 && R.cfx.core.visible && R.cfx.halo.visible && R.cfx.core.material.opacity < 0.4 && R.cfx.core.material.color.hex === 0x223344, 'held-charge glow pulses low while the ability is out');
+  ctx.xAfCastFx(R, 0.016, { orb: 0x223344 }, set, { ph: 'recover', u: 0.8 }); ok(!R.cfx.core.visible && !R.cfx.halo.visible, 'held glow hidden when the cast recovers');
   // quick cast: crosses the release fraction once
   ctx.xAfCastMaybe(R, 'c', set, { ph: 'quick', u: 0.05 }); ok(!(R.cfxT > 0), 'quick cast: no flash before the release fraction');
   ctx.xAfCastMaybe(R, 'c', set, { ph: 'quick', u: 0.25 }); ok(R.cfxT > 0, 'quick cast: flash at the release fraction');
   R.cfxT = 0; ctx.xAfCastMaybe(R, 'c', set, { ph: 'quick', u: 0.5 }); ok(!(R.cfxT > 0), 'quick cast: once per cast');
 }
-ok(/R\.cfx = xAfCastFxMake\(\); if \(R\.cfx\) root\.add\(R\.cfx\)/.test(html), 'flash sprite created once per ability rig (pooled, child of the rig root)');
-ok(/R\.cfxT = 0; if \(R\.cfx\) R\.cfx\.visible = false;/.test(html), 'flash hidden when the ability viewmodel turns off');
-ok(/xAfCastMaybe\(R, k, set, P\); xAfCastFx\(R, dt, sp, set\);/.test(html), 'xAfTick drives the flash');
+ok(/R\.cfx = xAfCastFxMake\(\); if \(R\.cfx\) root\.add\(R\.cfx\.core, R\.cfx\.halo\)/.test(html), 'flash core + halo created once per ability rig (pooled, children of the rig root)');
+ok(/R\.cfxT = 0; if \(R\.cfx\) \{ R\.cfx\.core\.visible = false; R\.cfx\.halo\.visible = false; \}/.test(html), 'flash hidden when the ability viewmodel turns off');
+ok(/xAfCastMaybe\(R, k, set, P\); xAfCastFx\(R, dt, sp, set, P\);/.test(html), 'xAfTick drives the flash');
+ok(/rcl \+= 0\.022; rclH \+= k === "q" \? -0\.014/.test(html), 'release adds a small camera kick that recovers like recoil');
 // ---- 3. third-person cast flash + typed poses ----
 const t0 = html.indexOf('var XABA_TY = {'), t1 = html.indexOf('// Key poses per style', t0);
 const T = {}; vm.createContext(T); vm.runInContext(html.slice(t0, t1) + ';this.TY=XABA_TY;', T);
