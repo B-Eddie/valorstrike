@@ -15392,6 +15392,23 @@ function xwsTexBytes(t) { try {
   return w * h * d * bpp * mip; } catch (e) { return 0; } }
 function xwsGeoBytes(g) { let b = 0; const seen = new Set(), one = (a) => { if (!a) return; const x = a.isInterleavedBufferAttribute ? a.data : a; if (seen.has(x)) return; seen.add(x); b += x.array ? x.array.byteLength : 0; };
   for (const k in g.attributes) one(g.attributes[k]); for (const k in g.morphAttributes) for (const a of g.morphAttributes[k]) one(a); one(g.index); return b; }
+// iOS warm draw crash: a staged geometry was drawn with one plain MeshBasicMaterial, and three uploads only the attributes
+// its shader uses (position). Every other buffer (normal, uv, uv2, color, _ao, skin...) still sat on the CPU and was uploaded
+// together by the real map materials in the first warm draw - a single frame of ~100 MB on Split, which killed the iPhone
+// tab right after 'warm:draw-done'. This staging material reads every geometry attribute (multiplied by uniform 0), so the
+// staging draw binds and uploads all of them a few MB per step, like the textures.
+function xwsAttrType(n) { return n === 1 ? "float" : n === 2 ? "vec2" : n === 3 ? "vec3" : "vec4"; }
+function xwsGeoMat(g, cache) {
+  const A = (g && g.attributes) || {}, pos = A.position, names = Object.keys(A).filter((k) => k !== "position" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(k)).sort();
+  const sig = (pos ? pos.itemSize : 0) + "|" + names.map((k) => k + ":" + A[k].itemSize).join(",");
+  let m = cache.get(sig); if (m) return m;
+  const decl = ["attribute " + xwsAttrType((pos && pos.itemSize) || 3) + " position;"], uses = ["float xwsSz = 0.0;"];
+  for (const k of names) { const n = Math.min(4, A[k].itemSize || 1); decl.push("attribute " + xwsAttrType(n) + " " + k + ";");
+    uses.push(n === 1 ? "xwsSz += xwsZ * " + k + ";" : "xwsSz += xwsZ * (" + ["x", "y", "z", "w"].slice(0, n).map((c) => k + "." + c).join("+") + ");"); }
+  const vs = ["precision highp float;", "uniform mat4 modelViewMatrix;", "uniform mat4 projectionMatrix;", "uniform float xwsZ;"].concat(decl, ["void main() {"].concat(uses, ["vec3 xwsP = position; xwsP.x += xwsSz;", "gl_Position = projectionMatrix * modelViewMatrix * vec4(xwsP, 1.0);", "}"])).join("\n");
+  m = new THREE.RawShaderMaterial({ vertexShader: vs, fragmentShader: "precision mediump float;\nvoid main() { gl_FragColor = vec4(0.0); }", uniforms: { xwsZ: { value: 0 } }, colorWrite: false, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+  cache.set(sig, m); return m;
+}
 function xwsTexOf(m, add) { for (const k in m) { const t = m[k]; if (t && t.isTexture) add(t); } const u = m.uniforms; if (u) for (const k in u) { const v = u[k] && u[k].value; if (v && v.isTexture) add(v); else if (Array.isArray(v)) for (const x of v) if (x && x.isTexture) add(x); } }
 function xwsTexWalk(root, skip, add, ph, cam) { if (!root) return; const seen = new Set(); let F = null; if (ph && cam) { try { cam.updateMatrixWorld(); F = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); } catch (e) {} }
   const walk = (o) => { if (o === skip || (ph && o.visible === false)) return; let lit = true; if (ph && F && o.isMesh) { try { if (o.layers && !o.layers.test(cam.layers)) lit = false; else if (o.geometry && !F.intersectsObject(o)) lit = false; } catch (e) {} } if (lit && o.material) for (const m of [].concat(o.material)) if (m && !seen.has(m) && !(ph && m.visible === false)) { seen.add(m); xwsTexOf(m, add); } for (let i = 0; i < o.children.length; i++) walk(o.children[i]); }; walk(root); }
@@ -15435,13 +15452,13 @@ function xWarmStaged(alive) {
   const items = []; for (const t of T) items.push([0, t, xwsTexBytes(t)]); for (const g of G) items.push([1, g, xwsGeoBytes(g)]);
   R.tex = T.length; R.geo = G.length; R.lim = stepMB; R.cap = ph ? 60 : XWST.cap; const steps = xwsSteps(items, stepMB);
   // 3. one step per frame
-  let rt = null, pm = null, ps = null, pc = null, i = 0, cum = 0; const gl = renderer.getContext && renderer.getContext();
+  let rt = null, geoMats = null, ps = null, pc = null, i = 0, cum = 0; const gl = renderer.getContext && renderer.getContext();
   const draw = (list) => { if (!list.length) return;
-    if (!rt) { rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }); pm = new THREE.MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false }); ps = new THREE.Scene(); pc = new THREE.OrthographicCamera(); }
-    const keep = []; for (const g of list) { const m = new THREE.Mesh(g, pm); m.frustumCulled = false; ps.add(m); const n = g.index ? g.index.count : g.attributes.position.count; keep.push([g, g.drawRange.start, g.drawRange.count]); g.drawRange.start = 0; g.drawRange.count = Math.min(3, n); }
+    if (!rt) { rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }); geoMats = new Map(); ps = new THREE.Scene(); pc = new THREE.OrthographicCamera(); }
+    const keep = []; for (const g of list) { const m = new THREE.Mesh(g, xwsGeoMat(g, geoMats)); m.frustumCulled = false; ps.add(m); const n = g.index ? g.index.count : g.attributes.position.count; keep.push([g, g.drawRange.start, g.drawRange.count]); g.drawRange.start = 0; g.drawRange.count = Math.min(3, n); }
     const prev = renderer.getRenderTarget(); try { renderer.setRenderTarget(rt); renderer.render(ps, pc); } catch (e) {} finally { renderer.setRenderTarget(prev); for (const [g, s, c] of keep) { g.drawRange.start = s; g.drawRange.count = c; } ps.clear(); } };
   return new Promise((done) => {
-    const fin = () => { try { if (window.xCrash) xCrash.stage("warm:fin " + i + "/" + steps.length + (R.capped ? " cap" : "")); } catch (e) {} try { if (rt) rt.dispose(); if (pm) pm.dispose(); } catch (e) {} R.ms = Math.round(performance.now() - t0); try { if (window.xCrash) { xCrash.stage("warm:fin:ok " + R.ms + "ms"); if (xCrash.setRes) xCrash.setRes({ stMB: Math.round(cum / 1048576), of: steps.length, i: i, tex: R.tex, geo: R.geo, cap: R.capped ? 1 : 0, ms: R.ms, lim: stepMB }); } } catch (e) {} done(R); };
+    const fin = () => { try { if (window.xCrash) xCrash.stage("warm:fin " + i + "/" + steps.length + (R.capped ? " cap" : "")); } catch (e) {} try { if (rt) rt.dispose(); if (geoMats) for (const m of geoMats.values()) m.dispose(); } catch (e) {} R.ms = Math.round(performance.now() - t0); try { if (window.xCrash) { xCrash.stage("warm:fin:ok " + R.ms + "ms"); if (xCrash.setRes) xCrash.setRes({ stMB: Math.round(cum / 1048576), of: steps.length, i: i, tex: R.tex, geo: R.geo, cap: R.capped ? 1 : 0, ms: R.ms, lim: stepMB }); } } catch (e) {} done(R); };
     const step = () => { if ((alive && !alive()) || !running || i >= steps.length) return fin(); if (performance.now() - t0 > capMs) { R.capped = true; return fin(); }
       const s = steps[i++], geo = []; let b = 0;
       try { if (window.xCrash) xCrash.stage("warm:staged " + i + "/" + steps.length + " " + Math.round(cum / 1048576) + "MB"); } catch (e) {}
@@ -24321,11 +24338,15 @@ var XV = { config: window.VALORANT_ASSETS || {}, cache: {}, agents: {}, guns: {}
 // The Warden's scope glass is see-through at ADS (feel_runtime vfAdsEye fades it): its material is made transparent at load (opacity
 // 1, so hip looks the same), before any warm draw links its program, so the ADS fade never swaps the program mid-match.
 function xvGlassPrep(g) { if (g && g.scene) g.scene.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => { if (m && /BattleRifle_S0_Glass/.test(m.name)) m.transparent = true; }); }); }
+// The Spectre's holographic ammo panel (Weapon_Holo_Translucent_Mi in the standard, Prism and Yoonseul models) shipped
+// with no texture and no alphaMode, so it draws as a solid glowing slab across the receiver. The body is complete
+// under it, so hide that one panel.
+function xvHoloPrep(g) { if (g && g.scene) g.scene.traverse((o) => { if (!o.isMesh) return; const ms = [].concat(o.material); if (ms.some((m) => m && /Holo_Translucent/i.test(m.name || ''))) o.visible = false; }); }
 function xvLoad(name) {
   if (!XV.cache[name]) XV.cache[name] = new Promise((resolve, reject) => {
     let url = 'models/valorant/' + name + '.glb';
     try { if (xvaPhone(name + '.glb') && typeof vsAssetHas === 'function' && vsAssetHas('models/valorant-m/' + name + '.glb')) url = 'models/valorant-m/' + name + '.glb'; } catch (e) {}
-    new THREE.GLTFLoader().load(url, (g) => { try { xvGlassPrep(g); } catch (e) {} resolve(g); }, undefined, reject);
+    new THREE.GLTFLoader().load(url, (g) => { try { xvHoloPrep(g); xvGlassPrep(g); } catch (e) {} resolve(g); }, undefined, reject);
   }).catch((e) => { XV.failures[name] = String(e); delete XV.cache[name]; throw e; });
   return XV.cache[name];
 }
