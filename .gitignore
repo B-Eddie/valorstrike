@@ -12,3 +12,6 @@ work/validation/*.log
 work/*.bak
 work/_2g_*
 *.tmp.mjs
+
+.claude/
+skills-lock.json

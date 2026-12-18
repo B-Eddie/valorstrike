@@ -32,7 +32,7 @@ function pageHtml() {
   });
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
   if (process.env.GQ) await ctx.addInitScript(q => { try { localStorage.setItem('vs.gq', q); localStorage.setItem('vs.gqb', q); localStorage.setItem('vs.aa', '0'); localStorage.setItem('vs.portrait', '1'); } catch (e) {} }, process.env.GQ);
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
