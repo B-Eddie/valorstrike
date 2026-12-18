@@ -70,5 +70,12 @@ function twoD(L,label){loaded(L,label);assert.equal(L.arrays.length,0,label+': t
  {const L=await load({vunits:0},NAV.desk);twoD(L,'no vertex texture units');res.vunits0='2D';}
  // 9. per-texture canvases past WebKit's canvas-memory limit (getContext('2d') -> null), <img> sources (no close: the canvas path), LOW cap 256
  {const doc={createElement:()=>({width:0,height:0,getContext:()=>null})},el=(w,h,tag)=>({width:w,height:h,tag});for(const k of ['iphone','desk']){const L=await load({},NAV[k],doc,256,el);loaded(L,'canvas limit '+k);if(k==='iphone')assert(L.arrays.length>=1||L.uploads2D>=20,'canvas limit: neither the arrays nor the 2D textures were uploaded');}res.canvasNull='loads';}
+ // 10. iOS WebKit map strips: cap at 65535 vertices so packed indices become Uint16 (desktop keeps one strip / Uint32)
+ {const mk=nav=>{const A=api(fakeRenderer({}),nav),plan=[],made=[],root=new THREE.Group(),mat=new THREE.MeshLambertMaterial();for(let k=0;k<6;k++){const nv=15000,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(nv*3),3));const idx=new Uint32Array(nv*3);for(let i=0;i<idx.length;i++)idx[i]=i%nv;g.setIndex(new THREE.BufferAttribute(idx,1));made.push(new THREE.Mesh(g,mat));plan.push({key:'snow'});}return {A,R:A.nmStrips(plan,made,new Set(),root)};}
+  const D=mk(NAV.desk),P=mk(NAV.iphone);
+  assert.equal(D.R.strips.length,1,'desktop: one big strip expected, got '+D.R.strips.length);assert.equal(D.R.strips[0].geometry.attributes.position.count,90000,'desktop strip vertex count changed');D.A.nmPackGeometry(D.R.strips[0].geometry);assert(D.R.strips[0].geometry.index.array instanceof Uint32Array,'desktop strip index changed');
+  assert.equal(P.R.strips.length,2,'iPhone: 65535-vertex strip cap expected 2 strips, got '+P.R.strips.length);
+  for(const st of P.R.strips){const nv=st.geometry.attributes.position.count;assert(nv<=65535,'iPhone: strip has '+nv+' vertices (> 65535)');P.A.nmPackGeometry(st.geometry);assert(st.geometry.index.array instanceof Uint16Array,'iPhone: strip index is not Uint16 ('+st.geometry.index.array.constructor.name+')');}
+  res.stripVcap={desktop:[D.R.strips.length,90000],iphone:P.R.strips.map(s=>s.geometry.attributes.position.count)};}
  console.log(JSON.stringify(res));console.log('test_map_ios_webkit OK');
 })().catch(e=>{console.error(e.stack||e);process.exit(1);});

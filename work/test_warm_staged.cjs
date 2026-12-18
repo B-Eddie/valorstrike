@@ -36,7 +36,7 @@ function world(phone){
  const mapRoot=new THREE.Group();scene.add(mapRoot);const mapTex=[];
  for(let i=0;i<20;i++){const t=tex('map'+i,1024);mapTex.push(t);upTex(t);/* the map loader's own budgeted upload */const m=new THREE.Mesh(geo(8*MB),new THREE.MeshLambertMaterial({map:t}));m.position.set((i%5)*4-8,0,Math.floor(i/5)*-4);mapRoot.add(m);}
  {const m=new THREE.Mesh(geo(30*MB),new THREE.MeshLambertMaterial({map:mapTex[0]}));m.visible=false;mapRoot.add(m);} // an LOD-hidden map piece: not drawn by the warm frame
- {const m=new THREE.Mesh(geo(30*MB),new THREE.MeshLambertMaterial({map:mapTex[1]}));m.position.set(0,0,200);/* behind the camera */mapRoot.add(m);}
+ {const m=new THREE.Mesh(geo(10*MB),new THREE.MeshLambertMaterial({map:mapTex[1]}));m.position.set(0,0,200);/* behind the camera */mapRoot.add(m);}
  // hidden ability / effect parts (the native precompile shows them to the compile and xWarmTex uploads their textures)
  const props=new THREE.Group();scene.add(props);for(let i=0;i<60;i++){const m=new THREE.Mesh(geo(.2*MB),new THREE.MeshBasicMaterial({map:tex('prop'+i,1024),alphaMap:i%3?null:tex('pa'+i,512)}));m.visible=false;props.add(m);}
  const st={bfx:false,hit:false,vis:0,lazy:0};
@@ -93,9 +93,14 @@ function world(phone){
    if(pout.R.lim!==undefined){assert.equal(pout.R.lim,12,'phone: staging step limit is not 12 MB');assert.equal(pout.R.cap,60,'phone: staging cap is not 60 s');assert(Math.max(...pout.steps)<=12.5,'phone: a warm stage step uploaded '+Math.max(...pout.steps).toFixed(1)+' MB (> 12.5 MB)');}
    assert(pout.totalMB<refMB*0.75,'phone staging did not drop hidden work ('+pout.totalMB.toFixed(0)+' MB)');
    assert(pout.tags.length<refTex.length,'phone staging still uploads hidden textures ('+pout.tags.length+'/'+refTex.length+')');
-   assert.deepEqual(pout.tags,pRefTags,'phone staging uploaded a different texture set than the phone warm step');
-   assert.equal(pout.bufs,pRefBuf,'phone staging uploaded a different buffer set than the phone warm step');
    assert(pout.warmMB<=8,'phone warm step still uploads '+pout.warmMB.toFixed(1)+' MB after staging');
+   // phone staging covers every visible-chain texture and buffer (all map chunks, even behind the old camera view), so the first live frame (spawn camera) uploads nothing new
+   const visBuf=new Set(),visTex=new Set();
+   P.G.scene.traverse(o=>{if(o.visible===false||!o.isMesh)return;if(o.geometry){for(const k in o.geometry.attributes)visBuf.add(o.geometry.attributes[k]);if(o.geometry.index)visBuf.add(o.geometry.index);}for(const m of [].concat(o.material||[]))if(m&&m.visible!==false)for(const k in m){const t=m[k];if(t&&t.isTexture)visTex.add(t);}});
+   assert.equal([...visBuf].filter(a=>!P.log.buf.has(a)).length,0,'phone staging missed visible-chain geometry (first live frame uploads it)');
+   assert.equal([...visTex].filter(t=>!P.log.tex.has(t)).length,0,'phone staging missed visible-chain textures');
+   assert(pout.bufs>=pRefBuf,'phone staging dropped a buffer the phone warm step needs');
+   {const F=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(P.G.camera.projectionMatrix,P.G.camera.matrixWorldInverse));P.G.scene.updateMatrixWorld();let off=0;P.G.scene.traverse(o=>{if(o.visible===false||!o.isMesh)return;if(o.frustumCulled!==false&&o.geometry&&!F.intersectsObject(o))off++;});assert(off>0,'synthetic test is missing the off-frustum map chunk');}
   }}
  console.log('test_warm_staged OK');
 })().catch(e=>{console.error(e.stack||e);process.exit(1);});
