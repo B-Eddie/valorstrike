@@ -43856,7 +43856,7 @@ try {
     ref: null, refWait: null, refErr: 0,
     sceneOn: false, needSetup: false, mute: null, home: null,
     t: 0, phase: 0, eqT: 0, castT: 0, fireUpAt: 0, keyUpAt: 0, post: null, postI: 0, loopLen: 7.4,
-    frames: 0, lastErr: "", lastCast: ""
+    frames: 0, lastErr: "", lastCast: "", pend: 0
   };
 
   function refBase() { return window.XAVP_REF_BASE || ((typeof VS_ASSET_BASE === "string" ? VS_ASSET_BASE : "") + "assets/preview/"); }
@@ -43905,6 +43905,12 @@ try {
     ".x-avp-bar button{padding:9px 12px;border:1px solid rgba(236,232,225,.2);background:#16222d;color:#ece8e1;font:600 11px/1 inherit;font-family:inherit;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}",
     "#xAvpStop{border-color:#ff4655;color:#fff;background:#ff4655}",
     "body.x-avp-run #game > *{display:none!important}",
+    "html body.x-avp-open #vsTop,html body.x-avp-open #vsHome,html body.x-avp-open #vsAg{display:none!important}",
+    "body.vs-menu #vsTop .vt-nav #avpBtn{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;min-width:0!important;height:40px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0!important;padding:0 clamp(9px,1.35vw,20px)!important;background:none!important;border:0!important;border-radius:0!important;color:#c4cdd4!important;font:400 clamp(15px,1.32vw,19px)/1 var(--vs-t)!important;letter-spacing:.08em!important;text-transform:uppercase!important;white-space:nowrap!important;cursor:pointer!important;flex:none!important;transition:color .15s,background-color .15s}",
+    "body.vs-menu #vsTop .vt-nav #avpBtn:hover{color:#fff!important}",
+    "body.vs-menu #vsTop .vt-nav #avpBtn.on{background:linear-gradient(180deg,#e0414f 0%,#a92131 100%)!important;color:#fff8ef!important;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)!important}",
+    "@media(max-width:820px),(max-height:500px){body.vs-menu #vsTop .vt-nav #avpBtn{height:32px!important;padding:0 6px!important;font-size:13px!important;letter-spacing:.02em!important}body.vs-menu #vsTop .vt-nav #avpBtn.on{clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)!important}}",
+    "@media(max-width:520px){body.vs-menu #vsTop .vt-nav #avpBtn{padding:0 3px!important}}",
     "@media (orientation:portrait) and (max-width:820px){.x-avp-panes{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}",
     "@media (max-width:760px){#xAvpPick{flex-direction:column;padding:10px;gap:10px;overflow-y:auto}.x-avp-grid{flex:none;max-height:36vh;grid-template-columns:repeat(auto-fill,minmax(50px,1fr))}.x-avp-side{width:100%;flex:none}.x-avp-play{margin-top:4px}.x-avp-top{padding:8px 10px}}"
   ].join("\n");
@@ -43938,14 +43944,31 @@ try {
     $("xAvpBack").addEventListener("click", backToPick);
     $("xAvpReplay").addEventListener("click", function () { if (A.on) { try { beginRun(); } catch (e) {} } else startDemo(); });
     $("xAvpPlay").addEventListener("click", function () { play(); });
-    // Home top bar button (after "Agents")
-    var nav = document.querySelector("#lobby .x-lnav");
-    if (nav && !$("avpBtn")) {
-      var b = document.createElement("button"); b.id = "avpBtn"; b.type = "button"; b.setAttribute("aria-label", "Ability Preview"); b.title = "Ability Preview · compare abilities with the real VALORANT clips";
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="5" width="8" height="14"/><rect x="13.5" y="5" width="8" height="14"/><path d="M9.5 10.2l2.6 1.8-2.6 1.8z" fill="currentColor" stroke="none"/></svg><span class="x-nl">Preview</span>';
-      b.addEventListener("click", function () { openPicker(); });
-      nav.appendChild(b);
-    }
+    // Home top bar button (new header #vsTop .vt-nav, old #lobby .x-lnav as fallback when #vsTop is absent)
+    placeBtn();
+    // The top bar can be built after this script or re-rendered: watch and put the button back if it is removed.
+    try {
+      if (window.MutationObserver && document.body) {
+        var mo = new MutationObserver(function () { if (A.pend) return; A.pend = setTimeout(function () { A.pend = 0; placeBtn(); }, 200); });
+        mo.observe(document.body, { childList: true, subtree: true });
+      }
+    } catch (e) {}
+    try { window.addEventListener("load", placeBtn); window.addEventListener("pageshow", placeBtn); } catch (e) {}
+  }
+  function makeBtn() {
+    var b = document.createElement("button");
+    b.id = "avpBtn"; b.type = "button"; b.setAttribute("aria-label", "Ability Preview"); b.title = "Ability Preview · compare abilities with the real VALORANT clips";
+    b.textContent = "Preview";
+    b.addEventListener("click", function (e) { e.preventDefault(); try { blip(520, 0.06, "triangle", 0.1); } catch (er) {} openPicker(); });
+    return b;
+  }
+  function placeBtn() {
+    var nav = document.querySelector("#vsTop .vt-nav") || document.querySelector("#lobby .x-lnav");
+    if (!nav) return false;
+    var b = $("avpBtn"); if (!b) b = makeBtn();
+    if (b.parentNode !== nav) { try { nav.appendChild(b); } catch (e) {} }
+    try { b.classList.toggle("on", !!A.open); } catch (e) {}
+    return true;
   }
 
   // ---------- reference clips ----------
@@ -43993,6 +44016,8 @@ try {
   function openPicker() {
     build();
     A.open = true;
+    try { document.body.classList.add("x-avp-open"); } catch (e) {}
+    placeBtn();
     var ov = $("xAvp"); ov.hidden = false;
     $("xAvpPick").hidden = false; $("xAvpRun").hidden = true;
     renderAgents(); renderKeys();
@@ -44009,6 +44034,8 @@ try {
     stopScene();
     var ov = $("xAvp"); if (ov) ov.hidden = true;
     A.open = false;
+    try { document.body.classList.remove("x-avp-open"); } catch (e) {}
+    placeBtn();
   }
 
   // ---------- clip ----------
@@ -44248,7 +44275,7 @@ try {
         pos: (typeof player !== "undefined" && player) ? [+player.x.toFixed(2), +player.y.toFixed(2), +player.z.toFixed(2), +(+yaw).toFixed(2)] : null, ch: c,
         video: v ? { src: v.getAttribute("data-src") || "", paused: v.paused, t: +(+v.currentTime || 0).toFixed(2), rs: v.readyState } : null };
     },
-    _press: pressKey, _A: A,
+    _press: pressKey, _A: A, _place: placeBtn,
     _probe: function () {
       var r = {};
       try { r.cy = cyCamSpot(); } catch (e) { r.cy = String(e); }

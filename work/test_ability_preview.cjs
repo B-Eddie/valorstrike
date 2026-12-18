@@ -89,8 +89,10 @@ ok(!/url\([^)]*assets\/preview/i.test(html), 'a CSS url() points at assets/previ
 const vidTag = (html.match(/<video[^>]*id="xAvpVid"[^>]*>/) || [''])[0];
 ok(vidTag && !/\ssrc=/.test(vidTag), 'the preview <video> has no static src attribute');
 ok(/muted/.test(vidTag) && /playsinline/.test(vidTag) && /loop/.test(vidTag), 'preview <video> must be muted loop playsinline');
-ok(/avpBtn/.test(html) && rt.indexOf('#lobby .x-lnav') >= 0, 'top-bar button anchor missing from the runtime');
-ok(/class="[^"]*x-lnav/.test(html), 'main menu top bar (.x-lnav) missing in index.html');
+ok(/avpBtn/.test(html) && rt.indexOf("#vsTop .vt-nav") >= 0, 'top-bar button anchor (#vsTop .vt-nav) missing from the runtime');
+ok(/"vsTop"/.test(html) && /class="vt-nav"/.test(html), 'main menu top bar (#vsTop .vt-nav) missing in index.html');
+ok(/body\.x-avp-open #vsTop/.test(rt), 'the preview must hide #vsTop while it is open');
+ok(/MutationObserver/.test(rt) && /appendChild\(b\)/.test(rt), 'the top-bar button must be re-added when the bar changes');
 // video src is removed when the preview stops or closes
 const hide = (rt.match(/function hideClip\(\) \{[\s\S]*?\n  \}/) || [''])[0];
 ok(/removeAttribute\("src"\)/.test(hide), 'hideClip must remove the video src');
