@@ -2661,6 +2661,10 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <p class="st-h x-nv">Gameplay</p>
   <div class="srow x-nv"><label for="xAuR">Auto-reload<br /><small class="st-n">Reload automatically when the magazine runs empty</small></label><input type="checkbox" id="xAuR" role="switch" /></div>
   <div class="srow x-nv">Bot difficulty<div class="seg" data-key="diff"><button data-v="easy">Easy</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard</button></div></div>
+  <p class="st-h">Spectator</p>
+  <div class="srow"><label for="xSpecCnt">Show Spectator Count<br /><small class="st-n">Show the spectator badge while you spectate a teammate</small></label><input type="checkbox" id="xSpecCnt" role="switch" checked /></div>
+  <div class="srow"><label for="xSpecHud">Color HUD to Team Color When Spectating<br /><small class="st-n">Tint the ability bar to the spectated player's team</small></label><input type="checkbox" id="xSpecHud" role="switch" /></div>
+  <div class="srow"><label for="xSpecWpn">Hide First-Person View Weapon (Spectators Only)<br /><small class="st-n">Hide the first-person weapon model while spectating</small></label><input type="checkbox" id="xSpecWpn" role="switch" /></div>
   </div>
   <div data-sp="c" role="tabpanel" aria-label="Controls" hidden>
   <p class="st-h">Aim</p>
@@ -2695,7 +2699,18 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <div class="x-xcs" id="xcSet"></div>
   </div>
   <div data-sp="v" id="xVid" role="tabpanel" aria-label="Video" hidden>
+  <p class="st-h">General</p>
+  <div class="srow x-sr"><span class="st-l">Display Mode</span><div class="seg" id="xVidMode"><button data-v="fullscreen" class="on">Fullscreen</button><button data-v="borderless">Windowed Fullscreen</button><button data-v="windowed">Windowed</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Aspect Ratio Method</span><div class="seg" id="xAspect"><button data-v="letterbox" class="on">Letterbox</button><button data-v="fill">Fill</button></div></div>
+  <div class="srow x-sr"><span class="st-l">NVIDIA Reflex Low Latency</span><div class="seg" id="xReflex"><button data-v="off">Off</button><button data-v="on" class="on">On</button><button data-v="boost">On + Boost</button></div></div>
+  <div class="srow x-sr"><span class="st-l">AMD Anti-Lag 2</span><div class="seg" id="xAntiLag"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
+  <p class="st-h">Graphics Quality</p>
   <div class="srow x-sr"><span class="st-l">Graphics quality <b id="vGQ">MEDIUM</b></span><div class="seg" id="xGQ"><button data-v="low">Low</button><button data-v="medium" class="on">Medium</button><button data-v="high">High</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Multithreaded Rendering</span><div class="seg" id="xMT"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Material Quality</span><div class="seg" id="xMatQ"><button data-v="low">Low</button><button data-v="medium" class="on">Medium</button><button data-v="high">High</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Texture Quality</span><div class="seg" id="xTexQ"><button data-v="low">Low</button><button data-v="medium" class="on">Medium</button><button data-v="high">High</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Detail Quality</span><div class="seg" id="xDetQ"><button data-v="low">Low</button><button data-v="medium" class="on">Medium</button><button data-v="high">High</button></div></div>
+  <div class="srow x-sr"><span class="st-l">UI Quality</span><div class="seg" id="xUiQ"><button data-v="low">Low</button><button data-v="medium" class="on">Medium</button><button data-v="high">High</button></div></div>
   <div class="srow x-sr"><span class="st-l">Limit FPS</span><div class="seg" id="xFpsL"><button data-v="auto">Auto</button><button data-v="0" class="on">Off</button><button data-v="60">60</button><button data-v="120">120</button><button data-v="144">144</button></div></div>
   <div class="srow x-sr"><span class="st-l">VSync</span><div class="seg" id="xVsync"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
   <div class="srow x-sr"><span class="st-l">Dynamic resolution</span><div class="seg" id="xGov"><button data-v="1">On</button><button data-v="0" class="on">Off</button></div></div>
@@ -2705,6 +2720,12 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <div class="srow x-sr"><span class="st-l">Render scale</span><div class="seg" id="xRsc"><button data-v="auto">Auto (may lower to hold 60 FPS)</button><button data-v="1" class="on">100%</button><button data-v="0.85">85%</button><button data-v="0.8">80%</button><button data-v="0.7">70%</button><button data-v="0.5">50% (fastest)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Anti-aliasing</span><div class="seg" id="xAA"><button data-v="1" class="on">On</button><button data-v="0">Off (faster on weak graphics)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Experimental sharpening<br /><small class="st-n">Adds contrast and colour to the game image (small GPU cost)</small></span><div class="seg" id="xSharp"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Improve Clarity</span><div class="seg" id="xClarity"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Bloom</span><div class="seg" id="xBloom"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Distortion</span><div class="seg" id="xDist"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Vignette</span><div class="seg" id="xVig"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Anisotropic Filtering</span><div class="seg" id="xAF"><button data-v="1" class="on">1x</button><button data-v="2">2x</button><button data-v="4">4x</button><button data-v="8">8x</button><button data-v="16">16x</button></div></div>
+  <div class="srow x-sr"><span class="st-l">Colourblind Mode</span><div class="seg" id="xVidCB"><button data-v="off" class="on">Off</button><button data-v="deut">Deuteranopia</button><button data-v="prot">Protanopia</button><button data-v="trit">Tritanopia</button></div></div>
   <div class="srow x-sr"><span class="st-l">Teammate and Spike outlines</span><div class="seg" id="xOutl"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
   <div class="srow x-sr"><span class="st-l">Shadows</span><div class="seg" id="xShd"><button data-v="off">Off (coolest)</button><button data-v="map" class="on">Map only</button><button data-v="all">Everything (hotter)</button></div></div>
   <div class="srow x-sr"><span class="st-l">Skyline and far decor</span><div class="seg" id="xSky"><button data-v="1" class="on">On</button><button data-v="0">Off</button></div></div>
@@ -2714,6 +2735,12 @@ body:has(#game.x-fvdm) .x-tdms{display:flex!important;top:6px!important;left:50%
   <div class="st-sl"><div class="srow"><label for="sVol">Master volume</label><b id="vVol">100%</b></div><input type="range" id="sVol" min="0" max="100" step="1" value="100" /></div>
   <div class="st-sl"><div class="srow"><label for="sSfx">Sound effects</label><b id="vSfx">100%</b></div><input type="range" id="sSfx" min="0" max="100" step="1" value="100" /></div>
   <div class="st-sl"><div class="srow"><label for="sVoice">Voice-over</label><b id="vVoice">100%</b></div><input type="range" id="sVoice" min="0" max="100" step="1" value="100" /></div>
+  <div class="st-sl"><div class="srow"><label for="sVidVol">Video Volume</label><b id="vVidVol">100%</b></div><input type="range" id="sVidVol" min="0" max="100" step="1" value="100" /></div>
+  <div class="st-sl"><div class="srow"><label for="sAnn">Announcer Volume</label><b id="vAnn">100%</b></div><input type="range" id="sAnn" min="0" max="100" step="1" value="100" /></div>
+  <p class="st-h">Voice Chat</p>
+  <div class="st-sl"><div class="srow"><label for="sVc">Voice Chat Volume</label><b id="vVc">100%</b></div><input type="range" id="sVc" min="0" max="100" step="1" value="100" /></div>
+  <p class="st-h">Output</p>
+  <div class="srow x-sr"><span class="st-l">Speaker Configuration</span><div class="seg" id="xSpk"><button data-v="stereo" class="on">Stereo</button><button data-v="auto">Auto-Detect</button></div></div>
   <div class="srow"><label for="xHrtf">HRTF audio<br /><small class="st-n">Use head-related 3D audio for positional sounds</small></label><input type="checkbox" id="xHrtf" role="switch" /></div>
   <p class="st-h">Music</p>
   <div class="st-sl"><div class="srow"><label for="sAllMus">All music</label><b id="vAllMus">100%</b></div><input type="range" id="sAllMus" min="0" max="100" step="1" value="100" /></div>
@@ -3809,7 +3836,7 @@ document.querySelectorAll(".soon").forEach((b) => b.onclick = () => say("Coming 
 // ---- settings, inventory, stats (in memory) ----
 const S = { sens: 0.4, vol: 100, sfx: 100, voice: 100, bright: 100, fps: false, xh: "#ffffff", diff: "normal", muted: false, weapon: "Vandal", hm: false, dn: false,
   scopedSens: 1, adsSens: 1, invMouse: false, adsHold: false, sniperHold: false, autoRescope: false, togWalk: false, togCrouch: false, mmSize: 1, mmZoom: 1, mmCone: true, vsync: false, autoReload: false,
-  agentMus: 40, videoMus: 40, muteBg: true, mapNames: "always", leftHand: false, invHoriz: false, netBuf: false, corpses: true, blood: true, tracers: true, sharpen: false, outlines: true, opZoom: "cycle", adsSep: false, allMus: 100, hrtf: false, showInv: false, hideHud: false, teamXh: false }; // VALORANT parity pass 5: Master volume 100, Auto Re-enter Scope Off, HRTF Off, Show inventory Off, ADS and Sniper Rifle Aim default Toggle, no auto-reload default; phone-only aim assist state is XS.aim (Off on desktop, Medium on phones) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
+  agentMus: 40, videoMus: 40, muteBg: true, mapNames: "always", leftHand: false, invHoriz: false, netBuf: false, corpses: true, blood: true, tracers: true, sharpen: false, outlines: true, opZoom: "cycle", adsSep: false, allMus: 100, hrtf: false, showInv: false, hideHud: false, teamXh: false, disp: "fullscreen", aspect: "letterbox", reflex: "on", antilag: false, mt: true, matq: "medium", texq: "medium", detq: "medium", uiq: "medium", clarity: false, bloom: true, vig: false, dist: true, vidcb: "off", af: 1, vidVol: 100, ann: 100, vc: 100, spk: "stereo", specCnt: true, specHud: false, specWpn: false }; // VALORANT parity pass 5: Master volume 100, Auto Re-enter Scope Off, HRTF Off, Show inventory Off, ADS and Sniper Rifle Aim default Toggle, no auto-reload default; phone-only aim assist state is XS.aim (Off on desktop, Medium on phones) // hm / dn: hit marker, damage numbers (off, as in Valorant); sound starts on
 let mode = "retake";
 // rate = shots/s, body/head/legs = damage 0-30 m, ff = [body, head, legs] past ffd m (ff2 past ffd2), rec = recoil. mag / rate / pel / damage
 // = models/valorant/weapon-calibration.js (= server weapons.json = valorant-api 13.08, floored; qa-36: was stale - Operator 0.75/s,
@@ -3896,7 +3923,7 @@ function audio() {
   if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A || !audAct()) return; // no context before the first user activation
     try { ac = new A(); master = ac.createGain(); const limiter = ac.createDynamicsCompressor ? ac.createDynamicsCompressor() : null; if (limiter) { limiter.threshold.value = -3; limiter.knee.value = 2; limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.1; master.connect(limiter); limiter.connect(ac.destination); } else master.connect(ac.destination); AUD.bus = limiter || ac.destination; } catch (e) { ac = undefined; master = undefined; AUD.fails++; AUD.err = String((e && e.message) || e); return; } // retried on the next call / gesture; a peak limiter (was -6 / knee 12 / 8:1 / 3 ms / 250 ms: Chromium's knee sits above the threshold, so +3 dBFS overs came out at +0.5 and the slow release held the bed down; test_audio_limiter)
     try { ac.addEventListener("statechange", () => { if (ac && ac.state !== "running" && !document.hidden) audKick(false); }); } catch (e) {} }
-  if (!AUD.sfxG) { try { AUD.sfxG = ac.createGain(); AUD.sfxG.connect(master); AUD.voiceG = ac.createGain(); AUD.voiceG.connect(master); } catch (e) {} }
+  if (!AUD.sfxG) { try { AUD.sfxG = ac.createGain(); AUD.sfxG.connect(master); AUD.voiceG = ac.createGain(); AUD.voiceG.connect(master); AUD.annG = ac.createGain(); AUD.annG.connect(AUD.voiceG); AUD.vcG = ac.createGain(); AUD.vcG.connect(master); } catch (e) {} }
   audVol(); audKick(AUD.gest > 0);
 }
 function audVol() { // VALORANT Audio tab: Master volume, Sound effects, Voice-over (music keeps its own S.mvol path)
@@ -3904,6 +3931,8 @@ function audVol() { // VALORANT Audio tab: Master volume, Sound effects, Voice-o
     if (master) master.gain.value = S.muted ? 0 : S.vol / 100;
     if (AUD.sfxG) AUD.sfxG.gain.value = (S.sfx == null ? 100 : S.sfx) / 100;
     if (AUD.voiceG) AUD.voiceG.gain.value = (S.voice == null ? 100 : S.voice) / 100;
+    if (AUD.annG) AUD.annG.gain.value = (S.ann == null ? 100 : S.ann) / 100;
+    if (AUD.vcG) AUD.vcG.gain.value = (S.vc == null ? 100 : S.vc) / 100;
   } catch (e) {}
 }
 function audGesture(e) { // every gesture while sound is on: create / resume the context; iOS also needs a sound started inside the gesture
@@ -3940,7 +3969,7 @@ function sTn(dl, f0, f1, dur, type, vol, out, att) {
 }
 function sPos(n, p) { const y = p.y > 0.5 ? p.y : 1.5; if (n.positionX) { n.positionX.value = p.x; n.positionY.value = y; n.positionZ.value = p.z; } else n.setPosition(p.x, y, p.z); return n; }
 function sPan(p) { // 3D source relative to the camera listener: louder when close
-  const n = ac.createPanner(); n.panningModel = S.hrtf === false ? "equalpower" : "HRTF"; n.distanceModel = "inverse"; n.refDistance = 3; n.rolloffFactor = 1.3; n.maxDistance = 90;
+  const n = ac.createPanner(); n.panningModel = (S.hrtf === false || S.spk === "auto") ? "equalpower" : "HRTF"; n.distanceModel = "inverse"; n.refDistance = 3; n.rolloffFactor = 1.3; n.maxDistance = 90;
   sPos(n, p); n.connect(master); return n;
 }
 // perf: per-sound voice cap + a small reused pool of panner nodes
@@ -4254,17 +4283,18 @@ function xcUI() {
   try { xColSyncUI(); } catch (e) {}
   xhAll();
 }
-const xVidFilter = () => { let f = ""; if (+S.bright !== 100) f += `brightness(${S.bright / 100})`; if (S.sharpen) f += (f ? " " : "") + "contrast(1.06) saturate(1.08)"; return f; };
+const xVidFilter = () => { let f = ""; if (+S.bright !== 100) f += `brightness(${S.bright / 100})`; if (S.clarity) f += (f ? " " : "") + "contrast(1.08) saturate(1.12)"; if (S.sharpen) f += (f ? " " : "") + "contrast(1.06) saturate(1.08)"; if (S.vidcb === "deut") f += " url(#xCbDeutF)"; else if (S.vidcb === "prot") f += " url(#xCbProtF)"; else if (S.vidcb === "trit") f += " url(#xCbTritF)"; if (S.bloom) f += (f ? " " : "") + "url(#xBloomF)"; if (S.dist) f += (f ? " " : "") + "url(#xDistF)"; return f.trim(); };
 const applyBright = () => { const c = document.querySelector("#game > canvas"); if (c) c.style.filter = xVidFilter(); };
 function xParityApply() {
   try { const g = document.getElementById("game"); if (g) { g.classList.toggle("x-invh", !!S.invHoriz); g.classList.toggle("x-hidehud", !!S.hideHud); g.classList.toggle("x-hideinv", S.showInv === false); } } catch (e) {}
   try { applyBright(); } catch (e) {}
+  try { if (window.xExtraApply) window.xExtraApply(); } catch (e) {}
   try { if (typeof XSIL !== "undefined") XSIL.on = S.outlines !== false && !/[?&]nosil\b/.test(location.search || ""); } catch (e) {}
   try { document.documentElement.style.setProperty("--mm-s", String(S.mmSize || 1)); } catch (e) {}
   try { document.documentElement.style.setProperty("--xh", S.xh); } catch (e) {}
   try { if (typeof XDEAD !== "undefined" && S.corpses === false) for (const e of XDEAD) { try { e.c.m.visible = false; if (e.gn) e.gn.visible = false; } catch (er) {} } } catch (e) {}
   try { const pm = S.hrtf === false ? "equalpower" : "HRTF"; if (typeof SPOOL !== "undefined") for (const k in SPOOL) for (const n of SPOOL[k].n) if (n) n.panningModel = pm; } catch (e) {}
-  try { if (typeof GA !== "undefined" && GA.slots) for (const sl of GA.slots) if (sl && sl.pan) sl.pan.panningModel = S.hrtf === false ? "equalpower" : "HRTF"; } catch (e) {}
+  try { if (typeof GA !== "undefined" && GA.slots) for (const sl of GA.slots) if (sl && sl.pan) sl.pan.panningModel = (S.hrtf === false || S.spk === "auto") ? "equalpower" : "HRTF"; } catch (e) {}
   try { xColSyncUI(); } catch (e) {}
   try { xhAll(); } catch (e) {}
 }
@@ -4455,7 +4485,7 @@ function xLobbyInit() {
   bind("settings persistence", () => { // sensitivity, touch aim, volume, brightness, FPS, difficulty and crosshair colour were in memory only: lost on every reload
     const K = "vs.set", mem = window.xSetMem || (window.xSetMem = { v: null });
     const save = () => setTimeout(save0, 0); // after the inputs' own handlers have updated S
-    const save0 = () => { const v = JSON.stringify({ sv: 3, sens: S.sens, tsens: S.tsens, vol: S.vol, sfx: S.sfx, voice: S.voice, bright: S.bright, fps: !!S.fps, diff: S.diff, xh: S.xh, hm: !!S.hm, dn: !!S.dn, xhd: S.xhd !== false, xc: S.xc, xcAds: S.xcAds, xct: xCTgt, adsSep: !!S.adsSep, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: !!S.invMouse, adsHold: S.adsHold !== false, sniperHold: S.sniperHold !== false, autoRescope: S.autoRescope !== false, togWalk: !!S.togWalk, togCrouch: !!S.togCrouch, mmSize: S.mmSize || 1, mmZoom: S.mmZoom || 1, mmCone: S.mmCone !== false, vsync: !!S.vsync, agentMus: S.agentMus, videoMus: S.videoMus, muteBg: S.muteBg !== false, mapNames: S.mapNames || "always", leftHand: !!S.leftHand, invHoriz: !!S.invHoriz, netBuf: !!S.netBuf, corpses: S.corpses !== false, blood: S.blood !== false, tracers: S.tracers !== false, sharpen: !!S.sharpen, outlines: S.outlines !== false, opZoom: S.opZoom || "cycle", allMus: S.allMus == null ? 100 : S.allMus, hrtf: S.hrtf !== false, showInv: S.showInv !== false, hideHud: !!S.hideHud, teamXh: !!S.teamXh }); mem.v = v; try { localStorage.setItem(K, v); } catch (e) {} };
+    const save0 = () => { const v = JSON.stringify({ sv: 3, sens: S.sens, tsens: S.tsens, vol: S.vol, sfx: S.sfx, voice: S.voice, bright: S.bright, fps: !!S.fps, diff: S.diff, xh: S.xh, hm: !!S.hm, dn: !!S.dn, xhd: S.xhd !== false, xc: S.xc, xcAds: S.xcAds, xct: xCTgt, adsSep: !!S.adsSep, scopedSens: S.scopedSens, adsSens: S.adsSens, invMouse: !!S.invMouse, adsHold: S.adsHold !== false, sniperHold: S.sniperHold !== false, autoRescope: S.autoRescope !== false, togWalk: !!S.togWalk, togCrouch: !!S.togCrouch, mmSize: S.mmSize || 1, mmZoom: S.mmZoom || 1, mmCone: S.mmCone !== false, vsync: !!S.vsync, agentMus: S.agentMus, videoMus: S.videoMus, muteBg: S.muteBg !== false, mapNames: S.mapNames || "always", leftHand: !!S.leftHand, invHoriz: !!S.invHoriz, netBuf: !!S.netBuf, corpses: S.corpses !== false, blood: S.blood !== false, tracers: S.tracers !== false, sharpen: !!S.sharpen, outlines: S.outlines !== false, opZoom: S.opZoom || "cycle", allMus: S.allMus == null ? 100 : S.allMus, hrtf: S.hrtf !== false, showInv: S.showInv !== false, hideHud: !!S.hideHud, teamXh: !!S.teamXh, disp: S.disp || "fullscreen", aspect: S.aspect || "letterbox", reflex: S.reflex || "on", antilag: !!S.antilag, mt: S.mt !== false, matq: S.matq || "medium", texq: S.texq || "medium", detq: S.detq || "medium", uiq: S.uiq || "medium", clarity: !!S.clarity, bloom: S.bloom !== false, vig: !!S.vig, dist: S.dist !== false, vidcb: S.vidcb || "off", af: S.af || 1, vidVol: S.vidVol == null ? 100 : S.vidVol, ann: S.ann == null ? 100 : S.ann, vc: S.vc == null ? 100 : S.vc, spk: S.spk || "stereo", specCnt: S.specCnt !== false, specHud: !!S.specHud, specWpn: !!S.specWpn }); mem.v = v; try { localStorage.setItem(K, v); } catch (e) {} };
     let o = null; try { o = JSON.parse(localStorage.getItem(K) || mem.v || "null"); } catch (e) { try { o = JSON.parse(mem.v || "null"); } catch (_) {} }
     if (o && typeof o === "object") {
       // Pass 5 save schema (sv: 3): defaults changed for Master volume (70 -> 100), Auto Re-enter Scope (On -> Off),
@@ -7405,6 +7435,7 @@ function loop(ts) {
   const xcVm = xCOn && xCU > performance.now() ? camera.children.filter((o) => o.visible).concat(typeof VF_VIEW !== "undefined" && VF_VIEW ? VF_VIEW.scene.children.filter((o) => o.visible) : []) : null; if (xcVm) for (const o of xcVm) o.visible = false; /* concussed: no first-person weapon (reference frames); the gun rig lives in the viewmodel scene (feel_runtime VF_VIEW), not under the camera */
   try { if (running && window.xCrash && typeof xWsPh === "function" && xWsPh()) { if (!xPlT0) { xPlT0 = performance.now(); var U0 = window.__xUp || {}; xPlU0 = { buf: U0.buf || 0, tex: U0.tex || 0 }; xUpRes(); } if (xPlF < 3) { xCrash.stage("play:f" + (++xPlF)); if (xPlF === 1) xUpRes(); } else if (!xPlLive) { xPlLive = 1; xCrash.stage("play:live"); xUpRes(); } else if (xPlFrame > 4 && xPlFrame % 30 === 0 && xCrash.rec.stage !== "play:live f" + xPlFrame) { xCrash.stage("play:live f" + xPlFrame); xUpRes(); } } } catch (e) {}
   try { renderer.render(scene, camera); } catch (e) { xE(e); }
+  try { if (S.reflex !== "off" || S.antilag) { const xgl = renderer.getContext(); xgl.flush(); if (S.reflex === "boost") xgl.finish(); } } catch (e) {}
   try { if (running && xPlF > 0 && xPlF <= 3 && xPlOk < xPlF && window.xCrash && typeof xWsPh === "function" && xWsPh()) { xPlOk = xPlF; xCrash.stage("play:f" + xPlF + " ok"); } } catch (e) {}
   if (xcVm) for (const o of xcVm) o.visible = true;
   try { xGpuEnd(); } catch (e) {}
@@ -43160,6 +43191,90 @@ window.vsB = {
     } catch (e) { return false; }
   }
 };
+/* ---- Settings parity pass 6: real VALORANT video / audio / spectator settings + crosshair profile sync ---- */
+try {
+  try {
+  // hidden SVG filters for Bloom, Distortion and the video Colourblind Mode
+  if (!document.getElementById("xVidFxSvg")) {
+    var xP6ns = "http://www.w3.org/2000/svg", xP6svg = document.createElementNS(xP6ns, "svg");
+    xP6svg.id = "xVidFxSvg"; xP6svg.setAttribute("width", "0"); xP6svg.setAttribute("height", "0"); xP6svg.setAttribute("aria-hidden", "true");
+    xP6svg.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:0;height:0;pointer-events:none";
+    var xP6mkF = function (id, inner) { var f = document.createElementNS(xNSs, "filter"); f.id = id; f.setAttribute("x", "0"); f.setAttribute("y", "0"); f.setAttribute("width", "100%"); f.setAttribute("height", "100%"); f.setAttribute("color-interpolation-filters", "sRGB"); f.innerHTML = inner; xP6svg.appendChild(f); };
+    xP6mkF("xBloomF", '<feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="b"/><feComponentTransfer in="b" result="bb"><feFuncR type="linear" slope="1.6" intercept="-0.32"/><feFuncG type="linear" slope="1.6" intercept="-0.32"/><feFuncB type="linear" slope="1.6" intercept="-0.32"/></feComponentTransfer><feBlend in="SourceGraphic" in2="bb" mode="screen"/>');
+    xP6mkF("xDistF", '<feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/>');
+    xP6mkF("xCbDeutF", '<feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0"/>');
+    xP6mkF("xCbProtF", '<feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0"/>');
+    xP6mkF("xCbTritF", '<feColorMatrix type="matrix" values="0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0"/>');
+    document.body.appendChild(xP6svg);
+  }
+  if (!document.getElementById("xVig")) { var xP6vg = document.createElement("div"); xP6vg.id = "xVig"; xP6vg.setAttribute("aria-hidden", "true"); xP6vg.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:4;display:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 52%,rgba(0,0,0,.55) 100%)"; document.body.appendChild(xP6vg); }
+  if (!document.getElementById("xSpecBadge")) { var xP6sb = document.createElement("div"); xP6sb.id = "xSpecBadge"; xP6sb.textContent = "SPECTATING"; xP6sb.style.display = "none"; document.body.appendChild(xP6sb); }
+  if (!document.getElementById("xSetExtraCss")) { var xP6st = document.createElement("style"); xP6st.id = "xSetExtraCss"; xP6st.textContent = "#game.x-lb>canvas{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(100vw,177.7778vh)!important;height:min(100vh,56.25vw)!important}#xSpecBadge{position:fixed;top:12px;right:14px;z-index:9;padding:4px 8px;background:rgba(15,25,35,.78);border:1px solid rgba(236,232,225,.35);color:#ece8e1;font:700 11px Arial,sans-serif;letter-spacing:.08em;pointer-events:none}#game.x-spec-team #xAb.on{border-color:#3d8bff!important;box-shadow:0 0 0 1px #3d8bff,0 0 14px rgba(61,139,255,.45)!important}body.x-uiq-low #game *{text-shadow:none!important}body.x-uiq-high #game{text-rendering:geometricPrecision}"; document.head.appendChild(xP6st); }
+  } catch (e) {}
+  function xVigApply() { try { var v = document.getElementById("xVig"); if (v) v.style.display = S.vig ? "block" : "none"; } catch (e) {} }
+  function xDispApply(req) { try { var el = document.getElementById("game") || document.documentElement; var want = S.disp !== "windowed"; var fs = document.fullscreenElement || document.webkitFullscreenElement; if (want && !fs) { if (req) { var p = el.requestFullscreen || el.webkitRequestFullscreen; if (p) { var r = p.call(el); if (r && r.catch) r.catch(function () {}); } } } else if (!want && fs) { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var q = ex.call(document); if (q && q.catch) q.catch(function () {}); } } } catch (e) {} }
+  function xMatQApply() { try { if (typeof scene === "undefined" || !scene) return; var pr = S.matq === "low" ? "lowp" : S.matq === "high" ? "highp" : ""; scene.traverse(function (o) { if (!o.isMesh) return; var ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(function (m) { if (!m || typeof m !== "object") return; if (m.userData.xPrec0 === undefined) m.userData.xPrec0 = m.precision || ""; var np = pr || m.userData.xPrec0 || ""; if (m.precision !== np) { m.precision = np; m.needsUpdate = true; } }); }); } catch (e) {} }
+  function xTexQApply() { try { if (typeof scene === "undefined" || !scene) return; var maxA = 1; try { maxA = renderer.capabilities.getMaxAnisotropy() || 1; } catch (e) {} var seen = []; scene.traverse(function (o) { if (!o.isMesh) return; var ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(function (m) { if (!m) return; ["map", "emissiveMap", "normalMap", "roughnessMap", "bumpMap", "alphaMap"].forEach(function (slot) { var t = m[slot]; if (!t || !t.isTexture || seen.indexOf(t) >= 0) return; seen.push(t); if (t.userData.xTq0 === undefined) t.userData.xTq0 = { mf: t.minFilter, an: t.anisotropy }; var af = Math.max(1, +S.af || 1), an = Math.min(af * (S.texq === "high" ? 2 : 1), maxA); var mf = S.texq === "low" ? THREE.LinearFilter : (t.userData.xTq0.mf || THREE.LinearMipmapLinearFilter); if (S.texq === "low") an = 1; if (t.minFilter !== mf) { t.minFilter = mf; t.needsUpdate = true; } if (t.anisotropy !== an) { t.anisotropy = an; t.needsUpdate = true; } }); }); }); } catch (e) {} }
+  function xDetQApply() { try { XS.lod = S.detq === "low" ? 25 : S.detq === "high" ? 60 : 40; } catch (e) {} }
+  function xUiQApply() { try { document.body.classList.toggle("x-uiq-low", S.uiq === "low"); document.body.classList.toggle("x-uiq-high", S.uiq === "high"); } catch (e) {} }
+  function xMtApply() { try { window.xMTRender = S.mt !== false; if (typeof renderer !== "undefined" && renderer && renderer.debug) renderer.debug.checkShaderErrors = S.mt === false; } catch (e) {} try { window.xMtParallel = !!(S.mt !== false && typeof renderer !== "undefined" && renderer && renderer.extensions && renderer.extensions.has && renderer.extensions.has("KHR_parallel_shader_compile")); } catch (e) {} }
+  function xSpkApply() { try { var on = S.spk !== "auto" && S.hrtf !== false; var pm = on ? "HRTF" : "equalpower"; if (typeof SPOOL !== "undefined") for (var k in SPOOL) for (var i = 0; i < SPOOL[k].n.length; i++) if (SPOOL[k].n[i]) SPOOL[k].n[i].panningModel = pm; if (typeof GA !== "undefined" && GA.slots) for (var j = 0; j < GA.slots.length; j++) if (GA.slots[j] && GA.slots[j].pan) GA.slots[j].pan.panningModel = pm; } catch (e) {} }
+  function xSpecTick() {
+    try {
+      var on = typeof XSPH !== "undefined" && XSPH.on;
+      var b = document.getElementById("xSpecBadge");
+      if (b) { var show = on && S.specCnt !== false; b.style.display = show ? "block" : "none"; if (show) b.textContent = "SPECTATING \u00b7 1"; }
+      var g = document.getElementById("game"); if (g) g.classList.toggle("x-spec-team", on && !!S.specHud);
+      window.xSpecHideWpn = !!(typeof xsphSpec === "function" && xsphSpec() && S.specWpn);
+    } catch (e) {}
+  }
+  function xExtraScene() { xMatQApply(); xTexQApply(); xDetQApply(); xMtApply(); }
+  function xExtraApply() {
+    try { applyBright(); } catch (e) {}
+    try { xVigApply(); } catch (e) {}
+    try { var g = document.getElementById("game"); if (g) g.classList.toggle("x-lb", S.aspect !== "fill"); } catch (e) {}
+    try { xMatQApply(); xTexQApply(); xDetQApply(); xUiQApply(); xMtApply(); xSpkApply(); } catch (e) {}
+    try { var c = document.querySelector("#game > canvas"); if (c) c.style.filter = xVidFilter(); } catch (e) {}
+  }
+  window.xExtraApply = xExtraApply;
+  window.xExtraScene = xExtraScene;
+  // wrap quality preset: Detail Quality follows the chosen level after any preset
+  try { var xP6gq0 = xGQApply; xGQApply = function (n) { xP6gq0(n); try { xDetQApply(); window.xExtraApply && window.xExtraApply(); } catch (e) {} }; } catch (e) {}
+  // per-frame HUD hook: spectator effects + apply to a newly loaded scene once
+  try { var xP6hud0 = xHud; xHud = function () { var r = xP6hud0.apply(this, arguments); try { xSpecTick(); if (window.xExtraScene && window.xExtraSc !== (typeof scene !== "undefined" ? scene : null)) { window.xExtraSc = typeof scene !== "undefined" ? scene : null; xExtraScene(); } } catch (e) {} return r; }; } catch (e) {}
+  // controls
+  var xSaveNow = function () { try { window.xSetSave && window.xSetSave(); } catch (e) {} };
+  var xSegIds = [["xVidMode", function (v) { S.disp = v; xDispApply(true); }], ["xAspect", function (v) { S.aspect = v; xExtraApply(); }], ["xReflex", function (v) { S.reflex = v; }], ["xAntiLag", function (v) { S.antilag = v === "1"; }], ["xMT", function (v) { S.mt = v === "1"; xMtApply(); }], ["xMatQ", function (v) { S.matq = v; xMatQApply(); }], ["xTexQ", function (v) { S.texq = v; xTexQApply(); }], ["xDetQ", function (v) { S.detq = v; xDetQApply(); }], ["xUiQ", function (v) { S.uiq = v; xUiQApply(); }], ["xClarity", function (v) { S.clarity = v === "1"; xExtraApply(); }], ["xBloom", function (v) { S.bloom = v === "1"; xExtraApply(); }], ["xVig", function (v) { S.vig = v === "1"; xVigApply(); }], ["xDist", function (v) { S.dist = v === "1"; xExtraApply(); }], ["xAF", function (v) { S.af = +v; xTexQApply(); }], ["xVidCB", function (v) { S.vidcb = v; xExtraApply(); }], ["xSpk", function (v) { S.spk = v; xSpkApply(); }]];
+  xSegIds.forEach(function (p) { try { xSeg(p[0], function (v) { p[1](v); xSaveNow(); }); } catch (e) {} });
+  [["xSpecCnt", "specCnt"], ["xSpecHud", "specHud"], ["xSpecWpn", "specWpn"]].forEach(function (p) { try { var el = $(p[0]); if (!el) return; el.addEventListener("change", function () { S[p[1]] = !!el.checked; xSpecTick(); xSaveNow(); }); } catch (e) {} });
+  [["sVidVol", "vidVol", "vVidVol"], ["sAnn", "ann", "vAnn"], ["sVc", "vc", "vVc"]].forEach(function (p) { try { var el = $(p[0]), lb = $(p[2]); if (!el) return; el.addEventListener("input", function () { S[p[1]] = Math.max(0, Math.min(100, +el.value)); if (lb) lb.textContent = Math.round(S[p[1]]) + "%"; if (typeof audVol === "function") audVol(); xSaveNow(); }); el.addEventListener("change", xSaveNow); } catch (e) {} });
+  // crosshair profiles: server sync (account) + keep local storage and VSXC1 codes
+  var xHolder = { s: xcProfStore };
+  xcProfStore = function (arr) { xHolder.s(arr); try { xcpSyncPush(arr); } catch (e) {} };
+  function xcpToken() { var t = null; try { t = netSessionToken || localStorage.getItem("vs.serverToken"); } catch (e) { try { t = netSessionToken; } catch (er) {} } return /^[a-f0-9]{64}$/.test(t || "") ? t : ""; }
+  function xcpSyncPush(arr) { try { var t = xcpToken(); if (!t || typeof fetch !== "function") return; fetch(NET.url + "/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: t, xcp: arr }) }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.ok && Array.isArray(d.xcp)) { xHolder.s(d.xcp); window.xcpServerAt = Date.now(); } }).catch(function () {}); } catch (e) {} }
+  function xcpSyncPull() { try { var t = xcpToken(); if (!t || typeof fetch !== "function") return; fetch(NET.url + "/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: t, xcpGet: true }) }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (!d || !d.ok || !Array.isArray(d.xcp)) return; var loc = xcProfLoad(); if (d.xcp.length) { xHolder.s(d.xcp); try { xcProfRender(-1); } catch (e) {} } else if (loc.length) xcpSyncPush(loc); }).catch(function () {}); } catch (e) {} }
+  window.xcpSyncPush = xcpSyncPush; window.xcpSyncPull = xcpSyncPull;
+  ["setBtn", "xGear", "xSet"].forEach(function (id) { try { var el = $(id); if (el) el.addEventListener("click", function () { xcpSyncPull(); }); } catch (e) {} });
+  // restore the new settings from vs.set (older saves have none of these keys)
+  try {
+    var xP6E = { disp: ["fullscreen", "borderless", "windowed"], aspect: ["letterbox", "fill"], reflex: ["off", "on", "boost"], matq: ["low", "medium", "high"], texq: ["low", "medium", "high"], detq: ["low", "medium", "high"], uiq: ["low", "medium", "high"], vidcb: ["off", "deut", "prot", "trit"], spk: ["stereo", "auto"], af: [1, 2, 4, 8, 16] };
+    var xP6so = null; try { xP6so = JSON.parse(localStorage.getItem("vs.set") || "null"); } catch (e) {}
+    if (xP6so && typeof xP6so === "object") {
+      for (var xP6k in xP6E) if (xP6E[xP6k].indexOf(xP6so[xP6k]) >= 0) S[xP6k] = xP6so[xP6k];
+      if (typeof xP6so.antilag === "boolean") S.antilag = xP6so.antilag;
+      ["mt", "clarity", "bloom", "vig", "dist", "specCnt", "specHud", "specWpn"].forEach(function (k2) { if (typeof xP6so[k2] === "boolean") S[k2] = xP6so[k2]; });
+      ["vidVol", "ann", "vc"].forEach(function (k3) { if (Number.isFinite(+xP6so[k3])) S[k3] = Math.max(0, Math.min(100, +xP6so[k3])); });
+    }
+  } catch (e) {}
+  try {
+    [["xVidMode", S.disp], ["xAspect", S.aspect], ["xReflex", S.reflex], ["xAntiLag", S.antilag ? "1" : "0"], ["xMT", S.mt !== false ? "1" : "0"], ["xMatQ", S.matq], ["xTexQ", S.texq], ["xDetQ", S.detq], ["xUiQ", S.uiq], ["xClarity", S.clarity ? "1" : "0"], ["xBloom", S.bloom !== false ? "1" : "0"], ["xVig", S.vig ? "1" : "0"], ["xDist", S.dist !== false ? "1" : "0"], ["xAF", String(S.af || 1)], ["xVidCB", S.vidcb], ["xSpk", S.spk]].forEach(function (p) { var seg = $(p[0]); if (seg) seg.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === String(p[1])); }); });
+    [["xSpecCnt", S.specCnt !== false], ["xSpecHud", !!S.specHud], ["xSpecWpn", !!S.specWpn]].forEach(function (p) { var el = $(p[0]); if (el) el.checked = p[1]; });
+    [["sVidVol", "vidVol", "vVidVol"], ["sAnn", "ann", "vAnn"], ["sVc", "vc", "vVc"]].forEach(function (p) { var el = $(p[0]), lb = $(p[2]); if (el) el.value = String(S[p[1]]); if (lb) lb.textContent = Math.round(+S[p[1]]) + "%"; });
+  } catch (e) {}
+  try { xExtraApply(); } catch (e) {}
+  try { setTimeout(function () { try { xcpSyncPull(); } catch (e) {} }, 0); } catch (e) {}
+} catch (e) {}
 })();
 </script>
 <style>

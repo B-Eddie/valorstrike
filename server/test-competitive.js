@@ -115,7 +115,7 @@ assert.equal((await call('/queue',{action:'join',token:'bad'})).error,'Profile n
 note('directory: 9 tiers / 25 divisions, RR with performance, 5 placements (max Ascendant, 50 RR), rank up / down, Radiant, persistent profile, queue grouped by rank with wait and bot fill');
 // ---- 3. Worker and page wiring ----
 assert(src.includes("function supportedModes(env){return env.ENABLE_SPIKE==='true'?[...MODES,'five','comp','premier',...SPIKE_VARIANTS]:MODES;}"),'comp behind the Spike gate');
-assert(src.includes("if(u.pathname==='/queue'&&(request.method==='GET'||request.method==='POST'))"),'worker /queue route');
+assert(src.includes("(u.pathname==='/queue'&&(request.method==='GET'||request.method==='POST'))||(u.pathname==='/profile'&&request.method==='POST')"),'worker /queue and POST /profile routes');
 assert(src.includes("this.comp=mode==='comp'"),'room comp flag');
 assert(src.includes("this.compq&&this.sim.phase==='room'"),'comp room auto-start when assigned humans are seated or after grace');
 assert(src.includes("if(this.comp)return reply(false,'Competitive mode and map are set by matchmaking');"),'comp map/mode rule: no lobby switching');
