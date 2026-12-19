@@ -712,10 +712,10 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 .x-ks{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(620px,94vw);display:flex;flex-direction:column;pointer-events:none;z-index:6}
 .x-kr{position:relative;display:none;height:58px;color:#fff;font-weight:600;letter-spacing:.02em;will-change:transform,opacity;transition:opacity .3s}
 .x-kr.on{display:flex}.x-kr.out{opacity:0}
-.x-kr>i{flex:none;width:16px;background:#f0e23c;clip-path:polygon(100% 0,100% 100%,0 50%)}
+.x-kr>i{flex:none;width:0;height:0;border-left:16px solid #f0e23c;border-top:20px solid transparent;border-bottom:20px solid transparent}
 .x-kr>span{display:flex;align-items:center;gap:10px;min-width:0;padding:0 10px;font-size:26px;font-weight:600}
-.x-kr .a{box-shadow:inset 0 2px #f0e23c,inset 0 -2px #f0e23c;flex:1 1 52%;background:linear-gradient(90deg,#43a597,#5be0c4);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);margin-right:-14px;padding-right:22px}
-.x-kr .v{box-shadow:inset 0 2px #f0e23c,inset 0 -2px #f0e23c;flex:1 1 48%;justify-content:flex-end;background:linear-gradient(90deg,#f2505e,#e8424f);padding-left:22px}
+.x-kr .a{border-top:2px solid #f0e23c;border-bottom:2px solid #f0e23c;flex:1 1 52%;background:linear-gradient(90deg,#43a597,#5be0c4);margin-right:-14px;padding-right:22px}
+.x-kr .v{border-top:2px solid #f0e23c;border-bottom:2px solid #f0e23c;flex:1 1 48%;justify-content:flex-end;background:linear-gradient(90deg,#f2505e,#e8424f);padding-left:22px}
 .x-kr .a b,.x-kr .v b{text-transform:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .x-kr .a b{flex:1;text-align:center;padding-left:6px}.x-kr .v b{text-align:center;flex:1;padding-right:6px}
 .x-kr u{flex:none;width:100px;height:58px;margin:0 -10px;background:#1b2a30 var(--pt) center/cover;text-decoration:none}
@@ -729,7 +729,7 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 .x-ks{bottom:272px;width:min(440px,94vw)}
 .x-kr{height:40px}.x-kr>span{font-size:18px;gap:8px}.x-kr u{width:68px;height:40px}.x-kr .w{width:44px;margin-right:4px}.x-kr .w svg{width:40px;height:14px}.x-kr .w .kf__hs{width:14px;height:14px}.x-kr>i{width:11px}
 .x-kmk{font-size:13px}
-@media (max-height:560px){.x-ks{bottom:8px;width:min(330px,52vw)}.x-kr{height:30px}.x-kr>span{font-size:14px;gap:6px}.x-kr u{width:50px;height:30px}.x-kr .w{width:34px}.x-kr .w svg{width:30px;height:12px}.x-kr>i{width:8px}.x-kmk{font-size:11px}}
+@media (max-height:560px){.x-ks{bottom:8px;width:min(330px,52vw)}.x-kr{height:30px}.x-kr>i{border-top-width:15px;border-bottom-width:15px}.x-kr>span{font-size:14px;gap:6px}.x-kr u{width:50px;height:30px}.x-kr .w{width:34px}.x-kr .w svg{width:30px;height:12px}.x-kr>i{width:8px}.x-kmk{font-size:11px}}
 .x-kmk{position:absolute;left:50%;bottom:100%;margin-bottom:6px;transform:translateX(-50%);font-weight:800;font-size:15px;letter-spacing:.2em;color:#ffd34d;text-shadow:0 1px 4px rgba(0,0,0,.6);white-space:nowrap;opacity:0;transition:opacity .3s}
 .x-kmk.on{opacity:1}
 .x-kb{position:absolute;left:50%;bottom:110px;transform:translate(-50%,12px);display:flex;align-items:center;gap:12px;padding:10px 24px 10px 18px;background:linear-gradient(90deg,rgba(255,70,85,.95),rgba(190,30,45,.92));color:#fff;opacity:0;transition:opacity .2s,transform .2s;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
@@ -741,14 +741,14 @@ body.x-sbcur #xBoard{pointer-events:auto;cursor:default}
 .x-ki.on{opacity:1}
 .x-ki{flex-direction:column;align-items:center;gap:4px}.x-ki .x-kir{display:flex;gap:2px}
 .x-kie{position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center}
-.x-kie svg{position:absolute;inset:0;width:64px;height:64px;overflow:visible}.x-kie .sg{fill:none;stroke:rgba(236,232,225,.18);stroke-width:5;transition:stroke .2s}.x-kie .sg.on{stroke:#ff4655;filter:drop-shadow(0 0 4px rgba(255,70,85,.8))}
+.x-kie svg{position:absolute;inset:0;width:64px;height:64px;overflow:visible}.x-kie .sg{fill:none;stroke:rgba(236,232,225,.18);stroke-width:5;transition:stroke .2s}.x-kie .sg.on{stroke:#ff4655}.x-kie .sgx{fill:none;stroke:rgba(255,70,85,0);stroke-width:13;transition:stroke .2s;pointer-events:none}.x-kie .sgx.on{stroke:rgba(255,70,85,.3)}
 .x-kie .cr{fill:rgba(15,20,28,.8);stroke:rgba(255,70,85,.9);stroke-width:1.5}.x-kie b{position:relative;font:800 20px/1 var(--f,var(--sans));color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
-.x-kie .x-kih{position:absolute;top:-10px;left:50%;width:16px;height:16px;margin-left:-8px;display:none}.x-kie.hs .x-kih{display:block}.x-kie.hs .sg.on.last{stroke:#ffd54a}
+.x-kie .x-kih{position:absolute;top:-10px;left:50%;width:16px;height:16px;margin-left:-8px;display:none}.x-kie.hs .x-kih{display:block}.x-kie.hs .sg.on.last{stroke:#ffd54a}.x-kie.hs .sgx.on.last{stroke:rgba(255,213,74,.3)}
 .x-ki.pop .x-kie{animation:x-kipop .22s ease-out}
 .x-ki .x-kir span{width:22px;height:14px;border:0;background:rgba(236,232,225,.22);clip-path:polygon(0 0,50% 55%,100% 0,100% 45%,50% 100%,0 45%)}.x-ki .x-kir span.on{background:#ff4655}.x-ki .x-kir span.hs{background:#ffd54a}.x-ki .x-kir span svg{display:none!important}
-.x-ki span{display:none;width:30px;height:30px;align-items:center;justify-content:center;background:rgba(15,20,28,.72);border:1px solid rgba(255,70,85,.9);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.x-ki span{display:none;position:relative;width:30px;height:30px;align-items:center;justify-content:center;background:none;border:0}.x-ki span::before{content:"";position:absolute;left:50%;top:50%;width:21px;height:21px;transform:translate(-50%,-50%) rotate(45deg);background:rgba(15,20,28,.72);border:1px solid rgba(255,70,85,.9)}.x-ki span svg{position:relative;z-index:1}
 .x-ki span.on{display:flex;animation:x-kipop .22s ease-out}
-.x-ki svg{width:16px;height:16px}.x-ki .x-sk{display:none}.x-ki span.hs .x-sk{display:block}.x-ki span.hs .x-kx{display:none}.x-ki span.hs{border-color:#ffd54a;background:rgba(120,20,30,.85)}
+.x-ki svg{width:16px;height:16px}.x-ki .x-sk{display:none}.x-ki span.hs .x-sk{display:block}.x-ki span.hs .x-kx{display:none}.x-ki span.hs{background:none}.x-ki span.hs::before{background:rgba(120,20,30,.85);border-color:#ffd54a}
 @keyframes x-kipop{0%{transform:scale(1.7);opacity:0}100%{transform:scale(1);opacity:1}}
 /* gpu lane ("lags when I'm getting shot at"): the composited, animated layer is only the box the visible crescent occupies (the mask keeps 22-78% of the circle's width; the crescent is <= .1715 r + 6 px tall there), rotated about the circle centre; the circle + mask (.x-dai) is painted into it once instead of being a 62 vmin masked layer (render surface + mask pass every frame). work/test_hit_overlay_cost.cjs */
 .x-da{position:fixed;left:50%;top:50%;width:34.72vmin;height:calc(5.32vmin + 9px);margin:-31vmin 0 0 -17.36vmin;transform-origin:17.36vmin 31vmin;overflow:hidden;pointer-events:none;opacity:0;will-change:opacity,transform;contain:strict}
@@ -905,14 +905,14 @@ body.x-cbh #game{--ha:#3d8bff;--he:#ff9f1c}
 #game #feed div{background:var(--hp);border-right:2px solid var(--he)}
 #game #feed .kf{gap:8px;height:32px;box-sizing:border-box;padding:0 8px;border:0;border-right:2px solid transparent;border-radius:2px;background:var(--hp);font-weight:500;letter-spacing:.04em}
 #game #feed .kf--note{border-right-color:var(--he)}
-#game #feed .kf--mine{background:color-mix(in srgb,var(--ha) 18%,rgba(10,16,22,.8));border-right-color:var(--ha);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ha) 55%,transparent)}
+#game #feed .kf--mine{background:color-mix(in srgb,var(--ha) 18%,rgba(10,16,22,.8));border-right-color:var(--ha);outline:1px solid color-mix(in srgb,var(--ha) 55%,transparent);outline-offset:-1px}
 #game #feed .kf--died{background:color-mix(in srgb,var(--he) 18%,rgba(10,16,22,.8));border-right-color:var(--he)}
 #game #feed .kf--blue{color:var(--ha)}
 #game #feed .kf--red{color:var(--he)}
 #game #feed .kf__w{font-size:11px;letter-spacing:.08em;opacity:.85}
 /* 2F kill feed row entry: slides in from the right over 0.18 s (opacity + transform; a re-inserted pooled row restarts it). Own kills get a short white edge flash. */
 #game #feed .kf{animation:xKfIn .18s ease-out}@keyframes xKfIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
-#game #feed .kf--mine{animation:xKfIn .18s ease-out,xKfFl .5s ease-out}@keyframes xKfFl{0%{filter:brightness(1.8)}100%{filter:none}}
+#game #feed .kf--mine{animation:xKfIn .18s ease-out;position:relative}#game #feed .kf--mine::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:xKfFl .5s ease-out}@keyframes xKfFl{0%{opacity:.42}100%{opacity:0}}
 /* bottom-centre: vitals (left of abilities) */
 #game .hud.x-bl{left:50%;right:auto;bottom:16px;transform:translateX(calc(-100% - 160px));height:64px;min-width:176px;box-sizing:border-box;padding:0 16px 16px;gap:8px;justify-content:flex-end;align-items:flex-end;background:var(--hp)!important;border:0;border-radius:2px;color:#ece8e1;font-size:16px}
 #game .x-bl .x-hp{order:1;font-size:40px;font-weight:600;line-height:1;letter-spacing:.02em;color:#fff}
@@ -1182,8 +1182,8 @@ body.x-cbh #game{--ha:#3d8bff;--he:#ff9f1c}
 #game #feed .kf--k .kf__w .kf__hs,#game #feed .kf--k .kf__w .kf__wb{width:16px;height:16px;color:#fff}
 #game #feed .kf--k .kf__w b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #game #feed .kf--k .kf__w.x-abn b{position:static!important}
-#game #feed .kf--k.kf--mine{box-shadow:inset 0 0 0 2px #f2dc8b;background:none}
-#game #feed .kf--k.kf--died{box-shadow:inset 0 0 0 2px var(--he);background:none}
+#game #feed .kf--k.kf--mine{outline:2px solid #f2dc8b;outline-offset:-2px;background:none}
+#game #feed .kf--k.kf--died{outline:2px solid var(--he);outline-offset:-2px;background:none}
 #game #feed .kf--note{font-family:var(--hf)}
 @media (min-width:821px) and (pointer:fine){
   #game #feed .kf.kf--k{height:34px}
@@ -6295,7 +6295,7 @@ function xPellets(W, targets) {
 }
 function kill(b, hs, by, w) {
   by = by || "You"; if (!b.alive) return;
-  b.alive = false; scene.remove(b.g); sbKill(by, b.name, hs); kfeed(by, b.name, hs, w);
+  b.alive = false; scene.remove(b.g); sbKill(by, b.name, hs); xKqPush(by, b.name, hs, w, by === "You");
   if (by === "You") { jKill(); rySoul(b); }
   if (by === "You") { stats.k++; if (hs) stats.hs = (stats.hs || 0) + 1; showStats(); if (mode === "five" && !FV.post) FV.cr = Math.min(9000, FV.cr + 200); } else fKC(by); // kill credits are part of the round's payout: none for a kill in the post-round phase
   if (bots.every((x) => !x.alive)) end(true, "All enemies eliminated");
@@ -6450,15 +6450,15 @@ const XKI = { n: 0, t: 0, el: null, s: [], da: [], di: 0 };
 { const r = document.createElement("div"); r.className = "x-ki"; r.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 5; i++) { const s = document.createElement("span"); s.innerHTML = '<svg class="x-kx" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4"><path d="M3 3l10 10M13 3L3 13"/></svg><svg class="x-sk" viewBox="0 0 16 16" fill="#fff"><path d="M8 1.5C4.4 1.5 2 4 2 7.2c0 1.9.9 3.2 2.2 4V14h7.6v-2.8C13.1 10.4 14 9.1 14 7.2 14 4 11.6 1.5 8 1.5z"/><circle cx="5.7" cy="7.6" r="1.6" fill="#7a1420"/><circle cx="10.3" cy="7.6" r="1.6" fill="#7a1420"/><path d="M7.3 10.2h1.4L8 11.6z" fill="#7a1420"/></svg>'; r.appendChild(s); XKI.s.push(s); }
   { const row = document.createElement("div"); row.className = "x-kir"; XKI.s.forEach((s) => row.appendChild(s)); // observer pass: emblem ring (5 segments build up per kill) over a chevron row
-    const em = document.createElement("div"); em.className = "x-kie"; const seg = []; for (let i = 0; i < 5; i++) { const a0 = (-90 + i * 72 + 6) * Math.PI / 180, a1 = (-90 + (i + 1) * 72 - 6) * Math.PI / 180, R = 27, p = (a) => (32 + R * Math.cos(a)).toFixed(2) + " " + (32 + R * Math.sin(a)).toFixed(2); seg.push('<path class="sg" d="M' + p(a0) + " A" + R + " " + R + " 0 0 1 " + p(a1) + '"/>'); }
+    const em = document.createElement("div"); em.className = "x-kie"; const seg = []; for (let i = 0; i < 5; i++) { const a0 = (-90 + i * 72 + 6) * Math.PI / 180, a1 = (-90 + (i + 1) * 72 - 6) * Math.PI / 180, R = 27, p = (a) => (32 + R * Math.cos(a)).toFixed(2) + " " + (32 + R * Math.sin(a)).toFixed(2); seg.push('<path class="sgx" d="M' + p(a0) + " A" + R + " " + R + " 0 0 1 " + p(a1) + '"/><path class="sg" d="M' + p(a0) + " A" + R + " " + R + " 0 0 1 " + p(a1) + '"/>'); }
     em.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true">' + seg.join("") + '<path class="cr" d="M32 12l18 20-18 20-18-20z"/></svg><b>0</b><svg class="x-kih" viewBox="0 0 16 16" fill="none" stroke="#ffd54a" stroke-width="1.8"><circle cx="8" cy="8" r="5"/><circle cx="8" cy="8" r="1.2" fill="#ffd54a"/><path d="M8 0v3M8 13v3M0 8h3M13 8h3"/></svg>';
-    r.appendChild(em); r.appendChild(row); XKI.em = em; XKI.sg = Array.from(em.querySelectorAll(".sg")); XKI.nb = em.querySelector("b"); }
+    r.appendChild(em); r.appendChild(row); XKI.em = em; XKI.sg = Array.from(em.querySelectorAll(".sg")); XKI.sgx = Array.from(em.querySelectorAll(".sgx")); XKI.nb = em.querySelector("b"); }
   xo.appendChild(r); XKI.el = r;
   for (let i = 0; i < 4; i++) { const d = document.createElement("div"); d.className = "x-da"; d.setAttribute("aria-hidden", "true"); const c = document.createElement("i"); c.className = "x-dai"; d.appendChild(c); xo.appendChild(d); XKI.da.push(d); } } // arc layer = the crescent's box; .x-dai = the masked circle painted into it
-function xKiReset() { XKI.n = 0; XKI.el.classList.remove("on"); for (const s of XKI.s) s.classList.remove("on", "hs"); if (XKI.em) { XKI.em.classList.remove("hs"); XKI.nb.textContent = "0"; XKI.sg.forEach((g) => g.classList.remove("on", "last")); } }
+function xKiReset() { XKI.n = 0; XKI.el.classList.remove("on"); for (const s of XKI.s) s.classList.remove("on", "hs"); if (XKI.em) { XKI.em.classList.remove("hs"); XKI.nb.textContent = "0"; XKI.sg.forEach((g) => g.classList.remove("on", "last")); XKI.sgx.forEach((g) => g.classList.remove("on", "last")); } }
 function xKiAdd(hs) {
   if (XKI.n >= 5) xKiReset(); const i = XKI.n++, s = XKI.s[i]; s.classList.toggle("hs", !!hs); xRestart(s, "on", 1); XKI.el.classList.add("on"); // kill cost: DOM writes only, no style/layout read
-  if (XKI.em) { XKI.nb.textContent = String(XKI.n); XKI.em.classList.toggle("hs", !!hs); XKI.sg.forEach((g, j) => { g.classList.toggle("on", j < XKI.n); g.classList.toggle("last", j === i); }); xRestart(XKI.el, "pop", 1); }
+  if (XKI.em) { XKI.nb.textContent = String(XKI.n); XKI.em.classList.toggle("hs", !!hs); XKI.sg.forEach((g, j) => { g.classList.toggle("on", j < XKI.n); g.classList.toggle("last", j === i); if (XKI.sgx[j]) { XKI.sgx[j].classList.toggle("on", j < XKI.n); XKI.sgx[j].classList.toggle("last", j === i); } }); if (XKI.em.animate) { const a = XKI.em.xPop || (XKI.em.xPop = XKI.em.animate([{ transform: "scale(1.7)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 220, easing: "ease-out" })); a.currentTime = 0; a.play(); } else xRestart(XKI.el, "pop", 1); }
   clearTimeout(XKI.t); XKI.t = setTimeout(() => XKI.el.classList.remove("on"), 5000);
   const f = 880 * Math.pow(1.122, i); // whole-step rise per kill in the round
   if (typeof xHitKillSfx === "function") xHitKillSfx(i, hs); // pooled prerendered chime (LOCALIZED HIT FEEDBACK); rises a whole step per kill
@@ -6495,19 +6495,19 @@ function xAbReady(el, ult) {
 const XKS = { rows: null, n: 0, tk: 0 };
 function xKsInit() { // 5 pooled banner rows, built once
   if (XKS.rows) return XKS.rows; const c = $("xKbs"); if (!c) return null; XKS.rows = [];
-  for (let i = 0; i < 5; i++) { const r = document.createElement("div"); r.className = "x-kr"; r.innerHTML = '<i></i><span class="a"><u></u><b>You</b><em class="w"></em></span><span class="v"><b></b><u></u></span>'; r.xN = r.querySelector(".v b"); r.xA = r.querySelector(".a u"); r.xV = r.querySelector(".v u"); r.xW = r.querySelector(".w"); r.xT = 0; XKS.rows.push(r); c.appendChild(r); }
+  for (let i = 0; i < 5; i++) { const r = document.createElement("div"); r.className = "x-kr"; r.innerHTML = '<i></i><span class="a"><u></u><b>You</b><em class="w"></em></span><span class="v"><b></b><u></u></span>'; r.xN = r.querySelector(".v b"); r.xA = r.querySelector(".a u"); r.xV = r.querySelector(".v u"); r.xW = r.querySelector(".w"); r.xP = r.querySelector(".a b"); r.xT = 0; XKS.rows.push(r); c.appendChild(r); }
   return XKS.rows;
 }
 function xKsPush(name, hs, n) { // one banner row per own kill: newest at the bottom, older rows slide up one row height
   const rows = xKsInit(); if (!rows) return; const c = $("xKbs"), live = rows.filter((x) => x.classList.contains("on") && !x.classList.contains("out")), r = rows[XKS.n++ % 5], f = $("feed").firstElementChild; // vmKill runs after kfeed: its row is the newest
   const mine = f && f.classList.contains("kf--mine") ? f : null; if (r.xT) clearTimeout(r.xT);
-  r.xN.textContent = name || "Enemy"; r.querySelector(".a b").textContent = (typeof J !== "undefined" && J && J.pick) || "You"; const pv = mine && mine.xB ? mine.xB.style.getPropertyValue("--portrait") : "", pa = mine && mine.xA ? mine.xA.style.getPropertyValue("--portrait") : "";
+  r.xN.textContent = name || "Enemy"; r.xP.textContent = (typeof J !== "undefined" && J && J.pick) || "You"; const pv = mine && mine.xB ? mine.xB.style.getPropertyValue("--portrait") : "", pa = mine && mine.xA ? mine.xA.style.getPropertyValue("--portrait") : "";
   r.xV.style.setProperty("--pt", pv || "none"); r.xA.style.setProperty("--pt", pa || (typeof J !== "undefined" && J && J.pick && hudPortrait(J.pick) ? "url(" + hudPortrait(J.pick) + ")" : "none"));
-  r.xW.innerHTML = (mine && mine.xW ? mine.xW.innerHTML : "") || ""; if (hs && !r.xW.querySelector(".kf__hs")) r.xW.insertAdjacentHTML("beforeend", KF_HS);
-  r.classList.remove("out", "in"); r.classList.add("on"); c.appendChild(r); void r.offsetWidth; r.classList.add("in");
-  if (r.animate) { r.animate([{ transform: "scale(1.2)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 120, easing: "ease-out" }); for (const o of live) if (o !== r) o.animate([{ transform: "translateY(58px)" }, { transform: "none" }], { duration: 140, easing: "ease-out" }); }
+  const xw = (mine && mine.xW ? mine.xW.innerHTML : "") || ""; if (r.xW.xSrc !== xw) { r.xW.xSrc = xw; r.xW.innerHTML = xw; r.xW.xHs = xw.indexOf("kf__hs") >= 0 ? 1 : 0; } if (hs && !r.xW.xHs) { r.xW.xHs = 1; r.xW.insertAdjacentHTML("beforeend", KF_HS); } // reuse markup instead of rebuilding every kill
+  r.classList.remove("out", "in"); r.classList.add("on"); c.appendChild(r); requestAnimationFrame(() => { if (r.classList.contains("on")) r.classList.add("in"); }); // no offsetWidth reflow
+  if (r.animate) { const a = r.xAn || (r.xAn = r.animate([{ transform: "scale(1.2)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 120, easing: "ease-out" })); a.currentTime = 0; a.play(); for (const o of live) if (o !== r && o.animate) { const b = o.xUp || (o.xUp = o.animate([{ transform: "translateY(58px)" }, { transform: "none" }], { duration: 140, easing: "ease-out" })); b.currentTime = 0; b.play(); } }
   const t = ++XKS.tk; r.xT = setTimeout(() => { r.classList.add("out"); r.xT = setTimeout(() => { r.classList.remove("on", "out", "in"); }, 320); }, 2400);
-  const k = $("xKmk"); if (k) { k.textContent = n > 1 ? ["", "", "DOUBLE KILL", "TRIPLE KILL", "QUADRA KILL", "ACE"][Math.min(n, 5)] : ""; k.classList.toggle("on", n > 1); if (n > 1 && k.animate) k.animate([{ transform: "translateX(-50%) scale(1.4)" }, { transform: "translateX(-50%)" }], { duration: 140, easing: "ease-out" }); clearTimeout(k.xT); k.xT = setTimeout(() => k.classList.remove("on"), 2700); }
+  const k = $("xKmk"); if (k) { k.textContent = n > 1 ? ["", "", "DOUBLE KILL", "TRIPLE KILL", "QUADRA KILL", "ACE"][Math.min(n, 5)] : ""; k.classList.toggle("on", n > 1); if (n > 1 && k.animate) { const a = k.xAn || (k.xAn = k.animate([{ transform: "translateX(-50%) scale(1.4)" }, { transform: "translateX(-50%)" }], { duration: 140, easing: "ease-out" })); a.currentTime = 0; a.play(); } clearTimeout(k.xT); k.xT = setTimeout(() => k.classList.remove("on"), 2700); }
 }
 function vmKill(name, hs) {
   const now = performance.now(); VM.streak = now - VM.lastK < 4500 ? VM.streak + 1 : 1; VM.lastK = now;
@@ -6516,7 +6516,10 @@ function vmKill(name, hs) {
   if (!kb) return; if (typeof xKL !== "undefined" && xKL.on) return; if (typeof player !== "undefined" && player && player.hp <= 0) return;
   kb.classList.toggle("hs", !!hs); kb.classList.add("on"); clearTimeout(VM.kt); VM.kt = setTimeout(() => kb.classList.remove("on"), 2200); try { xKsPush(kn ? kn.textContent : name, hs, n); } catch (e) {}
 }
-{ const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b, hs, by, w) { const was = b.alive; k0(b, hs, by, w); if (was && !b.alive) xDeathFlash(b); if (was && !b.alive && (!by || by === "You")) { vmKill(b.name, hs); xKiAdd(hs); } }; }
+const XKQ = { q: [], id: 0 }; // kill HUD queue: one rAF flush after the kill frame, so kill() stays light and the DOM effects land together
+function xKqFlush() { XKQ.id = 0; const q = XKQ.q; XKQ.q = []; for (const e of q) { try { kfeed(e[0], e[1], e[2], e[3]); } catch (er) {} if (e[4]) { try { vmKill(e[1], e[2]); xKiAdd(e[2]); } catch (er) {} } } }
+function xKqPush(by, name, hs, w, own) { XKQ.q.push([by, name, hs, w, !!own]); if (!XKQ.id) { if (typeof requestAnimationFrame === "function") XKQ.id = requestAnimationFrame(xKqFlush); else xKqFlush(); } }
+{ const k0 = typeof kill === "function" ? kill : null; if (k0) kill = function (b, hs, by, w) { const was = b.alive; k0(b, hs, by, w); if (was && !b.alive) xDeathFlash(b); }; }
 // agent voice lines as text under the kill feed: 2.5 s each, at most one per 1.5 s
 let xVoT = -1e9, xVoH = 0, xVoK = {};
 function xVoAg(n) { try { if (!n || n === "You") return (typeof J !== "undefined" && J && J.pick) || "You"; const u = kfAll().find((x) => x && x.name === n); return (u && xAg(u)) || n; } catch (e) { return n || "Agent"; } }
