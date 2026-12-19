@@ -1,6 +1,6 @@
 from pathlib import Path
 import re
-root=Path(__file__).resolve().parents[1];p=root/'index.html';s=p.read_text()
+root=Path(__file__).resolve().parents[1];p=root/'index.html';s=p.read_text();_orig=s
 # Hosting switch (2026-12-15): Cloudflare asset base. Strip it from static tags / CSS urls first so exact tag matches below still hold; add it back with ?v= at the end.
 CF_BASE='https://valorstrike-assets.itsmybirthdayim7.workers.dev/'
 s=s.replace('<script src="'+CF_BASE,'<script src="').replace('url('+CF_BASE+'lobby-bg.png','url(lobby-bg.png')
@@ -27,7 +27,7 @@ block+='\n'+(root/'work/native_maps_runtime.js').read_text()+'\n'+(root/'work/pa
 if ra in s:s=s[:s.index(ra)]+s[s.index(rb)+len(rb):]
 block+='\n'+(root/'work/repair_runtime.js').read_text();sa='// ---- TRUSTED ONLINE SERVER ----';sb='// ---- END TRUSTED ONLINE SERVER ----'
 if sa in s:s=s[:s.index(sa)]+s[s.index(sb)+len(sb):]
-block+='\n'+(root/'work/server_runtime.js').read_text();ga='// ---- WEAPON GRIP ----';gb='// ---- END WEAPON GRIP ----'
+block+='\n'+(root/'work/server_runtime.js').read_text().rstrip('\n');ga='// ---- WEAPON GRIP ----';gb='// ---- END WEAPON GRIP ----'
 if ga in s:s=s[:s.index(ga)]+s[s.index(gb)+len(gb):]
 block+='\n'+(root/'work/grip_runtime.js').read_text().rstrip('\n')
 # TP Rocklan reload (work/tp_reload_runtime.js): rigged-gun stand-in for authored weapon-part reload clips, right after the grip it reads G.rp from; also the online reload-clock row reader (mpCliSnap).
@@ -40,7 +40,8 @@ if ha in s:s=s[:s.index(ha)]+s[s.index(hb)+len(hb):]
 block+='\n'+(root/'work/hit_feedback_runtime.js').read_text().rstrip('\n');qa='// ---- ABILITY EQUIP ----';qb='// ---- END ABILITY EQUIP ----'
 if qa in s:s=s[:s.index(qa)]+s[s.index(qb)+len(qb):]
 # Sova bolt flight + Jett Cloudburst flight: the shared vendor/sova-bolt.cjs and vendor/cloudburst.cjs (UMD, set window.SovaBolt / window.Cloudburst; the server imports the same files) head the block.
-block+='\n'+(root/'work/ability_equip_runtime.js').read_text().rstrip('\n').replace(qa,qa+'\n'+(root/'vendor/sova-bolt.cjs').read_text().rstrip('\n')+'\n'+(root/'vendor/meddle-decay.cjs').read_text().rstrip('\n')+'\n'+(root/'vendor/cloudburst.cjs').read_text().rstrip('\n'),1);va='// ---- BOT VARIETY ----';vb='// ---- END BOT VARIETY ----'
+# work/ability_equip_runtime.js already starts with the shared vendor files (sova-bolt.cjs, meddle-decay.cjs, cloudburst.cjs); do not inline them twice.
+block+='\n'+(root/'work/ability_equip_runtime.js').read_text().rstrip('\n');va='// ---- BOT VARIETY ----';vb='// ---- END BOT VARIETY ----'
 if va in s:s=s[:s.index(va)]+s[s.index(vb)+len(vb):]
 # Bot variety: the shared vendor/bot-routes.cjs, vendor/bot-brain.cjs and vendor/spawn-barriers.cjs (UMD, set window.BotRoutes / window.BotBrain / window.SpawnBarriers) are inlined at the head of the block.
 fa2='// ---- ABILITY FIRST PERSON ----';fb2='// ---- END ABILITY FIRST PERSON ----'
@@ -138,11 +139,18 @@ block+='\n'+(root/'work/ka_devices_runtime.js').read_text().rstrip('\n')
 xda='// ---- INTERACTIVE DOORS ----';xdb='// ---- END INTERACTIVE DOORS ----'
 while xda in s:s=s[:s.index(xda)]+s[s.index(xdb)+len(xdb):]
 block+='\n'+xda+'\n'+(root/'vendor/doors.cjs').read_text()+'\n'+(root/'work/doors_runtime.js').read_text().rstrip('\n')+'\n\n'+xdb
-block+='\n'+(root/'work/ability_preview_runtime.js').read_text().rstrip('\n')  # Ability Preview block stays in the generated page
+# Ability Preview block: replace it in place when index.html already has one (the page keeps it after the B8-B12 look passes, not at
+# the xReady mark); append it to the install block only when it is missing. Never add a second copy.
+apa='// ---- ABILITY PREVIEW';apb='// ---- END ABILITY PREVIEW ----'
+aprt=(root/'work/ability_preview_runtime.js').read_text().rstrip('\n')
+if apa in s:
+ _i=s.index(apa); _j=s.index(apb,_i)+len(apb); s=s[:_i]+aprt+s[_j:]
+else:
+ block+='\n'+aprt
 # Ability models (work/ability_models_runtime.js): the 49 Kingdom Archives ability glb models on the cast / placed object / projectile fx.
 ama='// ---- ABILITY MODELS ----';amb='// ---- END ABILITY MODELS ----'
 if ama in s:s=s[:s.index(ama)]+s[s.index(amb)+len(amb):]
-block+='\n'+ama+'\n'+(root/'work/ability_models_runtime.js').read_text().rstrip('\n')+'\n\n'+amb
+block+='\n'+ama+'\n'+(root/'work/ability_models_runtime.js').read_text().rstrip('\n')+'\n'+amb
 mark='xReady = true; // every mode is initialised; lobby launches may now start them';s=s.replace(mark,block+'\n'+mark)
 if '<script src="models/valorant/manifest.js"></script>' not in s:s=s.replace('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>','<script src="models/valorant/manifest.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>')
 # Find the actual three script tag, which may use an onerror handler.
@@ -231,4 +239,22 @@ _nm_guard="if(typeof xMapNamesOn==='function'&&!xMapNamesOn())return '';"
 assert _nm_guard in (root/'work/native_maps_runtime.js').read_text(),'work/native_maps_runtime.js lost its xLoc map-names guard'
 assert _nm_guard in block,'generated native maps block lost its xLoc map-names guard'
 assert _nm_guard in s,'index.html lost its native xLoc map-names guard'
+# No-drop guard: index.html side code that the runtime files do not carry must survive every install. Check a fixed list of
+# index-only names (work/install_index_guard.json) plus every block marker and the line count; on any missing or duplicated
+# piece, write the original index.html back and stop with an error so a wiped file cannot be committed.
+_g=json.loads((root/'work/install_index_guard.json').read_text())
+_bad=[]
+for _n in _g['names']:
+ _c0=_orig.count(_n)
+ if _c0 and s.count(_n)<_c0:_bad.append('%s (%d of %d left)'%(_n,s.count(_n),_c0))
+_mk=re.compile(r'^// ---- (?!END )[^\n]* ----$',re.M)
+_m0=_mk.findall(_orig)
+for _m in sorted(set(_m0)):
+ if s.count(_m)<_m0.count(_m):_bad.append('block marker missing: '+_m)
+ elif s.count(_m)>_m0.count(_m) and _m not in ('// ---- INTERACTIVE DOORS ----',):_bad.append('block marker duplicated: '+_m)
+if s.count('\n')<_orig.count('\n')-2:_bad.append('line count shrank: %d -> %d'%(_orig.count('\n'),s.count('\n')))
+if 'root.SovaBolt=factory' in s and s.count('root.SovaBolt=factory')!=1:_bad.append('SovaBolt inlined %d times'%s.count('root.SovaBolt=factory'))
+if _bad:
+ p.write_text(_orig)
+ raise SystemExit('install_valorant: guard failed, index.html restored: '+'; '.join(_bad[:12]))
 p.write_text(s)

@@ -22,6 +22,7 @@ async function netProfileToken(){if(netSessionToken)return netSessionToken;try{n
 // arrays the page iterates are made arrays of the right kind, and unit rows / events with missing fields are removed.
 function netClean(m){if(!m||typeof m!=='object'||Array.isArray(m)||typeof m.t!=='string')return null;
  const t=m.t;
+ if(t==='rtc')return m;/* social pass 7: WebRTC voice signalling relayed by the room */
  if(t==='room'){m.pl=nclKeep(m.pl,nclPl);if(!nclStr(m.code))m.code='';if(!nclStr(m.mode))m.mode='tdm';if(!nclStr(m.map))m.map='ascent';}
  else if(t==='welcome'){if(!nclStr(m.name)&&!nclNum(m.name))return null;}
  else if(t==='start'){if(!NCL_MODES.includes(m.mode)||!NCL_MAPS.includes(m.map)||!nclNum(m.you))return null;m.u=nclKeep(m.u,nclRow);m.k=nclKd(m.k);m.d=nclKd(m.d);if(m.rs!==undefined&&!nclRs(m.rs))delete m.rs;if(m.ld!==undefined&&!Array.isArray(m.ld))delete m.ld;if(m.tl!==undefined&&!nclNum(m.tl))delete m.tl;}
@@ -103,6 +104,7 @@ function netConnect(create,code,publicRoom){
 }
 function netOpenSocket(create,code,publicRoom){
  const q=new URLSearchParams({code,create:create?'1':'0',mode:MP.mode,map:MP.map==='random'?(MP.mode==='surf'?['boreas','utopia'][Math.floor(Math.random()*2)]:['ascent','bind','haven','split','lotus','breeze','sunset','abyss','fracture','pearl','icebox'][Math.floor(Math.random()*11)]):MP.map,public:publicRoom?'1':'0',diff:(typeof S!=='undefined'&&S.diff)||'normal',ranked:MP.ranked&&['retake','rifle'].includes(MP.mode)?'1':'0'});
+ if(MP.compq){q.set('compq','1');q.set('expect',String(MP.compq.expect||10));}
  if(NET.reconnecting&&NET.resume)q.set('resume',NET.resume);
  let ws;try{ws=new WebSocket(NET.url.replace(/^http/,'ws')+'/connect?'+q);}catch(e){return netFinishConnection({code:1006,reason:''});}
  try{ws.addEventListener('close',e=>{try{if(window.xCrash)xCrash.ws(e.code,e.reason);}catch(x){}});}catch(e){}/* crash report: every online socket close, code + reason */
@@ -118,7 +120,7 @@ function netOpenSocket(create,code,publicRoom){
   /* Seated: 'welcome', or for a worker that never sends one (the deployed worker as of 2026-10-26 sends hello / room / start / s
      only) the room, the match start or a snapshot. The 20 s handshake watchdog used to fire on those workers mid-round (queue 1e). */
   if(m.t==='room'||m.t==='start'||m.t==='s')NET.welcomed=true;
-  if(m.t==='ping'){netSend({t:'pong',c:m.c});return;}if(m.t==='hello'||m.t==='hb')return;
+  if(m.t==='rtc'){try{if(window.xVoiceOnRtc)window.xVoiceOnRtc(m);}catch(e){}return;}if(m.t==='ping'){netSend({t:'pong',c:m.c});return;}if(m.t==='hello'||m.t==='hb')return;
   if((m.t==='sk'||m.t==='sks'||m.t==='skr')&&typeof xskNet==='function')return xskNet(m);
   if(m.t==='welcome'){NET.welcomed=true;if(typeof m.resume==='string')NET.resume=m.resume;MP.name=String(m.name);MP.me=m.you;const input=mpEl('xOnName');if(input)input.value=MP.name;return;}
   if(m.t==='room'){
@@ -149,7 +151,6 @@ function netOpenSocket(create,code,publicRoom){
    NET.latest=m;NET.receivedAt=performance.now();NET.serverAge=Date.now()-m.serverTime;NET.tickMs=m.tickMs;
    if(NET.ready){mpCliMsg(m);if(m.rs)mpCliRS(m.rs);netSyncEffects(m.fx||[]);netSyncSmokes(m.fx||[]);netSeatCheck(m);}return;
   }
-  if(m.t==='ac'&&m.ag==='Sage'&&m.k==='c')return;
   if(m.t==='ao'){if(m.rs)mpCliRS(m.rs);if(!m.ok&&m.k==='e'&&J.pick==='Jett'&&J.dash){J.dash=null;NET.dashUntil=0;}let told=false;try{if(typeof xAbcAo==='function')told=xAbcAo(m);}catch(e){}/* ABILITY ANIM cast pipeline: the confirmed cast's animation (exactly once), the refusal's reason */if(!m.ok&&!told){sgNo();say('Ability unavailable or target invalid',1000);}else if(m.ok&&J.pick==='Omen'&&(m.k==='x'||m.k==='c'))say(m.k==='x'?'From the Shadows · 4 s':'Shrouded Step · 1.2 s',1000);return;}
   if(m.t==='po'){NET.poAt=performance.now();const c=Number(m.c);if(Number.isFinite(c))MP.ping=Math.max(0,Math.round(performance.now()-c));return;}
   mpCliMsg(m);

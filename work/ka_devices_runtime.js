@@ -247,6 +247,7 @@ try { if (typeof dlxBarrierState === "function") dlxBarrierState = kadWrapFn(dlx
 // Tejo Stealth Drone: no module fx exists for this cast (generic a18Orb), so build a fly handle the
 // orb carries (a18Orb's fly protocol: move() during flight), then hover in place for sdrone.life.
 function kadSdrone(p) {
+  try { const b14h = (typeof b14TejoDrone === "function" ? b14TejoDrone(p) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   var grp = new THREE.Group();
   grp.position.set(p.x, (p.y || 0) + 1.2, p.z);
   scene.add(grp);

@@ -128,20 +128,35 @@ function xAbaTp(u, ag, k) {
   if (ag === "Jett" && k === "x") return null; // Blade Storm: its own knife-hands pose (ability_fp_runtime xBtpHands)
   const ty = xAbaType(ag, k); M.xCast = 0; // no random generic one-shot on top (xCaBotGo)
   if ((XABA_NONE[ag] || "").indexOf(k) >= 0) { if (M.xab) { M.xab.on = false; M.xab.w = 0; } return null; } // Valorant: no cast animation at all
-  const A = M.xab || (M.xab = { on: false, hid: 0 }); A.on = true; A.k = k; A.ag = ag; A.ty = ty; A.t = 0; A.T = (XABA_ST[ty] || XABA_ST.cast).T; A.ph = "wind"; A.w = 0;
+  const A = M.xab || (M.xab = { on: false, hid: 0 }); xAbaFxHide(A); A.fx = 0; A.on = true; A.k = k; A.ag = ag; A.ty = ty; A.t = 0; A.T = (XABA_ST[ty] || XABA_ST.cast).T; A.ph = "wind"; A.w = 0;
   if (XABA.live.indexOf(M) < 0) XABA.live.push(M); XABA.n++; return A;
 }
 function xAbaBusy(M) { const X = M.sx; return !!((M.btp && M.btp.on) || (X && X.w && X.w.plant > 0.05) || (X && X.xsa && X.xsa.on) || (M.unit && M.unit.rope > 0)); }
-function xAbaEnd(M) { const A = M.xab; if (!A) return; if (A.hid && M.gun && !M.xvWait && !M.dead) M.gun.visible = true; A.hid = 0; A.on = false; A.w = 0; A.ph = ""; const i = XABA.live.indexOf(M); if (i >= 0) XABA.live.splice(i, 1); }
+// release flash: one small additive glow at the casting hand on the release frame (pooled, max 8 sprites, same canvas glow
+// texture as the first-person cast flash; zero work when nobody casts), so other players and bots visibly "pop" the ability.
+XABA.sf = [];
+function xAbaFxHide(A) { if (A && A.fs) { A.fs.on = false; A.fs.s.visible = false; A.fs = null; } }
+function xAbaFxTick() {
+  const L = XABA.sf; if (!L.length) return; const dur = (typeof XAF_CFX !== "undefined" ? XAF_CFX.dur : 0.24) * 1000, now = performance.now();
+  for (let i = 0; i < L.length; i++) { const f = L[i]; if (!f.on) continue; const k = (now - f.t0) / dur; if (k >= 1) { f.on = false; f.s.visible = false; continue; } const sc = 0.22 + 0.55 * k; f.s.scale.set(sc, sc, 1); f.s.material.opacity = 0.95 * Math.pow(1 - k, 1.6); }
+}
+function xAbaFx(A, G) {
+  if (!G || !G.R || !G.R.hand || typeof scene === "undefined") return;
+  let f = null; for (const q of XABA.sf) if (!q.on) { f = q; break; }
+  if (!f) { if (XABA.sf.length >= 8) return; try { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: typeof xAfCastFxTex === "function" ? xAfCastFxTex() : null, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); s.name = "xaba-cast-flash"; s.visible = false; s.renderOrder = 12; scene.add(s); f = { s, on: false, t0: 0 }; XABA.sf.push(f); } catch (e) { return; } }
+  try { const sp = typeof XAF_K !== "undefined" && XAF_K[A.ag] && XAF_K[A.ag][A.k]; f.s.material.color.setHex((sp && sp.orb) || 0xffffff); } catch (e) { f.s.material.color.setHex(0xffffff); }
+  G.R.hand.getWorldPosition(f.s.position); f.on = true; f.t0 = performance.now(); f.s.scale.set(0.22, 0.22, 1); f.s.material.opacity = 0.95; f.s.visible = true; A.fs = f;
+}
+function xAbaEnd(M) { const A = M.xab; if (!A) return; if (A.hid && M.gun && !M.xvWait && !M.dead) M.gun.visible = true; A.hid = 0; A.on = false; A.w = 0; A.ph = ""; A.fx = 0; xAbaFxHide(A); const i = XABA.live.indexOf(M); if (i >= 0) XABA.live.splice(i, 1); }
 // after the stock pose + grip pass (xUbPost): the cast pose on the arms + upper spine, blended by its envelope
 function xAbaPose(M, dt) {
   const A = M.xab; if (!A || !A.on) return; const X = M.sx;
   if (!X || !X.sc || X.dd || M.dead || !M.valorant) return xAbaEnd(M);
   A.t += dt > 0 ? dt : 1 / 60; if (A.t >= A.T) return xAbaEnd(M);
-  const u = A.t / A.T, w = xAbaEnv(A.t, A.T), P = xAbaKey(A.ty, u); A.w = w; A.ph = u < 0.3 ? "wind" : u < 0.6 ? "release" : "recover";
+  const u = A.t / A.T, w = xAbaEnv(A.t, A.T), P = xAbaKey(A.ty, u); A.w = w; A.ph = u < 0.3 ? "wind" : u < 0.6 ? "release" : "recover"; xAbaFxTick();
   if (M.gun) { if (w > XABA_FADE.gun && M.gun.visible) { M.gun.visible = false; A.hid = 1; } else if (w <= XABA_FADE.gun && A.hid && !M.xvWait) { M.gun.visible = true; A.hid = 0; } }
   if (xAbaBusy(M)) return; // another full-body / two-hand layer owns the arms this frame (the gun stays holstered until the cast ends)
-  const G = X.grip || (typeof xgSetup === "function" && M.gun ? xgSetup(M) : null); if (!G || !G.ok) return;
+  const G = X.grip || (typeof xgSetup === "function" && M.gun ? xgSetup(M) : null); if (!G || !G.ok) return; if (A.ph === "release" && !A.fx) { A.fx = 1; xAbaFx(A, G); }
   const sv = A.sv || (A.sv = new Map()); for (const bn of G.R.bones.concat(G.L.bones)) { let q = sv.get(bn); if (!q) sv.set(bn, (q = new THREE.Quaternion())); q.copy(bn.quaternion); }
   const B = X.b, sp = [B.spine_02, B.spine_03, B.spine_04].filter(Boolean); // twist / lean on the upper spine (xUbPre restores these before the next mixer pass)
   if (sp.length && (Math.abs(P.tw) > 1e-4 || Math.abs(P.le) > 1e-4)) for (const s of sp) { if (P.tw) xUbRot(X, s, XUB.up, (P.tw * w) / sp.length); if (P.le) xUbRot(X, s, XUB.rt, (P.le * w) / sp.length); }

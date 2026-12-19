@@ -54,7 +54,7 @@ function xTacOpen(o) {
   const p = xTacProj(); if (!p) return false; xTacEl(); XTAC.o = o; XTAC.on = true; XTAC.touch = false; XTAC.done = 0; XTAC.doneV = null; if (XTAC.ok) XTAC.ok.textContent = "Confirm";
   const c = p.P, fx = o.from ? o.from[0] : player.x, fz = o.from ? o.from[1] : player.z; XTAC.cx = c.X(fx); XTAC.cy = c.Z(fz);
   XTAC.title.textContent = o.name || "Select a location"; XTAC.title.style.color = o.color || "#b9a7ff";
-  XTAC.hint.textContent = xTouch ? "Tap the map, then Confirm" : "Click to confirm · Right-click / Esc / " + (o.key || "X") + " to cancel";
+  XTAC.hint.textContent = xTouch ? "Tap the map, then Confirm" : (o.hint || ("Click to confirm · Right-click / Esc / " + (o.key || "X") + " to cancel"));
   XTAC.el.style.display = "flex"; try { if (typeof fireHeld !== "undefined") fireHeld = false; } catch (e) {}
   xTacEval(); xTacDraw(true); return true;
 }
@@ -68,7 +68,7 @@ function xTacCancel(say1) { const o = XTAC.o; if (!XTAC.on) return; if (XTAC.don
 // input while the map is open: it owns FIRE / ALT FIRE / Esc (capture, so the gun never fires and the pause menu stays shut)
 addEventListener("mousemove", (e) => { if (!XTAC.on) return; if (document.pointerLockElement) { XTAC.cx = Math.max(0, Math.min(XTAC.W, XTAC.cx + (e.movementX || 0) * XTAC.sens)); XTAC.cy = Math.max(0, Math.min(XTAC.W, XTAC.cy + (e.movementY || 0) * XTAC.sens)); xTacEval(); } else if (e.target === XTAC.cv) XTAC.at(e.clientX, e.clientY); e.stopImmediatePropagation(); }, true); // no camera turn while the map is up
 addEventListener("mousedown", (e) => { if (!XTAC.on) return; if (e.target === XTAC.ok || e.target === XTAC.no) return; e.preventDefault(); e.stopImmediatePropagation();
-  if (e.button === 2) xTacCancel(true); else if (e.button === 0 && (document.pointerLockElement || e.target === XTAC.cv)) { if (!document.pointerLockElement) XTAC.at(e.clientX, e.clientY); XTAC.eat = true; xTacConfirm(); } }, true);
+  if (e.button === 2) { const o = XTAC.o; if (o && typeof o.alt === "function") o.alt(); else if (o && o.noRmb) { /* right-click does not cancel this cast */ } else xTacCancel(true); } else if (e.button === 0 && (document.pointerLockElement || e.target === XTAC.cv)) { if (!document.pointerLockElement) XTAC.at(e.clientX, e.clientY); XTAC.eat = true; xTacConfirm(); } }, true);
 addEventListener("mouseup", (e) => { if (XTAC.on || XTAC.eat) { if (!XTAC.on) XTAC.eat = false; if (e.target !== XTAC.ok && e.target !== XTAC.no) e.stopImmediatePropagation(); } }, true);
 addEventListener("contextmenu", (e) => { if (XTAC.on) e.preventDefault(); }, true);
 addEventListener("keydown", (e) => { if (XTAC.on && (e.key === "Escape" || e.code === "Escape")) { e.preventDefault(); e.stopImmediatePropagation(); xTacCancel(true); } }, true);
