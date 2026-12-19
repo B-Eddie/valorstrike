@@ -145,6 +145,47 @@ console.log(`runtime: ${rt.length} bytes, ${postN} post-cast entries`);
   ok(n > 0, 'no inline scripts found');
 }
 
+// 7. small preview map (models/valorant/maps/preview): Ascent around one enclosed spot, loaded by the preview only
+{
+  const dir = path.join(ROOT, 'models/valorant/maps/preview');
+  const need = ['scene.gltf', 'geometry.bin', 'collision.bin', 'navigation.json', 'map.json', 'plants.json'];
+  ok(fs.existsSync(dir), 'preview map folder missing: models/valorant/maps/preview');
+  if (fs.existsSync(dir)) {
+    let total = 0;
+    for (const f of need) { const p = path.join(dir, f); ok(fs.existsSync(p), 'preview map missing ' + f); if (fs.existsSync(p)) total += fs.statSync(p).size; }
+    const gl = JSON.parse(fs.readFileSync(path.join(dir, 'scene.gltf'), 'utf8'));
+    ok(Array.isArray(gl.materials) && gl.materials.length > 0 && gl.materials.length <= 100, 'preview scene.gltf must keep only a small material set (<= 100), got ' + (gl.materials || []).length);
+    ok(Array.isArray(gl.images) && gl.images.length > 0 && gl.images.length <= 100, 'preview scene.gltf must keep only the local textures (<= 100), got ' + (gl.images || []).length);
+    for (const im of gl.images || []) {
+      const u = String(im.uri || '');
+      ok(/^textures\/[0-9a-f]+\.(png|jpg)$/i.test(u), 'preview image uri must be a local texture file: ' + u);
+      const p = path.join(dir, u);
+      if (!fs.existsSync(p)) fails.push('preview texture missing: ' + u); else total += fs.statSync(p).size;
+    }
+    for (const b of gl.buffers || []) {
+      const u = String(b.uri || '');
+      ok(/^[A-Za-z0-9_.-]+$/.test(u), 'preview buffer uri must be local: ' + u);
+      const p = path.join(dir, u);
+      if (!fs.existsSync(p)) fails.push('preview buffer missing: ' + u);
+    }
+    const cb = fs.readFileSync(path.join(dir, 'collision.bin'));
+    const nv = cb.readUInt32LE(0), ni = cb.readUInt32LE(4); // header: vertex count, index count
+    ok(nv > 100 && ni > 100, 'preview collision.bin header looks empty: ' + nv + ' verts, ' + ni + ' indices');
+    ok(ni % 3 === 0 && cb.length === 8 + nv * 12 + ni * 4, 'preview collision.bin size does not match its header');
+    ok(cb.length < 3 * 1024 * 1024, 'preview collision.bin too big: ' + cb.length);
+    const nav = JSON.parse(fs.readFileSync(path.join(dir, 'navigation.json'), 'utf8'));
+    const nodes = Array.isArray(nav) ? nav : (nav.nodes || nav.points || []);
+    ok(nodes.length > 10 && nodes.length < 2000, 'preview navigation.json node count out of range: ' + nodes.length);
+    const map = JSON.parse(fs.readFileSync(path.join(dir, 'map.json'), 'utf8'));
+    ok(map && typeof map === 'object', 'preview map.json unreadable');
+    ok(total < 9 * 1024 * 1024, 'preview map folder should stay under 9 MiB, got ' + (total / 1048576).toFixed(2) + ' MiB');
+    console.log(`preview map: ${gl.materials.length} materials, ${gl.images.length} textures, ${(total / 1048576).toFixed(2)} MiB, ${nodes.length} nav nodes`);
+  }
+  ok(/var AVP_MAP = "preview";/.test(rt), 'runtime must point AVP_MAP at the preview map');
+  ok(/window\.xMatchLoad = null;/.test(rt), 'runtime must hand off the match loading gate (xMatchLoad) while the demo starts');
+  ok(/FV\.pick = AVP_MAP/.test(rt), 'runtime must select the preview map through FV.pick');
+}
+
 if (fails.length) {
   console.error('FAIL (' + fails.length + ')');
   for (const f of fails.slice(0, 30)) console.error('  - ' + f);

@@ -43852,13 +43852,18 @@ try {
     "Chamber|e": [[1.4, "KeyE"]]    // placed Rendezvous: E again returns
   };
   var AVP_LOOP = { default: 7.4 };
+  // The demo runs on its own small map ("preview", built by work/build_preview_spot.cjs): one enclosed room of
+  // Ascent (B Boat House) with its walls, floor and ceiling, collision and nav nodes. Same native-map pipeline and
+  // materials, but ~8 MiB instead of the whole 468 MiB map, so the phone preview does not wait for the full map load.
+  var AVP_MAP = "preview";
+  var AVP_SPOT = { x: -56.8, y: 4.1, z: -18.3, yaw: 2.36 };
 
   var A = {
     open: false, on: false, agent: "Jett", key: "c", agentSet: false,
     ref: null, refWait: null, refErr: 0,
     sceneOn: false, needSetup: false, mute: null, home: null,
     t: 0, phase: 0, eqT: 0, castT: 0, fireUpAt: 0, keyUpAt: 0, post: null, postI: 0, loopLen: 7.4,
-    frames: 0, lastErr: "", lastCast: "", pend: 0
+    frames: 0, lastErr: "", lastCast: "", pend: 0, previewMap: false, pick0: null, map0: null, tdm0: false, esc0: false
   };
 
   function refBase() { return window.XAVP_REF_BASE || ((typeof VS_ASSET_BASE === "string" ? VS_ASSET_BASE : "") + "assets/preview/"); }
@@ -44123,13 +44128,21 @@ try {
   }
   function aimSpot() {
     var bs = null;
-    for (var n = 0; n < 6; n++) {
+    if (A.previewMap) {
+      // fixed spot of the small preview map: run the same wall scan from there (auto aim at a real wall)
+      try { dmSpawnP(); } catch (e) {}
+      if (player) { player.x = AVP_SPOT.x; player.y = AVP_SPOT.y; player.z = AVP_SPOT.z; player.vx = 0; player.vz = 0; player.vy = 0; }
+      var c0 = scanWall();
+      if (c0) bs = { sc: c0.sc, wall: c0.wall, yaw: c0.yaw, x: AVP_SPOT.x, y: AVP_SPOT.y, z: AVP_SPOT.z };
+    }
+    for (var n = 0; n < (A.previewMap ? 0 : 6); n++) {
       try { dmSpawnP(); } catch (e) {}
       var c = scanWall();
       if (c && (!bs || c.sc > bs.sc)) bs = { sc: c.sc, wall: c.wall, yaw: c.yaw, x: player.x, y: player.y || 0, z: player.z };
       if (bs && bs.sc >= 25) break;
     }
     if (bs) A.home = { x: bs.x, y: bs.y, z: bs.z, yaw: bs.yaw, pitch: 0 };
+    else if (A.previewMap) A.home = { x: AVP_SPOT.x, y: AVP_SPOT.y, z: AVP_SPOT.z, yaw: AVP_SPOT.yaw, pitch: 0 };
     else A.home = { x: player.x, y: player.y || 0, z: player.z, yaw: yaw, pitch: 0 };
     A.wall = bs ? +bs.wall.toFixed(1) : 0;
     applyHome();
@@ -44140,6 +44153,7 @@ try {
     yaw = h.yaw; pitch = h.pitch;
   }
   function setupScene() {
+    try { A.previewMap = !!(typeof NM !== "undefined" && NM && NM.current && NM.current.key === AVP_MAP); } catch (e) { A.previewMap = false; }
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
     try { for (var i = 0; i < bots.length; i++) { var b = bots[i]; b.alive = false; if (b.g && b.g.parent) b.g.parent.remove(b.g); } } catch (e) {}
     try { for (var j = 0; j < allies.length; j++) { var a = allies[j]; a.alive = false; if (a.g && a.g.parent) a.g.parent.remove(a.g); } } catch (e) {}
@@ -44170,6 +44184,8 @@ try {
   }
   function stopScene() {
     A.on = false; A.sceneOn = false; A.needSetup = false;
+    try { if (typeof NM !== "undefined" && NM && NM.pending && NM.pending.key === AVP_MAP && typeof nmCancel === "function") nmCancel(false); } catch (e) {}
+    try { if (A.pick0 != null) { FV.pick = A.pick0; A.pick0 = null; } if (A.map0 != null) { FV.map = A.map0; A.map0 = null; } FV.tdm = A.tdm0; FV.esc = A.esc0; } catch (e) {}
     try { running = false; } catch (e) {}
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
     try { keys["KeyC"] = keys["KeyQ"] = keys["KeyE"] = keys["KeyX"] = false; fireHeld = false; } catch (e) {}
@@ -44192,13 +44208,17 @@ try {
     stopScene();
     try { xLob0 = false; } catch (e) {}
     try { document.body.classList.add("x-avp-run"); } catch (e) {}
+    try { var pe1 = $("xPause"); if (pe1) pe1.classList.remove("on"); paused = false; } catch (e) {}
     muteGame();
     A.on = true; A.sceneOn = true; A.needSetup = true;
     try { J.pick = A.agent; } catch (e) {}
     try { if (typeof xVmAg === "function") xVmAg(A.agent); } catch (e) {}
-    try { FV.pick = "ascent"; FV.tdm = false; FV.esc = false; } catch (e) {}
+    try { if (A.pick0 == null) { A.pick0 = FV.pick; A.map0 = FV.map; A.tdm0 = FV.tdm; A.esc0 = FV.esc; } FV.pick = AVP_MAP; FV.tdm = false; FV.esc = false; } catch (e) {}
     try { $("lobby").style.display = "none"; } catch (e) {}
-    try { startDM(); } catch (e) { A.lastErr = String(e); A.on = false; A.sceneOn = false; if (le) { le.hidden = false; le.textContent = "The demo scene could not start on this device."; } return; }
+    // startDM rides the match loading gate (xMatchLoad): behind the match loading screen it preloads every gun and rig
+    // (all 20 guns, ~20 s on a throttled phone) and runs its own warm pass. The preview covers the scene with its own
+    // loader and only holds the Classic, so hand off the gate for this call: the same Deathmatch start runs directly.
+    try { var ml = window.xMatchLoad; window.xMatchLoad = null; try { startDM(); } finally { window.xMatchLoad = ml; } } catch (e) { A.lastErr = String(e); A.on = false; A.sceneOn = false; if (le) { le.hidden = false; le.textContent = "The demo scene could not start on this device."; } return; }
     try { $("game").style.display = "block"; } catch (e) {}
     try { $("xAvpVS").appendChild(renderer.domElement); } catch (e) {}
     fit();
@@ -44249,6 +44269,8 @@ try {
     }
     if (A.t >= A.loopLen) { try { beginRun(); } catch (e) {} }
   }
+  // The preview has no pointer lock and no pause menu: a lost pointer lock must not pause or cover the demo.
+  try { if (paused) { paused = false; var pe0 = $("xPause"); if (pe0) pe0.classList.remove("on"); } } catch (e) {}
   // Called from fiveTick (wrapped below). Returns true while the preview owns the frame.
   function step(dt) {
     if (!A.on) return false;
@@ -44292,6 +44314,7 @@ try {
   // Hooks: the preview owns the 5v5/DM tick while it runs; a screen resize re-fits the demo pane.
   try { var f0 = fiveTick; fiveTick = function (dt) { if (A.on) return step(dt); return f0.apply(this, arguments); }; } catch (e) {}
   try { var r0 = resize; resize = function () { r0.apply(this, arguments); try { if (A.on) fit(); } catch (e) {} }; } catch (e) {}
+  try { var pz0 = pause; pause = function () { if (A.on) { try { paused = false; var pe = $("xPause"); if (pe) pe.classList.remove("on"); } catch (e) {} return; } return pz0.apply(this, arguments); }; } catch (e) {}
   window.addEventListener("resize", function () { try { if (A.on) fit(); } catch (e) {} });
   window.addEventListener("orientationchange", function () { try { if (A.on) setTimeout(fit, 250); } catch (e) {} });
 })();
