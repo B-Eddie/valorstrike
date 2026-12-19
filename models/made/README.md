@@ -19,6 +19,13 @@ Nothing here is wired into the game yet.
 | Empress | Reyna | X | models/made/reyna/empress/empress.glb | 8240 | built, awaiting review |
 | FRAG/ment | KAY/O | C | models/made/kayo/frag-ment/frag-ment.glb | 764 | built, awaiting review |
 | NULL/cmd | KAY/O | X | models/made/kayo/null-cmd/null-cmd.glb | 5234 | built, awaiting review |
+| Cascade | Harbor | C | models/made/harbor/cascade/cascade.glb | 3788 | built, awaiting review |
+| Cove | Harbor | Q | models/made/harbor/cove/cove.glb | 6504 | built, awaiting review |
+| High Tide | Harbor | E | models/made/harbor/high-tide/high-tide.glb | 4664 | built, awaiting review |
+| Reckoning | Harbor | X | models/made/harbor/reckoning/reckoning.glb | 6108 | built, awaiting review |
+| Special Delivery | Tejo | Q | models/made/tejo/special-delivery/special-delivery.glb | 1561 | built, awaiting review |
+| Guided Salvo | Tejo | E | models/made/tejo/guided-salvo/guided-salvo.glb | 2280 | built, awaiting review |
+| Armageddon | Tejo | X | models/made/tejo/armageddon/armageddon.glb | 2488 | built, awaiting review |
 
 ## Viewers
 
@@ -35,3 +42,12 @@ canvas textures, unlit materials for glow), `build.html` (runs `GLTFExporter`), 
 `viewer_template.html` + `mkviewers.cjs` (writes the six `viewer.html` files) and `previews.cjs` (screenshots the
 previews). They need `npm i three@0.170.0 playwright` and a static server; see the header comments in those files.
 All six GLBs were parsed back with `THREE.GLTFLoader` in the viewers and with a plain GLB chunk check.
+
+## Rebuilding the Harbor and Tejo models
+
+`models/made/_build/` has their sources too: `models_ht.js` (the seven builders), `build_ht.html`, `run_ht.cjs`
+(headless Chromium export), `mkviewers_ht.cjs` (writes the seven `viewer.html` files from `viewer_template.html`)
+and `previews_ht.cjs` (screenshots the previews). Same tools as above (`npm i three@0.170.0 playwright`), a static
+server on 127.0.0.1:8792 for the repo root and one on 127.0.0.1:8791 that serves the `_build` dir as `/build` and
+`node_modules` as `/node_modules`. All seven GLBs were parsed back with `THREE.GLTFLoader` in their viewers (tris and
+size printed in each preview caption) and with a plain GLB chunk check.
