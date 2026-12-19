@@ -1,4 +1,106 @@
 // ---- ABILITY EQUIP ----
+// Sova Recon Bolt / Shock Bolt flight, shared by the offline client (inlined by work/install_valorant.py as window.SovaBolt)
+// and the trusted server (server/src/abilities.js). Valorant (wiki.playvalorant.com/en-us/Sova): HOLD FIRE to extend the
+// range of the bolt, ALT FIRE to add up to two bounces. The charge time, speeds, gravity and bounce loss are not on the
+// wiki; the values below are this project's (tap ~ 12 m on flat ground, full charge carries across a site).
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.SovaBolt=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const BOLT={charge:1,vMin:20,vMax:50,g:12,keep:.8,maxBounces:2,maxT:5,step:1/30};
+ // power 0..1 from the time FIRE was held (BOLT.charge s = full)
+ function power(held){return Math.max(0,Math.min(1,(+held||0)/BOLT.charge));}
+ function bounces(n){n=Math.floor(+n||0);return Math.max(0,Math.min(BOLT.maxBounces,n));}
+ function speed(pw){return BOLT.vMin+(BOLT.vMax-BOLT.vMin)*Math.max(0,Math.min(1,+pw||0));}
+ // o: start [x,y,z], d: unit aim, pw: 0..1, nb: bounces 0..2.
+ // rayN(o,d,max) -> {distance, normal:[x,y,z]} | null for the map; ground(x,z,y) -> floor height under y (or -Infinity).
+ // Returns {end:[x,y,z], t: flight time, pts:[[x,y,z,t],...] (start, every bounce, end), tr: the same plus a point every
+ // step (for drawing the arc), n: surface normal at the end}.
+ function path(o,d,pw,nb,rayN,ground){
+  const v0=speed(pw);let p=[o[0],o[1],o[2]],v=[d[0]*v0,d[1]*v0,d[2]*v0],t=0,left=bounces(nb);const pts=[[p[0],p[1],p[2],0]],tr=[[p[0],p[1],p[2],0]];let n=null;
+  while(t<BOLT.maxT){
+   const dt=BOLT.step,q=[p[0]+v[0]*dt,p[1]+v[1]*dt-BOLT.g*dt*dt/2,p[2]+v[2]*dt],s=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],len=Math.hypot(s[0],s[1],s[2])||1e-9,u=[s[0]/len,s[1]/len,s[2]/len];
+   let hit=rayN?rayN(p,u,len):null;
+   if(!hit&&ground){const gy=ground(q[0],q[2],p[1]+.05);if(Number.isFinite(gy)&&q[1]<gy){const f=Math.max(0,Math.min(1,(p[1]-gy)/Math.max(1e-9,p[1]-q[1])));hit={distance:len*f,normal:[0,1,0]};}}
+   if(hit&&hit.distance<=len){
+    const f=hit.distance/len;t+=dt*f;let nn=hit.normal||[-u[0],-u[1],-u[2]];const nl=Math.hypot(nn[0],nn[1],nn[2])||1;nn=[nn[0]/nl,nn[1]/nl,nn[2]/nl];
+    if(nn[0]*u[0]+nn[1]*u[1]+nn[2]*u[2]>0)nn=[-nn[0],-nn[1],-nn[2]];// face the bolt
+    p=[p[0]+u[0]*hit.distance+nn[0]*.03,p[1]+u[1]*hit.distance+nn[1]*.03,p[2]+u[2]*hit.distance+nn[2]*.03];
+    v[1]-=BOLT.g*dt*f;
+    if(left>0){left--;const k=v[0]*nn[0]+v[1]*nn[1]+v[2]*nn[2];v=[(v[0]-2*k*nn[0])*BOLT.keep,(v[1]-2*k*nn[1])*BOLT.keep,(v[2]-2*k*nn[2])*BOLT.keep];pts.push([p[0],p[1],p[2],t]);tr.push([p[0],p[1],p[2],t]);continue;}
+    n=nn;break;}
+   p=q;v[1]-=BOLT.g*dt;t+=dt;tr.push([p[0],p[1],p[2],t]);}
+  const r=v=>Math.round(v*1000)/1000;p=p.map(r);t=Math.round(t*1000)/1000;pts.push([p[0],p[1],p[2],t]);tr.push([p[0],p[1],p[2],t]);
+  return {end:p,t,pts:pts.map(a=>a.map(r)),tr,n};
+ }
+ function at(tr,t,out){let i=1;while(i<tr.length-1&&tr[i][3]<t)i++;const a=tr[i-1],b=tr[i]||a,k=b[3]>a[3]?Math.max(0,Math.min(1,(t-a[3])/(b[3]-a[3]))):1;out[0]=a[0]+(b[0]-a[0])*k;out[1]=a[1]+(b[1]-a[1])*k;out[2]=a[2]+(b[2]-a[2])*k;return out;}
+ // Sage Slow Orb (wiki Slow_Orb: Class 3 projectile, "detonates on contact with horizontal terrain"): the uncharged (Class 3) bolt arc, no
+ // bounce; a wall contact drops it straight down to the floor below. Returns {end, t (flight + drop), tr}.
+ function orb(o,d,rayN,ground){const P=path(o,d,0,0,rayN,ground);if(P.n&&P.n[1]<.7&&ground){const gy=ground(P.end[0],P.end[2],P.end[1]);if(Number.isFinite(gy)&&gy<P.end[1]){const h=P.end[1]-gy,dt=Math.sqrt(2*h/BOLT.g),r=v=>Math.round(v*1000)/1000;P.t=r(P.t+dt);P.end=[P.end[0],r(gy),P.end[2]];P.tr.push([P.end[0],P.end[1],P.end[2],P.t]);}}return P;}
+ // Neon Relay Bolt (wiki Relay_Bolt): thrown instantly, bounces once, a concussive zone on the first horizontal floor under EACH
+ // surface impact (1.0 s windup, 5 m, 2.5 s, v11.08); the bolt is gone after 5 s without its second impact. The throw speed is not
+ // on the wiki: RELAY.v is this project's (the Class 3 Sova bolt arc at about 30 m/s). Returns {tr, hits:[{p:[x,y,z] impact,
+ // g:[x,floor y,z] zone centre, t}]} - 1 hit when the bolt timed out in the air after its bounce, else 2.
+ const RELAY={v:30};
+ function relay(o,d,rayN,ground){const P=path(o,d,(RELAY.v-BOLT.vMin)/(BOLT.vMax-BOLT.vMin),1,rayN,ground),r=v=>Math.round(v*1000)/1000,hits=[];
+  for(let i=1;i<P.pts.length;i++){const q=P.pts[i];if(i===P.pts.length-1&&!P.n)break;/* timed out: no impact */let gy=ground?ground(q[0],q[2],q[1]+.05):q[1];if(!Number.isFinite(gy)||gy>q[1]+.05)gy=q[1];hits.push({p:[q[0],q[1],q[2]],g:[q[0],r(gy),q[2]],t:q[3]});}
+  return {tr:P.tr,hits,t:P.t};}
+ return {BOLT,power,bounces,speed,path,at,orb,relay,RELAY};
+});
+// Meddle temporal HP debt shared by offline/server. Wiki /Meddle: max 90, total 5 s;
+// decay ramp .75 s and restoration 1.75 s are wiki estimates, NOT measured game-file values.
+// Other sources' decay debts are separate; overlapping-source stacking is not accepted yet.
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.MeddleDecay=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const C={max:90,ramp:.75,restore:1.75,life:5};
+ function begin(u,t){if(u.medDecay)return false;u.medDecay={start:t,last:t,debt:0,applied:0,cap:Math.max(100,u.hp)};return true;}
+ function tick(u,t,alive,maxHp){const s=u.medDecay;if(!s)return;if(!alive){u.medDecay=null;return;}
+  const age=Math.max(0,t-s.start),want=C.max*Math.min(1,age/C.ramp),add=Math.max(0,want-s.applied);
+  if(add>0){const n=Math.min(add,Math.max(0,u.hp-1));u.hp-=n;s.debt+=n;s.applied=want;}
+  const a=Math.max(0,s.last-s.start-(C.life-C.restore)),b=Math.max(0,age-(C.life-C.restore));
+  if(b>a){const n=Math.min(s.debt,(b-a)*C.max/C.restore);s.debt-=n;u.hp+=Math.min(n,Math.max(0,Math.max(maxHp||100,s.cap)-u.hp));}
+  s.last=t;if(age>=C.life){if(s.debt>1e-8)u.hp+=Math.min(s.debt,Math.max(0,Math.max(maxHp||100,s.cap)-u.hp));u.medDecay=null;}
+ }
+ return {C,begin,tick};
+});
+// Jett Cloudburst flight, shared by the offline client (inlined by work/install_valorant.py as window.Cloudburst) and the
+// trusted server (server/src/abilities.js). Valorant (wiki.playvalorant.com/en-us/Cloudburst): cast INSTANTLY, the
+// projectile is thrown forward; holding the ability key turns it into a missile that follows the crosshair; on release
+// it falls again (gravity), and it cannot be steered again after that. It becomes the smoke where it hits a surface or
+// after 2 s in the air (wiki "maximum travel time in air"); smoke 2.5 s (includes 0.6 s deployment), radius 3.35 m.
+// Throw speed, steer speed, turn rate and gravity are not on the wiki: this project's values (a flat tap lands ~10 m ahead).
+// Steering CURVES the flight (playvalorant.com Jett: "HOLD the ability key to curve the cloud in the direction of your
+// crosshair"): the velocity turns toward the crosshair at most CB.turn rad/s (~230 deg/s, a ~3.5 m turning circle at 14 m/s),
+// it no longer snaps onto the crosshair in one step (user 2026-10-27 "Jett's smoke C ability isn't supposed to be like that").
+// The projectile leaves Jett's throwing hand (CB.hand: forward / right / down of the eye), not the middle of the screen.
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.Cloudburst=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const CB={speed:18,steer:14,turn:4,g:9,maxT:2,life:2.5,radius:3.35,lo:1.5,hi:4,back:.3,hand:[.35,.16,-.2]};
+ // o: eye [x,y,z], d: unit aim. held: the key is down at the cast (it is, for a key press); it drops for good on release.
+ // hand(o, d): the throwing hand for eye o and unit aim d (forward CB.hand[0], right CB.hand[1], up CB.hand[2] in the view frame)
+ function hand(o,d){const f=CB.hand,h=Math.hypot(d[0],d[2]),r=h>1e-6?[-d[2]/h,0,d[0]/h]:[1,0,0],u=[r[1]*d[2]-r[2]*d[1],r[2]*d[0]-r[0]*d[2],r[0]*d[1]-r[1]*d[0]];
+ return [o[0]+d[0]*f[0]+r[0]*f[1]+u[0]*f[2],o[1]+d[1]*f[0]+r[1]*f[1]+u[1]*f[2],o[2]+d[2]*f[0]+r[2]*f[1]+u[2]*f[2]];}
+ function start(o,d){const p=hand(o,d);return {o:[o[0],o[1],o[2]],p,v:[d[0]*CB.speed,d[1]*CB.speed,d[2]*CB.speed],t:0,held:true};}
+// turn unit vector a toward unit vector b by at most ang radians (slerp in their plane; b exactly when within ang)
+ function turnToward(a,b,ang){const c=Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])),th=Math.acos(c);if(th<=ang||th<1e-6)return [b[0],b[1],b[2]];
+ let w=[b[0]-a[0]*c,b[1]-a[1]*c,b[2]-a[2]*c],wl=Math.hypot(w[0],w[1],w[2]);if(wl<1e-6){w=Math.abs(a[1])<.9?[a[2],0,-a[0]]:[0,a[2],-a[1]];wl=Math.hypot(w[0],w[1],w[2])||1;}
+ const k=Math.cos(ang),q=Math.sin(ang)/wl;return [a[0]*k+w[0]*q,a[1]*k+w[1]*q,a[2]*k+w[2]*q];}
+ // One step. aim: the caster's current unit aim while the key is held, null otherwise (ends steering for good).
+ // ray(o,d,max) -> hit distance (Infinity / > max: none); ground(x,z,y) -> floor height under y (or -Infinity).
+ // Returns the landing point [x,y,z] (the projectile stops) or null while it flies.
+ function step(st,dt,aim,ray,ground){
+  if(!(dt>0))return null;
+  if(st.held&&aim&&aim.every(Number.isFinite)){const l=Math.hypot(aim[0],aim[1],aim[2])||1,vl=Math.hypot(st.v[0],st.v[1],st.v[2])||1,n=turnToward([st.v[0]/vl,st.v[1]/vl,st.v[2]/vl],[aim[0]/l,aim[1]/l,aim[2]/l],CB.turn*dt);st.v=[n[0]*CB.steer,n[1]*CB.steer,n[2]*CB.steer];}
+  else{st.held=false;st.v[1]-=CB.g*dt;}
+  const p=st.p,q=[p[0]+st.v[0]*dt,p[1]+st.v[1]*dt,p[2]+st.v[2]*dt],s=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],len=Math.hypot(s[0],s[1],s[2])||1e-9,u=[s[0]/len,s[1]/len,s[2]/len];
+  let hit=ray?ray(p,u,len):Infinity;if(!(Number.isFinite(hit)&&hit<=len))hit=null;
+  if(hit==null&&ground){const gy=ground(q[0],q[2],p[1]+.05);if(Number.isFinite(gy)&&q[1]<gy){hit=len*Math.max(0,Math.min(1,(p[1]-gy)/Math.max(1e-9,p[1]-q[1])));}}
+  if(hit!=null){const b=Math.min(CB.back,hit);st.p=[p[0]+u[0]*(hit-b),p[1]+u[1]*(hit-b),p[2]+u[2]*(hit-b)];st.t+=dt*hit/len;st.held=false;return st.p.slice();}
+  st.p=q;st.t+=dt;if(st.t>=CB.maxT){st.held=false;return st.p.slice();}
+  return null;
+ }
+ // Smoke centre height for a landing point: between floor + lo and floor + hi (a floor landing still smokes at head height).
+ function centreY(y,floor){const f=Number.isFinite(floor)?floor:0;return Math.max(f+CB.lo,Math.min(f+CB.hi,y));}
+ return {CB,start,step,centreY,hand,turnToward};
+});
 // Valorant ability layer (work/ability_equip_runtime.js, installed by work/install_valorant.py).
 // Keys: Valorant's defaults are C (ability 1), Q (ability 2), E (signature), X (ultimate); crouch is Ctrl. The game listens
 // for those default codes and the keymap layer (XKB / xKbRev) translates a rebound physical key to them, so the HUD slot
@@ -33,7 +135,7 @@ const XABT = { draw: 0.5, rel: XAB_REL, rec: 0.45 }; // rel: the hand release, s
 // Neural Theft -> XABT.draw (0.5 s).
 const XAB_EQT = {
   Deadlock: { c: 0.8 }, Phoenix: { c: 0.8, q: 0.8, e: 0.8 }, Sova: { c: 0.9, q: 0.8, e: 0.8, x: 0.8 }, Sage: { c: 0.8, q: 0.5, e: 0.5, x: 0.8 }, Reyna: { c: 0.77 },
-  Omen: { c: 0.5, q: 1.1, e: 0.6 }, Killjoy: { c: 0.74, q: 0.85, e: 1.1, x: 0.8 }, Raze: { c: 1.1, e: 0.8 }, Skye: { e: 0.8, x: 0.8 },
+  Omen: { c: 0.5, q: 1.1, e: 0.6 }, Killjoy: { c: 0.74, q: 0.85, e: 1.1, x: 0.8 }, Raze: { c: 1.1, e: 0.8 }, Skye: { c: 0.8, q: 0.8, e: 0.8, x: 0.8 },
   Breach: { c: 0.9, q: 1.1, e: 0.8, x: 1.1 }, Cypher: { c: 0.8, e: 0.8 }, Chamber: { c: 1.0, e: 0.8 } };
 function xEqT(k) { const t = XAB_EQT[J.pick]; return (t && t[k]) || XABT.draw; }
 // After the cast (qa-34; = server/src/windups.js UNEQUIP / REEQ_INSTANT / REEQUIP / recoverTime): the ability is put away over
@@ -41,7 +143,7 @@ function xEqT(k) { const t = XAB_EQT[J.pick]; return (t && t[k]) || XABT.draw; }
 // its FAST equip time (Instant for Curveball, Leer, Rendezvous; wiki weapon pages Normal / Fast / Instant) - the gun's native
 // equip clip over VM.sw, firing blocked until it is up (Valorant: "After casting an ability, an agent will reequip the last
 // weapon ... at its normal, fast, or instant equip time"). Was a flat 0.45 s, gun usable at once after it. Empress +10 %.
-const XAB_UNEQ = { Jett: { c: 0.25, e: 0.2 }, Phoenix: { c: 0.5, q: 0.7, e: 0.48 }, Sova: { c: 0.7, q: 0.7, e: 0.7, x: 1 }, Sage: { c: 0.7, q: 0.4, e: 0.7, x: 1 }, Reyna: { c: 0.5, q: 0.5, e: 0.6 }, Omen: { c: 0.7, q: 0.7, e: 0.7 }, Killjoy: { c: 0.7, q: 0.75, e: 0.7, x: 0.15 }, Raze: { c: 0, q: 0.7, e: 0.7 }, Skye: { e: 0.85, x: 0.55 }, Breach: { c: 0.7, q: 0.7, e: 0.7, x: 0.4 }, Cypher: { c: 0.7, q: 0.7, e: 0.7, x: 1 }, Chamber: { c: 0.7, e: 0.6 }, Deadlock: { c: 0.7 } };
+const XAB_UNEQ = { Jett: { c: 0.25, e: 0.2 }, Phoenix: { c: 0.5, q: 0.7, e: 0.48 }, Sova: { c: 0.7, q: 0.7, e: 0.7, x: 1 }, Sage: { c: 0.7, q: 0.4, e: 0.7, x: 1 }, Reyna: { c: 0.5, q: 0.5, e: 0.6 }, Omen: { c: 0.7, q: 0.7, e: 0.7 }, Killjoy: { c: 0.7, q: 0.75, e: 0.7, x: 0.15 }, Raze: { c: 0, q: 0.7, e: 0.7 }, Skye: { c: 0.7, q: 0.7, e: 0.85, x: 0.55 }, Breach: { c: 0.7, q: 0.7, e: 0.7, x: 0.4 }, Cypher: { c: 0.7, q: 0.7, e: 0.7, x: 1 }, Chamber: { c: 0.7, e: 0.6 }, Deadlock: { c: 0.7 } };
 const XAB_REEQI = { Phoenix: "e", Reyna: "c", Chamber: "e" };
 const XAB_REEQ = { Classic: [0.45, 0.15], Shorty: [0.45, 0.15], Frenzy: [0.45, 0.15], Ghost: [0.45, 0.15], Bandit: [0.45, 0.15], Sheriff: [0.6, 0.2], Stinger: [0.45, 0.15], Spectre: [0.45, 0.15], Bucky: [0.6, 0.2], Judge: [0.6, 0.2], Bulldog: [0.6, 0.2], Guardian: [0.6, 0.2], Warden: [0.6, 0.2], Phantom: [0.6, 0.2], Vandal: [0.6, 0.2], Marshal: [0.6, 0.2], Outlaw: [0.6, 0.2], Operator: [0.9, 0.5], Ares: [0.75, 0.25], Odin: [0.75, 0.25], Knife: [0.3, 0] };
 function xUneqT(k, ag = J.pick) { const t = XAB_UNEQ[ag]; return t && Number.isFinite(t[k]) ? t[k] : XABT.rec; }
@@ -55,8 +157,8 @@ const XAB_EQ = { // agent -> key -> ready-to-equip test (a charge to spend and n
   Reyna: { c: () => J.c >= 1 && J.cd.c <= 0 },
   Omen: { c: () => J.c >= 1 && J.cd.c <= 0 && !J.om, q: () => J.q >= 1 && J.cd.q <= 0, e: () => J.e >= 1 && J.cd.e <= 0 },
   Killjoy: { c: () => J.c >= 1 && J.cd.c <= 0 && !J.nano.some((n) => !n.on), q: () => J.q >= 1, e: () => J.e >= 1, x: () => !J.ld && J.ult >= K().u },
-  Raze: { c: () => J.c >= 1 && J.cd.c <= 0 && !RS.bb.length, q: () => J.q >= 1 && J.cd.q <= 0 && !RS.pk.length, e: () => J.e >= 1 && J.cd.e <= 0 },
-  Skye: { e: () => J.e >= 1 && J.cd.e <= 0 && !RS.hk, x: () => !RS.sk.length && J.ult >= K().u },
+  Raze: { c: () => J.c >= 1 && J.cd.c <= 0 && !RS.bb.length, e: () => J.e >= 1 && J.cd.e <= 0 },
+  Skye: { c: () => J.c >= 1 && J.cd.c <= 0 && !RS.rg, q: () => J.q >= 1 && J.cd.q <= 0 && !J.dr, e: () => J.e >= 1 && J.cd.e <= 0 && !RS.hk, x: () => !RS.sk.length && J.ult >= K().u },
   Breach: { c: () => J.c >= 1 && J.cd.c <= 0, q: () => J.q >= 1 && J.cd.q <= 0, e: () => J.cd.e <= 0, x: () => J.ult >= K().u },
   Cypher: { c: () => J.c >= 1 && J.cd.c <= 0, e: () => !BC.cam && !BC.cv, x: () => J.ult >= K().u }, // Cyber Cage (Q): instant toss / activate (cyCageKey)
   Chamber: { c: () => J.c >= 1 && J.cd.c <= 0 && !BC.tm.length, e: () => !BC.an && J.cd.e <= 0 },
@@ -68,7 +170,7 @@ const XAB_EQ = { // agent -> key -> ready-to-equip test (a charge to spend and n
 //   it closer (through walls, XDARK.min..max = server abilities.js DARK); E (the ability key again) or a quick FIRE tap casts. The marker
 //   (xDarkMesh, a 4.1 m outline seen through walls) shows where the smoke lands: on the aim line, sunk to the floor below (wiki: "the smoke
 //   will sink vertically" onto a horizontal surface). Was: E + FIRE put the smoke at the first wall within 30 m, 1.5-4 m high.
-const XAB_HOLD = { Skye: { e: "hawk" }, Sova: { q: "bow", e: "bow" }, Breach: { e: "fault" }, Omen: { e: "mark" } };
+const XAB_HOLD = { Skye: { c: "heal", e: "hawk" }, Sova: { q: "bow", e: "bow" }, Breach: { e: "fault" }, Omen: { e: "mark" } };
 var XDARK = { max: 80, min: 1, rate: 20, tap: 0.2, def: 30, lift: 1.7 }; // = server DARK (max / min / rate); lift = server SMOKE.lift (centre above the floor)
 function xDarkInit(q) { const o = pEye(), d = jAim(); ray.set(o, d); ray.far = XDARK.max; const h = ray.intersectObjects(solids)[0]; q.md = Math.max(XDARK.min, Math.min(XDARK.max, h ? h.distance - 0.5 : XDARK.def)); } // starts at the wall under the crosshair
 function xDarkPt(md) { const o = pEye(), d = jAim(), p = o.addScaledVector(d, md); let g = NaN; try { g = groundAt(p.x, p.z, 0.2, p.y); } catch (e) {} if (!Number.isFinite(g) || g > p.y) g = Math.min(p.y, player.y || 0); return { x: p.x, y: g + XDARK.lift, z: p.z, f: g }; } // sunk to the floor below the marker
@@ -116,6 +218,7 @@ function xEqFire(alt) { // FIRE / ALT FIRE while an ability is out: true when th
   if (hk === "mark") { if (q.st === "ready" || (q.st === "mark" && q.dir !== (alt ? -1 : 1))) { if (!Number.isFinite(q.md)) xDarkInit(q); q.st = "mark"; q.dir = alt ? -1 : 1; q.h = 0; } else if (q.st === "draw") q.buf = alt ? 2 : 1; return true; } // Dark Cover: FIRE / ALT FIRE move the marker (xEqTick)
   if (hk === "fault" && alt) return true; // Fault Line has no alternate
   if (hk === "bow" && alt) { if (q.st !== "rel" && q.st !== "rec") { q.bn = ((q.bn | 0) + 1) % 3; try { blip(500 + q.bn * 180, 0.05, "triangle", 0.1); } catch (e) {} } return true; } // ALT FIRE: one more bounce
+  if (hk === "heal" && !alt) { if (q.st === "ready") { if (!xRegrowStart()) { try { blip(120, 0.08, "square", 0.1); } catch (e) {} } else { q.st = "hold"; q.h = 0; } } else if (q.st === "draw") q.buf = 1; return true; } // Regrowth: equip then HOLD FIRE to heal; release stops
   if (hk === "hawk" && !alt) { if (q.st === "ready") { q.st = "rel"; q.t = XABT.rel; q.alt = false; } else if (q.st === "draw") q.buf = 1; return true; } // Guiding Light: FIRE launches the hawk; FIRE still down at the launch = HOLD FIRE steering (xEqTick keeps the hawk in hand while held)
   if (hk && !alt) { if (q.st === "ready") { q.st = "hold"; q.h = 0; } else if (q.st === "draw") q.buf = 1; return true; } // FIRE down: start the hold
   if (q.st === "ready") { q.st = "rel"; q.t = XABT.rel; q.alt = !!alt; } else if (q.st === "draw") q.buf = alt ? 2 : 1; return true;
@@ -142,7 +245,7 @@ function xEqTick(dt) {
   if (!jOn() || !running || !player || player.hp <= 0 || (mode === "five" && FV.buy > 0 && (FV.menu || !xBpOk(J.pick, J.eq.k)))) { J.eq = null; return; } // buy phase: a pending equip outside XBPA (drawn as the round reset) is dropped, its charge kept
   if (q.rot) { if (!(typeof mpAltHeld !== "undefined" && mpAltHeld) || !xRotOn(q)) q.rot = false; else { yaw = q.ry; pitch = q.rp; } } // ALT FIRE let go: the mouse turns the view again
   if (q.st === "steer") { if (!RS.hk || RS.hk.w != null || !RS.hk.hold || !fireHeld) { if (RS.hk) RS.hk.hold = false; q.st = "rec"; q.t = q.rec = xUneqT(q.k); } return; } // Guiding Light held: stays in hand until FIRE is released, the hawk pops or its flight ends (wiki), then the unequip + gun re-equip
-  if (q.st === "hold") { q.h += dt; if (!fireHeld) { q.st = "rel"; q.t = XABT.rel; q.alt = false; } return; } // releasing FIRE throws
+  if (q.st === "hold") { q.h += dt; if (xEqHold(q) === "heal") { if (!fireHeld) { q.st = "rec"; q.t = q.rec = xUneqT(q.k); xRegrowStop(); } } else if (!fireHeld) { q.st = "rel"; q.t = XABT.rel; q.alt = false; } return; } // releasing FIRE throws (Regrowth stops)
   if (xEqHold(q) === "mark" && q.st !== "rel" && q.st !== "rec" && !Number.isFinite(q.md) && q.st !== "draw") xDarkInit(q);
   if (q.st === "mark") { const held = q.dir > 0 ? fireHeld : typeof mpAltHeld !== "undefined" && mpAltHeld; q.h += dt; // Dark Cover: a quick FIRE tap casts; holding moves the marker
     if (held && q.h > XDARK.tap) q.md = Math.max(XDARK.min, Math.min(XDARK.max, q.md + q.dir * XDARK.rate * dt));
@@ -171,9 +274,9 @@ jKey = function (code) {
 // Dismiss (E) have no equip, but the gun is put away over the wiki 'Unequip time' (XAB_UNEQ: 0.25 / 0.2 / 0.5 / 0.6 s) from the press
 // and comes back at its Fast equip time (wiki 'Weapon Reequip Speed: Fast'): no fire meanwhile (was: the gun stayed up, a flat 0.72 s
 // cast-gesture lock). The cast gesture (XCA) is rescaled to the unequip time, then the gun's equip clip plays over VM.sw.
-const XAB_INST = { Jett: "ce", Reyna: "qe" };
-function xInstSig(k) { if (J.pick === "Jett") return k === "c" ? J.c : !!J.dash; return [J.q, (J.so && J.so.length) || 0, J.dis > 0 ? 1 : 0, J.ohT > 0 ? 1 : 0].join(); }
-function xInstCast(k, a, b) { return J.pick === "Jett" ? (k === "c" ? b < a : !a && b) : a !== b; }
+const XAB_INST = { Jett: "ce", Reyna: "qe", Raze: "q" };
+function xInstSig(k) { if (J.pick === "Jett") return k === "c" ? J.c : !!J.dash; if (J.pick === "Raze") return J.q; return [J.q, (J.so && J.so.length) || 0, J.dis > 0 ? 1 : 0, J.ohT > 0 ? 1 : 0].join(); }
+function xInstCast(k, a, b) { return J.pick === "Jett" ? (k === "c" ? b < a : !a && b) : J.pick === "Raze" ? b < a : a !== b; }
 function xInstOnline(k) { // online Reyna: the server consumes the orb (the page keeps no local orb state): cast = the orb was usable on the press
   try { if (J.pick !== "Reyna" || !(typeof NET !== "undefined" && NET.socket) || typeof netReyna === "undefined" || !netReyna) return null; const A = netReyna, n = (A.souls || []).filter((s) => Math.hypot(s.p[0] - player.x, s.p[2] - player.z) < 15).length; return n > 0 && (J.q > 0 || !!A.empress) && !(A.dismiss > 0); } catch (e) { return null; }
 }
@@ -187,6 +290,7 @@ function xInstTick(dt) {
 }
 { const s0 = shoot; shoot = function (hv) { // the gun is down while an ability is out or coming back
   if (jOn() && XABT.inst) return; // an instant cast is putting the gun away (xInstGo)
+  if (jOn() && J.pick === "Reyna" && J.dis > 0) return; // Dismiss: intangible, cannot shoot while active
   if (jOn() && J.eq) { if (hv || !xEqHold(J.eq)) fireHeld = false; xEqFire(!!hv); return; } // knife ALT FIRE / touch long-press = ability ALT FIRE; a hold ability keeps fireHeld to see the release
   if (jOn() && J.pick === "Sova" && J.hf > 0 && !hv) { fireHeld = false; return void xEqKey0("KeyX"); } // Hunter's Fury: FIRE shoots the next blast
   return s0.apply(this, arguments); }; }

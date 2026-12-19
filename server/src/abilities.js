@@ -34,17 +34,17 @@ export function buyAbility(u,name){const k=name.slice(3),K=kits[u.agent]||kits.J
 // Equip-then-fire abilities (client work/ability_equip_runtime.js XAB_EQ): the gun is lowered for the throw and comes back
 // recoverTime(agent, key, weapon) s after the cast (windups.js: the ability's wiki unequip time + the weapon's fast / instant
 // re-equip; was a flat 0.45 s), so such a cast holds the trigger off for that long (simulation fire() checks u.fireAt).
-export const ABILITY_EQUIP={Phoenix:'cqe',Sova:'cqex',Sage:'cqex',Reyna:'c',Omen:'cqe',Killjoy:'cqex',Raze:'cqe',Skye:'ex',Breach:'cqex',Cypher:'cex',Chamber:'ce'};/* Cypher Q: Cyber Cage toss / activate is instant (cageCast) */
+export const ABILITY_EQUIP={Phoenix:'cqe',Sova:'cqex',Sage:'cqex',Reyna:'c',Omen:'cqe',Killjoy:'cqex',Raze:'ce',Skye:'cqex',Breach:'cqex',Cypher:'cex',Chamber:'ce'};/* Cypher Q: Cyber Cage toss / activate is instant (cageCast) */
 export const abilityRecover=u=>(k)=>recoverTime(u.agent,k,u.weapon,stimK(u));
 // Instant casts (qa-36; wiki ability pages, fetched 2026-10-26): Jett Cloudburst (C) / Tailwind's dash (E recast), Reyna Devour (Q) /
 // Dismiss (E) have no equip, but the gun is still put away over the ability's 'Unequip time' (windups.js UNEQUIP) and comes back at
 // its Fast equip time ('Weapon Reequip Speed: Fast'), counted from the press: recoverTime from the cast. Tailwind's first press only
 // arms the dash (no unequip). Was: the gun stayed up (qa-34 ledger).
-export const INSTANT_UNEQUIP={Jett:'ce',Reyna:'qe'};
+export const INSTANT_UNEQUIP={Jett:'ce',Reyna:'qe',Raze:'q'};
 export function castAbility(sim,u,m){const A=u.ability,b=A&&{c:A.c,q:A.q,e:A.e,ult:A.ult,ra:A.rechargeAt,tw:u.tailwind,du:u.dismissUntil,dv:u.devour},r=castAbility0(sim,u,m);
  if(r&&A){const U=A.used||(A.used={c:0,q:0,e:0});for(const k of ['c','q','e'])if(A[k]<b[k])U[k]+=b[k]-A[k];}/* charges spent this round: a used charge cannot be bought back past the round's maximum (buyAbility) */
  if(r&&A&&ABILITY_EQUIP[u.agent]?.includes(m.k)&&(A.c!==b.c||A.q!==b.q||A.e!==b.e||A.ult!==b.ult||A.rechargeAt!==b.ra))u.fireAt=Math.max(u.fireAt||0,sim.time+abilityRecover(u)(m.k));
- else if(r&&A&&INSTANT_UNEQUIP[u.agent]?.includes(m.k)&&(u.agent==='Jett'?(m.k==='c'?A.c<b.c:!!b.tw&&!u.tailwind):(u.dismissUntil!==b.du||u.devour!==b.dv)))u.fireAt=Math.max(u.fireAt||0,sim.time+abilityRecover(u)(m.k));return r;}
+ else if(r&&A&&INSTANT_UNEQUIP[u.agent]?.includes(m.k)&&(u.agent==='Jett'?(m.k==='c'?A.c<b.c:!!b.tw&&!u.tailwind):u.agent==='Raze'?A.q<b.q:(u.dismissUntil!==b.du||u.devour!==b.dv)))u.fireAt=Math.max(u.fireAt||0,sim.time+abilityRecover(u)(m.k));return r;}
 // Why a cast request was refused (read after castAbility returned false; a refusal changes nothing, so the state is the one the
 // cast saw). The room sends it back with the 'ao' answer so the player sees the reason instead of a generic refusal:
 // 'state' (dead / loading / teleporting / round not live / bad key), 'buy' (not a buy-phase ability), 'cooldown' (cd = s left),

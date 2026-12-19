@@ -12027,8 +12027,8 @@ function sgKey(code) {
   }
   if (code === "KeyE") {
     if (J.e < 1) return sgNo(), say("Healing Orb · " + Math.ceil(J.cd.e) + " s", 700);
-    const a = J.abAlt ? null : sgLook(allies.filter((x) => x.alive && x.hp < 100), 20, 0.96), tg = a || (P.hp < 100 ? P : null); // ALT FIRE: heal self
-    if (!tg) return sgNo(), say("Full HP · look at a hurt teammate", 900);
+    const a = J.abAlt ? null : sgLook(allies.filter((x) => x.alive && x.hp < 100), 20, 0.96), tg = J.abAlt ? (P.hp < 100 ? P : null) : a; // only ALT FIRE heals self
+    if (!tg) return sgNo(), say(J.abAlt ? "Full HP" : "No hurt ally in sight · ALT FIRE heals yourself", 900);
     J.e = 0; J.cd.e = 45; J.hl = { tg, t: 5, r: XPAR2.heal / 5 }; try { const hp0 = tg === P ? { x: P.x - Math.sin(yaw) * 2.6, y: (P.y || 0), z: P.z - Math.cos(yaw) * 2.6 } : null, hh = hp0 ? sgxHeal(hp0.x, hp0.y, hp0.z) : sgxHeal(tg.g.position.x, tg.g.position.y + 1, tg.g.position.z); if (hh) J._sgxh = { hl: J.hl, h: hh }; } catch (er) {} say("Healing " + (a ? a.name : "yourself") + " · " + XPAR2.heal + " HP over 5 s", 900); SFX.heal(); // wiki v13.00: self 100 too
   }
   if (code === "KeyX") {
@@ -12077,9 +12077,10 @@ function ryKey(code) {
     let lx = null; try { lx = reyLeerCast(o.clone(), e.clone(), 0.4, 0.4, XLEER); if (lx) m.visible = false; } catch (er) {}
     J.leer.push({ m, a: o, b: e, t: 0, rx: lx }); blip(420, 0.3, "sine", 0.15); say("Leer", 600); SFX.ab("leer");
   }
+  if (code === "KeyE" && J.dis > 0) { J.dis = 0; try { reyVeil("Dis", 0); } catch (e) {} $("xEmp").classList.remove("dis"); say("Dismiss cancelled", 700); return; } // second E cancels Dismiss
   if (code === "KeyQ" || code === "KeyE") {
-    let best = null, bd = 15; J.so.forEach((s) => { const d = Math.hypot(s.p.x - P.x, s.p.z - P.z); if (d < bd) { bd = d; best = s; } });
-    if (!best) return sgNo(), say("No soul orb nearby", 700);
+    let best = null, bd = 15; const eye = pEye(); J.so.forEach((s) => { if (!los(eye, s.p)) return; const d = Math.hypot(s.p.x - P.x, s.p.z - P.z); if (d < bd) { bd = d; best = s; } }); // line of sight to the soul orb
+    if (!best) return sgNo(), say("No soul orb in sight", 700);
     if (!(J.emp > 0)) { if (J.q < 1) return sgNo(), say("No Devour / Dismiss charges", 700); J.q--; } // shared signature charges; Empress makes them free
     scene.remove(best.m); try { reyEnd(best.rx); } catch (e) {} { const k = J.so.indexOf(best); if (k >= 0) J.so.splice(k, 1); }
     if (code === "KeyQ") { try { if (typeof reyDevour === "function") reyDevour(best.p.clone(), { get position() { return new THREE.Vector3(player.x, (player.y || 0) + 1.15, player.z); } }, J.emp > 0 ? 2.5 : 3); } catch (e) {} /* magenta tether from the orb into Reyna for the heal time (wiki Devour showcase); the module existed but was never called offline */ xDevour(J.emp > 0 ? 100 : 150); if (!(J.emp > 0)) J.ohT = 10; say("Devour · +50 HP" + (J.emp > 0 ? "" : " (overheal 10 s)"), 800); SFX.heal(); SFX.ab("devour"); }
@@ -12104,7 +12105,7 @@ function sgTick(dt) {
   if (J.ohT > 0) { J.ohT -= dt; if (J.ohT <= 0 && P.hp > 100) P.hp = 100; } // Devour overheal is temporary
   if (J.rz) { const R = J.rz; R.t -= dt; R.m.position.y = (R.y0 || 0) - 1 + 1.9 * Math.max(0, Math.min(1, (XPAR2.rez.w + XPAR2.rez.r - R.t - XPAR2.rez.w) / XPAR2.rez.r)); // the crystal rises in the last 1.3 s
     if (R.t <= 0) { J.rz = null; scene.remove(R.m); sgRevive(R.a); } }
-  if (J.hl) { const t = J.hl.tg, ok = t === P ? P.hp > 0 : t.alive, cap = J.hl.cap || 100; if (ok && t.hp < cap) t.hp = Math.min(cap, t.hp + J.hl.r * dt); J.hl.t -= dt; if (J.hl.t <= 0 || !ok) J.hl = null; }
+  if (J.hl) { const t = J.hl.tg, ok = t === P ? P.hp > 0 : t.alive, cap = J.hl.cap || 100; if (!ok) J.hl = null; else if (J.hl.pause > 0) J.hl.pause -= dt; else { if (t.hp < cap) t.hp = Math.min(cap, t.hp + J.hl.r * dt); J.hl.t -= dt; if (J.hl.t <= 0) J.hl = null; } } // heal pauses briefly on damage
   prune(J.so, (s) => { s.t -= dt; s.m.material.opacity = 0.9 * Math.min(1, s.t / 0.5); if (s.t > 0) return true; try { reyEnd(s.rx); } catch (e) {} jRel(s.m); return false; });
   prune(J.leer, (l) => {
     l.t += dt; l.m.position.lerpVectors(l.a, l.b, Math.min(1, l.t / 0.4)); ryLeerLook(l); const p = l.m.position;
@@ -12117,6 +12118,7 @@ function sgTick(dt) {
   okTick(dt);
 }
 { const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { if (t === player && n > 0 && J.pick === "Omen" && J.fts && J.fts.shade && jOn() && ftsCancel("Shade hit · teleport stopped")) return; return h0.apply(this, arguments); }; } // From the Shadows: a hit on the Shade cancels it, no damage (wiki)
+{ const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { if (t === player && n > 0 && J.hl && J.hl.tg === player && J.pick === "Sage") J.hl.pause = 0.7; return h0.apply(this, arguments); }; } // Healing Orb: heal pauses on damage
 { const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { if (t === player && J.dis > 0 && J.pick === "Reyna" && jOn()) return; return h0(t, t && t.vul > 0 && bots.includes(t) ? n * 2 : n, by); }; } // Killjoy Alarmbot: Vulnerable takes double · Reyna Dismiss: intangible, no damage // Killjoy Alarmbot: Vulnerable takes double
 function sgClear() {
   sgWallEnd(); (J.slz || []).concat(J.so || [], J.leer || [], J.sgo || []).forEach((s) => scene.remove(s.m)); J.sgo = []; // sgo: Slow Orbs still in the air
@@ -12459,10 +12461,7 @@ function rsKey(code) {
   if (J.dr) { if (code === "KeyQ") drEnd(); return; }
   if (code === "KeyC") {
     if (RS.rg) return rgEnd("Regrowth stopped");
-    if (J.c < 1 || J.cd.c > 0) return no(); J.c--; J.cd.c = 0.6;
-    const m = jM(zoneGeo, fireMat(0x7fd84a, 0.12)); m.rotation.x = -Math.PI / 2; m.scale.setScalar(18 / 2.5); m.position.set(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5) + 0.05, P.z); scene.add(m);
-    let rgx = null; try { rgx = skxRegrowth(m.position.x, m.position.y - 0.05, m.position.z, 18, true); if (rgx) jxBind(m, rgx, 1); } catch (er) {} /* the Skye FX aura (motes + ring + glow) replaces the flat 18 m disc; rgEnd removes m, jxBindTick ends it */
-    RS.rg = { pool: 100, m, jx: rgx }; say("Regrowth · healing teammates in 18 m · C to stop", 1100); SFX.heal();
+    if (!xRegrowStart()) return no(); say("Regrowth · hold FIRE to heal · C to stop", 1100); SFX.heal();
   }
   if (code === "KeyQ") {
     if (J.q < 1 || J.cd.q > 0) return no(); J.q--; J.cd.q = 0.6; const ok = !blocked(P.x + fx * 1.9, P.z + fz * 1.9, 0.25, 0);
@@ -12519,7 +12518,8 @@ function rsTick(dt) {
   if (RS.rg) {
     if (P.hp <= 0) rgEnd(); else {
       RS.rg.m.position.set(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5) + 0.05, P.z); if (RS.rg.jx && RS.rg.jx.move) RS.rg.jx.move(P.x, RS.rg.m.position.y - 0.05, P.z);
-      allies.filter((a) => a.alive && a.hp < 100 && Math.hypot(a.g.position.x - P.x, a.g.position.z - P.z) < 18).forEach((a) => { const h = Math.min(20 * dt, 100 - a.hp, RS.rg.pool); a.hp += h; RS.rg.pool -= h; });
+      const e0 = new RV(P.x, (P.y || 0) + 1.6, P.z), healU = (u, cap) => { if (!u || !(u.hp < cap)) return; const q = u.g ? u.g.position : u; if (u !== P && !los(e0, new RV(q.x, (q.y || 0) + 1.2, q.z))) return; const h = Math.min(20 * dt, cap - u.hp, RS.rg.pool); if (h > 0) { u.hp += h; RS.rg.pool -= h; } };
+      healU(P, 100); if (typeof allies !== "undefined") for (const a of allies) if (a && a.alive) healU(a, 100); // line of sight to the ally (and Skye herself)
       if (RS.rg.pool <= 0.01) rgEnd("Regrowth spent");
     }
   }
@@ -12610,6 +12610,12 @@ function pNs(t) { const o = $("xNs"); o.classList.add("on"); clearTimeout(pNs.h)
 const XBB = { life: 5, sight: 15, trig: 2.5, wu: 0.6, hp: 60, inner: 2, out: 6, max: 80, min: 30 };
 function xBbShootable(o) { if (o.en) { o.m.userData.ld = o; if (XLDH.indexOf(o.m) < 0) XLDH.push(o.m); } return o; }
 function xBbGone(o) { scene.remove(o.m); const i = XLDH.indexOf(o.m); if (i >= 0) XLDH.splice(i, 1); }
+function xRegrowStart() { // Skye Regrowth (C): equip then HOLD FIRE; one 100 HP pool, line of sight to the healed ally
+  const P = player; if (RS.rg) return true; if (!P || P.hp <= 0 || J.c < 1 || J.cd.c > 0) return false; J.c--; J.cd.c = 0.6;
+  const m = jM(zoneGeo, fireMat(0x7fd84a, 0.12)); m.rotation.x = -Math.PI / 2; m.scale.setScalar(18 / 2.5); m.position.set(P.x, xFy(P.x, P.z, (P.y || 0) + 0.5) + 0.05, P.z); scene.add(m);
+  let rgx = null; try { rgx = skxRegrowth(m.position.x, m.position.y - 0.05, m.position.z, 18, true); if (rgx) jxBind(m, rgx, 1); } catch (er) {}
+  RS.rg = { pool: 100, m, jx: rgx }; return true; }
+function xRegrowStop() { if (RS.rg) rgEnd("Regrowth stopped"); }
 function xBbDmg(d) { return d <= XBB.inner ? XBB.max : d >= XBB.out ? 0 : XBB.max - (d - XBB.inner) / (XBB.out - XBB.inner) * (XBB.max - XBB.min); }
 // the blast (player's or a bot Raze's): every target of the bot's owner within 6 m with line of sight (the locked one needs none), falloff damage by distance; never allies
 function xBbBlast(p, o, tg) { const e = new RV(p.x, Math.max(0.5, p.y), p.z), m = jM(smokeGeo, fireMat(0xff8a1f, 0.45)); m.scale.setScalar(XBB.out / 4); m.position.copy(e); let bbx = null; try { bbx = rzFire(p, Math.min(4, XBB.out), "pack"); } catch (er) {} if (bbx === null || bbx === false) jFx(m, 0.4); else jRel(m); /* the Raze fireball (was a 12 m flat orange ball over the whole view) */
@@ -12973,10 +12979,11 @@ function cyVy() { return BC.cam.yw + yaw - BC.cam.y0; }
 function cyVp() { return Math.max(-1.2, Math.min(1.2, pitch - BC.cam.pp)); }
 function cyDart() {
   const C = BC.cam; if (C.dcd > 0) return say("Tracking dart · " + Math.ceil(C.dcd) + " s", 600); C.dcd = XSPY.cd; // wiki Spycam: 6 s dart cooldown, darts until the round ends
-  const vy = cyVy(), vp = cyVp(), dx = -Math.sin(vy) * Math.cos(vp), dy = Math.sin(vp), dz = -Math.cos(vy) * Math.cos(vp); let best = null, bd = 0.985;
-  bots.forEach((b) => { if (!b.alive || !b.g) return; const q = new RV(b.g.position.x, 1.3, b.g.position.z), vx = q.x - C.p.x, vyy = q.y - C.p.y, vz = q.z - C.p.z, l = Math.hypot(vx, vyy, vz) || 1, c = (vx * dx + vyy * dy + vz * dz) / l;
-    if (l < 60 && c > bd && los(C.p, q)) { bd = c; best = b; } });
-  try { cyxCamDart(C.p, { x: dx, y: dy, z: dz }, best && best.g ? Math.max(2, Math.hypot(best.g.position.x - C.p.x, best.g.position.y - C.p.y, best.g.position.z - C.p.z)) : 60); } catch (e) {} // the dart bolt
+  const vy = cyVy(), vp = cyVp(), dx = -Math.sin(vy) * Math.cos(vp), dy = Math.sin(vp), dz = -Math.cos(vy) * Math.cos(vp); let best = null, bd = 0.995, maxd = 40; // short ray from the camera
+  try { ray.set(C.p, new RV(dx, dy, dz)); ray.far = maxd; const h = ray.intersectObjects(solids, true)[0]; if (h) maxd = Math.min(maxd, h.distance); } catch (e) {}
+  bots.forEach((b) => { if (!b.alive || !b.g) return; const q = new RV(b.g.position.x, (b.g.position.y || 0) + 1.3, b.g.position.z), vx = q.x - C.p.x, vyy = q.y - C.p.y, vz = q.z - C.p.z, l = Math.hypot(vx, vyy, vz) || 1, c = (vx * dx + vyy * dy + vz * dz) / l;
+    if (l <= maxd && c > bd && los(C.p, q)) { bd = c; best = b; } });
+  try { cyxCamDart(C.p, { x: dx, y: dy, z: dz }, best && best.g ? Math.max(2, Math.min(maxd, Math.hypot(best.g.position.x - C.p.x, (best.g.position.y || 0) + 1.3 - C.p.y, best.g.position.z - C.p.z))) : maxd); } catch (e) {} // the dart bolt
   blip(900, 0.08, "square", 0.1); if (best) { try { cyxCamTag({ x: best.g.position.x, y: (best.g.position.y || 0) + 1.2, z: best.g.position.z }, best.g, XSPY.reveal); } catch (e) {} xDartLoop(best, XSPY.every, XSPY.reveal); say("Tracking dart · " + best.name + " tagged", 900); } else say("Tracking dart missed", 700);
 }
 // Cypher Spycam (wiki Spycam: "an indicator to place a spycam on vertical terrain ... A viable position must be a wall with enough verticality, though
@@ -13006,12 +13013,12 @@ function cyKey(code) {
       BC.cam = { p: m.position, m, yw: yaw + Math.PI, y0: yaw, pp: 0, dcd: 0, dep: XSPY.deploy }; try { BC.cam.jx = cyxCamPlace({ x: p.x, y: p.y, z: p.z }, yaw); if (BC.cam.jx) m.visible = false; BC.camJx = BC.cam.jx; } catch (e) {} say("Spycam deploying · E to view", 800); return blip(700, 0.1, "sine", 0.12);
     }
     if (!BC.cv && BC.cam.dep > 0) return say("Spycam deploying", 500); // wiki Spycam: 1.15 s deploy before it can be viewed
-    if (!BC.cv) { BC.cv = true; BC.cam.y0 = yaw; BC.cam.pp = pitch; BC.cvx = P.x; BC.cvz = P.z; fireHeld = false; try { setScope(false); } catch (e) {} say("Spycam · F tracking dart · E to exit", 900); return; }
+    if (!BC.cv) { BC.cv = true; BC.cam.y0 = yaw; BC.cam.pp = pitch; BC.cvx = P.x; BC.cvz = P.z; fireHeld = false; try { setScope(false); } catch (e) {} say("Spycam · FIRE tracking dart · E to exit", 900); return; }
     BC.cv = false; say("Spycam closed", 500);
   }
   if (code === "KeyX") {
     const u = K().u; if (J.ult < u) return no(), say("Neural Theft " + J.ult + "/" + u, 800);
-    const c = bots.find((b) => !b.alive && b.g && Math.hypot(b.g.position.x - P.x, b.g.position.z - P.z) < CYNT.reach); if (!c) return no(), say("Neural Theft · no fallen enemy within " + CYNT.reach + " m", 900);
+    const eyeX = pEye(), c = bots.find((b) => !b.alive && b.g && xRcAimed({ x: b.g.position.x, y: (b.g.position.y || 0) + 0.6, z: b.g.position.z }, 18, 0.9) && los(eyeX, new RV(b.g.position.x, (b.g.position.y || 0) + 0.8, b.g.position.z))); if (!c) return no(), say("Neural Theft · aim at a fallen enemy within 18 m in sight", 900); // xRcAimed + line of sight
     J.ult = 0; const g = CYNT.g, cp = { x: c.g.position.x, y: c.g.position.y || 0, z: c.g.position.z }; try { cyxTheftCast(cp); } catch (e) {} const pulse = () => { if (!jOn() || g !== CYNT.g) return; const l = bots.filter((b) => b.alive && b.g); for (const b of l) { try { cyxTheftReveal(cp, b.g, CYNT.reveal); } catch (e) {} } cyReveal(l, CYNT.reveal); say("Neural Theft · " + l.length + " revealed", 800); blip(500, 0.2, "triangle", 0.15); };
     say("Neural Theft · downloading", 700); for (const t of CYNT.at) setTimeout(pulse, t * 1000);
   }
@@ -13021,8 +13028,8 @@ function cySl(u) {
 }
 { const t0 = bcTick; bcTick = function (dt) { t0(dt); cyTick(dt); }; }
 { const c0 = bcClear; bcClear = function () { c0(); cyClear(); }; }
-addEventListener("keydown", (e) => { if (xKbSkip(e) || e.code !== "KeyF" || e.repeat || !BC.cv || !BC.cam) return; e.stopImmediatePropagation(); cyDart(); }, true);
-{ let v0 = null; const s0 = shoot; shoot = function () { if (BC.cv) return; const r = s0.apply(this, arguments);
+/* Spycam tracking dart is fired with FIRE (shoot wrapper below), not the F key: the old KeyF listener is retired */
+{ let v0 = null; const s0 = shoot; shoot = function () { if (BC.cv) { cyDart(); return; } const r = s0.apply(this, arguments);
   try { if (BC.cw.length && jOn()) { const an = BC.cw.filter((W) => W.own && bots.indexOf(W.own) >= 0).flatMap((W) => W.an);
     if (an.length) { v0 = v0 || new THREE.Vector2(0, 0); ray.setFromCamera(v0, camera); ray.far = 80; const h = ray.intersectObjects(solids.concat(an))[0], W = h && h.object && h.object.userData.cyw;
       if (W) { W.hp -= 20; if (W.hp <= 0) { cyRm(W); BC.cw.splice(BC.cw.indexOf(W), 1); say("Trapwire anchor destroyed", 800); } } } } } catch (e) {}
@@ -28967,7 +28974,7 @@ const XABT = { draw: 0.5, rel: XAB_REL, rec: 0.45 }; // rel: the hand release, s
 // Neural Theft -> XABT.draw (0.5 s).
 const XAB_EQT = {
   Deadlock: { c: 0.8 }, Phoenix: { c: 0.8, q: 0.8, e: 0.8 }, Sova: { c: 0.9, q: 0.8, e: 0.8, x: 0.8 }, Sage: { c: 0.8, q: 0.5, e: 0.5, x: 0.8 }, Reyna: { c: 0.77 },
-  Omen: { c: 0.5, q: 1.1, e: 0.6 }, Killjoy: { c: 0.74, q: 0.85, e: 1.1, x: 0.8 }, Raze: { c: 1.1, e: 0.8 }, Skye: { e: 0.8, x: 0.8 },
+  Omen: { c: 0.5, q: 1.1, e: 0.6 }, Killjoy: { c: 0.74, q: 0.85, e: 1.1, x: 0.8 }, Raze: { c: 1.1, e: 0.8 }, Skye: { c: 0.8, q: 0.8, e: 0.8, x: 0.8 },
   Breach: { c: 0.9, q: 1.1, e: 0.8, x: 1.1 }, Cypher: { c: 0.8, e: 0.8 }, Chamber: { c: 1.0, e: 0.8 } };
 function xEqT(k) { const t = XAB_EQT[J.pick]; return (t && t[k]) || XABT.draw; }
 // After the cast (qa-34; = server/src/windups.js UNEQUIP / REEQ_INSTANT / REEQUIP / recoverTime): the ability is put away over
@@ -28975,7 +28982,7 @@ function xEqT(k) { const t = XAB_EQT[J.pick]; return (t && t[k]) || XABT.draw; }
 // its FAST equip time (Instant for Curveball, Leer, Rendezvous; wiki weapon pages Normal / Fast / Instant) - the gun's native
 // equip clip over VM.sw, firing blocked until it is up (Valorant: "After casting an ability, an agent will reequip the last
 // weapon ... at its normal, fast, or instant equip time"). Was a flat 0.45 s, gun usable at once after it. Empress +10 %.
-const XAB_UNEQ = { Jett: { c: 0.25, e: 0.2 }, Phoenix: { c: 0.5, q: 0.7, e: 0.48 }, Sova: { c: 0.7, q: 0.7, e: 0.7, x: 1 }, Sage: { c: 0.7, q: 0.4, e: 0.7, x: 1 }, Reyna: { c: 0.5, q: 0.5, e: 0.6 }, Omen: { c: 0.7, q: 0.7, e: 0.7 }, Killjoy: { c: 0.7, q: 0.75, e: 0.7, x: 0.15 }, Raze: { c: 0, q: 0.7, e: 0.7 }, Skye: { e: 0.85, x: 0.55 }, Breach: { c: 0.7, q: 0.7, e: 0.7, x: 0.4 }, Cypher: { c: 0.7, q: 0.7, e: 0.7, x: 1 }, Chamber: { c: 0.7, e: 0.6 }, Deadlock: { c: 0.7 } };
+const XAB_UNEQ = { Jett: { c: 0.25, e: 0.2 }, Phoenix: { c: 0.5, q: 0.7, e: 0.48 }, Sova: { c: 0.7, q: 0.7, e: 0.7, x: 1 }, Sage: { c: 0.7, q: 0.4, e: 0.7, x: 1 }, Reyna: { c: 0.5, q: 0.5, e: 0.6 }, Omen: { c: 0.7, q: 0.7, e: 0.7 }, Killjoy: { c: 0.7, q: 0.75, e: 0.7, x: 0.15 }, Raze: { c: 0, q: 0.7, e: 0.7 }, Skye: { c: 0.7, q: 0.7, e: 0.85, x: 0.55 }, Breach: { c: 0.7, q: 0.7, e: 0.7, x: 0.4 }, Cypher: { c: 0.7, q: 0.7, e: 0.7, x: 1 }, Chamber: { c: 0.7, e: 0.6 }, Deadlock: { c: 0.7 } };
 const XAB_REEQI = { Phoenix: "e", Reyna: "c", Chamber: "e" };
 const XAB_REEQ = { Classic: [0.45, 0.15], Shorty: [0.45, 0.15], Frenzy: [0.45, 0.15], Ghost: [0.45, 0.15], Bandit: [0.45, 0.15], Sheriff: [0.6, 0.2], Stinger: [0.45, 0.15], Spectre: [0.45, 0.15], Bucky: [0.6, 0.2], Judge: [0.6, 0.2], Bulldog: [0.6, 0.2], Guardian: [0.6, 0.2], Warden: [0.6, 0.2], Phantom: [0.6, 0.2], Vandal: [0.6, 0.2], Marshal: [0.6, 0.2], Outlaw: [0.6, 0.2], Operator: [0.9, 0.5], Ares: [0.75, 0.25], Odin: [0.75, 0.25], Knife: [0.3, 0] };
 function xUneqT(k, ag = J.pick) { const t = XAB_UNEQ[ag]; return t && Number.isFinite(t[k]) ? t[k] : XABT.rec; }
@@ -28989,8 +28996,8 @@ const XAB_EQ = { // agent -> key -> ready-to-equip test (a charge to spend and n
   Reyna: { c: () => J.c >= 1 && J.cd.c <= 0 },
   Omen: { c: () => J.c >= 1 && J.cd.c <= 0 && !J.om, q: () => J.q >= 1 && J.cd.q <= 0, e: () => J.e >= 1 && J.cd.e <= 0 },
   Killjoy: { c: () => J.c >= 1 && J.cd.c <= 0 && !J.nano.some((n) => !n.on), q: () => J.q >= 1, e: () => J.e >= 1, x: () => !J.ld && J.ult >= K().u },
-  Raze: { c: () => J.c >= 1 && J.cd.c <= 0 && !RS.bb.length, q: () => J.q >= 1 && J.cd.q <= 0 && !RS.pk.length, e: () => J.e >= 1 && J.cd.e <= 0 },
-  Skye: { e: () => J.e >= 1 && J.cd.e <= 0 && !RS.hk, x: () => !RS.sk.length && J.ult >= K().u },
+  Raze: { c: () => J.c >= 1 && J.cd.c <= 0 && !RS.bb.length, e: () => J.e >= 1 && J.cd.e <= 0 },
+  Skye: { c: () => J.c >= 1 && J.cd.c <= 0 && !RS.rg, q: () => J.q >= 1 && J.cd.q <= 0 && !J.dr, e: () => J.e >= 1 && J.cd.e <= 0 && !RS.hk, x: () => !RS.sk.length && J.ult >= K().u },
   Breach: { c: () => J.c >= 1 && J.cd.c <= 0, q: () => J.q >= 1 && J.cd.q <= 0, e: () => J.cd.e <= 0, x: () => J.ult >= K().u },
   Cypher: { c: () => J.c >= 1 && J.cd.c <= 0, e: () => !BC.cam && !BC.cv, x: () => J.ult >= K().u }, // Cyber Cage (Q): instant toss / activate (cyCageKey)
   Chamber: { c: () => J.c >= 1 && J.cd.c <= 0 && !BC.tm.length, e: () => !BC.an && J.cd.e <= 0 },
@@ -29002,7 +29009,7 @@ const XAB_EQ = { // agent -> key -> ready-to-equip test (a charge to spend and n
 //   it closer (through walls, XDARK.min..max = server abilities.js DARK); E (the ability key again) or a quick FIRE tap casts. The marker
 //   (xDarkMesh, a 4.1 m outline seen through walls) shows where the smoke lands: on the aim line, sunk to the floor below (wiki: "the smoke
 //   will sink vertically" onto a horizontal surface). Was: E + FIRE put the smoke at the first wall within 30 m, 1.5-4 m high.
-const XAB_HOLD = { Skye: { e: "hawk" }, Sova: { q: "bow", e: "bow" }, Breach: { e: "fault" }, Omen: { e: "mark" } };
+const XAB_HOLD = { Skye: { c: "heal", e: "hawk" }, Sova: { q: "bow", e: "bow" }, Breach: { e: "fault" }, Omen: { e: "mark" } };
 var XDARK = { max: 80, min: 1, rate: 20, tap: 0.2, def: 30, lift: 1.7 }; // = server DARK (max / min / rate); lift = server SMOKE.lift (centre above the floor)
 function xDarkInit(q) { const o = pEye(), d = jAim(); ray.set(o, d); ray.far = XDARK.max; const h = ray.intersectObjects(solids)[0]; q.md = Math.max(XDARK.min, Math.min(XDARK.max, h ? h.distance - 0.5 : XDARK.def)); } // starts at the wall under the crosshair
 function xDarkPt(md) { const o = pEye(), d = jAim(), p = o.addScaledVector(d, md); let g = NaN; try { g = groundAt(p.x, p.z, 0.2, p.y); } catch (e) {} if (!Number.isFinite(g) || g > p.y) g = Math.min(p.y, player.y || 0); return { x: p.x, y: g + XDARK.lift, z: p.z, f: g }; } // sunk to the floor below the marker
@@ -29050,6 +29057,7 @@ function xEqFire(alt) { // FIRE / ALT FIRE while an ability is out: true when th
   if (hk === "mark") { if (q.st === "ready" || (q.st === "mark" && q.dir !== (alt ? -1 : 1))) { if (!Number.isFinite(q.md)) xDarkInit(q); q.st = "mark"; q.dir = alt ? -1 : 1; q.h = 0; } else if (q.st === "draw") q.buf = alt ? 2 : 1; return true; } // Dark Cover: FIRE / ALT FIRE move the marker (xEqTick)
   if (hk === "fault" && alt) return true; // Fault Line has no alternate
   if (hk === "bow" && alt) { if (q.st !== "rel" && q.st !== "rec") { q.bn = ((q.bn | 0) + 1) % 3; try { blip(500 + q.bn * 180, 0.05, "triangle", 0.1); } catch (e) {} } return true; } // ALT FIRE: one more bounce
+  if (hk === "heal" && !alt) { if (q.st === "ready") { if (!xRegrowStart()) { try { blip(120, 0.08, "square", 0.1); } catch (e) {} } else { q.st = "hold"; q.h = 0; } } else if (q.st === "draw") q.buf = 1; return true; } // Regrowth: equip then HOLD FIRE to heal; release stops
   if (hk === "hawk" && !alt) { if (q.st === "ready") { q.st = "rel"; q.t = XABT.rel; q.alt = false; } else if (q.st === "draw") q.buf = 1; return true; } // Guiding Light: FIRE launches the hawk; FIRE still down at the launch = HOLD FIRE steering (xEqTick keeps the hawk in hand while held)
   if (hk && !alt) { if (q.st === "ready") { q.st = "hold"; q.h = 0; } else if (q.st === "draw") q.buf = 1; return true; } // FIRE down: start the hold
   if (q.st === "ready") { q.st = "rel"; q.t = XABT.rel; q.alt = !!alt; } else if (q.st === "draw") q.buf = alt ? 2 : 1; return true;
@@ -29076,7 +29084,7 @@ function xEqTick(dt) {
   if (!jOn() || !running || !player || player.hp <= 0 || (mode === "five" && FV.buy > 0 && (FV.menu || !xBpOk(J.pick, J.eq.k)))) { J.eq = null; return; } // buy phase: a pending equip outside XBPA (drawn as the round reset) is dropped, its charge kept
   if (q.rot) { if (!(typeof mpAltHeld !== "undefined" && mpAltHeld) || !xRotOn(q)) q.rot = false; else { yaw = q.ry; pitch = q.rp; } } // ALT FIRE let go: the mouse turns the view again
   if (q.st === "steer") { if (!RS.hk || RS.hk.w != null || !RS.hk.hold || !fireHeld) { if (RS.hk) RS.hk.hold = false; q.st = "rec"; q.t = q.rec = xUneqT(q.k); } return; } // Guiding Light held: stays in hand until FIRE is released, the hawk pops or its flight ends (wiki), then the unequip + gun re-equip
-  if (q.st === "hold") { q.h += dt; if (!fireHeld) { q.st = "rel"; q.t = XABT.rel; q.alt = false; } return; } // releasing FIRE throws
+  if (q.st === "hold") { q.h += dt; if (xEqHold(q) === "heal") { if (!fireHeld) { q.st = "rec"; q.t = q.rec = xUneqT(q.k); xRegrowStop(); } } else if (!fireHeld) { q.st = "rel"; q.t = XABT.rel; q.alt = false; } return; } // releasing FIRE throws (Regrowth stops)
   if (xEqHold(q) === "mark" && q.st !== "rel" && q.st !== "rec" && !Number.isFinite(q.md) && q.st !== "draw") xDarkInit(q);
   if (q.st === "mark") { const held = q.dir > 0 ? fireHeld : typeof mpAltHeld !== "undefined" && mpAltHeld; q.h += dt; // Dark Cover: a quick FIRE tap casts; holding moves the marker
     if (held && q.h > XDARK.tap) q.md = Math.max(XDARK.min, Math.min(XDARK.max, q.md + q.dir * XDARK.rate * dt));
@@ -29105,9 +29113,9 @@ jKey = function (code) {
 // Dismiss (E) have no equip, but the gun is put away over the wiki 'Unequip time' (XAB_UNEQ: 0.25 / 0.2 / 0.5 / 0.6 s) from the press
 // and comes back at its Fast equip time (wiki 'Weapon Reequip Speed: Fast'): no fire meanwhile (was: the gun stayed up, a flat 0.72 s
 // cast-gesture lock). The cast gesture (XCA) is rescaled to the unequip time, then the gun's equip clip plays over VM.sw.
-const XAB_INST = { Jett: "ce", Reyna: "qe" };
-function xInstSig(k) { if (J.pick === "Jett") return k === "c" ? J.c : !!J.dash; return [J.q, (J.so && J.so.length) || 0, J.dis > 0 ? 1 : 0, J.ohT > 0 ? 1 : 0].join(); }
-function xInstCast(k, a, b) { return J.pick === "Jett" ? (k === "c" ? b < a : !a && b) : a !== b; }
+const XAB_INST = { Jett: "ce", Reyna: "qe", Raze: "q" };
+function xInstSig(k) { if (J.pick === "Jett") return k === "c" ? J.c : !!J.dash; if (J.pick === "Raze") return J.q; return [J.q, (J.so && J.so.length) || 0, J.dis > 0 ? 1 : 0, J.ohT > 0 ? 1 : 0].join(); }
+function xInstCast(k, a, b) { return J.pick === "Jett" ? (k === "c" ? b < a : !a && b) : J.pick === "Raze" ? b < a : a !== b; }
 function xInstOnline(k) { // online Reyna: the server consumes the orb (the page keeps no local orb state): cast = the orb was usable on the press
   try { if (J.pick !== "Reyna" || !(typeof NET !== "undefined" && NET.socket) || typeof netReyna === "undefined" || !netReyna) return null; const A = netReyna, n = (A.souls || []).filter((s) => Math.hypot(s.p[0] - player.x, s.p[2] - player.z) < 15).length; return n > 0 && (J.q > 0 || !!A.empress) && !(A.dismiss > 0); } catch (e) { return null; }
 }
@@ -29121,6 +29129,7 @@ function xInstTick(dt) {
 }
 { const s0 = shoot; shoot = function (hv) { // the gun is down while an ability is out or coming back
   if (jOn() && XABT.inst) return; // an instant cast is putting the gun away (xInstGo)
+  if (jOn() && J.pick === "Reyna" && J.dis > 0) return; // Dismiss: intangible, cannot shoot while active
   if (jOn() && J.eq) { if (hv || !xEqHold(J.eq)) fireHeld = false; xEqFire(!!hv); return; } // knife ALT FIRE / touch long-press = ability ALT FIRE; a hold ability keeps fireHeld to see the release
   if (jOn() && J.pick === "Sova" && J.hf > 0 && !hv) { fireHeld = false; return void xEqKey0("KeyX"); } // Hunter's Fury: FIRE shoots the next blast
   return s0.apply(this, arguments); }; }
@@ -38510,7 +38519,7 @@ function xTacOpen(o) {
   const p = xTacProj(); if (!p) return false; xTacEl(); XTAC.o = o; XTAC.on = true; XTAC.touch = false; XTAC.done = 0; XTAC.doneV = null; if (XTAC.ok) XTAC.ok.textContent = "Confirm";
   const c = p.P, fx = o.from ? o.from[0] : player.x, fz = o.from ? o.from[1] : player.z; XTAC.cx = c.X(fx); XTAC.cy = c.Z(fz);
   XTAC.title.textContent = o.name || "Select a location"; XTAC.title.style.color = o.color || "#b9a7ff";
-  XTAC.hint.textContent = xTouch ? "Tap the map, then Confirm" : "Click to confirm · Right-click / Esc / " + (o.key || "X") + " to cancel";
+  XTAC.hint.textContent = xTouch ? "Tap the map, then Confirm" : (o.hint || ("Click to confirm · Right-click / Esc / " + (o.key || "X") + " to cancel"));
   XTAC.el.style.display = "flex"; try { if (typeof fireHeld !== "undefined") fireHeld = false; } catch (e) {}
   xTacEval(); xTacDraw(true); return true;
 }
@@ -38524,7 +38533,7 @@ function xTacCancel(say1) { const o = XTAC.o; if (!XTAC.on) return; if (XTAC.don
 // input while the map is open: it owns FIRE / ALT FIRE / Esc (capture, so the gun never fires and the pause menu stays shut)
 addEventListener("mousemove", (e) => { if (!XTAC.on) return; if (document.pointerLockElement) { XTAC.cx = Math.max(0, Math.min(XTAC.W, XTAC.cx + (e.movementX || 0) * XTAC.sens)); XTAC.cy = Math.max(0, Math.min(XTAC.W, XTAC.cy + (e.movementY || 0) * XTAC.sens)); xTacEval(); } else if (e.target === XTAC.cv) XTAC.at(e.clientX, e.clientY); e.stopImmediatePropagation(); }, true); // no camera turn while the map is up
 addEventListener("mousedown", (e) => { if (!XTAC.on) return; if (e.target === XTAC.ok || e.target === XTAC.no) return; e.preventDefault(); e.stopImmediatePropagation();
-  if (e.button === 2) xTacCancel(true); else if (e.button === 0 && (document.pointerLockElement || e.target === XTAC.cv)) { if (!document.pointerLockElement) XTAC.at(e.clientX, e.clientY); XTAC.eat = true; xTacConfirm(); } }, true);
+  if (e.button === 2) { const o = XTAC.o; if (o && typeof o.alt === "function") o.alt(); else if (o && o.noRmb) { /* right-click does not cancel this cast */ } else xTacCancel(true); } else if (e.button === 0 && (document.pointerLockElement || e.target === XTAC.cv)) { if (!document.pointerLockElement) XTAC.at(e.clientX, e.clientY); XTAC.eat = true; xTacConfirm(); } }, true);
 addEventListener("mouseup", (e) => { if (XTAC.on || XTAC.eat) { if (!XTAC.on) XTAC.eat = false; if (e.target !== XTAC.ok && e.target !== XTAC.no) e.stopImmediatePropagation(); } }, true);
 addEventListener("contextmenu", (e) => { if (XTAC.on) e.preventDefault(); }, true);
 addEventListener("keydown", (e) => { if (XTAC.on && (e.key === "Escape" || e.code === "Escape")) { e.preventDefault(); e.stopImmediatePropagation(); xTacCancel(true); } }, true);
@@ -39135,7 +39144,7 @@ function a18TacLocal(k, p) { // offline mirror of the server's m.p casts
     else { const sm = a18Smoke(q, C.star.nebulaLife, C.star.nebulaR, 0x7a4fd0, 0xc9a8f2); try { if (asxNebula({ x: q.x, y: q.y, z: q.z }, C.star.nebulaR, C.star.nebulaLife) && sm) sm.visible = false; /* body z-fought the dome */ } catch (e) {} }
     SFX.ab("updraft"); fp(); return; }
   if (k === "e") { J.e--; for (let i = 0; i + 1 < p.length && i < 4; i += 2) a18Salvo(new THREE.Vector3(p[i], 0, p[i + 1])); SFX.ab("cbPop", player); fp(); return; }
-  const q = new THREE.Vector3(p[0], 0, p[1]), dd = new THREE.Vector3(p[0] - player.x, 0, p[1] - player.z); J.ult = 0; if (dd.lengthSq() < 1e-6) dd.set(-Math.sin(yaw || 0), 0, -Math.cos(yaw || 0)); a18Fx({ kind: "armag", p: q, d: dd.normalize(), t: C.armag.wind }); fp();
+  const q = new THREE.Vector3(p[0], 0, p[1]), dd = p.length >= 4 ? new THREE.Vector3(p[2] - p[0], 0, p[3] - p[1]) : new THREE.Vector3(p[0] - player.x, 0, p[1] - player.z); J.ult = 0; if (dd.lengthSq() < 1e-6) dd.set(-Math.sin(yaw || 0), 0, -Math.cos(yaw || 0)); a18Fx({ kind: "armag", p: q, d: dd.normalize(), t: C.armag.wind }); fp();
 }
 function a18StarNear(x, z, r) { let best = null, bd = r; const L = J.a18 && J.a18.starList || []; for (const s of L) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } } return best; }
 function a18StarDrop(s0) { const L = J.a18.starList; const i = L.indexOf(s0); if (i >= 0) L.splice(i, 1); if (s0.fx) s0.fx.gone = true; }
@@ -39182,19 +39191,22 @@ function a18Tac(k) { // true = key consumed; "no" = resources short; false = not
     if (NET.socket && MP.st === "game" && (MP.m5 || NET.tab)) netSend({ t: "ab", k: "x" }); // the server gates map-placed stars on its own Astral Form state
     return true; }
   if (J.pick === "Tejo") {
-    if (on && A18TAC.mode === "salvo") { if (k === "e" && A18TAC.pts && A18TAC.pts.length) { const pts = A18TAC.pts.slice(); xTacCancel(false); a18TacSend("e", pts); } return true; }
+    if (on && A18TAC.mode === "salvo") return true; /* E does not launch: ALT FIRE (right-click, o.alt) launches the picked spots */
     if (on && A18TAC.mode === "armag") return true;
     if (k === "e") { if (!(J.e > 0)) return "no";
       A18TAC.mode = "salvo"; A18TAC.pts = [];
-      if (!xTacOpen({ name: "Guided Salvo", color: "#ff8a5a", range: 45, from: [player.x, player.z], key: "E", valid: (x, z) => ({ x, y: 0, z }),
-        confirm: (x, z) => { A18TAC.pts.push(x, z); if (A18TAC.pts.length < 4) { say("Click a second target · press E to launch one", 900); return false; } const pts = A18TAC.pts.slice(); A18TAC.mode = null; A18TAC.pts = null; a18TacSend("e", pts); return true; },
+      if (!xTacOpen({ name: "Guided Salvo", color: "#ff8a5a", range: 45, from: [player.x, player.z], key: "E", hint: "Click 1-2 targets · ALT FIRE (right-click) to launch · Esc to cancel",
+        valid: (x, z) => ({ x, y: 0, z }),
+        alt: () => { if (!A18TAC.pts || !A18TAC.pts.length) { say("Click a target first", 800); return; } const pts = A18TAC.pts.slice(); xTacCancel(false); a18TacSend("e", pts); },
+        confirm: (x, z) => { if (!A18TAC.pts) A18TAC.pts = []; if (A18TAC.pts.length >= 4) { say("Two targets set · ALT FIRE to launch", 800); return false; } A18TAC.pts.push(x, z); say(A18TAC.pts.length < 4 ? "Target set · click a second or ALT FIRE to launch" : "Two targets set · ALT FIRE to launch", 900); return false; },
         cancel: () => { A18TAC.mode = null; A18TAC.pts = null; } })) { A18TAC.mode = null; return false; }
       return true; }
     if (k === "x") { if (J.ult < K().u) return "no";
-      A18TAC.mode = "armag";
-      if (!xTacOpen({ name: "Armageddon", color: "#ff5a2a", range: 52.5, from: [player.x, player.z], key: "X", valid: (x, z) => ({ x, y: 0, z }),
-        confirm: (x, z) => { A18TAC.mode = null; a18TacSend("x", [x, z]); return true; },
-        cancel: () => { A18TAC.mode = null; } })) { A18TAC.mode = null; return false; }
+      A18TAC.mode = "armag"; A18TAC.pts = [];
+      if (!xTacOpen({ name: "Armageddon", color: "#ff5a2a", range: 52.5, from: [player.x, player.z], key: "X", noRmb: true, hint: "Click the origin, then click again to aim the beam · Esc to cancel",
+        valid: (x, z) => ({ x, y: 0, z }),
+        confirm: (x, z) => { if (!A18TAC.pts || !A18TAC.pts.length) { A18TAC.pts = [x, z]; say("Origin set · click to aim the beam", 900); return false; } const pts = [A18TAC.pts[0], A18TAC.pts[1], x, z]; A18TAC.mode = null; A18TAC.pts = null; a18TacSend("x", pts); return true; },
+        cancel: () => { A18TAC.mode = null; A18TAC.pts = null; } })) { A18TAC.mode = null; return false; }
       return true; }
     return false; }
   return false; }
