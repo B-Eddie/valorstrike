@@ -1220,12 +1220,12 @@ function b5HbAdd(h) { if (h) b5HbH.push(h); return h; }
 // Cascade: long low rolling water wall with smooth blue face and white foam crest.
 function hbxCascade(p, r, life, yaw) { try {
   p = dfxPP(p); const W = r || 6.6, D = life && life.dist ? life.dist : 13, TTL = Math.max(2.4, D / 5.2 + 1.1), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, Y = yaw || 0;
-  const ux = Math.sin(Y), uz = Math.cos(Y), sx = -uz, sz = ux, H = 2.15;
+  const ux = -Math.sin(Y), uz = -Math.cos(Y), sx = -uz, sz = ux, H = 2.15;
   const cW = [0.92, 0.98, 1.0], tint = [0.03, 0.30, 0.50];
   const wkey = "b11cas_" + Math.round(W * 10) + "_" + Math.round(D * 10);
   const g = dfxGeom(wkey, function () { return b11WaveGeo2(W, H, 18, 9, 1.35, tint, cW, 24); });
   const m = b11WaveMat();
-  const root = new THREE.Mesh(g, m); root.position.set(p.x, gy, p.z); root.rotation.y = Y; root.renderOrder = 4; root.frustumCulled = false; root.raycast = function () {}; scene.add(root);
+  const root = new THREE.Mesh(g, m); root.position.set(p.x, gy, p.z); root.rotation.y = Y + Math.PI; root.renderOrder = 4; root.frustumCulled = false; root.raycast = function () {}; scene.add(root);
   const fx = dfxNew(TTL, p.x, gy + 1.0, p.z); fx.objs.push(root); fx.centerObj = root; fx.doneFns = [function () { b11WaveMatPut(m); }];
   const sm = dfxLayer(fx, "smoke", "norm", "bill", 60, true), vp = dfxLayer(fx, "vapor3", "norm", "bill", 36, true), gw = dfxLayer(fx, "magic5", "add", "bill", 16, true), tg = dfxLayer(fx, "vapor3", "norm", "ground", 40, true);
   const C = 1.35 * H * 0.44;
@@ -1235,19 +1235,19 @@ function hbxCascade(p, r, life, yaw) { try {
     const hs = 0.70 + 0.30 * Math.pow(Math.sin(u * Math.PI), 0.55), bow = 0.24 * (1 - Math.pow(2 * (u - 0.5), 2)) * Math.pow(t, 1.3);
     return { x: (u - 0.5) * W, y: Math.max(0, y * hs), z: z + bow + 0.16 * Math.sin(u * Math.PI * 3 + 0.7) * t };
   }
-  for (let i = 0; i < 10; i++) { const u = dfxRnd(i * 2.3 + 1), cp = crestPt(u, 0.80), wx = p.x + cp.x * Math.cos(Y) + cp.z * Math.sin(Y), wz = p.z - cp.x * Math.sin(Y) + cp.z * Math.cos(Y);
+  for (let i = 0; i < 10; i++) { const u = dfxRnd(i * 2.3 + 1), cp = crestPt(u, 0.80), wx = p.x - cp.x * Math.cos(Y) - cp.z * Math.sin(Y), wz = p.z + cp.x * Math.sin(Y) - cp.z * Math.cos(Y);
     dfxCard(sm, wx, gy + cp.y + 0.12, wz, -ux * 0.2, 0.35, -uz * 0.2, T0 + 0.05 + i * 0.01, 0.85, 0.85, 1.65, 0.88, 0.97, 1.0, 0.55, dfxRnd(i * 5) * 6.3, 0.7, 0, 0.1, 0.6, 0.25, 1, 1); }
   fx._ne = 0; fx._ng = 0;
   fx.tick = function (dt, age) {
     const k = Math.min(1, age / TTL), e = k <= 1 ? k * (0.92 + 0.08 * k) : 1, px = p.x + ux * D * e, pz = p.z + uz * D * e;
     const grow = 1 - Math.pow(1 - Math.min(1, age / 0.18), 2), die = Math.min(1, age / 0.12) * Math.min(1, (TTL - age) / 0.4);
-    root.position.set(px, gy, pz); fx.cx = px; fx.cz = pz;
+    if (!fx._ext) { root.position.set(px, gy, pz); fx.cx = px; fx.cz = pz; } else { px = root.position.x; pz = root.position.z; fx.cx = px; fx.cz = pz; }
     root.visible = die > 0.02; root.scale.set(0.88 + 0.12 * grow, Math.max(0.06, grow * (0.30 + 0.70 * Math.min(1, (TTL - age) / 0.35))), 0.88 + 0.12 * grow);
     m.opacity = 0.92 * die;
     const s = dfxU.value; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.055;
-      const u = dfxRnd(age * 7.1 + 1), cp = crestPt(u, 0.80 + 0.10 * dfxRnd(age * 9 + 2)), wx = px + cp.x * Math.cos(Y) + cp.z * Math.sin(Y), wz = pz - cp.x * Math.sin(Y) + cp.z * Math.cos(Y);
+      const u = dfxRnd(age * 7.1 + 1), cp = crestPt(u, 0.80 + 0.10 * dfxRnd(age * 9 + 2)), wx = px - cp.x * Math.cos(Y) - cp.z * Math.sin(Y), wz = pz + cp.x * Math.sin(Y) - cp.z * Math.cos(Y);
       dfxCardEmit(sm, wx, gy + cp.y + 0.08, wz, -ux * 0.35 + (dfxRnd(age * 11) - 0.5) * 0.25, 0.25 + dfxRnd(age * 13) * 0.25, -uz * 0.35 + (dfxRnd(age * 17) - 0.5) * 0.25, s, 0.62, 0.55, 1.45, 0.88, 0.97, 1.0, 0.66 * die, dfxRnd(age * 19) * 6.3, 0.8, 0, 0.08, 0.6, 0.25, 1, 1, 9, dfxRnd(age * 3) * 4);
-      const u2 = dfxRnd(age * 5.3 + 4), cp2 = crestPt(u2, 0.55 + 0.25 * dfxRnd(age * 7 + 3)), wx2 = px + cp2.x * Math.cos(Y) + cp2.z * Math.sin(Y), wz2 = pz - cp2.x * Math.sin(Y) + cp2.z * Math.cos(Y);
+      const u2 = dfxRnd(age * 5.3 + 4), cp2 = crestPt(u2, 0.55 + 0.25 * dfxRnd(age * 7 + 3)), wx2 = px - cp2.x * Math.cos(Y) - cp2.z * Math.sin(Y), wz2 = pz + cp2.x * Math.sin(Y) - cp2.z * Math.cos(Y);
       dfxCardEmit(vp, wx2, gy + cp2.y, wz2, -ux * 0.25, 0.12, -uz * 0.25, s, 0.48, 0.55, 1.15, 0.55, 0.84, 0.95, 0.35 * die, dfxRnd(age * 23) * 6.3, 0.6, 0, 0.12, 0.6, 0.3, 1, 1);
       if (dfxRnd(age * 31) > 0.45) dfxCardEmit(gw, px + sx * (dfxRnd(age * 29) - 0.5) * W * 0.8 - ux * 0.2, gy + H * 0.75, pz + sz * (dfxRnd(age * 29) - 0.5) * W * 0.8 - uz * 0.2, 0, 0.24, 0, s, 0.4, 0.35, 0.95, 0.70, 0.93, 1.0, 0.20 * die, 0, 1.0, 0, 0.12, 0.55, 0.3, 1, 1);
     }
@@ -1256,9 +1256,9 @@ function hbxCascade(p, r, life, yaw) { try {
     } }
   };
   const h = dfxHandle(fx); h.obj = root;
-  h.setPos = function (q) { try { root.position.set(q.x, q.y == null ? gy : q.y, q.z); fx.cx = q.x; fx.cy = (q.y == null ? gy : q.y) + 1; fx.cz = q.z; } catch (e) {} };
-  h.setDir = function (yw) { try { root.rotation.y = yw; } catch (e) {} };
-  h.move = function (x, y, z) { root.position.set(x, y, z); fx.cx = x; fx.cy = y; fx.cz = z; };
+  h.setPos = function (q) { try { fx._ext = 1; root.position.set(q.x, q.y == null ? gy : q.y, q.z); fx.cx = q.x; fx.cy = (q.y == null ? gy : q.y) + 1; fx.cz = q.z; } catch (e) {} };
+  h.setDir = function (yw) { try { root.rotation.y = yw + Math.PI; } catch (e) {} };
+  h.move = function (x, y, z) { fx._ext = 1; root.position.set(x, y, z); fx.cx = x; fx.cy = y; fx.cz = z; };
   return b5HbAdd(h);
 } catch (e) { dfxErr(e); return null; } }
 
@@ -1429,15 +1429,16 @@ function b6SageSlowOrb(x, y, z) { try {
 function b6SageSlowField(p, r, seconds) { try {
   p = dfxPP(p); var R = r || 3.5, TTL = Math.max(1, seconds || 7), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(TTL, p.x, gy + 0.35, p.z);
   var coneG = b6G("cone", function () { return new THREE.ConeGeometry(0.5, 1, 5); }), discG = b6G("frostDisc", function () { return new THREE.CylinderGeometry(1, 1, 1, 28); }), grp = new THREE.Group(); grp.position.set(p.x, gy, p.z);
-  var disc = b6M(grp, discG, dfxMeshMat("vapor3", "norm", 0xa8d8ce, 0.78, false), R * 0.95, 0.035, R * 0.95, 0, 0.03, 0); disc.renderOrder = 2;
-  var disc2 = b6M(grp, discG, dfxMeshMat("magic5", "add", 0x9fd8c8, 0.24, false), R * 0.66, 0.02, R * 0.66, 0, 0.06, 0); disc2.renderOrder = 2;
+  var disc = b6M(grp, discG, dfxMeshMat(null, "norm", 0xb4e4ee, 0.36, false), R * 0.97, 0.035, R * 0.97, 0, 0.03, 0); disc.renderOrder = 2;
+  var disc2 = b6M(grp, discG, dfxMeshMat("magic5", "add", 0x9fd8c8, 0.3, false), R * 0.86, 0.02, R * 0.86, 0, 0.06, 0); disc2.renderOrder = 2;
+  var rim1 = b6RingMesh(grp, R * 0.97, 0.075, 0xcaf4ff, 0.6), rim2 = b6RingMesh(grp, R * 0.55, 0.07, 0x9fe8ff, 0.38);
   var sh = [], mat = dfxMeshMat("vapor2", "norm", 0xb6e2d8, 0.97, false), mat2 = dfxMeshMat(null, "add", 0xd8f6ec, 0.4, false);
-  for (var i = 0; i < 12; i++) { var a = i * 2.3999, rr = R * (0.12 + 0.76 * dfxRnd(i * 1.7 + 3)), h = 0.38 + dfxRnd(i + 7) * 0.55, sx = 0.72 + dfxRnd(i + 2) * 0.48, s = b6M(grp, coneG, i % 3 === 0 ? mat2 : mat, sx, h, sx, Math.cos(a) * rr, h * 0.42, Math.sin(a) * rr);
+  for (var i = 0; i < 12; i++) { var a = i * 2.3999, rr = R * (0.12 + 0.76 * dfxRnd(i * 1.7 + 3)), h = 0.55 + dfxRnd(i + 7) * 0.75, sx = 0.72 + dfxRnd(i + 2) * 0.48, s = b6M(grp, coneG, i % 3 === 0 ? mat2 : mat, sx, h, sx, Math.cos(a) * rr, h * 0.42, Math.sin(a) * rr);
     s.rotation.set(Math.cos(a) * 0.22, a, Math.sin(a) * 0.22); s.userData = { h: h, d: (i % 9) * 0.025, sx: sx }; sh.push(s); }
   scene.add(grp); fx.objs.push(grp); fx.centerObj = grp;
   var gd = b6L(fx, "vapor3", "norm", "ground", 2, false), gl = b6L(fx, "magic5", "add", "ground", 2, false), gr = b6L(fx, "light1", "add", "ground", 2, false);
   dfxGroundAdd(gd, p.x, gy + 0.045, p.z, T0, TTL, R * 0.55, R * 1.04, 0.42, 0.7, 0.86, 0.84, 0.12, 0.6, 0, 0);
-  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, TTL, R * 0.3, R * 0.86, 0.32, 0.62, 0.95, 0.42, 0.1, 0.55, 0, 0);
+  dfxGroundAdd(gl, p.x, gy + 0.052, p.z, T0, TTL, R * 0.3, R * 0.86, 0.32, 0.62, 0.95, 0.56, 0.1, 0.55, 0, 0);
   dfxGroundAdd(gr, p.x, gy + 0.058, p.z, T0, TTL, R * 0.4, R * 0.78, 0.5, 0.72, 1.0, 0.18, 0.12, 0.55, 0, 0);
   var st = dfxLayer(fx, "star3", "add", "bill", 20, false), sm = dfxLayer(fx, "vapor2", "add", "bill", 18, false), sp = dfxLayer(fx, "spark1", "add", "bill", 22, true);
   for (var k = 0; k < 16; k++) { var a2 = k * 2.4, rr2 = R * (0.2 + 0.72 * dfxRnd(k + 5)), h2 = 0.25 + dfxRnd(k + 8) * 1.1; dfxCard(st, p.x + Math.cos(a2) * rr2, gy + h2, p.z + Math.sin(a2) * rr2, 0, 0.06, 0, T0 + 0.06 + k * 0.025, TTL * 0.9, 0.2, 0.5, 0.72, 0.92, 1.0, 0.7, a2, 0.5, 0, 0.14, 0.8, 0.25, 1, 1); }
@@ -1457,9 +1458,9 @@ function b6SageSlowField(p, r, seconds) { try {
 function b6SageHeal(x, y, z) { try {
   var px = x || 0, py = y || 0, pz = z || 0, gy = dfxGY(px, pz, py), TTL = 5, T0 = dfxU.value, G = b6G("sph", function () { return new THREE.SphereGeometry(1, 18, 12); });
   var root = new THREE.Group(); root.position.set(px, Math.min(py, gy + 0.25), pz);
-  var orb = b6M(root, G, dfxMeshMat("vapor2", "norm", 0x58e094, 0.98, false), 0.58, 0.58, 0.58, 0, 1.22, 0); orb.renderOrder = 4;
-  b6M(root, G, dfxMeshMat(null, "add", 0xd8ffe4, 0.8, false), 0.32, 0.32, 0.32, 0, 1.22, 0);
-  var halo = dfxSprite("magic5", 0x7ff0b4, 0.4, 2.8); halo.position.set(0, 1.22, 0); root.add(halo);
+  var orb = b6M(root, G, dfxMeshMat("vapor2", "norm", 0x58e094, 0.98, false), 0.2, 0.2, 0.2, 0, 1.22, 0); orb.renderOrder = 4;
+  b6M(root, G, dfxMeshMat(null, "add", 0xd8ffe4, 0.8, false), 0.11, 0.11, 0.11, 0, 1.22, 0);
+  var halo = dfxSprite("magic5", 0x7ff0b4, 0.14, 1.2); halo.position.set(0, 1.22, 0); root.add(halo);
   scene.add(root);
   var fx = dfxNew(TTL, px, gy + 1.0, pz); fx.objs.push(root); fx.b6_root = root; fx.centerObj = root;
   var gr = dfxLayer(fx, "magic5", "add", "ground", 2, false), gd = dfxLayer(fx, "vapor3", "norm", "ground", 2, false), sm = dfxLayer(fx, "vapor2", "norm", "bill", 16, false), st = dfxLayer(fx, "star3", "add", "bill", 20, false), sp = dfxLayer(fx, "spark1", "add", "bill", 24, false), col = dfxLayer(fx, "magic5", "add", "bill", 20, false), grn = dfxLayer(fx, "magic5", "add", "ground", 1, false);
@@ -1470,7 +1471,7 @@ function b6SageHeal(x, y, z) { try {
   for (var k = 0; k < 12; k++) { var a3 = k * 2.2, rr3 = 0.15 + 0.55 * dfxRnd(k + 4); dfxCard(sm, px + Math.cos(a3) * rr3, gy + 0.15, pz + Math.sin(a3) * rr3, 0, 0.3, 0, T0 + 0.06 + k * 0.05, TTL * 0.8, 0.45, 1.05, 0.36, 0.82, 0.52, 0.34, a3, 0.4, 0, 0.16, 0.8, 0.2, 1, 1); }
   for (var c = 0; c < 14; c++) { var a4 = c * 2.5, rr4 = 0.1 + 0.45 * dfxRnd(c + 6), h4 = 0.3 + dfxRnd(c + 3) * 1.7; dfxCard(col, px + Math.cos(a4) * rr4, gy + h4, pz + Math.sin(a4) * rr4, 0, 0.35, 0, T0 + 0.05 + c * 0.04, TTL * 0.86, 0.55, 1.15, 0.38, 0.86, 0.52, 0.26, a4, 0.4, 0, 0.14, 0.82, 0.22, 1, 1.7); }
   fx._ne = 0; fx.tick = function (dt, age) {
-    var g = Math.min(1, age / 0.35), die = Math.max(0, Math.min(1, (TTL - age) / 0.5)); orb.rotation.y += dt * 1.8; orb.position.y = 1.22 + Math.sin(age * 2.8) * 0.09; halo.position.y = orb.position.y; halo.scale.setScalar(2.0 * (0.8 + 0.15 * Math.sin(age * 4)));
+    var g = Math.min(1, age / 0.35), die = Math.max(0, Math.min(1, (TTL - age) / 0.5)); orb.rotation.y += dt * 1.8; orb.position.y = 1.22 + Math.sin(age * 2.8) * 0.09; halo.position.y = orb.position.y; halo.scale.setScalar(0.7 * (0.8 + 0.15 * Math.sin(age * 4)));
     fx.centerObj = root;
     fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.07; var sT = dfxU.value, a5 = dfxRnd(age * 9) * 6.3, r5 = 0.1 + 0.55 * dfxRnd(age * 7); dfxCardEmit(sp, px + Math.cos(a5) * r5, gy + 0.15, pz + Math.sin(a5) * r5, 0, 0.55, 0, sT, 0.8, 0.16, 0.03, 0.62, 0.98, 0.72, 0.7 * die, 0, 2.0, 0, 0.12, 0.62, 0.3, 1, 1); }
   };
