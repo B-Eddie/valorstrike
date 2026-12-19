@@ -13611,6 +13611,7 @@ function xCbSpin(m, v, dt) { const U = m && m.userData.cb; if (!U) return; try {
   if (v) { const s = Math.hypot(v[0], v[1], v[2]) || 1; XCB.q = XCB.q || new THREE.Quaternion(); XCB.u = XCB.u || new THREE.Vector3(); XCB.u.set(-v[0] / s, -v[1] / s, -v[2] / s);
     U.st.quaternion.setFromUnitVectors(XCB.y || (XCB.y = new THREE.Vector3(0, 1, 0)), XCB.u); U.st.position.copy(XCB.u).multiplyScalar(0.5); } }
 function xCbCloud(x, y, z, dur) { // Jett's cloud: the 3.35 m smoke body (sight / minimap read s.r); one smooth glassy sphere per the showcase, no lumps
+  if (typeof b14JettCloudBody === "function") { try { const b14h = b14JettCloudBody(x, y, z, dur); if (b14h) return b14h; } catch (e) { dfxErr(e); } }
   const G = xCbGeo(), m = jM(smokeGeo, xCbM()); m.position.set(x, y, z); scene.add(m); const kids = [];
   // The real Cloudburst is a single smooth sphere - the old eight overlapping puffs made a lumpy silhouette the
   // showcase does not show. The body's streak texture supplies the interior billow instead; kids stays for the
@@ -21485,6 +21486,7 @@ const vyxVINE2 = "uniform float uT;uniform float uP;uniform float uSeed;varying 
 // ---- entries ----
 // Razorvine: dark thorn bramble over a glowing orange-vein bed (wiki clip)
 function vyxRazorvine(p, r, seconds) { try { const G = vyxGeos(), R = r || 6, ttl = Math.max(1, seconds || 30);
+  try { const b14h = (typeof b14VyRazorvine === "function" ? b14VyRazorvine(p, r, seconds) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const bed = new THREE.Mesh(new THREE.CircleGeometry(R, 40), vyxMat("vine", vyxVINE, 0)); bed.userData.vyxOwnGeo = true;
   bed.rotation.x = -Math.PI / 2; bed.position.set(p.x, (p.y || 0) + 0.06, p.z); bed.scale.setScalar(0.05);
   const grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0), p.z);
@@ -21499,6 +21501,7 @@ function vyxRazorvine(p, r, seconds) { try { const G = vyxGeos(), R = r || 6, tt
     thorns.forEach((t) => { const tg = Math.min(1, Math.max(0, (age - t.userData.d) / 0.3)); t.scale.set(0.16 * tg * keep, t.userData.h * tg * keep, 0.16 * tg * keep); t.material.uniforms.uP.value = die; }); }); } catch (e) { try { window.vyxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Shear: jagged-top liquid-metal wall rising out of the ground (wiki clip)
 function vyxShear(p, yaw, len, seconds) { try { const L = len || 5, H = 2.2, ttl = Math.max(1, seconds || 8);
+  try { const b14h = (typeof b14VyShear === "function" ? b14VyShear(p, yaw, len, seconds) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const pos = [], uv = [], ind = [], N = 22;
   for (let i = 0; i <= N; i++) { const u = i / N, x = (u - 0.5) * L, top = H * (0.82 + 0.18 * Math.sin(i * 2.7) * Math.sin(i * 1.3 + 2));
     pos.push(x, 0, 0, x, top, 0); uv.push(u, 0, u, 1);
@@ -21510,6 +21513,7 @@ function vyxShear(p, yaw, len, seconds) { try { const L = len || 5, H = 2.2, ttl
     wall.scale.y = Math.max(0.02, (1 - Math.pow(1 - g2, 3)) * (1 - die * die)); wall.material.uniforms.uP.value = die; }); } catch (e) { try { window.vyxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Arc Rose: small silver metal rose with magenta glow tips, pulsing (wiki clip)
 function vyxArcRose(p, seconds) { try { const G = vyxGeos(), ttl = Math.max(1, seconds || 30);
+  try { const b14h = (typeof b14VyArcRose === "function" ? b14VyArcRose(p, seconds) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.26, p.z);
   const core = new THREE.Mesh(G.sph, vyxBasic(0xd8d4e8, 0.95, false)); core.scale.setScalar(0.13); grp.add(core);
   const petals = []; for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(G.plane, vyxMat("petal", vyxPETAL, i)); m.scale.set(0.19, 0.34, 1);
@@ -21521,6 +21525,7 @@ function vyxArcRose(p, seconds) { try { const G = vyxGeos(), ttl = Math.max(1, s
   return fx; } catch (e) { try { window.vyxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Arc Rose detonation: white-gold core with radiating pink rays on a violet glow (wiki clip)
 function vyxArcRoseFlash(p) { try { const G = vyxGeos(), y = (p.y || 0) + 1.1;
+  try { const b14h = (typeof b14VyArcRoseFlash === "function" ? b14VyArcRoseFlash(p) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const core = new THREE.Mesh(G.sph, vyxBasic(0xfff2d8, 1, true)); core.scale.setScalar(0.2); core.position.set(p.x, y, p.z);
   const glow = new THREE.Mesh(G.sph, vyxBasic(0x8a5ae8, 0.4, true)); glow.scale.setScalar(0.6); glow.position.copy(core.position);
   const grp = new THREE.Group(); grp.position.copy(core.position);
@@ -21533,6 +21538,7 @@ function vyxArcRoseFlash(p) { try { const G = vyxGeos(), y = (p.y || 0) + 1.1;
     ring.scale.setScalar(0.4 + age * 8); ring.material.opacity = 0.7 * (1 - k); ring.lookAt(camera ? camera.position : core.position); }); } catch (e) { try { window.vyxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Steel Garden: branching glowing thorn vines race outward, big silver thorns erupt behind them (wiki clip)
 function vyxSteelGarden(p, r, seconds) { try { const G = vyxGeos(), R = r || 20, ttl = Math.max(1.5, seconds || 8);
+  try { const b14h = (typeof b14VySteelGarden === "function" ? b14VySteelGarden(p, r, seconds) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const grp = new THREE.Group(); grp.position.set(p.x, (p.y || 0) + 0.05, p.z);
   const vines = [], thorns = [];
   for (let i = 0; i < 9; i++) { const a0 = i * Math.PI * 2 / 9 + (i % 3) * 0.2, pts = [], N2 = 12;
@@ -22020,6 +22026,7 @@ function jfxKunai() { const grp = new THREE.Group(), geo = dfxKunaiGeoNew();
   grp.add(edge, body, fuller, shine, grip, wrap1, guard, ring, glow); grp.userData.baseScale = 2.75; grp.scale.setScalar(2.75); return grp; }
 // Cloudburst: soft rounded cloud of real vapor textures in a 3D shell + inner billow + ground light.
 function jfxCbProj() { try {
+  try { const b14h = (typeof b14JettProj === "function" ? b14JettProj() : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const fx = dfxNew(1e9, 0, 0, 0), root = new THREE.Group(); fx.objs.push(root); fx.centerObj = root;
   const core = new THREE.Mesh(dfxGeom("sph", function () { return new THREE.SphereGeometry(1, 14, 10); }), dfxSolid(0xf2fbff)); core.scale.setScalar(0.115); core.raycast = function () {}; root.add(core);
   const gl = dfxSprite("magic5", 0xbfe8ff, 0.85, 0.82); root.add(gl);
@@ -24173,11 +24180,11 @@ function b6VyseSteelGarden(p, r, seconds) { try {
 } catch (e) { dfxErr(e); return null; } }
 
 (function () {
-  if (typeof vyxShear === "function") vyxShear = b6Wrap(vyxShear, b6VyseShear);
-  if (typeof vyxArcRose === "function") vyxArcRose = b6Wrap(vyxArcRose, b6VyseArcRose);
-  if (typeof vyxArcRoseFlash === "function") vyxArcRoseFlash = b6Wrap(vyxArcRoseFlash, b6VyseArcRoseFlash);
-  if (typeof vyxRazorvine === "function") vyxRazorvine = b6Wrap(vyxRazorvine, b6VyseRazorvine);
-  if (typeof vyxSteelGarden === "function") vyxSteelGarden = b6Wrap(vyxSteelGarden, b6VyseSteelGarden);
+  if (typeof vyxShear === "function" && typeof b14VyRazorvine !== "function") vyxShear = b6Wrap(vyxShear, b6VyseShear);
+  if (typeof vyxArcRose === "function" && typeof b14VyRazorvine !== "function") vyxArcRose = b6Wrap(vyxArcRose, b6VyseArcRose);
+  if (typeof vyxArcRoseFlash === "function" && typeof b14VyRazorvine !== "function") vyxArcRoseFlash = b6Wrap(vyxArcRoseFlash, b6VyseArcRoseFlash);
+  if (typeof vyxRazorvine === "function" && typeof b14VyRazorvine !== "function") vyxRazorvine = b6Wrap(vyxRazorvine, b6VyseRazorvine);
+  if (typeof vyxSteelGarden === "function" && typeof b14VyRazorvine !== "function") vyxSteelGarden = b6Wrap(vyxSteelGarden, b6VyseSteelGarden);
 })();
 
 // Wrap end() helpers so old call sites that call yoxEnd/isoxEnd/neoxEnd with a new dfx handle also clean up.
@@ -24398,6 +24405,7 @@ function b7BlastTick(bl, age) {
 
 // Tejo: Special Delivery concussive blast - hard flash, fire core, flame tongues, sparks and dust thrown outward; no ring.
 function tjxSpecialDeliveryBoom(p) { try {
+  try { const b14h = (typeof b14TejoSpecialBoom === "function" ? b14TejoSpecialBoom(p) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, R = 5.0, G = ifxGeos(), fx = dfxNew(1.35, p.x, gy + 1.2, p.z);
   const bl = b7BlastCreate(fx, G, p.x, gy, p.z, R, 0, { flashY: 1.25 });
   const gd = dfxLayer(fx, "vapor3", "norm", "ground", 4, false), fire = dfxLayer(fx, "vapor2", "add", "bill", 40, false), sp = dfxLayer(fx, "spark1", "add", "bill", 26, false), smoke = dfxLayer(fx, "smoke", "norm", "bill", 18, false), dust = dfxLayer(fx, "vapor3", "norm", "bill", 10, false);
@@ -24419,6 +24427,7 @@ function tjxSpecialDeliveryBoom(p) { try {
 
 // Tejo: Guided Salvo missile streaks and bright concussive impact pulses (3 pulses, 0.8 s apart).
 function tjxGuidedSalvo(pts) { try {
+  try { const b14h = (typeof b14TejoGuidedSalvo === "function" ? b14TejoGuidedSalvo(pts) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   if (!pts || pts.length < 2) return null; const out = [];
   let delay = 1.25, gap = 0.8, pulses = 3;
   try { const S = A18C.salvo; if (S) { delay = Math.hypot(pts[0] - player.x, pts[1] - player.z) / (S.fly || 30) + (S.wind || 1.25); gap = S.gap || 0.8; pulses = S.pulses || 3; } } catch (e) {}
@@ -24451,6 +24460,7 @@ function tjxGuidedSalvo(pts) { try {
 
 // Tejo: Stealth Drone scan pulse.
 function tjxDroneScan(p, r) { try {
+  try { const b14h = (typeof b14TejoDroneScan === "function" ? b14TejoDroneScan(p, r) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   p = dfxPP(p); const R = r || 16, gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, h = Math.max(1.2, p.y - gy + 0.6), fx = dfxNew(1.3, p.x, gy + 0.8, p.z);
   const coneG = new THREE.CylinderGeometry(0.12, R * 0.55, h, 24, 1, true); const cone = new THREE.Mesh(coneG, dfxMeshMat("vapor3", "add", 0x3fd0c0, 0.16, false)); cone.position.set(p.x, gy + h / 2, p.z); cone.material.side = THREE.DoubleSide; scene.add(cone); fx.objs.push(cone); fx.doneFns = [function () { try { coneG.dispose(); } catch (e) {} }];
   // Real pulse: thin teal ring expands from the drone to 16 m over 0.7 s (no flat filled disc or static ring).
@@ -24464,6 +24474,7 @@ function tjxDroneScan(p, r) { try {
 
 // Tejo: Armageddon wave of explosions along the chosen line.
 function tjxArmageddonStart(p, d) { try {
+  try { const b14h = (typeof b14TejoArmageddon === "function" ? b14TejoArmageddon(p, d) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, dx = d && d.x ? d.x : 0, dz = d && d.z ? d.z : 1, fx = dfxNew(4.2, p.x + dx * 16, gy + 1, p.z + dz * 16);
   const gd = dfxLayer(fx, "vapor3", "norm", "ground", 40, false), gl = dfxLayer(fx, "magic5", "add", "ground", 28, false), fire = dfxLayer(fx, "vapor2", "add", "bill", 60, false), smoke = dfxLayer(fx, "smoke", "norm", "bill", 40, false), sp = dfxLayer(fx, "spark1", "add", "bill", 40, false);
   for (let i = 0; i < 20; i++) { const f = i * 1.6, x = p.x + dx * f, z = p.z + dz * f, b = T0 + i * 0.12; dfxGroundAdd(gd, x, gy + 0.045, z, b, 1.0, 0.6, 3.2, 0.4, 0.2, 0.06, 0.55, 0.1, 0.6, 0, 0); dfxGroundAdd(gl, x, gy + 0.052, z, b, 0.9, 0.4, 2.8, 0.9, 0.5, 0.12, 0.3, 0.1, 0.5, 0, 0);
@@ -24480,9 +24491,9 @@ try {
   var oldImp = typeof a18Imp === "function" ? a18Imp : null;
   if (oldImp) a18Imp = function (name, p, vol) { try { if (name === "Tejo_SpecialDelivery_pop") tjxSpecialDeliveryBoom(p); else if (name === "Tejo_Drone_pop") tjxDroneScan(p); } catch (e) {} return oldImp.apply(this, arguments); };
   var oldSalvo = typeof a18Salvo === "function" ? a18Salvo : null;
-  if (oldSalvo) a18Salvo = function (p) { try { if (p) tjxGuidedSalvo([p.x, p.z]); } catch (e) {} return oldSalvo.apply(this, arguments); };
+  if (oldSalvo) a18Salvo = function (p) { try { if (p && typeof b14TejoSalvoVisual !== "function") tjxGuidedSalvo([p.x, p.z]); } catch (e) {} return oldSalvo.apply(this, arguments); };
   var oldFx = typeof a18Fx === "function" ? a18Fx : null;
-  if (oldFx) a18Fx = function (e) { try { if (e && e.kind === "armag" && e.p && e.d) tjxArmageddonStart(e.p, e.d); if (e && e.kind === "sdpop") { if (e.dome) e.dome.visible = false; if (e.smoke) { e.smoke.visible = false; if (e.smoke.material) e.smoke.material.opacity = 0; } } } catch (er) {} return oldFx.apply(this, arguments); };
+  if (oldFx) a18Fx = function (e) { try { if (e && e.kind === "armag" && e.p && e.d && !(typeof J !== "undefined" && J && J.pick === "Tejo" && typeof b14TejoArmagBoom === "function")) tjxArmageddonStart(e.p, e.d); if (e && e.kind === "sdpop") { if (e.dome) e.dome.visible = false; if (e.smoke) { e.smoke.visible = false; if (e.smoke.material) e.smoke.material.opacity = 0; } } } catch (er) {} return oldFx.apply(this, arguments); };
 } catch (e) { try { window.__b7err = String(e && e.stack || e); } catch (e2) {} }
 // explicit rebinds: function declarations can be block-scoped in some builds
 try { gkxMoshBoom = b7GekkoMoshBoom; } catch (e) {}
@@ -39003,7 +39014,8 @@ function xHasteK() { try { if (typeof NET !== "undefined" && NET && NET.socket &
 function a18Deafen(sec) { try { if (typeof ac === "undefined" || !ac || typeof master === "undefined" || !master) return; const t = ac.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(0.0001, t); master.gain.setValueAtTime(S.muted ? 0 : S.vol / 100, t + sec); } catch (e) {} }/* Bassquake deafen: the mix ducks for the duration (wiki: deafened) */
 // A thrown agents-18 projectile without its own fx module (Tejo's drone / Special Delivery, KAY/O's FLASH/drive and ZERO/point ...): the orb now
 // FLIES from the hand to its point over the fuse (it used to sit at the target from the first frame) and bursts into a ground pulse when it goes off.
-function a18Orb(p, delay, fn, hide, fly) { const m = jM(orbGeo, xAdd("a18orb" + (a18Fx.n = (a18Fx.n || 0) + 1), 0xfff6e8, 1)); let from = null; if (!hide || (fly && fly.move)) { try { const f = jAim(); from = pEye().clone().addScaledVector(f, 0.9); from.y -= 0.25; } catch (e) { from = null; } } /* fly: a module orb handle with move(): it travels the same path (Seize / Haunt used to hang at the caster's head, the camera inside it) */ if (fly && fly.move && from) { try { fly.move(from.x, from.y, from.z); } catch (e) {} } m.position.copy(from || p); if (from) m.scale.setScalar(0.6); scene.add(m); if (hide) m.visible = false;
+function a18Orb(p, delay, fn, hide, fly) {
+  try { const b14h = (typeof b14KayoOrb === "function" ? b14KayoOrb(p, delay, fn, hide, fly) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); } const m = jM(orbGeo, xAdd("a18orb" + (a18Fx.n = (a18Fx.n || 0) + 1), 0xfff6e8, 1)); let from = null; if (!hide || (fly && fly.move)) { try { const f = jAim(); from = pEye().clone().addScaledVector(f, 0.9); from.y -= 0.25; } catch (e) { from = null; } } /* fly: a module orb handle with move(): it travels the same path (Seize / Haunt used to hang at the caster's head, the camera inside it) */ if (fly && fly.move && from) { try { fly.move(from.x, from.y, from.z); } catch (e) {} } m.position.copy(from || p); if (from) m.scale.setScalar(0.6); scene.add(m); if (hide) m.visible = false;
   a18Fx({ m, t: delay, T: Math.max(0.05, delay), from, to: p.clone(), fly: fly && fly.move ? fly : null, pop: () => { fn(); if (!hide) { try { const r = a18Ring(p, 2.6, 0xfff1d0, 0.85); a18Fx({ kind: "burst", m: r, t: 0.35 }); } catch (e) {} } } }); }
 function a18Seen(P, r, dy) { const e = new RV(P.x, (P.y || 0) + 1.6, P.z), out = []; for (const t of a18BotsIn(new THREE.Vector3(P.x, 0, P.z), r, dy)) { const q = t.g.position; if (los(e, new RV(q.x, (q.y || 0) + 1, q.z))) out.push(t); } return out; } /* wiki Prowler / Wingman: chases the first enemy it SEES (a wall blocks the pick, no through-wall hunting) */
 function a18UnderFloor(x, z, y) {
@@ -39029,7 +39041,7 @@ function a18UnderPath(P, d, U) { /* Undercut ground path: 0.25 m samples, ground
 function a18BotsIn(p, r, dy) { const out = [], py = p.y > 0.06 ? p.y : (player.y || 0); /* callers that pass a flat (x, 0, z) point mean "around the caster": on a native map (floor at y 4-12) the height test against 0 never passed, so Prowler, Wingman, Annihilation and Viper's Pit found no one */ for (const b of bots) if (b.alive && Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z) < r && Math.abs(b.g.position.y - py) < (dy || 4)) out.push(b); return out; }
 function a18StripBots(p, d, dist, w) { const out = []; for (const b of bots) if (b.alive) { const q = [b.g.position.x - p.x, b.g.position.z - p.z], f = q[0] * d.x + q[1] * d.z, s = q[0] * -d.z + q[1] * d.x; if (f > 0 && f < dist && Math.abs(s) < w / 2) out.push(b); } return out; }
 function a18Blind(p, bl) { p = p.clone(); p.y += 1.3; /* the pop is head-high over the floor point a18Aim gives */ xFlashBots(p, bl); const e = pEyeTo(PE_V), v = p.clone().sub(e), l = v.length() || 0.01; if (player.hp > 0 && l < 30 && v.dot(jAim()) / l > 0.5 && los(e, p)) xFlashPlayer(p, bl); }
-function a18Ring(p, r, col, op) { const m = new THREE.Mesh(ringGeo, fireMat(col || 0xff9a3a, op == null ? 0.9 : op)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, a18Fy(p) + 0.06, p.z); m.scale.setScalar(r); scene.add(m); return m; }
+function a18Ring(p, r, col, op) { try { if (typeof J !== "undefined" && J && J.pick === "Tejo" && col === 0xff6a3a && typeof b14TejoArmagBoom === "function") { const mh = new THREE.Mesh(ringGeo, fireMat(0xff6a3a, 0)); mh.visible = false; mh.position.set(p.x, a18Fy(p) + 0.06, p.z); mh.scale.setScalar(0.001); return mh; } } catch (e) {} const m = new THREE.Mesh(ringGeo, fireMat(col || 0xff9a3a, op == null ? 0.9 : op)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, a18Fy(p) + 0.06, p.z); m.scale.setScalar(r); scene.add(m); return m; }
 // Tactical-map targeting for Astra (Astral Form) and Tejo (Guided Salvo / Armageddon). The real kits place
 // stars, salvos and the Armageddon origin from an overhead tactical view (wiki.playvalorant.com Astra "placed
 // through the Astral Form map", Tejo "select target locations on a tactical map", fetched 2026-11-03), so these
@@ -39708,6 +39720,7 @@ const A18VIS = { star: ["star", 0xb9a7ff, .9], divide: ["wall", 0x9a6ff0, .5], c
 // explosions (a18ArmagBoom: expanding fireball + shock ring + lit core), not slabs. Used offline and by the online fx row.
 let a18BoomGeo = null, a18BoomRing = null;
 function a18ArmagGroup(px, pz, dx, dz, online) {
+  try { if (typeof J !== "undefined" && J && J.pick === "Tejo" && typeof b14TejoArmagBoom === "function") return { grp: new THREE.Group(), segs: [], flash: [], fired: [] }; } catch (e) {}
   const AG = A18C.armag, grp = new THREE.Group(), pts = [], rx = -dz, rz = dx, hw = AG.w / 2;
   const gy = (x, z) => { try { const g = groundAt(x, z, 0.3, typeof player !== "undefined" ? player.y : 3); return Number.isFinite(g) ? g + 0.08 : 0.08; } catch (err) { return 0.08; } };
   const P = (f, sd) => { const x = px + dx * f + rx * sd, z = pz + dz * f + rz * sd; return [x, gy(x, z), z]; };
@@ -39809,6 +39822,7 @@ function a18AfterBoom(x, y, z) { try { a18AfterCracks(x, y + 0.2, z); } catch (e
 // Breach Flashpoint (wiki Flashpoint clip): a small orange orb with a thin blue ring that bursts into a white-orange flare with long radiating light rays.
 let a18FlareTex = null;
 function a18Flare(p, size) {
+  try { if (typeof J !== "undefined" && J && J.pick === "KAY/O" && typeof b14KayoFlash === "function") { b14KayoFlash(p, size); return; } } catch (e) { dfxErr(e); }
   if (!a18FlareTex) { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "rgba(255,244,200,1)"); gr.addColorStop(0.12, "rgba(255,176,60,0.95)"); gr.addColorStop(0.5, "rgba(255,110,20,0.22)"); gr.addColorStop(1, "rgba(255,120,60,0)"); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + Math.random() * 0.2, l = 70 + Math.random() * 58, w = 0.035 + Math.random() * 0.05; g.fillStyle = "rgba(255,190,80," + (0.45 + Math.random() * 0.4) + ")"; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.cos(a - w) * l, 128 + Math.sin(a - w) * l); g.lineTo(128 + Math.cos(a) * (l + 12), 128 + Math.sin(a) * (l + 12)); g.lineTo(128 + Math.cos(a + w) * l, 128 + Math.sin(a + w) * l); g.closePath(); g.fill(); }
     a18FlareTex = new THREE.CanvasTexture(c); }
@@ -39821,6 +39835,7 @@ function a18Flare(p, size) {
   a18Fx({ kind: "flare", sp, age: 0, life: 0.45, size: size || 6 });
 }
 function a18ArmagBoom(x, gy, z, size) {
+  try { if (typeof J !== "undefined" && J && J.pick === "Tejo" && typeof b14TejoArmagBoom === "function") { const hb = b14TejoArmagBoom(x, gy, z, size); if (hb) return hb; } } catch (e) { try { dfxErr(e); } catch (e2) {} }
   size = size || 1;
   if (!a18BoomGeo) { a18BoomGeo = new THREE.SphereGeometry(1, 14, 10); a18BoomRing = new THREE.RingGeometry(0.85, 1, 28); a18BoomRing.rotateX(-Math.PI / 2); }
   const core = new THREE.Mesh(a18BoomGeo, new THREE.MeshBasicMaterial({ color: 0xffb030, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -39925,6 +39940,7 @@ function a18SalvoMissiles(p, delay, gap, n) { try { const gy = groundAt(p.x, p.z
     const from = new THREE.Vector3(p.x - 7 + Math.random() * 2, y0 + 34, p.z - 4), to = new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.2, y0 + 0.2, p.z + (Math.random() - 0.5) * 1.2);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.clone().sub(to).normalize()); A18SM.push({ m, t: -(delay + i * gap - 0.45), dur: 0.45, from, to }); } } catch (e) {} }
 function a18Salvo(p) {
+  try { if (typeof J !== "undefined" && J && J.pick === "Tejo" && typeof b14TejoSalvoVisual === "function") b14TejoSalvoVisual(p); } catch (e) { try { dfxErr(e); } catch (e2) {} }
   const S = A18C.salvo, d = Math.hypot(p.x - player.x, p.z - player.z), delay = d / S.fly + S.wind;
   const o = a18Fx({ kind: "pulses", p, t: delay, gap: S.gap, left: S.pulses, r: S.r, inner: S.inner, dmg: S.dmg, dmgOut: S.dmgOut, name: "Guided Salvo" });
   for (const [r, op] of [[S.r, 0.35], [S.inner, 0.55]]) { const m = a18Ring(p, r, 0xff6a3a, op); try { const gy = groundAt(p.x, p.z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(gy)) m.position.y = gy + 0.05; } catch (err) {} a18Fx({ kind: "burst", m, t: delay }); }
@@ -41146,6 +41162,7 @@ try { if (typeof dlxBarrierState === "function") dlxBarrierState = kadWrapFn(dlx
 // Tejo Stealth Drone: no module fx exists for this cast (generic a18Orb), so build a fly handle the
 // orb carries (a18Orb's fly protocol: move() during flight), then hover in place for sdrone.life.
 function kadSdrone(p) {
+  try { const b14h = (typeof b14TejoDrone === "function" ? b14TejoDrone(p) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   var grp = new THREE.Group();
   grp.position.set(p.x, (p.y || 0) + 1.2, p.z);
   scene.add(grp);
@@ -42323,6 +42340,7 @@ function b8FLWallGeo(LEN, back, plan, side, base, H, dir, yw) {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind); return g;
 }
 function neoxFastLane(o, yaw, seconds) { try {
+  try { const b14h = (typeof b14NeonFastLane === "function" ? b14NeonFastLane(o, yaw, seconds) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const origin = dfxPP(o), yw = yaw || 0, ttl = Math.max(0.6, seconds || 6);
   const dir = { x: -Math.sin(yw), z: -Math.cos(yw) };
   let plan = null; try { if (typeof neoxFLPlan === "function") plan = neoxFLPlan(origin, dir); } catch (e) {}
@@ -42352,6 +42370,7 @@ function neoxFastLane(o, yaw, seconds) { try {
 
 // Relay Bolt: clean cyan-white orb, thin trail, electric concussive ring on landing (real thin ring only).
 function neoxRelayBolt(o, p, opts) { try {
+  try { const b14h = (typeof b14NeonRelayBolt === "function" ? b14NeonRelayBolt(o, p, opts) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   opts = opts || {}; const from = dfxPP(o), to = dfxPP(p), R = opts.radius || 4.5;
   const hits = (Array.isArray(opts.hits) && opts.hits.length ? opts.hits : [{ p: to, g: to, t: opts.flyT || 0.28 }]).map(function (h) { const hp = dfxPP(h.p || to), hg = dfxPP(h.g || h.p || to); return { px: hp.x, py: hp.y, pz: hp.z, gx: hg.x, gy: hg.y, gz: hg.z, t: +h.t || 0, burst: false }; });
   const wind = Array.isArray(opts.hits) && opts.hits.length ? (opts.wind != null ? +opts.wind : 1) : 0, tr = Array.isArray(opts.tr) && opts.tr.length > 1 ? opts.tr : null;
@@ -42407,6 +42426,7 @@ function neoxRelayBolt(o, p, opts) { try {
 
 // High Gear: cyan-white body circuit arcs and sparks, no floating halo and no ground glow.
 function neoxHighGear(getPos, opts) { try {
+  try { const b14h = (typeof b14NeonHighGear === "function" ? b14NeonHighGear(getPos, opts) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const fp = !!(opts && opts.fp), root = new THREE.Group(); scene.add(root);
   const fx = dfxNew(1e9, 0, 0, 0); fx.objs.push(root); fx.centerObj = root;
   const arc = dfxLayer(fx, "arc1", "add", "bill", 28, true), sc = dfxLayer(fx, "spark4", "add", "bill", 18, true), sp = dfxLayer(fx, "spark1", "add", "bill", 10, true);
@@ -42428,6 +42448,7 @@ function neoxHighGear(getPos, opts) { try {
 
 // Overdrive: cyan-white body lightning arcs/sparks while active, no ground glow disc.
 function neoxOverdrive(p, seconds) { try {
+  try { const b14h = (typeof b14NeonOverdrive === "function" ? b14NeonOverdrive(p, seconds) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), ttl = Math.max(0.5, seconds || 12), T0 = dfxU.value, fx = dfxNew(ttl, p.x, gy + 1.15, p.z);
   const ar = dfxLayer(fx, "arc1", "add", "bill", 28, true), sp = dfxLayer(fx, "spark4", "add", "bill", 12, true), ar2 = dfxLayer(fx, "arc3", "add", "bill", 10, true);
   fx._ne = 0;
@@ -42441,6 +42462,7 @@ function neoxOverdrive(p, seconds) { try {
 
 // Overdrive beam: white-cyan jagged hitscan bolt, small impact crackle, no ground glow disc.
 function neoxOverdriveBeam(o, d, len, fp) { try {
+  try { const b14h = (typeof b14NeonOverdriveBeam === "function" ? b14NeonOverdriveBeam(o, d, len, fp) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const O = dfxPP(o), D = dfxPP(d), L = len || 12, dl = Math.hypot(D.x, D.y, D.z) || 1, ux = D.x / dl, uy = D.y / dl, uz = D.z / dl, T0 = dfxU.value;
   const ex = O.x + ux * L, ey = O.y + uy * L, ez = O.z + uz * L, K = fp ? 0.55 : 1;
   const fx = dfxNew(0.36, (O.x + ex) * 0.5, (O.y + ey) * 0.5, (O.z + ez) * 0.5);
@@ -43078,8 +43100,10 @@ function jfxBladeThrow(o, t) { try { o = dfxPP(o); t = dfxPP(t); const T0 = dfxU
 // ---------- PHOENIX ----------
 function phxBlaze(o, dir, len, o2) { return phxBlazePath([o, { x: o.x + dir.x * len, y: o.y, z: o.z + dir.z * len }], o2); }
 function phxBlazePath(pts, o2) { const op = o2 || {}; return b9FlameWall(pts, { grow: op.grow || 0.5, life: op.life || 8, height: op.height || 2.2, col: 0xff5a12, hot: 0xffd08a }); }
-function phxCurveFlight(m) { try { if (!m) return null; const h = b9Orb(m.position, 0xff8a2a, 0.22, 1.4, m); if (h) { m.visible = false; } return h; } catch (e) { dfxErr(e); return null; } }
-function phxCurvePop(p) { try { p = dfxPP(p); const h = b9Burst(p, 0xffb060, 1.5, 0.5, { hot: 0xfff0d0 }); if (h) { const fx = h.fx, T0 = dfxU.value, g = b8G("b9ring", function () { return new THREE.TorusGeometry(1, 0.035, 6, 24); }), m = new THREE.MeshBasicMaterial({ color: 0xffd8a0, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }), r = new THREE.Mesh(g, m); r.position.set(p.x, p.y, p.z); r.scale.setScalar(0.2); r.raycast = function () {}; scene.add(r); fx.objs.push(r); b8Dispose(fx, [m]); const t0 = fx.tick; fx.tick = function (dt, age) { if (t0) t0(dt, age); const k = Math.min(1, age / 0.35); r.scale.setScalar(0.2 + k * 1.1); m.opacity = 0.8 * (1 - k); r.lookAt(camera.position); }; } return h; } catch (e) { dfxErr(e); return null; } }
+function phxCurveFlight(m) { try {
+if (typeof b14PhxCurveFlight === "function") { const b14h = b14PhxCurveFlight(m); if (b14h) return b14h; } if (!m) return null; const h = b9Orb(m.position, 0xff8a2a, 0.22, 1.4, m); if (h) { m.visible = false; } return h; } catch (e) { dfxErr(e); return null; } }
+function phxCurvePop(p) { try {
+ { const b14h = (typeof b14PhxCurvePop === "function" ? b14PhxCurvePop(p) : null); if (b14h) return b14h; } p = dfxPP(p); const h = b9Burst(p, 0xffb060, 1.5, 0.5, { hot: 0xfff0d0 }); if (h) { const fx = h.fx, T0 = dfxU.value, g = b8G("b9ring", function () { return new THREE.TorusGeometry(1, 0.035, 6, 24); }), m = new THREE.MeshBasicMaterial({ color: 0xffd8a0, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }), r = new THREE.Mesh(g, m); r.position.set(p.x, p.y, p.z); r.scale.setScalar(0.2); r.raycast = function () {}; scene.add(r); fx.objs.push(r); b8Dispose(fx, [m]); const t0 = fx.tick; fx.tick = function (dt, age) { if (t0) t0(dt, age); const k = Math.min(1, age / 0.35); r.scale.setScalar(0.2 + k * 1.1); m.opacity = 0.8 * (1 - k); r.lookAt(camera.position); }; } return h; } catch (e) { dfxErr(e); return null; } }
 function phxRibMarker(p, ttl) { return b9FlamePool(p, 0.55, Math.max(1, ttl || 10), 0xff5a12, { hot: 0xffd08a }); }
 function phxRibForm(obj) { try { if (!obj) return null; const p = obj.position, fx = dfxNew(3600, p.x, p.y + 1, p.z); fx.centerObj = obj;
   const mat = new THREE.ShaderMaterial({ uniforms: { uT: dfxU, uInflate: { value: 0.045 }, uCol: { value: new THREE.Color(0xff5a12) }, uA: { value: 1.0 } }, vertexShader: DFX_GHOST_VS, fragmentShader: B8_GHOST_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
@@ -43774,6 +43798,7 @@ function hbxReckoning(p, yaw, dist, opts) { try {
 function wayxEnd(h) { dfxEnd(h); }
 function wayxReset() { b11Clear("Waylay"); }
 function wayxSaturate(o, p, opts) { try {
+  try { const b14h = (typeof b14WaySaturate === "function" ? b14WaySaturate(o, p, opts) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const O = opts || {}, flyT = O.flyT || 0.3, R = O.radius || 4.5, from = dfxPP(o), to = dfxPP(p), TTL = flyT + 3.0, T0 = dfxU.value;
   let dx = to.x - from.x, dz = to.z - from.z; const dl0 = Math.hypot(dx, dz) || 1; dx /= dl0; dz /= dl0;
   const LEN = Math.max(2.0, dl0), Y = Math.atan2(dx, dz), gy = dfxGY(from.x, from.z, from.y), AHD = 1.8, BL = Math.max(2.0, LEN - AHD);
@@ -43797,6 +43822,7 @@ function wayxSaturate(o, p, opts) { try {
   return b11Reg("Waylay", dfxHandle(fx));
 } catch (e) { dfxErr(e); return null; } }
 function wayxLightspeed(o, d, opts) { try {
+  try { const b14h = (typeof b14WayLightspeed === "function" ? b14WayLightspeed(o, d, opts) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const O = opts || {}, from = dfxPP(o), dir = dfxPP(d); dir.y = 0; const l = Math.hypot(dir.x, dir.z) || 1; dir.x /= l; dir.z /= l; const LEN = O.len || 9, TTL = 0.6, T0 = dfxU.value;
   const fx = dfxNew(TTL, from.x + dir.x * LEN * 0.5, (from.y || 0) + 1.0, from.z + dir.z * LEN * 0.5);
   const bm = dfxBeamLayer(fx, "trace1", "add", 6, false), st = dfxLayer(fx, "star3", "add", "bill", 16, false), sp = dfxLayer(fx, "spark4", "add", "bill", 26, false), tr = dfxLayer(fx, "vapor3", "norm", "bill", 20, false), gd = dfxLayer(fx, "vapor3", "norm", "ground", 16, false);
@@ -43807,6 +43833,7 @@ function wayxLightspeed(o, d, opts) { try {
   return b11Reg("Waylay", dfxHandle(fx));
 } catch (e) { dfxErr(e); return null; } }
 function wayxRefractBeacon(p) { try {
+  try { const b14h = (typeof b14WayRefractBeacon === "function" ? b14WayRefractBeacon(p) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(60, p.x, gy + 0.8, p.z);
   const cL = b11C(0xa8ff28), cW = b11C(0xf4ffd8);
   const HCOL = 6.4, WR = 0.95;
@@ -43822,6 +43849,7 @@ function wayxRefractBeacon(p) { try {
   return b11Reg("Waylay", dfxHandle(fx));
 } catch (e) { dfxErr(e); return null; } }
 function wayxRefractReturn(p) { try {
+  try { const b14h = (typeof b14WayRefractReturn === "function" ? b14WayRefractReturn(p) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(0.85, p.x, gy + 1.0, p.z);
   const bm = dfxBeamLayer(fx, "trace1", "add", 6, false), st = dfxLayer(fx, "star3", "add", "bill", 10, false), fl = dfxLayer(fx, "flare1", "add", "bill", 6, false), sp = dfxLayer(fx, "spark4", "add", "bill", 30, false), gw = dfxLayer(fx, "magic5", "add", "bill", 24, false);
   const cL = b11C(0xd8ff5a), cW = b11C(0xffffff), cV = b11C(0xa06bff), cC = b11C(0x7ae8ff);
@@ -43833,6 +43861,7 @@ function wayxRefractReturn(p) { try {
   return b11Reg("Waylay", dfxHandle(fx));
 } catch (e) { dfxErr(e); return null; } }
 function wayxConvergentPaths(o, yaw, opts) { try {
+  try { const b14h = (typeof b14WayConvergentPaths === "function" ? b14WayConvergentPaths(o, yaw, opts) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); }
   const O = opts || {}, L = O.len || 36, W = O.w || 13.5, WIND = O.wind || 1.6, LIFE = O.life || 3, TTL = WIND + LIFE + 0.5, p = dfxPP(o), gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, Y = yaw || 0;
   const dx = -Math.sin(Y), dz = -Math.cos(Y), AHD = 2.0, BL = Math.max(8, L - AHD), TS = WIND * 0.3;
   const fx = dfxNew(TTL, p.x + dx * (AHD + BL * 0.5), gy + 1.0, p.z + dz * (AHD + BL * 0.5));
@@ -45676,6 +45705,678 @@ function b13RazeBlastPack(p) { try {
   return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
 // ===== END B13 RAZE =====
 /* ---- B13 LOOK PASS END ---- */
+/* ---- B14 LOOK PASS BEGIN ---- */
+
+// ===== BATCH 14 LOOK PASS: shared helpers + Phoenix E, Jett C, Neon, Waylay, Tejo, KAY/O Q, Vyse =====
+
+// B14 shared helpers: compact geometry/material/sprite/lightning builders used by the batch 5 look pass.
+function b14Geo(k, make) { return dfxGeom("b14_" + k, make); }
+function b14Box() { return b14Geo("box", function () { return new THREE.BoxGeometry(1, 1, 1); }); }
+function b14Cyl() { return b14Geo("cyl", function () { return new THREE.CylinderGeometry(0.5, 0.5, 1, 10); }); }
+function b14Sph() { return b14Geo("sph", function () { return new THREE.SphereGeometry(1, 12, 8); }); }
+function b14Cone() { return b14Geo("cone", function () { return new THREE.ConeGeometry(0.5, 1, 10); }); }
+function b14Plane() { return b14Geo("plane", function () { return new THREE.PlaneGeometry(1, 1); }); }
+function b14Grp(fx, x, y, z, parent) { const g = new THREE.Group(); g.position.set(x || 0, y || 0, z || 0); (parent || scene).add(g); if (fx) fx.objs.push(g); return g; }
+function b14Mat(fx, color, add, op) {
+  const m = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: op == null ? 1 : op, depthWrite: !add && (op == null || op >= 0.95), blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide, fog: false, toneMapped: false });
+  if (fx) { (fx._b14m || (fx._b14m = [])).push(m); }
+  return m;
+}
+function b14Spr(fx, parent, tex, color, op, s, x, y, z, add) {
+  const mat = new THREE.SpriteMaterial({ map: dfxTexGet(tex).tex, color: color, transparent: true, opacity: op, depthWrite: false, blending: add === false ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false, toneMapped: false });
+  if (fx) (fx._b14m || (fx._b14m = [])).push(mat);
+  const sp = new THREE.Sprite(mat); sp.scale.set(s, s, 1); sp.position.set(x || 0, y || 0, z || 0); sp.raycast = function () {}; (parent || scene).add(sp); if (!parent && fx && fx.objs) fx.objs.push(sp); return sp; }
+function b14Mesh(fx, parent, geo, mat, sx, sy, sz, x, y, z, rx, ry, rz) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x || 0, y || 0, z || 0); if (rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0); m.raycast = function () {}; (parent || scene).add(m); if (!parent && fx && fx.objs) fx.objs.push(m); return m; }
+function b14Done(fx, geo) {
+  const m = fx && fx._b14m;
+  const fn = function () { try { if (m) for (let i = 0; i < m.length; i++) { try { m[i].dispose(); } catch (e) {} } if (geo) for (let i = 0; i < geo.length; i++) { try { geo[i].dispose(); } catch (e) {} } } catch (e) {} };
+  if (fx) { fx.doneFns = (fx.doneFns || []).concat([fn]); }
+}
+// A jagged lightning polyline between two points: core (white) + fringe (colored) cylinders, optional branch forks.
+function b14Bolt(fx, ax, ay, az, bx, by, bz, col, rad, segs, jag, forkCol) {
+  const grp = b14Grp(fx, 0, 0, 0); const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dy, dz) || 0.001;
+  const ux = dx / len, uy = dy / len, uz = dz / len; let px = -uz, py = 0, pz = ux; const pl = Math.hypot(px, pz) || 1; px /= pl; pz /= pl;
+  const qx = uy * pz - uz * py, qy = uz * px - ux * pz, qz = ux * py - uy * px;
+  const pts = []; const n = Math.max(2, segs || 7);
+  for (let i = 0; i <= n; i++) { const t = i / n, j = (i === 0 || i === n) ? 0 : (dfxRnd(i * 7.3 + ax + az) - 0.5) * (jag == null ? 0.4 : jag) * Math.min(1, Math.sin(t * Math.PI) * 1.6); const k = (i === 0 || i === n) ? 0 : (dfxRnd(i * 11.7 + bx) - 0.5) * (jag == null ? 0.4 : jag) * Math.min(1, Math.sin(t * Math.PI) * 1.6); pts.push([ax + dx * t + px * j + qx * k, ay + dy * t + py * j + qy * k, az + dz * t + pz * j + qz * k]); }
+  const cyl = b14Cyl(), yA = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
+  const mc = b14Mat(fx, col, true, 0.9), mw = b14Mat(fx, 0xffffff, true, 0.95);
+  function seg(a, b, r, mat) { const sx = b[0] - a[0], sy = b[1] - a[1], sz = b[2] - a[2], l = Math.hypot(sx, sy, sz) || 0.001; const m = new THREE.Mesh(cyl, mat); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); q.setFromUnitVectors(yA, new THREE.Vector3(sx / l, sy / l, sz / l)); m.quaternion.copy(q); m.scale.set(r, l, r); m.raycast = function () {}; grp.add(m); return m; }
+  for (let i = 0; i < n; i++) { seg(pts[i], pts[i + 1], rad * 2.6, mc); seg(pts[i], pts[i + 1], rad, mw); }
+  if (forkCol != null) {
+    const mf = b14Mat(fx, forkCol, true, 0.9);
+    for (let i = 1; i < n - 1; i += 2) { const a = pts[i], side = (i % 4 === 1 ? 1 : -1), fl = len * (0.1 + 0.06 * dfxRnd(i + 3)); const b = [a[0] + px * side * fl + ux * fl * 0.4, a[1] + py * side * fl + uy * fl * 0.4 + fl * 0.15, a[2] + pz * side * fl + uz * fl * 0.4]; seg(a, b, rad * 0.55, mf); }
+  }
+  return grp;
+}
+// Small ice/gold prismatic spark cards helper (radial burst in 3D from a point), pre-emitted on a static layer.
+function b14Spray(layer, x, y, z, birth, n, spd, colA, colB, s0, s1, life, grav) {
+  for (let i = 0; i < n; i++) { const th = dfxRnd(i * 3.7 + 1) * 6.283, cp = dfxRnd(i * 5.1 + 2) * 2 - 1, sn = Math.sqrt(Math.max(0, 1 - cp * cp)), v = spd * (0.45 + 0.55 * dfxRnd(i * 1.9 + 4)), c = i % 3 === 0 ? colA : colB; b13Card(layer, x, y, z, Math.cos(th) * sn * v, cp * v + 0.6, Math.sin(th) * sn * v, birth + dfxRnd(i * 2.3) * 0.06, life * (0.7 + 0.3 * dfxRnd(i + 6)), s0, s1, c[0], c[1], c[2], 0.9, { rot: th, rspd: 2.4, grav: grav || 1.2, fo: 0.5, shrink: 0.4, ax: 1, ay: 1 }); }
+}
+
+// Phoenix Curveball (E): white-hot core in an orange-amber flame orb with a bright curved ember/comet trail; the pop is a sharp orange-white flare burst.
+function b14PhxCurveFlight(m) { try {
+  if (!m || !m.position) return null; const p = m.position, fx = dfxNew(1.4, p.x, p.y, p.z), G = { sph: b14Sph(), cone: b14Cone() };
+  const root = b14Grp(fx, p.x, p.y, p.z); fx.centerObj = root;
+  const coreM = b14Mat(fx, 0xfff8e8, true, 1), shellM = b14Mat(fx, 0xff8a28, true, 0.7), shell2M = b14Mat(fx, 0xff4a12, true, 0.32), tailM = b14Mat(fx, 0xff9a34, true, 0.66), tail2M = b14Mat(fx, 0xff5014, true, 0.36);
+  b14Mesh(fx, root, G.sph, coreM, 0.105, 0.105, 0.105, 0, 0, 0);
+  b14Mesh(fx, root, G.sph, shellM, 0.185, 0.185, 0.185, 0, 0, 0);
+  b14Mesh(fx, root, G.sph, shell2M, 0.26, 0.24, 0.26, 0, 0, 0);
+  // comet flame tail streaming behind the orb (local -Z)
+  const tail = b14Mesh(fx, root, G.cone, tailM, 0.36, 1.15, 0.36, 0, 0, -0.62, -Math.PI / 2, 0, 0); tail.rotation.x = -Math.PI / 2;
+  const tail2 = b14Mesh(fx, root, G.cone, tail2M, 0.5, 0.86, 0.5, 0, 0, -0.48, -Math.PI / 2, 0, 0); tail2.rotation.x = -Math.PI / 2;
+  const gl = b14Spr(fx, root, "magic5", 0xffa040, 0.68, 0.72, 0, 0, 0), st = b14Spr(fx, root, "star3", 0xffffe0, 0.8, 0.42, 0, 0, 0);
+  const tr = dfxLayer(fx, "magic5", "add", "bill", 130, true), em = dfxLayer(fx, "spark4", "add", "bill", 100, true), sm = dfxLayer(fx, "vapor2", "norm", "bill", 50, true);
+  fx._ne = 0; let lx = p.x, ly = p.y, lz = p.z;
+  fx.tick = function (dt, age) { const q = m.position; if (q) { root.position.set(q.x, q.y, q.z); fx.cx = q.x; fx.cy = q.y; fx.cz = q.z; } const vx = q.x - lx, vy = q.y - ly, vz = q.z - lz; lx = q.x; ly = q.y; lz = q.z; const hv = Math.hypot(vx, vz); if (hv > 1e-4) root.rotation.y = Math.atan2(vx, vz);
+    gl.scale.setScalar(0.72 + 0.08 * Math.sin(age * 16)); st.scale.setScalar(0.42 + 0.07 * Math.sin(age * 21)); const fl = 0.9 + 0.18 * Math.sin(age * 27); tail.scale.set(0.36 * fl, 1.15 + 0.2 * Math.sin(age * 23), 0.36 * fl); tail2.scale.set(0.5 * fl, 0.86, 0.5 * fl); tailM.opacity = 0.62 + 0.14 * Math.sin(age * 31);
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.018; const s = dfxU.value, bx = q.x - vx * 0.7, by = q.y - vy * 0.7, bz = q.z - vz * 0.7;
+      b13E(tr, bx + (dfxRnd(age * 31) - 0.5) * 0.1, by + (dfxRnd(age * 37) - 0.5) * 0.1, bz + (dfxRnd(age * 41) - 0.5) * 0.1, -vx * 0.35 + (dfxRnd(age * 17) - 0.5) * 0.25, 0.1, -vz * 0.35 + (dfxRnd(age * 19) - 0.5) * 0.25, 0.3, 0.4, 0.08, 1.0, 0.58 + dfxRnd(age * 7) * 0.2, 0.14, 0.78, { rot: dfxRnd(age * 23) * 6.3, rspd: 1.8, fo: 0.4, shrink: 0.5 });
+      b13E(em, bx, by, bz, -vx * 0.1 + (dfxRnd(age * 43) - 0.5) * 1.4, 0.4 + dfxRnd(age * 47) * 0.9, -vz * 0.1 + (dfxRnd(age * 53) - 0.5) * 1.4, 0.34, 0.12, 0.035, 1.0, 0.66, 0.18, 0.9, { rspd: 3.6, grav: 1.8, fo: 0.4, shrink: 0.4 });
+      if (Math.sin(age * 30) > 0.2) b13E(sm, bx, by, bz, -vx * 0.15, 0.18, -vz * 0.15, 0.34, 0.26, 0.55, 0.58, 0.22, 0.06, 0.3, { rot: dfxRnd(age * 29) * 6.3, rspd: 0.8, fo: 0.55, shrink: 0.35 });
+    } };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+function b14PhxCurvePop(p) { try {
+  p = dfxPP(p); const T0 = dfxU.value, fx = dfxNew(0.72, p.x, p.y, p.z), G = { sph: b14Sph() };
+  const root = b14Grp(fx, p.x, p.y, p.z); fx.centerObj = root;
+  const core = b14Spr(fx, root, "star3", 0xfffff0, 1, 0.35, 0, 0, 0), flare = b14Spr(fx, root, "flare1", 0xffc070, 0.95, 0.5, 0, 0, 0), halo = b14Spr(fx, root, "magic5", 0xff6414, 0.55, 0.85, 0, 0, 0);
+  const cm = b14Mat(fx, 0xfff4dc, true, 0.95); const c = b14Mesh(fx, root, G.sph, cm, 0.14, 0.14, 0.14, 0, 0, 0);
+  const L = {}; for (const [k, t, b, m] of [["fl", "flare1", "add", 30], ["mg", "magic5", "add", 54], ["st", "star3", "add", 44], ["sp", "spark4", "add", 60], ["sm", "vapor2", "norm", 26]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  for (let i = 0; i < 32; i++) { const a = dfxRnd(i * 2.7 + 1) * 6.283, e = (dfxRnd(i * 3.3 + 4) - 0.5) * 2.4, v = 3.4 + dfxRnd(i * 1.7 + 6) * 5.8, ce = Math.cos(e), sx = Math.cos(a) * ce, sy = Math.sin(e), sz = Math.sin(a) * ce; b13Card(L.mg, p.x + sx * 0.1, p.y + sy * 0.1, p.z + sz * 0.1, sx * v, sy * v, sz * v, T0 + 0.01, 0.44 + dfxRnd(i) * 0.16, 0.38, 0.06, 1.0, i % 2 ? 0.86 : 0.56, i % 2 ? 0.4 : 0.16, 0.95, { rot: a, rspd: 2.0, fo: 0.45, shrink: 0.55, ax: 1, ay: 1 }); }
+  for (let i = 0; i < 24; i++) { const a = i * 0.2618 + 0.2, e = (dfxRnd(i * 4.1 + 2) - 0.5) * 1.5, v = 7.5 + dfxRnd(i + 3) * 7.0, ce = Math.cos(e), sx = Math.cos(a) * ce, sy = Math.sin(e), sz = Math.sin(a) * ce; b13Card(L.fl, p.x, p.y, p.z, sx * v, sy * v, sz * v, T0 + 0.005, 0.3, 0.34, 0.04, 1.0, 0.88, 0.55, 1.0, { rot: a, rspd: 0.8, fo: 0.35, shrink: 0.6, ax: 0.4, ay: 3.0 }); }
+  b14Spray(L.sp, p.x, p.y, p.z, T0 + 0.01, 36, 11.0, [1.0, 0.62, 0.18], [1.0, 0.92, 0.65], 0.3, 0.05, 0.7, 2.2);
+  for (let i = 0; i < 12; i++) { const a = dfxRnd(i * 2.1 + 5) * 6.283, rr = 0.35 + dfxRnd(i + 2) * 0.8; b13Card(L.sm, p.x + Math.cos(a) * rr, p.y + (dfxRnd(i * 3.7) - 0.5) * 0.8, p.z + Math.sin(a) * rr, Math.cos(a) * 0.9, 0.4, Math.sin(a) * 0.9, T0 + 0.02 + i * 0.005, 0.46, 0.7, 1.5, 0.9, 0.56, 0.3, 0.42, { rot: a, rspd: 1.2, fo: 0.5, shrink: 0.4 }); }
+  b13Card(L.mg, p.x, p.y, p.z, 0, 0, 0, T0, 0.25, 1.4, 2.8, 1.0, 0.72, 0.32, 0.9, { rot: 0, rspd: 0.6, fo: 0.3, shrink: 0.2, ax: 1, ay: 1 });
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.24), o = Math.max(0, 1 - age / 0.6); core.scale.setScalar(0.35 + k * 2.0); core.material.opacity = Math.max(0, 1 - age / 0.35); flare.scale.setScalar(0.5 + k * 2.6); flare.material.opacity = 0.95 * Math.max(0, 1 - age / 0.42); halo.scale.setScalar(0.85 + k * 3.0); halo.material.opacity = 0.55 * Math.max(0, 1 - age / 0.5); c.scale.setScalar(0.14 + k * 0.8); cm.opacity = Math.max(0, 1 - age / 0.28); root.visible = o > 0.01; };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Jett Cloudburst (C): dense off-white / light-grey billowing cloud with cool blue-grey shadows and curling wisps; instant pop at expiry.
+function b14JettCloud(x, y, z, dur) { try {
+  const ttl = Math.max(1.2, dur || 2.5), R = 3.35, T0 = dfxU.value, gy = dfxGY(x, z, y - R * 0.9), cy = Math.max(gy + R * 0.86, y || gy + R * 0.86), fx = dfxNew(ttl, x, cy, z);
+  const root = b14Grp(fx, x, cy, z); fx.centerObj = root;
+  const sm = dfxLayer(fx, "smoke", "norm", "bill", 170, true), v1 = dfxLayer(fx, "vapor1", "norm", "bill", 110, true), v2 = dfxLayer(fx, "vapor2", "norm", "bill", 100, true);
+  // dense opaque-ish off-white core so the sky does not show through the middle
+  const coreM = b14Mat(fx, 0xe8edf3, false, 0.6); coreM.depthWrite = false; const core = b14Mesh(fx, root, b14Sph(), coreM, R * 0.68, R * 0.6, R * 0.68, 0, 0, 0); core.renderOrder = 1;
+  const core2M = b14Mat(fx, 0xf4f6f9, false, 0.4); core2M.depthWrite = false; const core2 = b14Mesh(fx, root, b14Sph(), core2M, R * 0.5, R * 0.44, R * 0.5, 0, 0.05, 0);
+  // full lumpy body: dense overlapping off-white puffs, cool blue-grey underside, soft curling rim wisps
+  for (let i = 0; i < 92; i++) {
+    const yy = 1 - (2 * (i + 0.5)) / 92, a = i * 2.399963 + 0.4, rr = Math.sqrt(Math.max(0.01, 1 - yy * yy)), rad = R * (0.32 + 0.52 * Math.sqrt(dfxRnd(i * 2.7 + 3)));
+    const py = cy + yy * R * 0.7, px = x + Math.cos(a) * rr * rad, pz = z + Math.sin(a) * rr * rad, sh = 0.66 + 0.34 * Math.max(0, yy * 0.5 + 0.5);
+    const L = i % 3 === 0 ? sm : (i % 3 === 1 ? v1 : v2), sz = R * (0.54 + 0.26 * dfxRnd(i * 1.9 + 5));
+    b13Card(L, px, py, pz, Math.cos(a) * 0.06, 0.04, Math.sin(a) * 0.06, T0 + i * 0.0015, ttl * 0.97, sz, sz * 1.2, 0.9 * sh, 0.93 * sh, 0.96 * sh, 0.72, { rot: dfxRnd(i * 5.3) * 6.3, rspd: (dfxRnd(i * 7.1) - 0.5) * 0.08, fo: 0.94, shrink: 0.02, ax: 1, ay: 1 });
+  }
+  for (let i = 0; i < 34; i++) { const a = dfxRnd(i * 2.3 + 8) * 6.283, rr = R * (0.58 + 0.3 * dfxRnd(i * 1.7 + 4)), py = cy - R * 0.3 + dfxRnd(i * 3.1 + 6) * R * 0.62; b13Card(i % 2 ? sm : v2, x + Math.cos(a) * rr, py, z + Math.sin(a) * rr, Math.cos(a) * 0.05, -0.03, Math.sin(a) * 0.05, T0 + 0.02 + i * 0.002, ttl * 0.96, R * 0.56, R * 0.78, 0.72, 0.78, 0.86, 0.56, { rot: a, rspd: 0.08, fo: 0.94, shrink: 0.02 }); }
+  for (let i = 0; i < 22; i++) { const a = i * 0.2856 + 0.2, yy = (dfxRnd(i * 2.7 + 3) - 0.5) * 1.1, rr = R * (0.86 + 0.08 * dfxRnd(i + 4)); b13Card(i % 2 ? v1 : v2, x + Math.cos(a) * rr, cy + yy * R * 0.6, z + Math.sin(a) * rr, Math.cos(a) * 0.35, 0.12, Math.sin(a) * 0.35, T0 + 0.03 + i * 0.002, ttl * 0.9, R * 0.44, R * 0.72, 0.8, 0.85, 0.9, 0.44, { rot: a, rspd: 0.35, fo: 0.92, shrink: 0.06 }); }
+  const gl = b14Spr(fx, root, "magic5", 0xdfeeff, 0.14, R * 1.5, 0, 0, 0), gl2 = b14Spr(fx, root, "light1", 0xb8ccf0, 0.18, R * 2.2, 0, 0, 0);
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.32), g = 0.55 + 0.45 * (1 - Math.pow(1 - k, 3)); root.scale.setScalar(g); gl.material.opacity = 0.14 * g; gl2.material.opacity = 0.18 * g; root.visible = age < ttl - 0.02; };
+  const pl = dfxLayer(fx, "vapor2", "norm", "bill", 24, false);
+  for (let i = 0; i < 20; i++) { const a = i * 0.314 + 0.3; b13Card(pl, x + Math.cos(a) * 0.5, cy + Math.sin(i * 1.7) * 0.4, z + Math.sin(a) * 0.5, Math.cos(a) * 2.8, 0.6 + dfxRnd(i + 2) * 1.6, Math.sin(a) * 2.8, T0 + 0.01, 0.44, 1.1, 2.8, 0.86, 0.9, 0.96, 0.34, { rot: a, rspd: 0.3, fo: 0.9, shrink: 0.2 }); }
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+function b14JettCloudBody(x, y, z, dur) { try {
+  const m = jM(smokeGeo, xCbM()); m.position.set(x, y, z); scene.add(m); m.visible = false; m.userData.kids = [];
+  J.smokes.push({ m, p: m.position, t: dur, r: xSmk(m, XSMR.Jett), dep: XCB.dep, cb: 1, fo: 0.15 });
+  b14JettCloud(x, y, z, dur); try { SFX.ab("cbPop", m.position); } catch (e) {}
+  return m; } catch (e) { dfxErr(e); return null; } }
+function b14JettProj() { try {
+  const fx = dfxNew(1e9, 0, 0, 0), root = b14Grp(fx, 0, 0, 0); fx.objs[0] = root; fx.centerObj = root;
+  const coreM = b14Mat(fx, 0xf6fbff, false, 1), shellM = b14Mat(fx, 0xbfe4ff, true, 0.2);
+  b14Mesh(fx, root, b14Sph(), coreM, 0.11, 0.11, 0.11, 0, 0, 0);
+  b14Mesh(fx, root, b14Sph(), shellM, 0.23, 0.23, 0.23, 0, 0, 0);
+  const sp = b14Spr(fx, root, "magic5", 0xbfe6ff, 0.55, 0.75, 0, 0, 0), st = b14Spr(fx, root, "star3", 0xf2fbff, 0.7, 0.42, 0, 0, 0);
+  const wl = dfxLayer(fx, "vapor1", "norm", "bill", 40, true); fx._ne = 0;
+  fx.tick = function (dt, age) { root.rotation.y += dt * 6; const s = dfxU.value, p = root.position; fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.035; for (let i = 0; i < 2; i++) { const a = dfxRnd(age * 9 + i * 3.1) * 6.3; b13E(wl, p.x + Math.cos(a) * 0.12, p.y + (dfxRnd(age * 7 + i) - 0.5) * 0.12, p.z + Math.sin(a) * 0.12, -Math.cos(a) * 0.5, 0.06, -Math.sin(a) * 0.5, 0.34, 0.26, 0.8, 0.9, 0.94, 1.0, 0.5, { rot: a, rspd: 1.2, fo: 0.55, shrink: 0.4 }); } } };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Neon Fast Lane (C): two tall translucent curtains of crackling blue static with white-hot filaments, rising from her and sliding forward; no solid slabs, no flat ring.
+var B14_FL_FS = "uniform float uT;uniform float uFade;uniform float uSeed;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float x=vUv.x,y=vUv.y;float y2=y*5.0+uT*2.0;float streak=n(vec2(x*58.0+uSeed*7.0,y2*0.55));float vstr=pow(0.5+0.5*sin(x*92.0+sin(y*13.0+uT*4.0+uSeed)*2.4),7.0);float fine=pow(max(0.0,1.0-abs(fract(x*11.0+sin(y*6.0+uT*2.4+uSeed)*0.2)-0.5)*2.0),16.0);float bolt=pow(max(0.0,1.0-abs(fract(x*5.0+n(vec2(x*3.0,uT*0.8+uSeed))*0.35+uT*0.12)-0.5)*2.0),30.0);float zig=pow(max(0.0,1.0-abs(sin(y*22.0+sin(x*17.0+uT*5.0)*1.8+uSeed))),26.0);vec3 blue=vec3(0.04,0.30,0.98),cyan=vec3(0.26,0.74,1.0),hot=vec3(0.86,0.97,1.0);float body=0.3+0.36*streak;vec3 col=mix(blue,cyan,clamp(streak*0.95,0.0,1.0));col=mix(col,hot,clamp(vstr*0.75+bolt*0.35+fine*0.25+zig*0.12,0.0,1.0));float edge=smoothstep(0.0,0.025,x)*(1.0-smoothstep(0.975,1.0,x));float ends=smoothstep(0.0,0.07,y)*(1.0-smoothstep(0.84,1.0,y));float a=(body*0.42+vstr*0.38+bolt*0.22+fine*0.2+zig*0.08)*edge*ends*uFade;if(a<0.01)discard;gl_FragColor=vec4(col,clamp(a,0.0,0.72));}";
+function b14NeonFastLane(o, yaw, seconds) { try {
+  const origin = dfxPP(o), yw = yaw || 0, ttl = Math.max(1.0, seconds || 4.0), LEN = 30, back = 1.2, H = 4.2, T0 = dfxU.value;
+  const dx = -Math.sin(yw), dz = -Math.cos(yw), rx = Math.cos(yw), rz = -Math.sin(yw), gy = dfxGY(origin.x, origin.z, origin.y), baseY = Number.isFinite(origin.y) ? Math.min(origin.y, gy + 0.5) : gy;
+  const root = b14Grp(null, origin.x, baseY, origin.z); root.rotation.y = yw + Math.PI / 2;
+  const fx = dfxNew(ttl, origin.x + dx * LEN * 0.45, baseY + H * 0.5, origin.z + dz * LEN * 0.45); fx.objs.push(root); fx.centerObj = root;
+  const geos = [], mats = [], fade = { value: 0 };
+  for (let side = 0; side < 2; side++) {
+    const pg = new THREE.PlaneGeometry(LEN, H, 22, 2); pg.translate(LEN * 0.5 - back, H * 0.5, side ? 1.75 : -1.75); geos.push(pg);
+    const mat = new THREE.ShaderMaterial({ uniforms: { uT: dfxU, uFade: fade, uSeed: { value: side ? 2.17 : 0.43 } }, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}", fragmentShader: B14_FL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending }); mats.push(mat);
+    const m = new THREE.Mesh(pg, mat); m.renderOrder = 3; m.raycast = function () {}; root.add(m);
+  }
+  const ar = dfxLayer(fx, "arc1", "add", "bill", 120, false), sp = dfxLayer(fx, "spark4", "add", "bill", 70, false), st = dfxLayer(fx, "star3", "add", "bill", 30, false);
+  for (let i = 0; i < 20; i++) { const sg = i % 2 ? 1 : -1, u = dfxRnd(i * 2.7 + 3), f = (u - 0.02) * LEN, x = origin.x + dx * f + rx * sg * 1.72, z = origin.z + dz * f + rz * sg * 1.72, y = gy + 0.15 + dfxRnd(i * 3.1 + 5) * H * 0.85;
+    b13Card(i % 3 === 0 ? ar : sp, x, y, z, sg * rx * (0.3 + dfxRnd(i + 7) * 0.4), 0.4 + dfxRnd(i + 9) * 0.8, sg * rz * (0.3 + dfxRnd(i + 7) * 0.4), T0 + 0.03 + u * 0.25, 0.36 + dfxRnd(i + 4) * 0.22, i % 3 === 0 ? 0.3 : 0.12, i % 3 === 0 ? 0.62 : 0.04, 0.36, 0.78, 1.0, 0.75, { rot: dfxRnd(i * 5) * 6.3, rspd: 2.2, fo: 0.4, shrink: 0.4, ax: 1, ay: i % 3 === 0 ? 1.7 : 1 }); }
+  for (let i = 0; i < 8; i++) { const sg = i % 2 ? 1 : -1, f = 0.4 + dfxRnd(i * 3.3 + 7) * 6, x = origin.x + dx * f + rx * sg * 1.75, z = origin.z + dz * f + rz * sg * 1.75; b13Card(st, x, gy + 0.35 + dfxRnd(i + 2) * 1.6, z, 0, 0.2, 0, T0 + 0.02 + i * 0.01, 0.3, 0.34, 0.86, 0.62, 0.88, 1.0, 0.6, { rot: 0, rspd: 1.2, fo: 0.35, shrink: 0.35 }); }
+  const slide = 4.5;
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.5), e = 1 - Math.pow(1 - k, 3), die = Math.max(0, Math.min(1, (ttl - age) / 0.55)); fade.value = Math.min(1, age / 0.1) * die; root.position.set(origin.x + dx * slide * (1 - e), baseY, origin.z + dz * slide * (1 - e)); };
+  fx.doneFns = [function () { try { for (let i = 0; i < mats.length; i++) mats[i].dispose(); for (let i = 0; i < geos.length; i++) geos[i].dispose(); } catch (e) {} }];
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Neon Relay Bolt (Q): compact blue-white ball of lightning with jagged arcs; lands in a crackling blue-white concussive electric field (volumetric, no flat disc).
+function b14NeonRelayBolt(o, p, opts) { try {
+  opts = opts || {}; const from = dfxPP(o), to = dfxPP(p), R = opts.radius || 4.6, hits = (Array.isArray(opts.hits) && opts.hits.length ? opts.hits : [{ p: to, g: to, t: opts.flyT || 0.3 }]).map(function (h) { const hp = dfxPP(h.p || to), hg = dfxPP(h.g || h.p || to); return { px: hp.x, py: hp.y, pz: hp.z, gx: hg.x, gy: hg.y, gz: hg.z, t: +h.t || 0 }; });
+  const wind = Array.isArray(opts.hits) && opts.hits.length ? (opts.wind != null ? +opts.wind : 0.35) : 0, flyT = hits[hits.length - 1].t || 0.3, T0 = dfxU.value, TTL = flyT + wind + 1.9;
+  const fx = dfxNew(TTL, to.x, (to.y || 0) + 1.0, to.z), G = { sph: b14Sph(), cyl: b14Cyl() };
+  const orb = b14Grp(fx, from.x, from.y, from.z); const core = b14Mesh(fx, orb, G.sph, b14Mat(fx, 0xf2fdff, true, 1), 0.095, 0.095, 0.095, 0, 0, 0), sh = b14Mesh(fx, orb, G.sph, b14Mat(fx, 0x49b8ff, true, 0.75), 0.19, 0.19, 0.19, 0, 0, 0);
+  const osp = b14Spr(fx, orb, "flare1", 0x8fe4ff, 0.85, 0.7, 0, 0, 0), ost = b14Spr(fx, orb, "star3", 0xf2fdff, 0.85, 0.44, 0, 0, 0);
+  const trl = dfxLayer(fx, "magic5", "add", "bill", 70, true), arl = dfxLayer(fx, "arc1", "add", "bill", 60, true), arc = dfxLayer(fx, "arc3", "add", "bill", 56, true), sp = dfxLayer(fx, "spark4", "add", "bill", 70, false), vsp = dfxLayer(fx, "vs_spark", "add", "bill", 40, false);
+  for (let zi = 0; zi < hits.length; zi++) {
+    const h = hits[zi], gy = h.gy + 0.05, gx = h.gx, gz = h.gz, bt = T0 + h.t + wind;
+    const waveM = b14Mat(fx, 0x5cc8ff, true, 0.0), waveM2 = b14Mat(fx, 0xe6fbff, true, 0.0), wg = b14Geo("relayWave", function () { return new THREE.CylinderGeometry(0.5, 0.5, 1, 36, 2, true); });
+    const w1 = b14Mesh(fx, null, wg, waveM, 1, 0.7, 1, gx, gy + 0.35, gz), w2 = b14Mesh(fx, null, wg, waveM2, 0.8, 0.5, 0.8, gx, gy + 0.3, gz); w1.visible = false; w2.visible = false;
+    for (let i = 0; i < 78; i++) { const a = dfxRnd(i * 2.7 + zi * 5 + 1) * 6.283, rr = R * 0.5 * Math.pow(dfxRnd(i * 3.1 + 4), 0.75), hh = 0.06 + dfxRnd(i * 1.7 + 6) * 2.0, v = 1.6 + dfxRnd(i + 3) * 3.0;
+      b13Card(i % 4 === 0 ? arc : (i % 4 === 1 ? arl : sp), gx + Math.cos(a) * rr, gy + hh, gz + Math.sin(a) * rr, Math.cos(a) * v * 0.65, 1.4 + dfxRnd(i + 8) * 2.6, Math.sin(a) * v * 0.65, bt - 0.04 + dfxRnd(i * 2.3) * 0.12, 0.5 + dfxRnd(i * 1.9) * 0.4, i % 4 === 2 ? 0.16 : (i % 4 === 3 ? 0.5 : 0.34), i % 4 === 2 ? 0.05 : (i % 4 === 3 ? 1.25 : 0.9), i % 4 === 3 ? 1.0 : 0.5, i % 4 === 3 ? 0.94 : 0.82, 1.0, 0.92, { rot: a, rspd: 2.8, grav: 1.2, fo: 0.45, shrink: 0.45, ax: 1, ay: i % 4 === 3 ? 1 : (i % 4 === 0 ? 2.0 : 1.5) }); }
+    b14Spray(vsp, gx, gy + 0.3, gz, bt, 26, 8.5, [0.72, 0.92, 1.0], [1.0, 0.98, 0.72], 0.32, 0.06, 0.6, 1.8);
+    b13Card(arc, gx, gy + 0.9, gz, 0, 0.2, 0, bt, 0.28, 0.7, 2.6, 0.5, 0.84, 1.0, 0.9, { rot: 0.4, rspd: 1.2, fo: 0.3, shrink: 0.5, ax: 1, ay: 1.4 });
+    b13Card(sp, gx, gy + 0.7, gz, 0, 0.2, 0, bt + 0.01, 0.26, 0.5, 1.9, 0.95, 0.99, 1.0, 0.9, { rot: 1.1, rspd: 1.6, fo: 0.3, shrink: 0.5 });
+    h._w1 = w1; h._w2 = w2; h._w1m = waveM; h._w2m = waveM2; h._bt = bt;
+  }
+  fx._nt = 0;
+  fx.tick = function (dt, age) {
+    if (age < flyT) { const k = Math.min(1, age / Math.max(0.01, flyT)), x = from.x + (to.x - from.x) * k, y = from.y + (to.y - from.y) * k + Math.sin(k * 3.14159) * 0.5, z = from.z + (to.z - from.z) * k; orb.position.set(x, y, z); orb.rotation.y += dt * 14; orb.visible = true;
+      fx._nt -= dt; if (fx._nt <= 0) { fx._nt = 0.024; const s = dfxU.value; for (let k2 = 0; k2 < 2; k2++) { b13E(k2 ? arl : trl, x + (dfxRnd(age * 31 + k2) - 0.5) * 0.16, y + (dfxRnd(age * 37 + k2) - 0.5) * 0.16, z + (dfxRnd(age * 41 + k2) - 0.5) * 0.16, (dfxRnd(age * 17 + k2) - 0.5) * 0.6, 0.2, (dfxRnd(age * 19 + k2) - 0.5) * 0.6, 0.34, 0.28, 0.8, k2 ? 0.45 : 0.34, k2 ? 0.8 : 0.68, 1.0, 0.8, { rot: dfxRnd(age * 23) * 6.3, rspd: 2.4, fo: 0.45, shrink: 0.45 }); }
+        b13E(sp, x, y, z, (dfxRnd(age * 43) - 0.5) * 2.0, 0.6 + dfxRnd(age * 47) * 1.2, (dfxRnd(age * 53) - 0.5) * 2.0, 0.28, 0.12, 0.04, 0.9, 0.98, 0.76, 0.9, { rspd: 4.0, grav: 4, fo: 0.4, shrink: 0.4 }); } }
+    else orb.visible = false;
+    for (let zi = 0; zi < hits.length; zi++) { const h = hits[zi], t = age - (h.t); if (t < 0) continue; const pp = wind > 0 ? Math.max(0, Math.min(1, (t - wind) / 0.55)) : Math.min(1, t / 0.55), show = t >= wind && pp < 1;
+      h._w1.visible = show; h._w2.visible = show; if (show) { const rr = 0.6 + R * 1.05 * (1 - Math.pow(1 - pp, 2)); h._w1.scale.set(rr, 0.42 + 0.45 * (1 - pp), rr); h._w2.scale.set(rr * 0.78, 0.3 + 0.3 * (1 - pp), rr * 0.78); h._w1m.opacity = 0.24 * (1 - pp); h._w2m.opacity = 0.36 * (1 - pp); }
+      if (zi === 0 && t < wind) { const pr = t / Math.max(0.05, wind); h._w1.visible = true; h._w2.visible = true; h._w1.scale.set(0.5 + pr * 1.2, 0.32, 0.5 + pr * 1.2); h._w2.scale.set(0.4 + pr * 0.9, 0.26, 0.4 + pr * 0.9); h._w1m.opacity = 0.2 * pr; h._w2m.opacity = 0.32 * pr; }
+    }
+  };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Neon High Gear (E): full-body electric blue glow and arcs at hands, arms and feet with bright blue static sparks / footprints; no shield-like aura or flat ground ring.
+function b14NeonHighGear(getPos, opts) { try {
+  const fp = !!(opts && opts.fp), fx = dfxNew(1e9, 0, 0, 0), root = b14Grp(fx, 0, 0, 0); fx.centerObj = root;
+  const ar = dfxLayer(fx, "arc1", "add", "bill", 90, true), sp = dfxLayer(fx, "spark4", "add", "bill", 60, true), ar3 = dfxLayer(fx, "arc3", "add", "bill", 44, true), st = dfxLayer(fx, "star3", "add", "bill", 24, true), fpL = dfxLayer(fx, "magic5", "add", "bill", 60, true);
+  const hgL = b14Spr(fx, root, "magic5", 0x58c8ff, 0.42, 0.95, 0, 0, 0), hgR = b14Spr(fx, root, "magic5", 0x58c8ff, 0.42, 0.95, 0, 0, 0), hgC = b14Spr(fx, root, "magic5", 0x8fe0ff, 0.3, 1.5, 0, 0, 0);
+  fx._ne = 0; let lastFoot = -1, side = 1;
+  const cr = { x: 0, y: 0, z: 0 }, fw = { x: 0, y: 0, z: -1 }, rt = { x: 1, y: 0, z: 0 }, up = { x: 0, y: 1, z: 0 }, tmpM = new THREE.Matrix4();
+  function camBasis() { if (typeof camera === "undefined" || !camera) return false; try { tmpM.copy(camera.matrixWorld); const e = tmpM.elements; rt.x = e[0]; rt.y = e[1]; rt.z = e[2]; up.x = e[4]; up.y = e[5]; up.z = e[6]; fw.x = -e[8]; fw.y = -e[9]; fw.z = -e[10]; cr.x = camera.position.x; cr.y = camera.position.y; cr.z = camera.position.z; return true; } catch (e) { return false; } }
+  fx.tick = function (dt, age) { let p = null; try { p = typeof getPos === "function" ? getPos() : getPos; } catch (e) {} if (!p) p = root.position; const px = p.x || 0, py = p.y || 0, pz = p.z || 0, gy = dfxGY(px, pz, py), s = dfxU.value; fx.cx = px; fx.cz = pz;
+    const hasCam = fp && camBasis();
+    // blue static at the feet and trailing blue footprints on the floor
+    if (hasCam) { const hxL = cr.x + fw.x * 0.66 - rt.x * 0.36 - up.x * 0.27, hyL = cr.y + fw.y * 0.66 - rt.y * 0.36 - up.y * 0.27, hzL = cr.z + fw.z * 0.66 - rt.z * 0.36 - up.z * 0.27, hxR = cr.x + fw.x * 0.66 + rt.x * 0.36 - up.x * 0.27, hyR = cr.y + fw.y * 0.66 + rt.y * 0.36 - up.y * 0.27, hzR = cr.z + fw.z * 0.66 + rt.z * 0.36 - up.z * 0.27, pw = 0.85 + 0.15 * Math.sin(age * 9);
+      hgL.position.set(hxL, hyL, hzL); hgR.position.set(hxR, hyR, hzR); hgC.position.set(cr.x + fw.x * 1.1, cr.y + fw.y * 1.1 - up.y * 0.45, cr.z + fw.z * 1.1 - up.z * 0.45); hgL.scale.setScalar(0.95 * pw); hgR.scale.setScalar(0.95 * pw); hgC.scale.setScalar(1.5 * pw); hgL.material.opacity = 0.42; hgR.material.opacity = 0.42; hgC.material.opacity = 0.26;
+      const fx0 = cr.x + fw.x * 1.0, fy0 = cr.y - 0.95, fz0 = cr.z + fw.z * 1.0; if (Math.sin(age * 20) > 0.35) b13E(ar, fx0 - rt.x * 0.22, fy0, fz0 - rt.z * 0.22, rt.x * 0.15, 0.2, rt.z * 0.15, 0.18, 0.14, 0.28, 0.3, 0.82, 1.0, 0.75, { rot: age * 5, rspd: 2.8, fo: 0.4, shrink: 0.4, ax: 1, ay: 1.6 }); if (Math.sin(age * 20 + 2) > 0.35) b13E(ar, fx0 + rt.x * 0.22, fy0, fz0 + rt.z * 0.22, -rt.x * 0.15, 0.2, -rt.z * 0.15, 0.18, 0.14, 0.28, 0.3, 0.82, 1.0, 0.75, { rot: age * 5 + 1, rspd: 2.8, fo: 0.4, shrink: 0.4, ax: 1, ay: 1.6 }); }
+    else { hgL.material.opacity = 0; hgR.material.opacity = 0; hgC.material.opacity = 0; }
+    if (Math.floor(age * 7) !== lastFoot) { lastFoot = Math.floor(age * 7); side = -side; const tx = px + rt.x * 0.22 * side, tz = pz + rt.z * 0.22 * side; b13E(fpL, tx, gy + 0.03, tz, 0, 0, 0, 0.5, 0.28, 0.42, 0.45, 0.86, 1.0, 0.85, { rot: age * 3, rspd: 0.6, fo: 0.6, shrink: 0.35, ax: 0.8, ay: 1.4 }); }
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.055;
+      for (let k = 0; k < 2; k++) { const sd = k ? 1 : -1, a0 = age * 15 + k * 3.3, ax0 = px + rt.x * sd * 0.24, az0 = pz + rt.z * sd * 0.24;
+        b13E(ar3, ax0, gy + 0.12 + dfxRnd(a0) * 0.35, az0, sd * rt.x * 0.8 + (dfxRnd(a0 + 2) - 0.5) * 0.7, 0.5 + dfxRnd(a0 + 4) * 0.5, sd * rt.z * 0.8 + (dfxRnd(a0 + 6) - 0.5) * 0.7, 0.2, 0.16, 0.34, 0.38, 0.82, 1.0, 0.8, { rot: a0, rspd: 2.9, fo: 0.42, shrink: 0.5, ax: 1, ay: 1.6 });
+        b13E(sp, ax0, gy + 0.08 + dfxRnd(a0 + 8) * 0.4, az0, sd * (0.8 + dfxRnd(a0 + 10) * 0.9), 0.8 + dfxRnd(a0 + 12) * 1.0, (dfxRnd(a0 + 14) - 0.5) * 1.2, 0.26, 0.14, 0.05, 0.55, 0.86, 1.0, 0.85, { rspd: 4.2, grav: 5, fo: 0.42, shrink: 0.4 }); }
+      if (hasCam) { // small bright arcs around both lower arms/hands in first person + hand glow sprites above
+        for (let k = 0; k < 2; k++) { const sd = k ? 1 : -1, hx = cr.x + fw.x * 0.68 + rt.x * sd * 0.35 - up.x * 0.26, hy = cr.y + fw.y * 0.68 + rt.y * sd * 0.35 - up.y * 0.26, hz = cr.z + fw.z * 0.68 + rt.z * sd * 0.35 - up.z * 0.26;
+          b13E(ar, hx + (dfxRnd(age * 29 + k) - 0.5) * 0.1, hy + (dfxRnd(age * 31 + k) - 0.5) * 0.1, hz + (dfxRnd(age * 37 + k) - 0.5) * 0.1, -rt.x * sd * 0.3, 0.3, -rt.z * sd * 0.3, 0.2, 0.12, 0.24, 0.38, 0.82, 1.0, 0.72, { rot: age * 8 + k, rspd: 2.6, fo: 0.42, shrink: 0.5, ax: 1, ay: 1.6 });
+          if (Math.sin(age * 23 + k * 2) > 0.7) b13E(st, hx, hy, hz, 0, 0.08, 0, 0.18, 0.1, 0.24, 0.58, 0.88, 1.0, 0.55, { rot: age * 3, rspd: 1.4, fo: 0.35, shrink: 0.5 }); }
+      } else {
+        for (let k = 0; k < 2; k++) { const sd = k ? 1 : -1, a1 = age * 14 + k * 3; b13E(ar, px + rt.x * sd * 0.5, gy + 0.72 + dfxRnd(a1) * 0.8, pz + rt.z * sd * 0.5, sd * 0.3, 0.3, (dfxRnd(a1 + 3) - 0.5) * 0.5, 0.2, 0.2, 0.42, 0.4, 0.84, 1.0, 0.8, { rot: a1, rspd: 2.7, fo: 0.42, shrink: 0.5, ax: 1, ay: 1.6 }); }
+      }
+    }
+  };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Neon Overdrive (X): full-body electric blue glow with arcs/sparks at body and hands, plus yellow-white accent sparks; no ground ring.
+function b14NeonOverdrive(p, seconds) { try {
+  p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), ttl = Math.max(0.6, seconds || 12), T0 = dfxU.value, fx = dfxNew(ttl, p.x, gy + 1.15, p.z), root = b14Grp(fx, p.x, gy, p.z); fx.centerObj = root;
+  const ar = dfxLayer(fx, "arc1", "add", "bill", 70, true), sp = dfxLayer(fx, "spark4", "add", "bill", 40, true), ar3 = dfxLayer(fx, "arc3", "add", "bill", 36, true), st = dfxLayer(fx, "star3", "add", "bill", 18, true);
+  const ogL = b14Spr(fx, root, "magic5", 0x58c8ff, 0.45, 1.3, 0, 0, 0), ogR = b14Spr(fx, root, "magic5", 0x58c8ff, 0.45, 1.3, 0, 0, 0);
+  const cr = { x: 0, y: 0, z: 0 }, fw = { x: 0, y: 0, z: -1 }, rt = { x: 1, y: 0, z: 0 }, up = { x: 0, y: 1, z: 0 }, tmpM = new THREE.Matrix4();
+  function camBasis() { if (typeof camera === "undefined" || !camera) return false; try { tmpM.copy(camera.matrixWorld); const e = tmpM.elements; rt.x = e[0]; rt.y = e[1]; rt.z = e[2]; up.x = e[4]; up.y = e[5]; up.z = e[6]; fw.x = -e[8]; fw.y = -e[9]; fw.z = -e[10]; cr.x = camera.position.x; cr.y = camera.position.y; cr.z = camera.position.z; return true; } catch (e) { return false; } }
+  fx._ne = 0; const hasCam = camBasis();
+  fx.tick = function (dt, age) { const s = dfxU.value, a0 = age * 17, out = age > ttl - 0.35 ? Math.max(0, (ttl - age) / 0.35) : 1; const pw = 0.86 + 0.14 * Math.sin(age * 8);
+    if (hasCam) { const hxL = cr.x + fw.x * 0.66 - rt.x * 0.36 - up.x * 0.27, hyL = cr.y + fw.y * 0.66 - rt.y * 0.36 - up.y * 0.27, hzL = cr.z + fw.z * 0.66 - rt.z * 0.36 - up.z * 0.27, hxR = cr.x + fw.x * 0.66 + rt.x * 0.36 - up.x * 0.27, hyR = cr.y + fw.y * 0.66 + rt.y * 0.36 - up.y * 0.27, hzR = cr.z + fw.z * 0.66 + rt.z * 0.36 - up.z * 0.27; ogL.position.set(hxL, hyL, hzL); ogR.position.set(hxR, hyR, hzR); ogL.scale.setScalar(1.3 * pw); ogR.scale.setScalar(1.3 * pw); ogL.material.opacity = 0.45 * out; ogR.material.opacity = 0.45 * out; } else { ogL.material.opacity = 0; ogR.material.opacity = 0; }
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.045;
+    for (let k = 0; k < 2; k++) { const a = dfxRnd(a0 + k * 7) * 6.283, h = 0.25 + dfxRnd(a0 + 5 + k) * 1.35, r = hasCam ? 1.25 + dfxRnd(a0 + 9 + k) * 0.55 : 0.8 + dfxRnd(a0 + 9 + k) * 0.4;
+      const bx = hasCam ? cr.x + fw.x * (0.9 + dfxRnd(a0 + k * 3) * 0.8) + rt.x * Math.cos(a) * r + up.x * (h - 0.9) : p.x + Math.cos(a) * r, by = hasCam ? cr.y + fw.y * 0.9 + up.y * (h - 0.8) : gy + h, bz = hasCam ? cr.z + fw.z * 0.9 + rt.z * Math.cos(a) * r + up.z * (h - 0.9) : p.z + Math.sin(a) * r;
+      b13E(ar, bx, by, bz, -Math.sin(a) * 0.4, 0.3 + dfxRnd(a0 + 11 + k) * 0.4, Math.cos(a) * 0.4, 0.24, hasCam ? 0.34 : 0.28, hasCam ? 0.66 : 0.5, 0.36, 0.8, 1.0, 0.85 * out, { rot: dfxRnd(a0 + 13 + k) * 6.3, rspd: 2.8, fo: 0.42, shrink: 0.5, ax: 1, ay: 1.7 });
+      if (k === 0) b13E(ar3, bx, by + 0.1, bz, Math.cos(a) * 0.7, 0.3, Math.sin(a) * 0.7, 0.22, 0.26, 0.48, 0.38, 0.82, 1.0, 0.78 * out, { rot: a, rspd: 2.4, fo: 0.42, shrink: 0.5, ax: 1, ay: 1.7 });
+      if (k === 1) b13E(sp, bx, by, bz, Math.cos(a) * 1.1, 0.6, Math.sin(a) * 1.1, 0.26, 0.14, 0.05, 0.55, 0.86, 1.0, 0.85 * out, { rot: a, rspd: 4.2, grav: 5, fo: 0.42, shrink: 0.45 }); }
+    if (hasCam) { for (let k = 0; k < 2; k++) { const sd = k ? 1 : -1, hx = cr.x + fw.x * 0.68 + rt.x * sd * 0.35 - up.x * 0.26, hy = cr.y + fw.y * 0.68 + rt.y * sd * 0.35 - up.y * 0.26, hz = cr.z + fw.z * 0.68 + rt.z * sd * 0.35 - up.z * 0.26;
+      b13E(ar, hx, hy, hz, -rt.x * sd * 0.35, 0.3, -rt.z * sd * 0.35, 0.2, 0.14, 0.3, 0.36, 0.82, 1.0, 0.75 * out, { rot: a0 + k, rspd: 2.6, fo: 0.42, shrink: 0.5, ax: 1, ay: 1.6 });
+      if (Math.sin(age * 23 + k * 2) > 0.6) b13E(st, hx, hy, hz, 0, 0.08, 0, 0.18, 0.12, 0.28, 0.62, 0.9, 1.0, 0.6 * out, { rot: age * 4, rspd: 1.5, fo: 0.35, shrink: 0.5 }); } }
+    if (Math.sin(age * 27) > 0.6) b13E(st, p.x + (dfxRnd(a0 + 5) - 0.5) * 0.6, gy + 0.9 + dfxRnd(a0 + 7) * 0.6, p.z + (dfxRnd(a0 + 9) - 0.5) * 0.6, 0, 0, 0, 0.16, 0.12, 0.3, 0.95, 0.95, 0.66, 0.6 * out, { rot: age * 4, rspd: 1.2, fo: 0.35, shrink: 0.5 }); } };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Neon Overdrive beam: jagged white-blue lightning hitscan beam with cyan fringe and small yellow-white forks, muzzle and impact flashes; no flat disc.
+function b14NeonOverdriveBeam(o, d, len, fp) { try {
+  const O = dfxPP(o), D = dfxPP(d), L = Math.max(1.5, len || 12), dl = Math.hypot(D.x, D.y, D.z) || 1, ux = D.x / dl, uy = D.y / dl, uz = D.z / dl, T0 = dfxU.value, K = fp ? 0.72 : 1;
+  const ex = O.x + ux * L, ey = O.y + uy * L, ez = O.z + uz * L, fx = dfxNew(0.42, (O.x + ex) * 0.5, (O.y + ey) * 0.5, (O.z + ez) * 0.5);
+  b14Bolt(fx, O.x, O.y, O.z, ex, ey, ez, 0x4cc4ff, 0.052 * K, 11, 0.34 * K, 0xfff0a0);
+  b14Bolt(fx, O.x, O.y, O.z, ex, ey, ez, 0x9fe8ff, 0.02 * K, 8, 0.22 * K, 0xffffff);
+  const arc = dfxLayer(fx, "arc1", "add", "bill", 34, false), arc3 = dfxLayer(fx, "arc3", "add", "bill", 26, false), gl = dfxLayer(fx, "magic5", "add", "bill", 12, false), st = dfxLayer(fx, "star3", "add", "bill", 8, false), sp = dfxLayer(fx, "spark4", "add", "bill", 26, false);
+  for (let i = 1; i <= 12; i++) { const t = i / 13, x = O.x + ux * L * t, y = O.y + uy * L * t, z = O.z + uz * L * t;
+    b13Card(arc, x + (dfxRnd(i * 3.1) - 0.5) * 0.34 * K, y + (dfxRnd(i * 5.3) - 0.5) * 0.34 * K, z + (dfxRnd(i * 7.7) - 0.5) * 0.34 * K, 0, 0, 0, T0 + 0.004 + i * 0.004, 0.22, 0.42 * K, 0.78 * K, 0.42, 0.78, 1.0, 0.9, { rot: dfxRnd(i * 11) * 6.3, rspd: 3.2, fo: 0.35, shrink: 0.55, ax: 1, ay: 1.9 });
+    if (i % 3 === 0) b13Card(arc3, x, y + 0.08 * K, z, (dfxRnd(i + 2) - 0.5) * 0.6, 0.16, (dfxRnd(i + 4) - 0.5) * 0.6, T0 + 0.02 + i * 0.006, 0.2, 0.32 * K, 0.58 * K, 0.4, 0.7, 1.0, 0.76, { rot: i * 1.3, rspd: 2.6, fo: 0.35, shrink: 0.55, ax: 1, ay: 1.8 });
+    if (i % 4 === 0) b13Card(sp, x, y, z, (dfxRnd(i + 6) - 0.5) * 2.2, (dfxRnd(i + 8) - 0.5) * 1.4, (dfxRnd(i + 10) - 0.5) * 2.2, T0 + 0.01 + i * 0.005, 0.26, 0.14 * K, 0.04, 1.0, 0.92, 0.55, 0.92, { rot: 0, rspd: 3.8, grav: 1.5, fo: 0.4, shrink: 0.4 }); }
+  b13Card(gl, O.x + ux * 0.05, O.y + uy * 0.05, O.z + uz * 0.05, 0, 0, 0, T0, 0.3, 0.36 * K, 0.8 * K, 0.72, 0.92, 1.0, 0.92, { rot: 0, rspd: 2.0, fo: 0.35, shrink: 0.45 });
+  b13Card(st, O.x, O.y, O.z, 0, 0, 0, T0, 0.22, 0.26 * K, 0.66 * K, 0.96, 1.0, 0.9, 0.9, { rot: 1.1, rspd: 2.0, fo: 0.3, shrink: 0.45 });
+  b13Card(st, ex, ey, ez, 0, 0, 0, T0 + 0.015, 0.32, 0.4 * K, 1.6 * K, 0.9, 0.98, 1.0, 0.95, { rot: 0, rspd: 1.8, fo: 0.3, shrink: 0.45 });
+  b13Card(gl, ex, ey, ez, 0, 0, 0, T0 + 0.015, 0.3, 0.34 * K, 1.05 * K, 0.4, 0.72, 1.0, 0.88, { rot: 0.7, rspd: 2.3, fo: 0.35, shrink: 0.45 });
+  b14Spray(sp, ex, ey, ez, T0 + 0.02, 16, 7.5 * K, [0.6, 0.86, 1.0], [1.0, 0.95, 0.66], 0.16 * K, 0.05, 0.4, 1.6);
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Waylay Saturate (C): cluster of angular white-gold light shards around a bright core with prismatic glints; lands and bursts into radial light spokes/shards.
+function b14WaySaturate(o, p, opts) { try {
+  const O = opts || {}, flyT = Math.max(0.16, O.flyT || 0.3), R = O.radius || 6, from = dfxPP(o), to = dfxPP(p), T0 = dfxU.value, ttl = flyT + 1.3;
+  const gy = b13Ground(to.x, to.z, to.y), ty = Math.max(gy + 0.12, Number.isFinite(to.y) ? to.y : gy + 0.12);
+  const fx = dfxNew(ttl, to.x, ty + 0.8, to.z), root = b14Grp(fx, from.x, from.y, from.z); fx.centerObj = root;
+  const G = { cone: b14Cone(), box: b14Box(), sph: b14Sph() };
+  const gold = b14Mat(fx, 0xffe6a8, true, 0.95), white = b14Mat(fx, 0xfff8e0, true, 1), pink = b14Mat(fx, 0xff82d8, true, 0.85), cyan = b14Mat(fx, 0x7ae8ff, true, 0.85);
+  for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2; b14Mesh(fx, root, G.cone, i % 3 === 0 ? pink : (i % 3 === 1 ? gold : cyan), 0.17, 0.78 + (i % 2) * 0.34, 0.14, Math.cos(a) * 0.24, 0.08, Math.sin(a) * 0.24, Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55); }
+  b14Mesh(fx, root, G.sph, white, 0.18, 0.18, 0.18, 0, 0, 0);
+  const gl = b14Spr(fx, root, "magic5", 0xffe0a0, 0.85, 1.0, 0, 0, 0), st = b14Spr(fx, root, "star3", 0xfffff0, 0.9, 0.62, 0, 0, 0);
+  const L = {}; for (const [k, t, b, m] of [["st", "star3", "add", 110], ["mg", "magic5", "add", 90], ["sp", "spark4", "add", 100], ["fl", "flare1", "add", 36], ["smk", "vapor2", "norm", 26]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  // trail in flight
+  for (let i = 0; i < 14; i++) { const k = i / 14, x = from.x + (to.x - from.x) * k, y = from.y + (ty - from.y) * k + Math.sin(k * 3.14) * 0.45, z = from.z + (to.z - from.z) * k; b13Card(i % 2 ? L.st : L.sp, x, y, z, 0, 0.1, 0, T0 + k * flyT, 0.34, 0.26, 0.62, 1.0, 0.9, 0.62, 0.9, { rot: i * 1.7, rspd: 1.8, fo: 0.4, shrink: 0.5 }); }
+  // arrival: radial white-gold light spokes + shards, prismatic edges, no flat ring / lingering field
+  const bt = T0 + flyT;
+  for (let i = 0; i < 36; i++) { const a = i * 0.1745 + 0.15, v = R * (2.5 + 1.0 * dfxRnd(i + 3)), c = i % 4 === 0 ? [1.0, 0.56, 0.86] : (i % 4 === 1 ? [0.58, 0.9, 1.0] : [1.0, 0.9, 0.62]);
+    b13Card(i % 5 === 4 ? L.st : L.fl, to.x, ty + 0.3, to.z, Math.cos(a) * v, 0.5 + dfxRnd(i + 5) * 0.9, Math.sin(a) * v, bt + 0.01 + dfxRnd(i * 2.1) * 0.05, 0.62 + dfxRnd(i * 1.3) * 0.3, 0.46, 0.05, c[0], c[1], c[2], 0.96, { rot: a, rspd: 0.9, fo: 0.35, shrink: 0.55, ax: 0.5, ay: 2.8 }); }
+  for (let i = 0; i < 34; i++) { const a = dfxRnd(i * 2.9 + 1) * 6.283, v = R * (1.7 + dfxRnd(i + 4) * 1.8), c = i % 3 === 0 ? [1.0, 0.52, 0.84] : (i % 3 === 1 ? [0.56, 0.9, 1.0] : [1.0, 0.86, 0.55]);
+    b13Card(L.mg, to.x + Math.cos(a) * 0.2, ty + 0.45 + dfxRnd(i + 3) * 0.8, to.z + Math.sin(a) * 0.2, Math.cos(a) * v, 1.0 + dfxRnd(i + 7) * 1.5, Math.sin(a) * v, bt + 0.02 + i * 0.004, 0.62 + dfxRnd(i + 6) * 0.28, 0.6, 0.1, c[0], c[1], c[2], 0.94, { rot: a, rspd: 2.2, fo: 0.42, shrink: 0.55, ax: 1, ay: 1 }); }
+  b14Spray(L.sp, to.x, ty + 0.4, to.z, bt + 0.01, 42, 12.5, [1.0, 0.58, 0.86], [0.62, 0.92, 1.0], 0.32, 0.06, 0.6, 2.4);
+  for (let i = 0; i < 10; i++) { const a = i * 0.628 + 0.3, rr = 1.0 + dfxRnd(i + 2) * 1.9; b13Card(L.smk, to.x + Math.cos(a) * rr, ty + 0.25, to.z + Math.sin(a) * rr, Math.cos(a) * 1.8, 0.25, Math.sin(a) * 1.8, bt + 0.03, 0.55, 0.95, 2.3, 0.92, 0.8, 0.55, 0.32, { rot: a, rspd: 0.8, fo: 0.5, shrink: 0.45 }); }
+  b13Card(L.mg, to.x, ty + 0.5, to.z, 0, 0, 0, bt, 0.34, 1.7, 4.0, 1.0, 0.9, 0.66, 0.96, { rot: 0, rspd: 0.5, fo: 0.3, shrink: 0.4, ax: 1, ay: 1 });
+  b13Card(L.st, to.x, ty + 0.65, to.z, 0, 0, 0, bt + 0.005, 0.32, 1.25, 3.0, 1.0, 0.97, 0.82, 0.96, { rot: 1.3, rspd: 1.6, fo: 0.3, shrink: 0.45 });
+  // 3D shard cones burst outward
+  const shards = []; for (let i = 0; i < 12; i++) { const a = i * 0.5236 + 0.2, m = b14Mesh(fx, null, G.cone, i % 3 === 0 ? pink : (i % 3 === 1 ? gold : cyan), 0.16, 1.02, 0.12, to.x, ty + 0.35, to.z); m.visible = false; shards.push({ m, a }); }
+  fx.tick = function (dt, age) { const fly = Math.min(1, age / flyT), g = age < flyT ? fly : 1; root.position.set(from.x + (to.x - from.x) * fly, from.y + (ty - from.y) * fly + Math.sin(fly * 3.14159) * 0.45, from.z + (to.z - from.z) * fly); root.visible = age < flyT; root.rotation.y += dt * 5; root.scale.setScalar(1 + 0.12 * Math.sin(age * 22));
+    for (let i = 0; i < shards.length; i++) { const sh = shards[i], k = Math.max(0, Math.min(1, (age - flyT) / 0.3)); sh.m.visible = k > 0.02 && k < 1; if (sh.m.visible) { const rr = 0.35 + R * 0.88 * (1 - Math.pow(1 - k, 2)); sh.m.position.set(to.x + Math.cos(sh.a) * rr, ty + 0.3 + Math.sin(k * 3.14) * 0.85, to.z + Math.sin(sh.a) * rr); sh.m.rotation.set(Math.sin(sh.a) * 1.2 * k, 0, -Math.cos(sh.a) * 1.2 * k); sh.m.scale.set(0.16 * (1 - k * 0.5), 1.02 * (1 - k * 0.3), 0.12 * (1 - k * 0.5)); } }
+    gl.scale.setScalar(1.0 + 0.16 * Math.sin(age * 18)); st.scale.setScalar(0.62 + 0.1 * Math.sin(age * 24)); };
+  b14Done(fx); return b11Reg("Waylay", dfxHandle(fx)); } catch (e) { dfxErr(e); return null; } }
+// Waylay Lightspeed (Q): white-gold comet streak with prismatic afterimage, short trailing sparks; no portal / smoke puff.
+function b14WayLightspeed(o, d, opts) { try {
+  const O = opts || {}, from = dfxPP(o), dir = dfxPP(d); dir.y = 0; const l = Math.hypot(dir.x, dir.z) || 1; dir.x /= l; dir.z /= l; const LEN = Math.max(1.5, O.len || 9), T0 = dfxU.value, fx = dfxNew(0.8, from.x + dir.x * LEN * 0.5, (from.y || 0) + 0.9, from.z + dir.z * LEN * 0.5);
+  const y0 = (from.y || 0) + 0.85, root = b14Grp(fx, from.x, y0, from.z); root.rotation.y = Math.atan2(dir.x, dir.z);
+  const G = { cyl: b14Cyl(), cone: b14Cone(), sph: b14Sph() };
+  // comet body: white-gold head + long tapered gold streak + prismatic edges
+  const goldM = b14Mat(fx, 0xffe2a0, true, 0.95), whiteM = b14Mat(fx, 0xfff8e4, true, 1), pinkM = b14Mat(fx, 0xff7ad8, true, 0.75), cyanM = b14Mat(fx, 0x78e8ff, true, 0.75);
+  const head = b14Mesh(fx, root, G.sph, whiteM, 0.2, 0.2, 0.2, 0, 0, 0); const tail = b14Mesh(fx, root, G.cone, goldM, 0.22, LEN * 0.94, 0.22, 0, 0, -LEN * 0.47, -Math.PI / 2, 0, 0); tail.rotation.x = -Math.PI / 2;
+  const coreTail = b14Mesh(fx, root, G.cone, b14Mat(fx, 0xfff4d8, true, 0.7), 0.1, LEN * 0.7, 0.1, 0, 0, -LEN * 0.35, -Math.PI / 2, 0, 0); coreTail.rotation.x = -Math.PI / 2;
+  const t1 = b14Mesh(fx, root, G.cone, pinkM, 0.11, LEN * 0.8, 0.11, 0.16, 0.05, -LEN * 0.42, -Math.PI / 2, 0, 0); t1.rotation.x = -Math.PI / 2; const t2 = b14Mesh(fx, root, G.cone, cyanM, 0.11, LEN * 0.8, 0.11, -0.16, -0.04, -LEN * 0.42, -Math.PI / 2, 0, 0); t2.rotation.x = -Math.PI / 2;
+  pinkM.opacity = 0.55; cyanM.opacity = 0.55;
+  const gl = b14Spr(fx, root, "flare1", 0xffe0a0, 0.9, 0.82, 0, 0, 0), st = b14Spr(fx, root, "star3", 0xfffff0, 0.9, 0.5, 0, 0, 0), mg = b14Spr(fx, root, "magic5", 0xffd27a, 0.6, 1.15, 0, 0, 0);
+  const L = {}; for (const [k, t, b, m] of [["st", "star3", "add", 100], ["mg", "magic5", "add", 100], ["sp", "spark4", "add", 90], ["sm", "vapor2", "norm", 30]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  for (let i = 0; i < 30; i++) { const k = 0.03 + 0.95 * dfxRnd(i * 2.3 + 1), x = from.x + dir.x * LEN * k + (dfxRnd(i * 3.1 + 2) - 0.5) * 0.32, y = y0 + (dfxRnd(i + 4) - 0.5) * 0.42, z = from.z + dir.z * LEN * k + (dfxRnd(i * 4.7 + 5) - 0.5) * 0.32, c = i % 3 === 0 ? [1.0, 0.55, 0.86] : (i % 3 === 1 ? [0.6, 0.92, 1.0] : [1.0, 0.86, 0.5]);
+    b13Card(i % 2 ? L.st : L.mg, x, y, z, dir.x * 2.2, 0.15, dir.z * 2.2, T0 + 0.02 + k * 0.08, 0.64, 0.5, 0.1, c[0], c[1], c[2], 0.92, { rot: k * 5, rspd: 1.6, fo: 0.4, shrink: 0.5, ax: 0.5, ay: 2.2 }); }
+  for (let i = 0; i < 18; i++) { const k = 0.05 + 0.9 * dfxRnd(i * 1.7 + 3), x = from.x + dir.x * LEN * k + (dfxRnd(i * 5.1 + 2) - 0.5) * 1.1, y = y0 + (dfxRnd(i * 2.9 + 4) - 0.5) * 1.0, z = from.z + dir.z * LEN * k + (dfxRnd(i * 4.3 + 5) - 0.5) * 1.1; b13Card(L.mg, x, y, z, dir.x * 1.8, 0.2, dir.z * 1.8, T0 + 0.025 + k * 0.1, 0.74, 0.56, 0.08, 1.0, 0.86, 0.5, 0.82, { rot: k * 4, rspd: 1.8, fo: 0.4, shrink: 0.5, ax: 1, ay: 1 }); }
+  b14Spray(L.sp, from.x + dir.x * LEN * 0.88, y0, from.z + dir.z * LEN * 0.88, T0 + 0.03, 34, 9.0, [1.0, 0.58, 0.86], [0.64, 0.92, 1.0], 0.3, 0.055, 0.5, 2.0);
+  for (let i = 0; i < 8; i++) { const k = 0.15 + i * 0.1; b13Card(L.sm, from.x + dir.x * LEN * k, y0 - 0.2, from.z + dir.z * LEN * k, dir.x * 1.4, 0.2, dir.z * 1.4, T0 + 0.02 + k * 0.06, 0.42, 0.8, 1.8, 1.0, 0.9, 0.66, 0.3, { rot: k * 4, rspd: 0.6, fo: 0.55, shrink: 0.45 }); }
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.55), die = Math.max(0, Math.min(1, (0.8 - age) / 0.35)); root.position.set(from.x + dir.x * LEN * (0.1 + 0.9 * k), y0 + Math.sin(k * 3.14) * 0.12, from.z + dir.z * LEN * (0.1 + 0.9 * k)); root.visible = die > 0.01; const sc = Math.max(0.05, Math.min(1, age / 0.08)) * die; root.scale.set(Math.max(0.05, sc), Math.max(0.05, sc), Math.max(0.05, sc)); gl.material.opacity = 0.9 * die; st.material.opacity = 0.9 * die; mg.material.opacity = 0.6 * die; goldM.opacity = 0.95 * die; whiteM.opacity = die; pinkM.opacity = 0.75 * die; cyanM.opacity = 0.75 * die; };
+  b14Done(fx); return b11Reg("Waylay", dfxHandle(fx)); } catch (e) { dfxErr(e); return null; } }
+// Waylay Refract (E): small white-gold beacon on the floor, bright mote with a short vertical wisp and prismatic glints; no portal, clone or big circle.
+function b14WayRefractBeacon(p) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(60, p.x, gy + 0.6, p.z), root = b14Grp(fx, p.x, gy, p.z); fx.centerObj = root;
+  const G = { cone: b14Cone(), box: b14Box(), sph: b14Sph(), cyl: b14Cyl() };
+  const gold = b14Mat(fx, 0xffd98c, true, 0.92), white = b14Mat(fx, 0xfff8e4, true, 1), pink = b14Mat(fx, 0xff86dc, true, 0.8), cyan = b14Mat(fx, 0x7ae8ff, true, 0.8);
+  // base cluster of angular gold shards (not a flat ring)
+  for (let i = 0; i < 9; i++) { const a = i * 0.698 + 0.2; b14Mesh(fx, root, G.cone, i % 4 === 0 ? pink : (i % 4 === 1 ? cyan : gold), 0.14, 0.56 + (i % 3) * 0.16, 0.11, Math.cos(a) * 0.44, 0.24, Math.sin(a) * 0.44, Math.sin(a) * 0.48, 0, -Math.cos(a) * 0.48); }
+  b14Mesh(fx, root, G.sph, white, 0.16, 0.18, 0.16, 0, 0.24, 0);
+  const wisp = b14Mesh(fx, root, G.cone, b14Mat(fx, 0xffe4a6, true, 0.55), 0.3, 2.4, 0.3, 0, 1.45, 0);
+  const mote = b14Mesh(fx, root, G.sph, white, 0.115, 0.115, 0.115, 0, 1.95, 0); const moteG = b14Spr(fx, mote, "magic5", 0xffe2a0, 0.88, 1.2, 0, 0, 0), moteS = b14Spr(fx, mote, "star3", 0xfffff0, 0.88, 0.75, 0, 0, 0);
+  const moteF = b14Spr(fx, root, "flare1", 0xffd98c, 0.5, 2.2, 0, 1.95, 0);
+  const L = {}; for (const [k, t, b, m] of [["mg", "magic5", "add", 40], ["st", "star3", "add", 26], ["sp", "spark4", "add", 36], ["vp", "vapor2", "add", 28]]) L[k] = dfxLayer(fx, t, b, "bill", m, true);
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const pulse = 0.9 + 0.1 * Math.sin(age * 3.4), s = dfxU.value; mote.position.y = 1.94 + Math.sin(age * 2.6) * 0.09; mote.rotation.y += dt * 2.2; moteG.scale.setScalar(1.12 * pulse); moteS.scale.setScalar(0.68 * pulse); moteF.scale.setScalar(2.1 * pulse); moteF.material.opacity = 0.45 * pulse; wisp.scale.set(0.28 + 0.05 * pulse, 2.35 + 0.2 * Math.sin(age * 3.1), 0.28 + 0.05 * pulse);
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.085; for (let i = 0; i < 2; i++) { const a = dfxRnd(age * 11 + i * 3.1) * 6.3, rr = 0.24 + dfxRnd(age * 13 + i) * 0.36; b13E(i ? L.vp : L.mg, p.x + Math.cos(a) * rr, gy + 0.45 + ((age * 0.45 + i * 0.5) % 1) * 1.9, p.z + Math.sin(a) * rr, Math.cos(a) * 0.14, 0.55, Math.sin(a) * 0.14, 0.7, 0.24, 0.6, 1.0, 0.9, 0.66, i ? 0.45 : 0.8, { rot: a, rspd: 1.4, fo: 0.5, shrink: 0.4 }); }
+      b13E(L.sp, p.x + (dfxRnd(age * 17) - 0.5) * 0.8, gy + 0.3 + dfxRnd(age * 19) * 1.6, p.z + (dfxRnd(age * 23) - 0.5) * 0.8, (dfxRnd(age * 29) - 0.5) * 0.6, 0.4, (dfxRnd(age * 31) - 0.5) * 0.6, 0.34, 0.18, 0.05, age % 1 < 0.5 ? 1.0 : 0.6, age % 1 < 0.5 ? 0.6 : 0.9, age % 1 < 0.5 ? 0.86 : 1.0, 0.88, { rspd: 2.0, fo: 0.45, shrink: 0.45 }); } };
+  b14Done(fx); return b11Reg("Waylay", dfxHandle(fx)); } catch (e) { dfxErr(e); return null; } }
+// Waylay Refract return: gold-white comet mote bursts at the beacon.
+function b14WayRefractReturn(p) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(0.85, p.x, gy + 1.0, p.z), G = { sph: b14Sph() };
+  const core = b14Mesh(fx, null, G.sph, b14Mat(fx, 0xfff8e4, true, 1), 0.14, 0.14, 0.14, p.x, gy + 1.0, p.z); const gl = b14Spr(fx, null, "flare1", 0xffe0a0, 0.9, 1.4, p.x, gy + 1.0, p.z);
+  const L = {}; for (const [k, t, b, m] of [["mg", "magic5", "add", 46], ["st", "star3", "add", 36], ["sp", "spark4", "add", 46]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  for (let i = 0; i < 24; i++) { const a = i * 0.2618 + 0.2, v = 3.5 + dfxRnd(i + 2) * 4.5, c = i % 3 === 0 ? [1.0, 0.86, 0.55] : (i % 3 === 1 ? [1.0, 0.55, 0.86] : [0.62, 0.92, 1.0]); b13Card(i % 2 ? L.mg : L.st, p.x, gy + 1.0, p.z, Math.cos(a) * v, 0.8 + dfxRnd(i + 4) * 2.2, Math.sin(a) * v, T0 + 0.01, 0.44, 0.34, 0.06, c[0], c[1], c[2], 0.92, { rot: a, rspd: 2.2, fo: 0.4, shrink: 0.5, ax: 0.5, ay: 2.0 }); }
+  b14Spray(L.sp, p.x, gy + 1.0, p.z, T0, 26, 8.5, [1.0, 0.58, 0.86], [1.0, 0.92, 0.66], 0.24, 0.05, 0.55, 1.8);
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.3), die = Math.max(0, 1 - age / 0.85); core.scale.setScalar(0.14 + k * 0.5); gl.scale.setScalar(1.4 + k * 2.6); gl.material.opacity = 0.9 * die; core.material.opacity = die; };
+  b14Done(fx); return b11Reg("Waylay", dfxHandle(fx)); } catch (e) { dfxErr(e); return null; } }
+// Waylay Convergent Paths (X): rectangular white-gold light field; a white-gold central beam expands sideways to fill the lane, prismatic edges; no afterimage, no cone.
+var B14_WCP_FS = "uniform float uT;uniform float uSweep;uniform float uFade;uniform float uSeed;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float u=vUv.x,v=vUv.y;float d=abs(u-0.5)*2.0;float lead=uSweep;float inside=1.0-smoothstep(lead-0.035,lead+0.02,d);float edge=smoothstep(lead-0.09,lead-0.01,d)*inside;float core=(1.0-smoothstep(0.0,0.05,d))*inside;float ends=smoothstep(0.0,0.05,v)*(1.0-smoothstep(0.94,1.0,v));float n1=n(vec2(u*6.0+v*2.0,uSeed+v*24.0-uT*1.2));float streak=pow(0.5+0.5*sin(v*96.0-uT*12.0+sin(u*22.0+uSeed)*1.4),3.0);float streak2=pow(0.5+0.5*sin(v*40.0-uT*8.0+u*9.0),5.0);float pal=0.5+0.5*sin(u*46.0+uT*2.3+uSeed);vec3 gold=vec3(1.0,0.72,0.3),goldw=vec3(1.0,0.88,0.56),hot=vec3(1.0,0.96,0.82),pink=vec3(1.0,0.56,0.86),cyan=vec3(0.58,0.9,1.0);vec3 col=mix(gold,goldw,clamp(streak*0.55+streak2*0.4,0.0,1.0));col=mix(col,hot,clamp(streak*streak2*0.6,0.0,0.5));col=mix(col,pal<0.25?pink:cyan,clamp(edge*0.75,0.0,1.0));col=mix(col,vec3(1.0,0.94,0.76),core*0.7);float body=inside*(0.2+0.24*n1+0.24*streak+0.16*streak2);float a=clamp((body+edge*0.42+core*0.85)*ends*uFade,0.0,0.9);if(a<0.012)discard;gl_FragColor=vec4(col,a);}";
+function b14WayConvergentPaths(o, yaw, opts) { try {
+  const O = opts || {}, L = O.len || 36, W = O.w || 13.5, WIND = Math.max(0.4, O.wind || 1.2), LIFE = O.life || 3, TTL = WIND + LIFE + 0.5, p = dfxPP(o), gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, Y = yaw || 0;
+  const dx = -Math.sin(Y), dz = -Math.cos(Y), AHD = 1.8, BL = Math.max(8, L - AHD), TS = WIND * 0.25;
+  const fx = dfxNew(TTL, p.x + dx * (AHD + BL * 0.5), gy + 0.8, p.z + dz * (AHD + BL * 0.5));
+  const root = b14Grp(fx, p.x, gy, p.z); root.rotation.y = Y; fx.centerObj = root;
+  const pg = new THREE.PlaneGeometry(W, BL, 1, 1), fade = { value: 0 }, sweep = { value: 0.015 };
+  const sm = new THREE.ShaderMaterial({ uniforms: { uT: dfxU, uSweep: sweep, uFade: fade, uSeed: { value: 2.7 } }, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}", fragmentShader: B14_WCP_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending });
+  const lane = new THREE.Mesh(pg, sm); lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0.09, -(AHD + BL * 0.5)); lane.renderOrder = 4; lane.raycast = function () {}; root.add(lane);
+  // raised prismatic edge strips (thin 3D ribbons along both sides) + subtle corner posts so the field reads as a rectangle, not a decal
+  const edgeGold = b14Mat(fx, 0xffd88c, true, 0.7), edgePink = b14Mat(fx, 0xff84da, true, 0.38), edgeCyan = b14Mat(fx, 0x78e8ff, true, 0.38), cyl = b14Cyl();
+  for (let side = 0; side < 2; side++) { const sx = side ? W * 0.5 : -W * 0.5; for (let j = 0; j < 3; j++) { const x = sx * (j === 0 ? 0.985 : 0.94 - j * 0.05), h = j === 0 ? 0.1 : 0.35; const m = b14Mesh(fx, root, cyl, j === 0 ? edgeGold : (side ? edgePink : edgeCyan), j === 0 ? 0.045 : 0.025, BL, j === 0 ? 0.045 : 0.025, x, h * 0.5, -(AHD + BL * 0.5), Math.PI / 2, 0, 0); m.visible = j === 0; if (j === 0) (m.userData._e = 1); } }
+  const Lc = {}; for (const [k, t, b, m] of [["mg", "magic5", "add", 80], ["st", "star3", "add", 40], ["sp", "spark4", "add", 60], ["smk", "vapor2", "add", 30]]) Lc[k] = dfxLayer(fx, t, b, "bill", m, false);
+  const waves = []; for (let i = 0; i < 10; i++) waves.push({ t: WIND * (i / 10), w: 1 });
+  for (let i = 0; i < 36; i++) { const u = AHD + dfxRnd(i * 2.7 + 1) * BL, side = i % 2 ? 1 : -1, off = W * 0.5 * (0.97 + 0.06 * dfxRnd(i + 2)), wx = p.x + dx * u + Math.cos(Y) * off * side, wz = p.z + dz * u - Math.sin(Y) * off * side, c = i % 3 === 0 ? [1.0, 0.55, 0.86] : (i % 3 === 1 ? [0.58, 0.9, 1.0] : [1.0, 0.9, 0.62]);
+    b13Card(i % 2 ? Lc.mg : Lc.sp, wx, gy + 0.15 + dfxRnd(i + 3) * 0.8, wz, 0.25, 0.35 + dfxRnd(i + 5) * 0.5, -0.2, T0 + TS + dfxRnd(i + 6) * WIND, 0.5, 0.26, 0.7, c[0], c[1], c[2], 0.85, { rot: i * 1.7, rspd: 1.5, fo: 0.45, shrink: 0.45 }); }
+  for (let i = 0; i < 16; i++) { const u = AHD + (0.2 + 0.6 * dfxRnd(i * 3.3 + 4)) * BL, side = i % 2 ? 1 : -1, off = W * 0.5 * (0.4 + 0.6 * dfxRnd(i + 7)); const wx = p.x + dx * u + Math.cos(Y) * off * side, wz = p.z + dz * u - Math.sin(Y) * off * side; b13Card(Lc.st, wx, gy + 0.25 + dfxRnd(i + 3) * 0.5, wz, 0, 0.15, 0, T0 + TS + dfxRnd(i + 5) * WIND, 0.42, 0.4, 1.2, 1.0, 0.95, 0.78, 0.7, { rot: 0, rspd: 1.4, fo: 0.4, shrink: 0.45 }); }
+  for (let i = 0; i < 10; i++) { const u = AHD + (i / 9) * BL, side = i % 2 ? 1 : -1, off = W * 0.46 * side, wx = p.x + dx * u + Math.cos(Y) * off, wz = p.z + dz * u - Math.sin(Y) * off; b13Card(Lc.smk, wx, gy + 0.12, wz, 0.1, 0.4, -0.1, T0 + TS + i * 0.03, 0.9, 0.8, 1.8, 1.0, 0.86, 0.52, 0.32, { rot: i * 1.5, rspd: 0.5, fo: 0.5, shrink: 0.4 }); }
+  fx.tick = function (dt, age) { const die = Math.max(0, Math.min(1, (TTL - age) / 0.5)); fade.value = Math.min(1, age / 0.16) * die; const sw = Math.max(0, Math.min(1, (age - TS) / Math.max(0.1, WIND * 0.7))); sweep.value = 0.02 + 0.98 * (1 - Math.pow(1 - sw, 2)); root.visible = die > 0.005; };
+  fx.doneFns = [function () { try { sm.dispose(); pg.dispose(); } catch (e) {} }];
+  b14Done(fx); return b11Reg("Waylay", dfxHandle(fx)); } catch (e) { dfxErr(e); return null; } }
+
+// Tejo Stealth Drone (C): small low dark charcoal/olive ground drone with amber sensor lights; scan pulse is a volumetric amber wave (no flat ring).
+function b14TejoDrone(p) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(8.6, p.x, gy + 0.5, p.z), G = { box: b14Box(), cyl: b14Cyl(), sph: b14Sph(), cone: b14Cone() };
+  const root = b14Grp(fx, p.x, gy + 0.54, p.z); root.scale.setScalar(1.45); fx.centerObj = root;
+  const bodyM = b14Mat(fx, 0x33362a, false, 0.98), darkM = b14Mat(fx, 0x14160f, false, 0.98), steelM = b14Mat(fx, 0x4a4f42, false, 0.98), amberAdd = b14Mat(fx, 0xffb23c, true, 0.95), amberN = b14Mat(fx, 0xffb23c, false, 0.98);
+  b14Mesh(fx, root, G.box, bodyM, 0.5, 0.2, 0.72, 0, 0, 0);
+  b14Mesh(fx, root, G.box, steelM, 0.56, 0.06, 0.5, 0, 0.13, -0.04);
+  b14Mesh(fx, root, G.box, darkM, 0.46, 0.1, 0.28, 0, 0.02, 0.35);
+  b14Mesh(fx, root, G.box, amberAdd, 0.32, 0.035, 0.03, 0, 0.12, 0.372);
+  b14Mesh(fx, root, G.sph, amberN, 0.075, 0.075, 0.06, 0, 0.03, 0.42);
+  b14Mesh(fx, root, G.cyl, darkM, 0.06, 0.09, 0.06, 0, 0.18, 0.26);
+  b14Mesh(fx, root, G.sph, amberAdd, 0.035, 0.035, 0.035, 0, 0.24, 0.26);
+  const wheels = []; for (let i = 0; i < 4; i++) { const sx = i % 2 ? 1 : -1, sz = i > 1 ? 1 : -1; const w = b14Mesh(fx, root, G.cyl, darkM, 0.26, 0.13, 0.26, sx * 0.3, -0.12, sz * 0.24, 0, 0, Math.PI / 2); b14Mesh(fx, w, G.cyl, steelM, 0.45, 1.05, 0.45, 0, 0, 0, 0, 0, 0); wheels.push(w); }
+  b14Mesh(fx, root, G.cyl, steelM, 0.015, 0.28, 0.015, 0.15, 0.31, -0.2); b14Mesh(fx, root, G.sph, amberAdd, 0.026, 0.026, 0.026, 0.15, 0.46, -0.2);
+  const g1 = b14Spr(fx, root, "magic5", 0xffb23c, 0.85, 0.88, 0, 0.05, 0.42), g2 = b14Spr(fx, root, "magic5", 0xffa428, 0.55, 1.15, 0, 0.1, 0.14), g3 = b14Spr(fx, root, "star3", 0xffd27a, 0.8, 0.42, 0, 0.05, 0.42), g4 = b14Spr(fx, root, "magic5", 0xffc45a, 0.55, 1.8, 0, 0.4, 0);
+  const dust = dfxLayer(fx, "vapor2", "norm", "bill", 24, true); fx._ne = 0;
+  fx.tick = function (dt, age) { root.position.y += Math.sin(age * 2.6) * 0.0007; root.rotation.z = Math.sin(age * 2.2) * 0.015; const bl = (age % 1.1) < 0.55 ? 1 : 0.3; g1.material.opacity = 0.82 * bl; g2.material.opacity = 0.55; g3.material.opacity = 0.75 * bl; g4.material.opacity = 0.42; amberAdd.opacity = 0.7 + 0.3 * bl; for (let i = 0; i < wheels.length; i++) wheels[i].rotation.x += dt * 6;
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.12; const s = dfxU.value, q = root.position; for (let i = 0; i < 2; i++) { const a = dfxRnd(age * 13 + i * 3.1) * 6.3; b13E(dust, q.x + Math.cos(a) * 0.4, gy + 0.08, q.z + Math.sin(a) * 0.4, Math.cos(a) * 0.45, 0.2, Math.sin(a) * 0.45, 0.65, 0.3, 0.8, 0.5, 0.46, 0.36, 0.28, { rot: a, rspd: 0.8, fo: 0.55, shrink: 0.4 }); } } };
+  b14Done(fx); const h = dfxHandle(fx); h.move = function (x, y, z) { root.position.set(x, (Number.isFinite(y) ? y : gy) + 0.54, z); fx.cx = x; fx.cz = z; fx.centerObj = root; }; return h; } catch (e) { dfxErr(e); return null; } }
+function b14TejoDroneScan(p, r) { try {
+  p = dfxPP(p); const R = r || 16, gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(1.1, p.x, gy + 0.6, p.z), G = { cyl: b14Cyl() };
+  const wm = b14Mat(fx, 0xffb23c, true, 0.5), wm2 = b14Mat(fx, 0xffe0a0, true, 0.7), wg = b14Geo("droneWave", function () { return new THREE.CylinderGeometry(0.5, 0.5, 1, 36, 2, true); });
+  const w1 = b14Mesh(fx, null, wg, wm, 1, 0.5, 1, p.x, gy + 0.28, p.z), w2 = b14Mesh(fx, null, wg, wm2, 0.8, 0.3, 0.8, p.x, gy + 0.24, p.z);
+  const beam = b14Mesh(fx, null, G.cyl, b14Mat(fx, 0xffc24c, true, 0.4), 0.08, Math.max(0.8, (p.y || gy + 1) - gy + 0.6), 0.08, p.x, gy + 0.65, p.z);
+  const L = {}; for (const [k, t, b, m] of [["mg", "magic5", "add", 70], ["st", "star3", "add", 30], ["sp", "spark4", "add", 50]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  for (let i = 0; i < 42; i++) { const a = i * 0.1496 + 0.1, rr = R * (0.35 + 0.55 * dfxRnd(i * 2.3 + 1)); b13Card(i % 3 === 0 ? L.st : L.mg, p.x + Math.cos(a) * 0.5, gy + 0.15 + dfxRnd(i + 3) * 1.3, p.z + Math.sin(a) * 0.5, Math.cos(a) * rr * 1.4, 0.35 + dfxRnd(i + 5) * 0.7, Math.sin(a) * rr * 1.4, T0 + 0.03 + (rr / R) * 0.55, 0.5, 0.4, 0.9, 1.0, 0.76, 0.32, 0.9, { rot: a, rspd: 1.2, fo: 0.45, shrink: 0.45, ax: 1, ay: 1.4 }); }
+  b14Spray(L.sp, p.x, gy + 0.3, p.z, T0 + 0.05, 26, 9.0, [1.0, 0.72, 0.3], [1.0, 0.92, 0.66], 0.22, 0.04, 0.5, 1.2);
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.7), e = 1 - Math.pow(1 - k, 2), rr = 0.5 + R * 1.05 * e, die = Math.max(0, 1 - age / 1.1); w1.scale.set(rr, 0.42 + 0.4 * (1 - k), rr); w2.scale.set(rr * 0.8, 0.26 + 0.24 * (1 - k), rr * 0.8); wm.opacity = 0.42 * (1 - k) * die; wm2.opacity = 0.6 * (1 - k) * die; w1.visible = k < 1; w2.visible = k < 1; beam.material.opacity = 0.4 * (1 - Math.min(1, age / 0.5)); };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Tejo Special Delivery (Q): orange-yellow blast with grey smoke and flying dark debris; no flat ring or fire pool.
+function b14TejoSpecialBoom(p) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(1.35, p.x, gy + 1.0, p.z), G = { sph: b14Sph() };
+  const root = b14Grp(fx, p.x, gy + 0.2, p.z); fx.centerObj = root;
+  const fl = b14Spr(fx, root, "flare1", 0xffb33c, 1, 1.0, 0, 0.8, 0), st = b14Spr(fx, root, "star3", 0xffffe0, 0.95, 0.6, 0, 0.8, 0), mg = b14Spr(fx, root, "magic5", 0xff7a1e, 0.9, 1.6, 0, 0.7, 0);
+  const cm = b14Mat(fx, 0xfff0c0, true, 1), core = b14Mesh(fx, null, G.sph, cm, 0.4, 0.4, 0.4, p.x, gy + 0.7, p.z);
+  const L = {}; for (const [k, t, b, m] of [["mg", "magic5", "add", 70], ["st", "star3", "add", 44], ["sp", "spark4", "add", 70], ["fire", "vapor2", "add", 70], ["smoke", "smoke", "norm", 60], ["smk2", "vapor3", "norm", 50]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  for (let i = 0; i < 30; i++) { const a = dfxRnd(i * 2.3 + 1) * 6.283, rr = 0.15 + dfxRnd(i * 1.7 + 4) * 1.7, h = 0.2 + dfxRnd(i * 3.1 + 6) * 2.2; b13Card(L.fire, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, Math.cos(a) * 0.9, 0.7 + dfxRnd(i + 3) * 1.4, Math.sin(a) * 0.9, T0 + 0.005 + dfxRnd(i * 5.1) * 0.06, 0.55 + dfxRnd(i * 1.9) * 0.25, 0.9 + dfxRnd(i + 8) * 0.7, 1.9 + dfxRnd(i + 9) * 0.8, 1.0, 0.52 + dfxRnd(i + 2) * 0.2, 0.1, 0.82, { rot: a, rspd: 2.0, fo: 0.45, shrink: 0.42, ax: 1, ay: 1.5 }); }
+  for (let i = 0; i < 26; i++) { const a = i * 0.2417 + 0.2, v = 6.0 + dfxRnd(i + 3) * 5.0; b13Card(i % 3 === 0 ? L.sp : L.mg, p.x, gy + 0.8, p.z, Math.cos(a) * v, 1.2 + dfxRnd(i + 5) * 3.0, Math.sin(a) * v, T0 + 0.01, 0.42 + dfxRnd(i + 6) * 0.2, i % 3 === 0 ? 0.2 : 0.42, 0.06, 1.0, i % 3 === 0 ? 0.85 : 0.65, i % 3 === 0 ? 0.45 : 0.25, 0.95, { rot: a, rspd: 0.8, fo: 0.35, shrink: 0.55, ax: i % 3 === 0 ? 0.35 : 1, ay: i % 3 === 0 ? 2.6 : 1 }); }
+  b14Spray(L.st, p.x, gy + 0.8, p.z, T0, 22, 10.0, [1.0, 0.72, 0.28], [1.0, 0.94, 0.72], 0.34, 0.05, 0.6, 2.2);
+  for (let i = 0; i < 16; i++) { const a = dfxRnd(i * 3.7 + 2) * 6.283, rr = 0.4 + dfxRnd(i + 4) * 1.6, h = 0.3 + dfxRnd(i * 2.1 + 7) * 1.5; b13Card(i % 2 ? L.smoke : L.smk2, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, Math.cos(a) * 0.5, 0.6 + dfxRnd(i + 6) * 0.9, Math.sin(a) * 0.5, T0 + 0.05 + i * 0.012, 0.85 + dfxRnd(i + 9) * 0.35, 1.0 + dfxRnd(i + 2) * 0.6, 2.1 + dfxRnd(i + 3) * 0.7, 0.28 + dfxRnd(i + 4) * 0.08, 0.27, 0.25, 0.62, { rot: a, rspd: 0.8, fo: 0.55, shrink: 0.35, ax: 1, ay: 1 }); }
+  for (let i = 0; i < 18; i++) { const a = dfxRnd(i * 4.3 + 5) * 6.283, v = 3.5 + dfxRnd(i + 3) * 3.5, rr = 0.1; b13Card(L.sp, p.x, gy + 0.5, p.z, Math.cos(a) * v, 2.8 + dfxRnd(i + 5) * 3.2, Math.sin(a) * v, T0 + 0.01 + i * 0.004, 0.6, 0.2, 0.05, 0.34, 0.26, 0.16, 0.95, { rot: a, rspd: 5.0, grav: 7, fo: 0.5, shrink: 0.4 }); }
+  b13Card(L.mg, p.x, gy + 0.8, p.z, 0, 0, 0, T0, 0.28, 1.4, 3.4, 1.0, 0.68, 0.22, 0.95, { rot: 0, rspd: 0.6, fo: 0.3, shrink: 0.4 });
+  b13Card(L.st, p.x, gy + 0.9, p.z, 0, 0, 0, T0 + 0.005, 0.3, 1.0, 2.5, 1.0, 0.94, 0.66, 0.95, { rot: 0.8, rspd: 1.2, fo: 0.3, shrink: 0.45 });
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.2), o = Math.max(0, 1 - age / 0.6); fl.scale.setScalar(1.0 + k * 3.2); fl.material.opacity = 0.9 * Math.max(0, 1 - age / 0.32); st.scale.setScalar(0.6 + k * 2.3); st.material.opacity = 0.95 * Math.max(0, 1 - age / 0.3); mg.scale.setScalar(1.6 + k * 2.6); mg.material.opacity = 0.85 * Math.max(0, 1 - age / 0.5); core.scale.setScalar(0.4 + k * 1.3); cm.opacity = Math.max(0, 1 - age / 0.26); root.visible = o > 0.01; };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Tejo Guided Salvo (E): low-flying grey missiles with orange exhaust and pale smoke trails; three orange-yellow pulses in an 8 m circle (no dome bubble, no ring).
+function b14TejoGuidedSalvo(pts) { try {
+  if (!pts || pts.length < 2) return null; const out = [], G = { cyl: b14Cyl(), cone: b14Cone(), sph: b14Sph(), box: b14Box() };
+  let delay = 0.55, gap = 0.8, pulses = 3, fly = 0.6;
+  try { const S = A18C.salvo; if (S) { fly = Math.min(0.85, Math.max(0.35, Math.hypot(pts[0] - player.x, pts[1] - player.z) / (S.fly || 30))); delay = fly + 0.25; gap = S.gap || 0.8; pulses = S.pulses || 3; } } catch (e) {}
+  for (let i = 0; i + 1 < pts.length && i < 4; i += 2) {
+    const x = pts[i], z = pts[i + 1], gy = b13Ground(x, z, player.y || 0), T0 = dfxU.value, ttl = delay + gap * (pulses - 1) + 1.3, fx = dfxNew(ttl, x, gy + 0.8, z);
+    const L = {}; for (const [k, t, b, m] of [["smoke", "smoke", "norm", 90], ["smk2", "vapor2", "norm", 70], ["fire", "vapor2", "add", 70], ["mg", "magic5", "add", 80], ["sp", "spark4", "add", 60], ["st", "star3", "add", 30]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+    const ox = (player && typeof player.x === "number" ? player.x : x - 8), oz = (player && typeof player.z === "number" ? player.z : z - 8), oy = (player && typeof player.y === "number" ? player.y : gy) + 0.8;
+    const ms = []; for (let m = 0; m < 3; m++) { const g = b14Grp(fx, ox, oy, oz); const body = b14Mesh(fx, g, G.cyl, b14Mat(fx, 0x3a3d44, false, 0.98), 0.09, 0.42, 0.09, 0, 0, 0, Math.PI / 2, 0, 0); const tip = b14Mesh(fx, g, G.cone, b14Mat(fx, 0x24262c, false, 0.98), 0.1, 0.22, 0.1, 0, 0, 0.3, Math.PI / 2, 0, 0); const fin = b14Mesh(fx, g, G.box, b14Mat(fx, 0x1c1e24, false, 0.98), 0.22, 0.03, 0.12, 0, 0, -0.16); const ex = b14Mesh(fx, g, G.sph, b14Mat(fx, 0xffa030, true, 0.95), 0.11, 0.11, 0.16, 0, 0, -0.24); const eg = b14Spr(fx, g, "magic5", 0xffa030, 0.85, 0.55, 0, 0, -0.26); g.visible = false; ms.push({ g, ex, eg, start: T0 + m * 0.1 }); }
+    for (let pidx = 0; pidx < pulses; pidx++) {
+      const bt = T0 + delay + pidx * gap;
+      for (let j = 0; j < 26; j++) { const a = dfxRnd(j * 2.7 + pidx * 7 + 1) * 6.283, rr = 0.2 + dfxRnd(j * 1.9 + 4) * 3.1, h = 0.15 + dfxRnd(j * 3.3 + 6) * 1.9; b13Card(L.fire, x + Math.cos(a) * rr, gy + h, z + Math.sin(a) * rr, Math.cos(a) * 0.9, 0.7 + dfxRnd(j + 3) * 1.5, Math.sin(a) * 0.9, bt + dfxRnd(j * 5.1) * 0.06, 0.5 + dfxRnd(j * 1.3) * 0.22, 1.0 + dfxRnd(j + 8) * 0.7, 2.0 + dfxRnd(j + 9) * 0.9, 1.0, 0.5 + dfxRnd(j + 2) * 0.22, 0.1, 0.82, { rot: a, rspd: 2.0, fo: 0.45, shrink: 0.42, ax: 1, ay: 1.4 }); }
+      for (let j = 0; j < 18; j++) { const a = j * 0.349 + pidx * 0.3, v = 4.2 + dfxRnd(j + pidx * 3 + 2) * 4.0; b13Card(j % 3 === 0 ? L.st : L.mg, x, gy + 0.8, z, Math.cos(a) * v, 1.0 + dfxRnd(j + 4) * 2.2, Math.sin(a) * v, bt + 0.01, 0.42, j % 3 === 0 ? 0.34 : 0.5, 0.07, 1.0, j % 3 === 0 ? 0.9 : 0.72, j % 3 === 0 ? 0.52 : 0.28, 0.94, { rot: a, rspd: 1.4, fo: 0.4, shrink: 0.5 }); }
+      b14Spray(L.sp, x, gy + 0.8, z, bt + 0.01, 20, 9.5, [1.0, 0.72, 0.3], [1.0, 0.94, 0.7], 0.28, 0.05, 0.55, 2.0);
+      for (let j = 0; j < 10; j++) { const a = dfxRnd(j * 3.1 + pidx * 5 + 3) * 6.283, rr = 0.4 + dfxRnd(j + 4) * 2.0, h = 0.4 + dfxRnd(j * 2.3 + 6) * 1.4; b13Card(j % 2 ? L.smoke : L.smk2, x + Math.cos(a) * rr, gy + h, z + Math.sin(a) * rr, Math.cos(a) * 0.5, 0.6 + dfxRnd(j + 7) * 0.9, Math.sin(a) * 0.5, bt + 0.05 + j * 0.01, 0.85, 1.1 + dfxRnd(j + 9) * 0.5, 2.0 + dfxRnd(j + 2) * 0.5, 0.3, 0.29, 0.28, 0.55, { rot: a, rspd: 0.7, fo: 0.58, shrink: 0.35 }); }
+      b13Card(L.mg, x, gy + 0.8, z, 0, 0, 0, bt, 0.26, 1.2, 3.0, 1.0, 0.68, 0.24, 0.9, { rot: 0, rspd: 0.6, fo: 0.3, shrink: 0.4 });
+    }
+    // trails: low missile path with grey-white smoke puffs and orange exhaust (pre-emitted on each flight)
+    for (let m = 0; m < ms.length; m++) { const st0 = ms[m].start; for (let k = 0; k < 14; k++) { const t = k / 14, px = ox + (x - ox) * t, pz = oz + (z - oz) * t, py = oy + (gy + 0.7 - oy) * t + Math.sin(t * 3.14) * 0.25, b = st0 + t * fly * 0.95; b13Card(L.smoke, px, py + 0.05, pz, (dfxRnd(k + m * 3) - 0.5) * 0.5, 0.35 + dfxRnd(k + 2) * 0.4, (dfxRnd(k + 5) - 0.5) * 0.5, b, 0.8, 0.42, 1.25, 0.76, 0.76, 0.78, 0.45, { rot: k * 1.3, rspd: 0.8, fo: 0.6, shrink: 0.25 }); if (k % 2 === 0) b13Card(L.mg, px, py, pz, (dfxRnd(k + m) - 0.5) * 0.3, 0.2, (dfxRnd(k + m + 4) - 0.5) * 0.3, b - 0.02, 0.26, 0.34, 0.52, 1.0, 0.5, 0.12, 0.85, { rot: k * 2.1, rspd: 2.0, fo: 0.4, shrink: 0.5 }); } }
+    fx.tick = function (dt, age) { for (let m = 0; m < ms.length; m++) { const mm = ms[m], t = (age - (mm.start - T0)) / fly; mm.g.visible = t > 0 && t < 1.02; if (mm.g.visible) { const k = Math.max(0, Math.min(1, t)), px = ox + (x - ox) * k, pz = oz + (z - oz) * k, py = oy + (gy + 0.65 - oy) * k + Math.sin(k * 3.14) * 0.25; mm.g.position.set(px, py, pz); mm.g.rotation.y = Math.atan2(x - ox, z - oz); mm.eg.material.opacity = 0.75 + 0.2 * Math.sin(age * 30 + m); } } };
+    b14Done(fx); out.push(dfxHandle(fx));
+  }
+  return out; } catch (e) { dfxErr(e); return null; } }
+// Tejo Armageddon (X): rolling wave of orange-yellow fireballs with dark/grey smoke and debris along a 26 m lane; no flame wall, no single dome.
+function b14TejoArmageddon(p, d) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, dx0 = d && d.x != null ? d.x : 0, dz0 = d && d.z != null ? d.z : 1, dl = Math.hypot(dx0, dz0) || 1, dx = dx0 / dl, dz = dz0 / dl, rx = -dz, rz = dx;
+  const fx = dfxNew(3.6, p.x + dx * 13, gy + 1.0, p.z + dz * 13), G = { sph: b14Sph() };
+  const L = {}; for (const [k, t, b, m] of [["fire", "vapor2", "add", 220], ["mg", "magic5", "add", 70], ["smoke", "smoke", "norm", 150], ["smk2", "vapor3", "norm", 100], ["sp", "spark4", "add", 100], ["st", "star3", "add", 30]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  const waves = 12, W = 7.5;
+  for (let i = 0; i < waves; i++) {
+    const f = 1.2 + i * 1.75, cx = p.x + dx * f, cz = p.z + dz * f, b = T0 + i * 0.14, sz = 0.95 + 0.3 * dfxRnd(i * 2.1 + 3);
+    for (let j = 0; j < 10; j++) { const off = (dfxRnd(i * 3.1 + j * 2.3 + 1) - 0.5) * 0.85 * W, f2 = (dfxRnd(i * 2.7 + j + 4) - 0.5) * 1.4, x = cx + rx * off + dx * f2, z = cz + rz * off + dz * f2, h = 0.18 + dfxRnd(i * 1.9 + j * 1.7 + 6) * 1.7, rr = 0.35 + dfxRnd(i + j * 2.1 + 8) * 0.9;
+      b13Card(j === 0 ? L.mg : L.fire, x, gy + h, z, (dfxRnd(i + j + 2) - 0.5) * 1.0, 0.8 + dfxRnd(i * 5 + j + 4) * 1.6, (dfxRnd(i + j + 5) - 0.5) * 1.0, b + dfxRnd(j * 3.1 + i) * 0.06, 0.6 + dfxRnd(i + j + 3) * 0.3, (j === 0 ? 0.8 : 1.0 + rr * 0.8) * sz, (j === 0 ? 1.3 : 1.8 + rr * 1.3) * sz, 1.0, 0.46 + dfxRnd(j + i + 2) * 0.24, 0.08, 0.86, { rot: dfxRnd(i * 7 + j * 3) * 6.3, rspd: 1.6, fo: 0.45, shrink: 0.42, ax: 1, ay: 1.45 }); }
+    for (let j = 0; j < 5; j++) { const off = (dfxRnd(i * 3.7 + j * 2.9 + 5) - 0.5) * W, f2 = (dfxRnd(i * 2.3 + j + 7) - 0.5) * 1.4, x = cx + rx * off + dx * f2, z = cz + rz * off + dz * f2, h = 0.4 + dfxRnd(i + j * 3.1 + 3) * 1.2; b13Card(j % 2 ? L.smoke : L.smk2, x, gy + h + 0.8, z, (dfxRnd(i + j + 2) - 0.5) * 0.6, 0.9 + dfxRnd(i * 4 + j + 5) * 1.2, (dfxRnd(i + j + 6) - 0.5) * 0.6, b + 0.04 + j * 0.02, 1.0 + dfxRnd(i + j + 8) * 0.35, 1.2 + dfxRnd(i + j + 9) * 0.5, 2.4 + dfxRnd(i * 3 + j + 2) * 0.6, 0.16 + dfxRnd(i + j + 4) * 0.07, 0.15, 0.14, 0.66, { rot: i + j * 1.3, rspd: 0.7, fo: 0.58, shrink: 0.35 }); }
+    for (let j = 0; j < 3; j++) { const off = (dfxRnd(i * 4.3 + j * 2.1 + 2) - 0.5) * W * 0.9, x = cx + rx * off, z = cz + rz * off; b13Card(j === 0 ? L.st : L.sp, x, gy + 0.35 + dfxRnd(i + j + 4) * 1.0, z, rx * (dfxRnd(i + j + 5) - 0.5) * 4.5, 2.4 + dfxRnd(i + j + 6) * 3.2, rz * (dfxRnd(i + j + 5) - 0.5) * 4.5, b + 0.02 + j * 0.01, j === 0 ? 0.32 : 0.55, j === 0 ? 0.16 : 0.22, j === 0 ? 0.36 : 0.05, 1.0, 0.8 + dfxRnd(j + i) * 0.16, 0.32, j === 0 ? 0.7 : 0.92, { rot: i + j, rspd: j === 0 ? 1.2 : 4.0, grav: j === 0 ? 0 : 7, fo: 0.45, shrink: 0.42 }); }
+    b13Card(L.fire, cx, gy + 0.65, cz, 0, 0, 0, b, 0.3, (0.7 + 0.25 * sz), (1.5 + 0.45 * sz), 1.0, 0.58, 0.18, 0.86, { rot: i * 1.1, rspd: 0.6, fo: 0.3, shrink: 0.4 });
+  }
+  fx.tick = function (dt, age) { };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Tejo Guided Salvo (E) real-path visuals: low-flying grey missiles with orange exhaust and smoke trails, synced with a18Salvo pulse impacts.
+function b14TejoSalvoVisual(p) { try {
+  if (!p) return null; const to = dfxPP(p), ox = (typeof player !== "undefined" && player) ? player.x : to.x - 8, oz = (typeof player !== "undefined" && player) ? player.z : to.z - 8, oy = (typeof player !== "undefined" && player && Number.isFinite(player.y) ? player.y : b13Ground(ox, oz, 0)) + 0.86;
+  const gy = b13Ground(to.x, to.z, 0), dx = to.x - ox, dz = to.z - oz, dist = Math.hypot(dx, dz) || 1, S = (typeof A18C !== "undefined" && A18C.salvo) || { fly: 30, wind: 1.25, pulses: 3, gap: 0.8 };
+  const flight = dist / (S.fly || 30), fly = Math.max(0.38, Math.min(0.62, flight + 0.25)), delay = flight + (S.wind || 1.25), gap = S.gap || 0.8, pulses = Math.min(4, S.pulses || 3), T0 = dfxU.value, ttl = delay + gap * (pulses - 1) + 1.0;
+  const fx = dfxNew(ttl, to.x, gy + 0.8, to.z); const G = { cyl: b14Cyl(), cone: b14Cone(), sph: b14Sph(), box: b14Box() };
+  const L = {}; for (const [k, t, b, m] of [["smoke", "smoke", "norm", 64], ["smk2", "vapor2", "norm", 52], ["mg", "magic5", "add", 56], ["fire", "vapor2", "add", 40], ["sp", "spark4", "add", 36]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  const bodyC = b14Mat(fx, 0x4a4e56, false, 0.98), darkC = b14Mat(fx, 0x2a2d33, false, 0.98), exC = b14Mat(fx, 0xffa030, true, 0.95);
+  const ms = [];
+  for (let m = 0; m < pulses; m++) {
+    const bt = T0 + delay + m * gap, st0 = bt - fly, g = b14Grp(fx, ox, oy, oz);
+    b14Mesh(fx, g, G.cyl, bodyC, 0.1, 0.46, 0.1, 0, 0, 0, Math.PI / 2, 0, 0);
+    b14Mesh(fx, g, G.cone, darkC, 0.11, 0.24, 0.11, 0, 0, 0.33, Math.PI / 2, 0, 0);
+    b14Mesh(fx, g, G.box, darkC, 0.26, 0.035, 0.13, 0, 0, -0.17);
+    b14Mesh(fx, g, G.sph, exC, 0.12, 0.12, 0.18, 0, 0, -0.27);
+    b14Spr(fx, g, "magic5", 0xffa030, 0.9, 0.62, 0, 0, -0.3); b14Spr(fx, g, "star3", 0xffffe0, 0.7, 0.26, 0, 0, -0.32);
+    g.visible = false; ms.push({ g, bt, st0 });
+  }
+  for (let m = 0; m < ms.length; m++) {
+    const st0 = ms[m].st0;
+    for (let k = 0; k < 12; k++) { const t = k / 12, x = ox + dx * t + (dfxRnd(k + m * 5 + 1) - 0.5) * 0.22, z = oz + dz * t + (dfxRnd(k + m * 7 + 3) - 0.5) * 0.22, y = oy + (gy + 0.62 - oy) * t + Math.sin(t * 3.14) * 0.22, b = st0 + t * fly * 0.94;
+      b13Card(L.smoke, x, y + 0.04, z, (dfxRnd(k + m * 3) - 0.5) * 0.4, 0.32 + dfxRnd(k + 2) * 0.35, (dfxRnd(k + m + 5) - 0.5) * 0.4, b, 0.88, 0.46, 1.35, 0.62, 0.6, 0.58, 0.5, { rot: k * 1.3, rspd: 0.8, fo: 0.6, shrink: 0.25 });
+      if (k % 2 === 0) b13Card(L.mg, x, y, z, 0, 0.15, 0, b - 0.02, 0.28, 0.36, 0.6, 1.0, 0.5, 0.12, 0.88, { rot: k * 2.1, rspd: 2.0, fo: 0.4, shrink: 0.5 });
+      if (k % 3 === 0) b13Card(L.smk2, x, y + 0.1, z, 0, 0.3, 0, b + 0.02, 0.95, 0.7, 1.6, 0.7, 0.68, 0.66, 0.34, { rot: k * 0.9, rspd: 0.5, fo: 0.55, shrink: 0.3 });
+      if (k % 3 === 1) b13Card(L.sp, x, y, z, (dfxRnd(k + m + 2) - 0.5) * 2.4, (dfxRnd(k + m + 4) - 0.5) * 1.6, (dfxRnd(k + m + 6) - 0.5) * 2.4, b, 0.24, 0.13, 0.04, 1.0, 0.7, 0.3, 0.9, { rspd: 3.6, grav: 3, fo: 0.4, shrink: 0.4 });
+    }
+  }
+  fx.tick = function (dt, age) { const now = dfxU.value; for (let m = 0; m < ms.length; m++) { const mm = ms[m], t = (now - mm.st0) / fly; mm.g.visible = t > 0 && t < 1.02; if (mm.g.visible) { const k = Math.max(0, Math.min(1, t)), x = ox + dx * k, z = oz + dz * k, y = oy + (gy + 0.62 - oy) * k + Math.sin(k * 3.14) * 0.22; mm.g.position.set(x, y, z); mm.g.rotation.y = Math.atan2(dx, dz); mm.g.rotation.z = Math.sin(age * 14 + m) * 0.08; } } };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Tejo Armageddon (X) single strike explosion (used per a18ArmagBoom call): orange-yellow fireball, dark/grey smoke, flying embers; cheap for many strikes.
+function b14TejoArmagBoom(x, gy, z, size) { try {
+  if (!Number.isFinite(gy)) gy = b13Ground(x, z, 0);
+  const sz = Math.max(0.55, Math.min(1.45, Number(size) || 0.82)), T0 = dfxU.value, fx = dfxNew(0.9, x, gy + 0.85, z), G = { sph: b14Sph() };
+  const root = b14Grp(fx, x, gy + 0.18, z); fx.centerObj = root;
+  const fl = b14Spr(fx, root, "flare1", 0xffb43c, 0.92, 0.95 * sz, 0, 0.72, 0), st = b14Spr(fx, root, "star3", 0xffffe0, 0.88, 0.56 * sz, 0, 0.72, 0), mg = b14Spr(fx, root, "magic5", 0xff7a1e, 0.85, 1.45 * sz, 0, 0.62, 0);
+  const cm = b14Mat(fx, 0xffd27a, true, 0.88), core = b14Mesh(fx, null, G.sph, cm, 0.34 * sz, 0.34 * sz, 0.34 * sz, x, gy + 0.68, z);
+  const fire = dfxLayer(fx, "vapor2", "add", "bill", 24, false), smoke = dfxLayer(fx, "smoke", "norm", "bill", 22, false), sp = dfxLayer(fx, "spark4", "add", "bill", 16, false);
+  for (let i = 0; i < 10; i++) { const a = i * 0.628 + 0.2 + dfxRnd(i * 2.1 + 3) * 0.5, rr = (0.25 + dfxRnd(i * 1.7 + 5) * 0.9) * sz, h = (0.18 + dfxRnd(i * 3.1 + 4) * 1.1) * sz; b13Card(fire, x + Math.cos(a) * rr, gy + h, z + Math.sin(a) * rr, Math.cos(a) * 0.5, 0.5 + dfxRnd(i + 2) * 0.8, Math.sin(a) * 0.5, T0 + dfxRnd(i * 2.3) * 0.05, 0.42 + dfxRnd(i + 7) * 0.22, (0.9 + dfxRnd(i + 6) * 0.5) * sz, (1.8 + dfxRnd(i + 8) * 0.5) * sz, 1.0, 0.5 + dfxRnd(i + 2) * 0.2, 0.1, 0.86, { rot: a, rspd: 1.8, fo: 0.45, shrink: 0.45, ax: 1, ay: 1.45 }); }
+  for (let i = 0; i < 6; i++) { const a = dfxRnd(i * 3.3 + 7) * 6.283, rr = (0.3 + dfxRnd(i + 2) * 0.9) * sz, h = (0.4 + dfxRnd(i * 2.1 + 6) * 1.0) * sz; b13Card(smoke, x + Math.cos(a) * rr, gy + h + 0.5, z + Math.sin(a) * rr, Math.cos(a) * 0.35, 0.6 + dfxRnd(i + 4) * 0.8, Math.sin(a) * 0.35, T0 + 0.04 + i * 0.012, 0.82 + dfxRnd(i * 1.3 + 2) * 0.25, (1.0 + dfxRnd(i + 5) * 0.4) * sz, (2.0 + dfxRnd(i + 3) * 0.5) * sz, 0.24 + dfxRnd(i + 9) * 0.08, 0.22, 0.2, 0.66, { rot: a, rspd: 0.7, fo: 0.58, shrink: 0.4 }); }
+  b14Spray(sp, x, gy + 0.6, z, T0 + 0.01, 10, 7.5, [1.0, 0.74, 0.3], [1.0, 0.9, 0.6], 0.3 * sz, 0.05, 0.55, 2.2);
+  b13Card(fire, x, gy + 0.7, z, 0, 0, 0, T0, 0.24, 0.95 * sz, 2.3 * sz, 1.0, 0.6, 0.18, 0.9, { rot: 0, rspd: 0.6, fo: 0.3, shrink: 0.45 });
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.24), o = Math.max(0, 1 - age / 0.62); fl.scale.setScalar((0.95 + k * 2.4) * sz); fl.material.opacity = 0.9 * Math.max(0, 1 - age / 0.34); st.scale.setScalar((0.56 + k * 1.8) * sz); st.material.opacity = 0.9 * Math.max(0, 1 - age / 0.3); mg.scale.setScalar((1.45 + k * 2.1) * sz); mg.material.opacity = 0.8 * Math.max(0, 1 - age / 0.5); core.scale.setScalar((0.34 + k * 0.85) * sz); cm.opacity = 0.88 * Math.max(0, 1 - age / 0.28); root.visible = o > 0.01; };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// KAY/O FLASH/drive (Q): small dark metal canister with blue light bands; detonates into a brief white-hot flash with cyan-blue fringe / lens-flare burst (no orange, no flat ring).
+function b14KayoFlash(p, size) { try {
+  p = dfxPP ? dfxPP(p) : p; const T0 = dfxU.value, S = (size || 7) / 7, fx = dfxNew(0.62, p.x, p.y, p.z), G = { sph: b14Sph() };
+  const root = b14Grp(fx, p.x, p.y, p.z); fx.centerObj = root;
+  const core = b14Spr(fx, root, "star3", 0xffffff, 1, 0.6 * S, 0, 0, 0), flare = b14Spr(fx, root, "flare1", 0xdff4ff, 0.95, 1.1 * S, 0, 0, 0), gl = b14Spr(fx, root, "magic5", 0x6cc6ff, 0.9, 1.8 * S, 0, 0, 0), gl2 = b14Spr(fx, root, "magic5", 0x3a9cff, 0.7, 2.8 * S, 0, 0, 0);
+  const cm = b14Mat(fx, 0xffffff, true, 1), c = b14Mesh(fx, root, G.sph, cm, 0.2 * S, 0.2 * S, 0.2 * S, 0, 0, 0);
+  const L = {}; for (const [k, t, b, m] of [["st", "star3", "add", 40], ["mg", "magic5", "add", 50], ["sp", "spark4", "add", 46], ["vr", "vs_spark", "add", 24], ["smk", "vapor2", "norm", 20]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  // cyan-blue lens-flare rays (long thin cross + backlight streaks) and radial white-blue streaks
+  for (let i = 0; i < 14; i++) { const a = i * 0.4488 + 0.15, v = (5.5 + dfxRnd(i + 2) * 5.5) * S; b13Card(i % 2 ? L.mg : L.st, p.x, p.y, p.z, Math.cos(a) * v, Math.sin((dfxRnd(i + 3) - 0.5) * 0.7) * v * 0.6, Math.sin(a) * v, T0 + 0.004 + i * 0.003, 0.34, 0.44 * S, 0.05, i % 3 === 0 ? 0.72 : 1.0, i % 3 === 0 ? 0.92 : 0.98, 1.0, 0.95, { rot: a, rspd: 0.7, fo: 0.3, shrink: 0.58, ax: 0.3, ay: 2.6 }); }
+  for (let i = 0; i < 36; i++) { const a = dfxRnd(i * 2.7 + 1) * 6.283, e = (dfxRnd(i * 3.3 + 4) - 0.5) * 1.6, v = (7.0 + dfxRnd(i * 1.9 + 6) * 9.0) * S, ce = Math.cos(e), sx = Math.cos(a) * ce, sy = Math.sin(e), sz = Math.sin(a) * ce, c2 = i % 4 === 0 ? [1.0, 0.98, 0.82] : (i % 2 ? [0.55, 0.86, 1.0] : [0.86, 0.96, 1.0]); b13Card(i % 3 === 0 ? L.st : L.sp, p.x, p.y, p.z, sx * v, sy * v, sz * v, T0 + 0.005, 0.38 + dfxRnd(i) * 0.16, 0.22, 0.04, i % 4 === 0 ? 1.0 : c2[0], i % 4 === 0 ? 0.95 : c2[1], i % 4 === 0 ? 0.7 : c2[2], 0.95, { rot: a, rspd: 3.0, fo: 0.38, shrink: 0.55, ax: 0.6, ay: 2.2 }); }
+  b14Spray(L.vr, p.x, p.y, p.z, T0 + 0.005, 26, 11.0 * S, [0.72, 0.92, 1.0], [1.0, 0.98, 0.86], 0.26 * S, 0.05, 0.55, 1.4);
+  for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.3, rr = 0.4 * S; b13Card(L.smk, p.x + Math.cos(a) * rr, p.y + (dfxRnd(i + 2) - 0.5) * 0.5 * S, p.z + Math.sin(a) * rr, Math.cos(a) * 1.2 * S, 0.3, Math.sin(a) * 1.2 * S, T0 + 0.02 + i * 0.004, 0.42, 0.7 * S, 1.5 * S, 0.78, 0.86, 0.96, 0.3, { rot: a, rspd: 1.0, fo: 0.5, shrink: 0.4 }); }
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.2), die = Math.max(0, 1 - age / 0.62); core.scale.setScalar((0.6 + k * 4.6) * S); core.material.opacity = Math.max(0, 1 - age / 0.25); flare.scale.setScalar((1.1 + k * 4.0) * S); flare.material.opacity = 0.95 * Math.max(0, 1 - age / 0.28); gl.scale.setScalar((1.8 + k * 5.5) * S); gl.material.opacity = 0.9 * Math.max(0, 1 - age / 0.44); gl2.scale.setScalar((2.8 + k * 7.0) * S); gl2.material.opacity = 0.68 * Math.max(0, 1 - age / 0.55); c.scale.setScalar((0.2 + k * 1.2) * S); cm.opacity = Math.max(0, 1 - age / 0.22); root.visible = die > 0.01; };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// KAY/O FLASH/drive canister flight: dark metal canister with cyan-blue bands, arcs from the hand to the target, then calls the pop and spawns the white-cyan flash burst.
+function b14KayoOrb(p, delay, fn, hide, fly) { try {
+  if (typeof J === "undefined" || !J || J.pick !== "KAY/O" || hide || fly || typeof fn !== "function" || !p) return null;
+  const P = dfxPP(p), d = Math.max(0.2, +delay || 0.6), T0 = dfxU.value, fx = dfxNew(d + 0.9, P.x, P.y + 0.5, P.z), G = { sph: b14Sph(), cyl: b14Cyl() };
+  let ox = -Math.sin(yaw), oz = -Math.cos(yaw), ey = (player.y || 0) + 1.35; let from = { x: player.x + ox * 0.7, y: ey - 0.15, z: player.z + oz * 0.7 };
+  const grp = b14Grp(fx, from.x, from.y, from.z); fx.centerObj = grp;
+  const bodyM = b14Mat(fx, 0x252f42, false, 0.98), darkM = b14Mat(fx, 0x10161f, false, 0.98), bandM = b14Mat(fx, 0x4fc4ff, true, 0.95), ledM = b14Mat(fx, 0xcfefff, true, 1);
+  b14Mesh(fx, grp, G.sph, bodyM, 0.2, 0.24, 0.2, 0, 0, 0);
+  b14Mesh(fx, grp, G.cyl, bandM, 0.205, 0.05, 0.205, 0, 0.085, 0); b14Mesh(fx, grp, G.cyl, bandM, 0.205, 0.034, 0.205, 0, -0.085, 0);
+  b14Mesh(fx, grp, G.cyl, darkM, 0.11, 0.15, 0.11, 0, 0.26, 0); b14Mesh(fx, grp, G.sph, ledM, 0.062, 0.062, 0.062, 0, 0.35, 0);
+  b14Mesh(fx, grp, G.cyl, darkM, 0.14, 0.03, 0.14, 0, -0.13, 0);
+  const gl = b14Spr(fx, grp, "magic5", 0x62c8ff, 0.8, 0.72, 0, 0, 0), gl2 = b14Spr(fx, grp, "magic5", 0x3a9cff, 0.5, 1.05, 0, 0, 0);
+  const tr = dfxLayer(fx, "magic5", "add", "bill", 44, true), sp = dfxLayer(fx, "spark4", "add", "bill", 40, true), arc = dfxLayer(fx, "arc1", "add", "bill", 30, true);
+  fx._ne = 0; fx._pop = false; const to = { x: P.x, y: P.y + 1.1, z: P.z };
+  fx.tick = function (dt, age) { const k = Math.min(1, age / d); grp.position.set(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k + Math.sin(k * 3.14159) * 0.55, from.z + (to.z - from.z) * k); grp.rotation.x += dt * 7; grp.rotation.z += dt * 4; grp.visible = age < d;
+    fx._ne -= dt; if (fx._ne <= 0 && age < d) { fx._ne = 0.035; const s = dfxU.value, q = grp.position; for (let i = 0; i < 2; i++) { b13E(i ? tr : sp, q.x, q.y, q.z, (dfxRnd(age * 17 + i) - 0.5) * 0.5, 0.1, (dfxRnd(age * 19 + i) - 0.5) * 0.5, 0.3, 0.22, 0.44, 0.38, 0.78, 1.0, 0.8, { rot: age * 4 + i, rspd: 2.4, fo: 0.45, shrink: 0.5 }); } if (Math.sin(age * 26) > 0.4) b13E(arc, q.x, q.y, q.z, (dfxRnd(age * 23) - 0.5) * 0.8, 0.3, (dfxRnd(age * 29) - 0.5) * 0.8, 0.22, 0.26, 0.5, 0.4, 0.78, 1.0, 0.82, { rot: age * 3, rspd: 2.8, fo: 0.45, shrink: 0.5 }); }
+    if (age >= d && !fx._pop) { fx._pop = true; grp.visible = false; try { fn(); } catch (e) {} try { const fp = { x: P.x, y: P.y + 1.3, z: P.z }; const g = b9Burst(fp, 0xcfefff, 9.0, 0.55, { hot: 0xffffff }); } catch (e) {} b14KayoFlash({ x: P.x, y: P.y + 1.3, z: P.z }, 9.0); }
+  };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// B14 Vyse look pass: dark gunmetal / liquid-metal with violet-magenta seams (details in each builder).
+var B14_VY_SHEAR_FS = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){float grain=n(vUv*vec2(34.0,14.0));float brush=n(vec2(vUv.x*46.0,vUv.y*7.0+uSeed));vec3 pew=vec3(0.19,0.21,0.25),dark=vec3(0.06,0.07,0.09),sil=vec3(0.5,0.54,0.6);vec3 col=mix(dark,pew,0.35+0.5*grain);col=mix(col,sil,brush*0.22*clamp(1.0-vUv.y*0.4,0.0,1.0));float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.3);col+=vec3(0.24,0.2,0.42)*f*0.35;float seam=0.0;float sv=abs(fract(vUv.x*6.0+n(vec2(vUv.x*5.0,vUv.y*3.0+uSeed))*0.4)-0.5);seam+=pow(max(0.0,1.0-sv*2.0),22.0)*(0.45+0.55*n(vec2(vUv.x*11.0+uSeed,vUv.y*2.0-uT*0.4)));float sh=abs(fract(vUv.y*2.5+vUv.x*1.0+n(vec2(vUv.x*4.0,uT*0.2+uSeed))*0.3+uSeed)-0.5);seam+=pow(max(0.0,1.0-sh*2.0),26.0)*0.8;seam*=smoothstep(0.0,0.12,vUv.y);col+=mix(vec3(0.66,0.28,0.94),vec3(0.94,0.38,0.82),n(vUv*7.0+uSeed))*(seam*1.0+0.07*smoothstep(0.55,0.95,grain));float top=1.0-smoothstep(0.0,0.045,vUv.y);col+=vec3(0.72,0.46,0.96)*top*0.48;float a=clamp(0.97-0.1*f,0.0,1.0)*(1.0-uP);gl_FragColor=vec4(col,a);}";
+function b14VyShear(p, yaw, len, seconds) { try {
+  p = dfxPP(p); const L = Math.max(1.5, len || 6), H = 2.5, ttl = Math.max(1.2, seconds || 8), T0 = dfxU.value, Y = yaw || 0, gy = b13Ground(p.x, p.z, p.y);
+  const dx = -Math.sin(Y), dz = -Math.cos(Y), rx = Math.cos(Y), rz = -Math.sin(Y), cx = p.x, cz = p.z;
+  const fx = dfxNew(ttl, cx, gy + H * 0.5, cz);
+  const root = b14Grp(fx, p.x - rx * L * 0.5, gy, p.z - rz * L * 0.5); root.rotation.y = Y;
+  // jagged dark-metal wall geometry (thin closed slab, shard profile along the top edge)
+  const pos = [], uv = [], ind = [], thick = 0.09, N = 34, prof = [];
+  for (let i = 0; i <= N; i++) { const u = i / N, x = u * L, base = H * (0.62 + 0.22 * dfxRnd(i * 2.7 + 3) + (i % 3 === 0 ? 0.16 * dfxRnd(i + 5) : 0)); prof.push(base); }
+  for (let side = 0; side < 2; side++) { const zoff = side ? thick : -thick, off = side ? N * 2 + 2 : 0;
+    for (let i = 0; i <= N; i++) { const u = i / N, x = u * L, top = prof[i], tp = Math.abs(i - N / 2) / (N / 2), lean = (0.06 + 0.05 * Math.sin(i * 1.7)) * (i % 2 ? 1 : -1);
+      pos.push(x, 0, zoff, x + lean, top * (0.86 + 0.14 * Math.abs(Math.sin(i * 2.1))), zoff); uv.push(u, 0, u, 1);
+      if (i < N) { const k = off + i * 2; ind.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+  }
+  for (let i = 0; i <= N; i++) { const u = i / N, x = u * L, top = prof[i];
+    if (i === 0 || i === N) { const k = pos.length / 3; pos.push(x, 0, -thick, x, 0, thick, x, top, thick, x, 0, thick); uv.push(u, 0, u, 0, u, 1, u, 0); if (i === 0) ind.push(k, k + 1, k + 2); else ind.push(k + 1, k, k + 2); }
+    const k2 = pos.length / 3; pos.push(x, 0, -thick, x, 0, thick, x, top, thick, x, 0, thick); uv.push(u, 0, u, 0, u, 1, u, 0);
+    if (i === N) { ind.push(k2, k2 + 1, k2 + 2); } else { const k3 = pos.length / 3; pos.push(x, 0, thick, x, 0, -thick, x, top, -thick); uv.push(u, 0, u, 0, u, 1); }
+  }
+  // close the side faces properly with separate quad strips (front face z=-t, back z=+t, plus edge caps)
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(ind); geo.computeVertexNormals();
+  const mat = new THREE.ShaderMaterial({ uniforms: { uT: dfxU, uP: { value: 0 }, uSeed: { value: 1.37 } }, vertexShader: "varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){vUv=uv;vN=normalize(normalMatrix*normal);vP=position;vec4 mv=modelViewMatrix*vec4(position,1.0);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}", fragmentShader: B14_VY_SHEAR_FS, transparent: true, depthWrite: true, side: THREE.DoubleSide, blending: THREE.NormalBlending });
+  const wall = new THREE.Mesh(geo, mat); wall.renderOrder = 2; wall.raycast = function () {}; root.add(wall);
+  // 3D thorn spikes on the jagged top + shards at the base + seam crystals
+  const G = { cone: b14Cone(), cyl: b14Cyl(), box: b14Box() };
+  const metalM = b14Mat(fx, 0x262a33, false, 0.98), darkM = b14Mat(fx, 0x14161c, false, 0.98), silM = b14Mat(fx, 0x5a606e, false, 0.95), seamM = b14Mat(fx, 0x9a46e6, true, 0.85), magM = b14Mat(fx, 0xe64cc0, true, 0.8), whM = b14Mat(fx, 0xc8bce8, true, 0.9);
+  const spikes = []; for (let i = 0; i < 13; i++) { const u = 0.04 + 0.92 * (i / 12), x = u * L, h = 0.45 + dfxRnd(i * 3.3 + 7) * 0.75, w = 0.14 + dfxRnd(i + 4) * 0.1; const top = prof[Math.round(u * N)];
+    const s = b14Mesh(fx, root, G.cone, i % 4 === 0 ? silM : metalM, w, h, w * 0.7, x, top + h * 0.36, (i % 2 ? 0.04 : -0.04), (i % 2 ? 1 : -1) * 0.14, 0, (i % 3 - 1) * 0.2); spikes.push(s);
+    b14Mesh(fx, s, G.cone, i % 3 === 0 ? magM : seamM, w * 0.24, h * 0.7, w * 0.2, 0, h * 0.12, 0.4); }
+  for (let i = 0; i < 9; i++) { const x = 0.2 + dfxRnd(i * 2.9 + 5) * (L - 0.4), side = i % 2 ? 1 : -1, h = 0.28 + dfxRnd(i + 3) * 0.38; b14Mesh(fx, root, G.cone, i % 3 === 0 ? seamM : darkM, 0.12, h, 0.1, x, h * 0.4, side * 0.16, side * 0.42, 0, (dfxRnd(i + 6) - 0.5) * 0.3); }
+  // vertical seam glow strips embedded on the face and pulsing light cards
+  const seamL = dfxLayer(fx, "vapor2", "add", "bill", 44, false), mgL = dfxLayer(fx, "magic5", "add", "bill", 36, false), spL = dfxLayer(fx, "arc1", "add", "bill", 30, false);
+  for (let i = 0; i < 10; i++) { const u = 0.06 + 0.88 * (i / 9), x = u * L, wxp = p.x - rx * L * 0.5 + rx * x + dx * (i % 2 ? 0.06 : -0.06), wzp = p.z - rz * L * 0.5 + rz * x + dz * (i % 2 ? 0.06 : -0.06), h = prof[Math.round(u * N)];
+    b13Card(i % 2 ? seamL : spL, wxp, gy + h * 0.45, wzp, 0, 0.06, 0, T0 + 0.05 + i * 0.02, ttl * 0.9, 0.16, 0.66, 0.68, 0.34, 0.98, 0.6, { rot: i * 1.3, rspd: 0.4, fo: 0.5, shrink: 0.1 });
+    if (i % 2 === 0) b13Card(mgL, wxp, gy + h * 0.62, wzp, 0, 0.05, 0, T0 + 0.04 + i * 0.03, ttl * 0.8, 0.36, 0.9, 1.0, 0.42, 0.86, 0.42, { rot: i * 0.7, rspd: 0.3, fo: 0.55, shrink: 0.1 }); }
+  for (let i = 0; i < 12; i++) { const u = dfxRnd(i * 2.7 + 2), x = p.x - rx * L * 0.5 + rx * (u * L), z = p.z - rz * L * 0.5 + rz * (u * L); b13Card(mgL, x + (dfxRnd(i + 4) - 0.5) * 0.3, gy + 0.1 + dfxRnd(i * 1.9 + 5) * 0.6, z + (dfxRnd(i + 7) - 0.5) * 0.3, 0, 0.5 + dfxRnd(i + 3) * 0.7, 0, T0 + 0.1 + i * 0.04, 1.6 + dfxRnd(i + 6) * 0.7, 0.16, 0.42, 0.72, 0.34, 1.0, 0.75, { rot: i * 1.7, rspd: 1.2, fo: 0.45, shrink: 0.35 }); }
+  fx.tick = function (dt, age) { const grow = Math.min(1, age / 0.46), e = 1 - Math.pow(1 - grow, 3), die = Math.max(0, Math.min(1, (ttl - age) / 0.45)); const sc = Math.max(0.02, e * die); root.scale.set(1, Math.max(0.02, sc), 1); mat.uniforms.uP.value = Math.max(0, 1 - die); root.visible = sc > 0.01; };
+  fx.doneFns = [function () { try { mat.dispose(); geo.dispose(); } catch (e) {} }];
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Razorvine: low spreading tangle of dark metal thorns and liquid-metal vines across a 6.25 m area with violet-magenta seams (no orange vein bed).
+function b14VyRazorvine(p, r, seconds) { try {
+  p = dfxPP(p); const R = Math.max(3, r || 6.25), ttl = Math.max(1.2, seconds || 30), T0 = dfxU.value, gy = b13Ground(p.x, p.z, p.y);
+  const fx = dfxNew(ttl, p.x, gy + 0.7, p.z), root = b14Grp(fx, p.x, gy, p.z); root.userData.kad = 1; fx.centerObj = root;
+  const G = { cone: b14Cone(), cyl: b14Cyl(), box: b14Box(), sph: b14Sph() };
+  const metalM = b14Mat(fx, 0x242832, false, 0.98), darkM = b14Mat(fx, 0x12151b, false, 0.98), silM = b14Mat(fx, 0x5c6270, false, 0.95), seamM = b14Mat(fx, 0x943ee0, true, 0.85), magM = b14Mat(fx, 0xe04ab8, true, 0.8), whM = b14Mat(fx, 0xbfb3dc, true, 0.88);
+  // dark metallic ground sheen patches (no orange cracks, no ring)
+  const gd = dfxLayer(fx, "smoke", "norm", "ground", 46, false), gv = dfxLayer(fx, "magic5", "add", "ground", 30, false), gc = dfxLayer(fx, "vapor3", "norm", "ground", 30, false);
+  for (let i = 0; i < 40; i++) { const a = i * 2.3999 + 0.3, rr = R * 0.86 * Math.sqrt((i + 0.5) / 40), x = Math.cos(a) * rr, z = Math.sin(a) * rr, sz = R * (0.28 + 0.22 * dfxRnd(i * 1.7 + 2));
+    dfxGroundAdd(i % 2 ? gd : gc, p.x + x, gy + 0.045 + (i % 3) * 0.004, p.z + z, T0 + 0.02 + i * 0.012, ttl * 0.96, sz, sz * 1.45, 0.09, 0.1, 0.14, 0.62, { rot: dfxRnd(i * 5.1) * 6.3 }); }
+  // low liquid-metal thorn tangle: curved chains of tapered dark cones radiating and crossing over the bed
+  const thorns = [];
+  for (let i = 0; i < 34; i++) {
+    const a0 = i * 2.399963 + 0.2, r0 = R * (0.12 + 0.76 * dfxRnd(i * 2.3 + 1)), ox = Math.cos(a0) * r0, oz = Math.sin(a0) * r0, dir = a0 + (dfxRnd(i * 3.7 + 4) - 0.5) * 2.4, segs = 4;
+    const base = new THREE.Group(); base.position.set(ox, 0, oz); base.rotation.y = dir; root.add(base);
+    for (let j = 0; j < segs; j++) { const u = j / segs, len = (0.75 + 0.5 * dfxRnd(i + j * 2.1 + 6)) * (R / 6.25), h = 0.95 - u * 0.45, curl = Math.sin(u * 3.14 + i) * 0.35 + 0.25;
+      const m = b14Mesh(fx, base, G.cone, j === segs - 1 ? silM : (i % 4 === 0 ? metalM : darkM), 0.14 + 0.1 * (1 - u), len * 1.5, 0.12 + 0.08 * (1 - u), 0, 0.35 + u * 0.75, u * 1.5 * (R / 6.25), -0.95 - curl * 0.2, 0, 0);
+      m.rotation.x = -1.05 - curl * 0.35; thorns.push({ m, d: i * 0.008 + j * 0.012, h: 0.14 + 0.1 * (1 - u), len: len * 1.5 });
+      // violet-magenta glowing seam running along the top of each thorn
+      if (j < segs - 1) { const sm = b14Mesh(fx, base, G.cone, (i + j) % 3 === 0 ? magM : seamM, 0.045, len * 1.1, 0.04, 0, 0.48 + u * 0.8, u * 1.45 * (R / 6.25) - 0.05, -1.05 - curl * 0.35, 0, 0); thorns.push({ m: sm, d: i * 0.008 + j * 0.012 + 0.01, h: 0.045, len: len * 1.1 }); }
+    }
+    // bright tip glint
+    const tip = b14Spr(fx, base, "magic5", i % 3 === 0 ? 0xd85cc0 : 0x8f4fe0, 0.38, 0.5 + 0.2 * dfxRnd(i + 3), 0, 0.95, segs * 1.45 * (R / 6.25));
+    thorns.push({ m: tip, d: i * 0.008 + 0.04, spr: 1 });
+  }
+  // thin twisted metal vines / cables snaking low across the bed with violet seam glow
+  const vineM = b14Mat(fx, 0x343944, false, 0.96), vine2M = b14Mat(fx, 0x1e2129, false, 0.96);
+  for (let i = 0; i < 9; i++) { const a0 = i * 0.698 + 0.15, pts = []; for (let j = 0; j <= 8; j++) { const u = j / 8, rr = R * 0.9 * u, a = a0 + Math.sin(u * 5.2 + i * 1.3) * 0.32; pts.push([Math.cos(a) * rr, 0.12 + Math.abs(Math.sin(u * 7 + i)) * 0.32, Math.sin(a) * rr]); }
+    for (let j = 0; j < 8; j++) { const a = pts[j], b = pts[j + 1], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, mz = (a[2] + b[2]) / 2, ddx = b[0] - a[0], ddy = b[1] - a[1], ddz = b[2] - a[2], len = Math.hypot(ddx, ddy, ddz), yw = Math.atan2(ddx, ddz), pitch = Math.atan2(ddy, Math.hypot(ddx, ddz));
+      const m = b14Mesh(fx, root, G.cyl, i % 2 ? vineM : vine2M, 0.075 * (1 - j * 0.06), len * 1.15, 0.075 * (1 - j * 0.06), mx, my, mz, Math.PI / 2 - pitch, yw, 0); thorns.push({ m, d: 0.06 + i * 0.018 + j * 0.02, s0: 0.075 * (1 - j * 0.06), sy: len * 1.15 });
+      if (j % 2 === 0) { const sv = b14Mesh(fx, root, G.cyl, (i + j) % 3 === 0 ? magM : seamM, 0.022 * (1 - j * 0.06), len * 0.95, 0.022 * (1 - j * 0.06), mx, my + 0.075, mz, Math.PI / 2 - pitch, yw, 0); thorns.push({ m: sv, d: 0.06 + i * 0.018 + j * 0.02 + 0.012, s0: 0.022 * (1 - j * 0.06), sy: len * 0.95 }); }
+    } }
+  const L = {}; for (const [k, t, b, m] of [["mg", "magic5", "add", 70], ["st", "star3", "add", 26], ["sp", "spark4", "add", 44], ["arc", "arc1", "add", 34], ["sm", "smoke", "norm", 44]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  for (let i = 0; i < 34; i++) { const a = dfxRnd(i * 2.7 + 1) * 6.283, rr = R * 0.85 * Math.sqrt(dfxRnd(i * 1.9 + 4)), x = p.x + Math.cos(a) * rr, z = p.z + Math.sin(a) * rr, y = gy + 0.12 + dfxRnd(i + 3) * 0.5; b13Card(i % 4 === 0 ? L.st : L.mg, x, y, z, Math.cos(a) * 0.25, 0.4 + dfxRnd(i + 5) * 0.5, Math.sin(a) * 0.25, T0 + 0.05 + dfxRnd(i + 6) * 0.5, 1.4 + dfxRnd(i + 7) * 0.9, 0.18, 0.42, i % 3 === 0 ? 1.0 : 0.62, i % 3 === 0 ? 0.4 : 0.32, i % 3 === 0 ? 0.86 : 1.0, 0.7, { rot: a, rspd: 1.4, fo: 0.45, shrink: 0.4 }); }
+  for (let i = 0; i < 26; i++) { const a = dfxRnd(i * 4.1 + 2) * 6.283, rr = R * (0.2 + 0.62 * dfxRnd(i + 4)), x = p.x + Math.cos(a) * rr, z = p.z + Math.sin(a) * rr; b13Card(i % 2 ? L.sp : L.arc, x, gy + 0.15 + dfxRnd(i + 6) * 0.45, z, Math.cos(a) * 0.6, 0.7 + dfxRnd(i + 8) * 0.9, Math.sin(a) * 0.6, T0 + 0.08 + dfxRnd(i + 5) * 0.6, 0.7 + dfxRnd(i + 3) * 0.4, 0.18, 0.04, i % 2 ? 0.78 : 0.64, i % 2 ? 0.4 : 0.34, 1.0, 0.85, { rot: a, rspd: 3.0, fo: 0.45, shrink: 0.45 }); }
+  for (let i = 0; i < 20; i++) { const a = i * 0.314 + 0.4, rr = R * (0.3 + 0.5 * dfxRnd(i + 3)); b13Card(L.sm, p.x + Math.cos(a) * rr, gy + 0.25, p.z + Math.sin(a) * rr, Math.cos(a) * 0.6, 0.25, Math.sin(a) * 0.6, T0 + 0.1 + i * 0.02, 1.6 + dfxRnd(i + 5) * 0.8, 0.8, 1.8, 0.12, 0.12, 0.16, 0.36, { rot: a, rspd: 0.6, fo: 0.55, shrink: 0.35 }); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const grow = Math.min(1, age / 0.55), die = Math.max(0, Math.min(1, (ttl - age) / 0.6)); const s = dfxU.value;
+    for (let i = 0; i < thorns.length; i++) { const t = thorns[i], k = Math.min(1, Math.max(0, (age - (t.d || 0)) / 0.34)), e = 1 - Math.pow(1 - k, 3), m = t.m; if (!m) continue; const sc = Math.max(0.001, e * die); if (t.spr) { m.scale.setScalar((0.5 + 0.15 * Math.sin(s * 3 + i)) * sc); m.material.opacity = 0.36 * sc; } else { m.visible = sc > 0.01; m.scale.set((t.s0 || 0.16) * sc, (t.sy || t.len || 0.8) * sc, (t.s0 || 0.16) * sc); } }
+    if (fx._ne <= 0 || true) { fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.14; if (die > 0.1) { const a = dfxRnd(age * 13) * 6.283, rr = R * (0.2 + 0.6 * dfxRnd(age * 17)); b13E(age % 1 < 0.5 ? L.mg : (age % 1 < 0.75 ? L.st : L.arc), p.x + Math.cos(a) * rr, gy + 0.2 + dfxRnd(age * 19) * 0.9, p.z + Math.sin(a) * rr, 0, 0.45, 0, 0.8, 0.3, 0.6, 0.68, 0.34, 1.0, 0.7 * die, { rot: a, rspd: 1.6, fo: 0.45, shrink: 0.4 }); } } } };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Arc Rose: silver-violet mechanical rose on a dark stem with glowing violet-magenta core, small base anchor and soft mote; no big halo disc.
+function b14VyArcRose(p, seconds) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), ttl = Math.max(1.2, seconds || 30), T0 = dfxU.value, fx = dfxNew(ttl, p.x, gy + 0.5, p.z), root = b14Grp(fx, p.x, gy, p.z); root.userData.kad = 1; fx.centerObj = root;
+  const G = { sph: b14Sph(), cyl: b14Cyl(), cone: b14Cone(), cone2: b14Geo("vyRosePetal", function () { return new THREE.ConeGeometry(0.5, 1, 6, 1, false); }), box: b14Box() };
+  const darkM = b14Mat(fx, 0x1a1d25, false, 0.98), metalM = b14Mat(fx, 0x3e4354, false, 0.98), silverM = b14Mat(fx, 0x9ea5b8, false, 0.96), paleM = b14Mat(fx, 0x72688e, false, 0.96), vioM = b14Mat(fx, 0x8a40e8, true, 0.9), magM = b14Mat(fx, 0xe048b8, true, 0.88), whM = b14Mat(fx, 0xdcd2ee, true, 1);
+  // floor anchor and stem
+  b14Mesh(fx, root, G.cyl, darkM, 0.52, 0.07, 0.52, 0, 0.035, 0);
+  b14Mesh(fx, root, G.cyl, metalM, 0.16, 0.1, 0.16, 0, 0.1, 0);
+  b14Mesh(fx, root, G.cyl, darkM, 0.07, 0.55, 0.07, 0, 0.38, 0);
+  b14Mesh(fx, root, G.cyl, vioM, 0.032, 0.46, 0.032, 0.035, 0.4, 0.03);
+  // bloom head
+  const head = b14Grp(fx, 0, 0.72, 0); root.add(head);
+  const core = b14Mesh(fx, head, G.sph, magM, 0.14, 0.17, 0.14, 0, 0.04, 0);
+  b14Mesh(fx, core, G.sph, whM, 0.5, 0.5, 0.5, 0, 0, 0);
+  const petals = [];
+  for (let ring = 0; ring < 2; ring++) { const n = ring ? 6 : 7, rr = ring ? 0.13 : 0.08, tilt = ring ? 0.72 : 0.34, sz = ring ? 0.42 : 0.32;
+    for (let i = 0; i < n; i++) { const a = i * 6.283 / n + ring * 0.45, pg = new THREE.Group(); pg.position.set(Math.cos(a) * rr, ring ? 0.02 : 0.06, Math.sin(a) * rr); pg.rotation.y = -a + Math.PI / 2; pg.rotation.x = -tilt; head.add(pg);
+      const petal = b14Mesh(fx, pg, G.cone2, ring ? (i % 2 ? silverM : paleM) : (i % 3 === 0 ? silverM : metalM), sz * 1.15, sz * 1.55, 0.075, 0, sz * 0.5, 0);
+      const rim = b14Mesh(fx, pg, G.cone2, i % 2 ? magM : vioM, sz * 0.36, sz * 1.18, 0.03, 0, sz * 0.52, 0.045); petals.push({ petal, rim, pg, a, ring }); } }
+  const gl = b14Spr(fx, head, "magic5", 0xbc64ee, 0.5, 0.95, 0, 0.1, 0), st = b14Spr(fx, head, "star3", 0xe4d8f4, 0.62, 0.56, 0, 0.1, 0);
+  const L = {}; for (const [k, t, b, m] of [["mg", "magic5", "add", 30], ["st", "star3", "add", 22], ["sp", "spark4", "add", 28], ["vp", "vapor2", "add", 20]]) L[k] = dfxLayer(fx, t, b, "bill", m, true);
+  fx._ne = 0; fx._ny = 0;
+  fx.tick = function (dt, age) { const s = dfxU.value, grow = Math.min(1, age / 0.36), e = 1 - Math.pow(1 - grow, 3), die = Math.max(0, Math.min(1, (ttl - age) / 0.5)); root.scale.setScalar(Math.max(0.03, e * die) * 1.3); root.visible = e * die > 0.01;
+    head.rotation.y += dt * 0.55; head.position.y = 0.72 + Math.sin(s * 2.1) * 0.03; const pw = 0.86 + 0.14 * Math.sin(s * 3.2); gl.scale.setScalar(0.95 * pw); gl.material.opacity = 0.46 * die; st.scale.setScalar(0.56 * pw); st.material.opacity = 0.58 * die;
+    for (let i = 0; i < petals.length; i++) { const pr = petals[i], br = pr.ring ? 0.72 : 0.34, op = 0.1 * Math.sin(s * 2.7 + pr.a * 2); pr.pg.rotation.x = -br - op; }
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.1) { fx._ne = 0.12; const hx = p.x, hy = gy + 0.86, hz = p.z; for (let i = 0; i < 2; i++) { const a = dfxRnd(s * 9 + i * 3.1) * 6.3, rr = 0.26 + dfxRnd(s * 11 + i) * 0.28; b13E(i ? L.vp : L.mg, hx + Math.cos(a) * rr, hy + (dfxRnd(s * 13 + i) - 0.5) * 0.4, hz + Math.sin(a) * rr, Math.cos(a) * 0.15, 0.45, Math.sin(a) * 0.15, 0.7, 0.24, 0.48, i ? 0.72 : 0.72, i ? 0.3 : 0.36, i ? 0.98 : 1.0, 0.68 * die, { rot: a, rspd: 1.6, fo: 0.5, shrink: 0.4 }); }
+      if (s % 1 < 0.4) b13E(L.st, hx, hy, hz, 0, 0.1, 0, 0.34, 0.36, 0.9, 1.0, 0.86, 1.0, 0.5 * die, { rot: s * 2, rspd: 1.2, fo: 0.4, shrink: 0.45 }); }
+  };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Arc Rose detonation: white-hot core bursts into violet petals, silver shards, pink-cyan prismatic glints and lavender smoke; no flat ring.
+function b14VyArcRoseFlash(p) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), cy = Math.max(gy + 0.9, (p.y || gy) + 1.0), T0 = dfxU.value, fx = dfxNew(1.15, p.x, cy, p.z), G = { sph: b14Sph(), cone: b14Cone() };
+  const root = b14Grp(fx, p.x, cy, p.z); fx.centerObj = root;
+  const core = b14Spr(fx, root, "star3", 0xffffff, 1, 0.6, 0, 0, 0), gl = b14Spr(fx, root, "magic5", 0xc46cff, 0.9, 1.5, 0, 0, 0), fl = b14Spr(fx, root, "flare1", 0xf0d8ff, 0.9, 1.1, 0, 0, 0);
+  const cm = b14Mat(fx, 0xffffff, true, 1), c = b14Mesh(fx, root, G.sph, cm, 0.16, 0.16, 0.16, 0, 0, 0);
+  const L = {}; for (const [k, t, b, m] of [["mg", "magic5", "add", 60], ["st", "star3", "add", 40], ["sp", "spark4", "add", 50], ["smk", "vapor3", "norm", 30], ["pet", "magic2", "add", 26]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  for (let i = 0; i < 28; i++) { const a = i * 0.2244 + 0.15, v = 3.2 + dfxRnd(i + 2) * 3.4, c2 = i % 4 === 0 ? [1.0, 0.44, 0.86] : (i % 4 === 1 ? [0.62, 0.9, 1.0] : (i % 4 === 2 ? [0.74, 0.4, 1.0] : [0.9, 0.84, 1.0])); b13Card(i % 3 === 0 ? L.st : L.mg, p.x, cy, p.z, Math.cos(a) * v, 0.8 + dfxRnd(i + 4) * 1.8, Math.sin(a) * v, T0 + 0.01 + i * 0.003, 0.42, 0.28, 0.04, c2[0], c2[1], c2[2], 0.9, { rot: a, rspd: 1.0, fo: 0.35, shrink: 0.55, ax: 0.4, ay: 2.2 }); }
+  b14Spray(L.sp, p.x, cy, p.z, T0 + 0.01, 22, 8.0, [1.0, 0.46, 0.86], [0.66, 0.9, 1.0], 0.24, 0.045, 0.6, 2.2);
+  for (let i = 0; i < 18; i++) { const a = dfxRnd(i * 3.1 + 4) * 6.283, rr = 0.35 + dfxRnd(i + 3) * 1.0; b13Card(i % 2 ? L.pet : L.smk, p.x + Math.cos(a) * rr, cy + (dfxRnd(i * 2.3 + 5) - 0.5) * 0.6, p.z + Math.sin(a) * rr, Math.cos(a) * 0.9, 0.35 + dfxRnd(i + 6) * 0.5, Math.sin(a) * 0.9, T0 + 0.02 + i * 0.005, 0.48, 0.42, 0.95, i % 2 ? 0.8 : 0.36, i % 2 ? 0.38 : 0.28, i % 2 ? 0.86 : 0.5, 0.55, { rot: a, rspd: 2.4, fo: 0.5, shrink: 0.4 }); }
+  // 3D silver-violet petals flying out
+  const pm1 = b14Mat(fx, 0xc8cade, false, 0.95), pm2 = b14Mat(fx, 0x9a54e8, true, 0.85), pm3 = b14Mat(fx, 0xff5cd0, true, 0.85); const petals = [];
+  for (let i = 0; i < 9; i++) { const a = i * 0.698 + 0.2, m = b14Mesh(fx, null, G.cone, i % 3 === 0 ? pm3 : (i % 3 === 1 ? pm2 : pm1), 0.16, 0.34, 0.05, p.x, cy, p.z); petals.push({ m, a }); }
+  b13Card(L.mg, p.x, cy, p.z, 0, 0, 0, T0, 0.28, 0.68, 1.7, 0.74, 0.4, 0.96, 0.72, { rot: 0, rspd: 0.6, fo: 0.3, shrink: 0.4 });
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.24), die = Math.max(0, 1 - age / 1.15); core.scale.setScalar(0.5 + k * 3.0); core.material.opacity = Math.max(0, 1 - age / 0.5); gl.scale.setScalar(1.2 + k * 3.6); gl.material.opacity = 0.78 * Math.max(0, 1 - age / 0.9); fl.scale.setScalar(0.9 + k * 2.5); fl.material.opacity = 0.9 * Math.max(0, 1 - age / 0.55); c.scale.setScalar(0.16 + k * 0.9); cm.opacity = Math.max(0, 1 - age / 0.35);
+    for (let i = 0; i < petals.length; i++) { const pt = petals[i], kk = Math.min(1, age / 0.6), rr = 0.2 + kk * (1.8 + i * 0.14); pt.m.position.set(p.x + Math.cos(pt.a) * rr, cy + Math.sin(kk * 3.14) * 0.5 + kk * 0.3, p.z + Math.sin(pt.a) * rr); pt.m.rotation.set(Math.sin(pt.a) * kk * 2.2, pt.a, -Math.cos(pt.a) * kk * 2.4); pt.m.scale.set(0.16 * (1 - kk * 0.4), 0.34 * (1 - kk * 0.5), 0.05); const mo = Math.max(0, 1 - kk); pt.m.material.opacity = 0.85 * mo; }
+    root.visible = die > 0.01; };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// Steel Garden: gunmetal spike field with twisted metal vines racing out and tall jagged silver thorns erupting along them, violet-magenta seams; dark ground sheen, no hex grid.
+function b14VySteelGarden(p, r, seconds) { try {
+  p = dfxPP(p); const R = Math.max(5, r || 12), ttl = Math.max(1.8, seconds || 8), T0 = dfxU.value, gy = b13Ground(p.x, p.z, p.y), fx = dfxNew(ttl, p.x, gy + 1.4, p.z), root = b14Grp(fx, p.x, gy, p.z); root.userData.kad = 1; fx.centerObj = root;
+  const G = { cone: b14Cone(), cyl: b14Cyl(), sph: b14Sph(), cone2: b14Geo("vySpike", function () { return new THREE.ConeGeometry(0.5, 1, 5); }), box: b14Box() };
+  const metalM = b14Mat(fx, 0x252932, false, 0.98), darkM = b14Mat(fx, 0x12141a, false, 0.98), silM = b14Mat(fx, 0x5c6270, false, 0.95), hiM = b14Mat(fx, 0x7e8494, false, 0.92), seamM = b14Mat(fx, 0x8e3ede, true, 0.85), magM = b14Mat(fx, 0xd848bc, true, 0.8), whM = b14Mat(fx, 0xb4aad2, true, 0.88);
+  // dark metallic ground sheen / cracks (no hex grid, no bright ring)
+  const gd = dfxLayer(fx, "smoke", "norm", "ground", 70, false), gc = dfxLayer(fx, "vapor3", "norm", "ground", 50, false), gv = dfxLayer(fx, "magic5", "add", "ground", 26, false);
+  for (let i = 0; i < 64; i++) { const a = i * 2.3999 + 0.25, rr = R * 0.92 * Math.sqrt((i + 0.5) / 64), x = Math.cos(a) * rr, z = Math.sin(a) * rr, sz = R * (0.24 + 0.2 * dfxRnd(i * 1.7 + 2));
+    dfxGroundAdd(i % 2 ? gd : gc, p.x + x, gy + 0.045 + (i % 3) * 0.004, p.z + z, T0 + 0.02 + i * 0.01, ttl * 0.95, sz, sz * 1.5, 0.08, 0.09, 0.13, 0.66, { rot: dfxRnd(i * 5.1) * 6.3 }); }
+  // radial metal vines (curved chains) racing out + tall spikes along them
+  const vines = [], spikes = [];
+  for (let i = 0; i < 10; i++) {
+    const a0 = i * 0.6283 + 0.18, jit = (dfxRnd(i * 2.3 + 1) - 0.5) * 0.3; const pts = [];
+    for (let j = 0; j <= 14; j++) { const u = j / 14, rr = u * R * (0.86 + 0.12 * dfxRnd(i + 2)), a = a0 + jit + Math.sin(u * 4.4 + i * 1.7) * 0.18; pts.push([Math.cos(a) * rr, 0.1 + Math.abs(Math.sin(u * 9 + i)) * 0.42 + u * 0.15, Math.sin(a) * rr]); }
+    for (let j = 0; j < 14; j++) { const a = pts[j], b = pts[j + 1], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, mz = (a[2] + b[2]) / 2, ddx = b[0] - a[0], ddy = b[1] - a[1], ddz = b[2] - a[2], len = Math.hypot(ddx, ddy, ddz), yw = Math.atan2(ddx, ddz), pitch = Math.atan2(ddy, Math.hypot(ddx, ddz)), s = 1 - (j / 14) * 0.55;
+      const m = b14Mesh(fx, root, G.cyl, i % 2 ? metalM : darkM, 0.17 * s, len * 1.2, 0.17 * s, mx, my, mz, Math.PI / 2 - pitch, yw, 0); vines.push({ m, d: i * 0.06 + j * 0.055, s0: 0.17 * s, sy: len * 1.2 });
+      const sm = b14Mesh(fx, root, G.cyl, j % 3 === 0 ? magM : seamM, 0.05 * s, len * 0.95, 0.05 * s, mx, my + 0.15 * s, mz, Math.PI / 2 - pitch, yw, 0); vines.push({ m: sm, d: i * 0.06 + j * 0.055 + 0.015, s0: 0.05 * s, sy: len * 0.95 });
+    }
+    // spikes along the vine: large jagged thorns emerging after the vine reaches each point
+    for (let j = 0; j < 6; j++) { const idx = Math.min(14, Math.round(1.5 + j * 2.3)), pt = pts[idx], h = (1.3 + dfxRnd(i * 3.1 + j * 2.3 + 4) * 1.5) * (0.7 + 0.5 * (idx / 14)), w = 0.34 + dfxRnd(i + j + 3) * 0.24;
+      const g = new THREE.Group(); g.position.set(pt[0], 0, pt[2]); g.rotation.set((dfxRnd(i * 2.7 + j + 6) - 0.5) * 0.6, a0 + j * 0.7, (dfxRnd(i + j * 3.1 + 7) - 0.5) * 0.6); root.add(g);
+      const sp = b14Mesh(fx, g, G.cone2, j % 3 === 0 ? hiM : (j % 3 === 1 ? silM : metalM), w, h, w * 0.72, 0, h * 0.42, 0); spikes.push({ g, m: sp, d: i * 0.06 + (idx / 14) * 6.6 + 0.15, h, w });
+      const sm = b14Mesh(fx, g, G.cone, j % 3 === 0 ? magM : seamM, w * 0.18, h * 0.8, w * 0.12, 0, h * 0.47, w * 0.27); spikes.push({ g, m: sm, d: i * 0.06 + (idx / 14) * 6.6 + 0.18, h: h * 0.8, w: w * 0.18, glow: 1 });
+      const tip = b14Spr(fx, g, "magic5", j % 2 ? 0xd854c0 : 0x8c48dc, 0.36, 0.6 + w * 0.7, 0, h * 0.94, 0); spikes.push({ g, m: tip, d: i * 0.06 + (idx / 14) * 6.6 + 0.2, spr: 1 });
+    }
+  }
+  const L = {}; for (const [k, t, b, m] of [["mg", "magic5", "add", 100], ["st", "star3", "add", 40], ["sp", "spark4", "add", 80], ["arc", "arc1", "add", 50], ["sm", "smoke", "norm", 70], ["smk2", "vapor3", "norm", 50]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
+  for (let i = 0; i < 66; i++) { const a = dfxRnd(i * 2.7 + 1) * 6.283, rr = R * 0.88 * Math.sqrt(dfxRnd(i * 1.9 + 4)), x = p.x + Math.cos(a) * rr, z = p.z + Math.sin(a) * rr, y = gy + 0.15 + dfxRnd(i + 3) * 0.9; b13Card(i % 4 === 0 ? L.st : L.mg, x, y, z, Math.cos(a) * 0.3, 0.5 + dfxRnd(i + 5) * 0.8, Math.sin(a) * 0.3, T0 + 0.1 + (rr / R) * 1.1 + dfxRnd(i + 6) * 0.3, 1.5 + dfxRnd(i + 7) * 0.9, 0.2, 0.55, i % 3 === 0 ? 1.0 : 0.64, i % 3 === 0 ? 0.4 : 0.32, i % 3 === 0 ? 0.88 : 1.0, 0.72, { rot: a, rspd: 1.3, fo: 0.45, shrink: 0.4 }); }
+  for (let i = 0; i < 50; i++) { const a = dfxRnd(i * 4.1 + 2) * 6.283, rr = R * (0.15 + 0.72 * dfxRnd(i + 4)), x = p.x + Math.cos(a) * rr, z = p.z + Math.sin(a) * rr; b13Card(i % 2 ? L.sp : L.arc, x, gy + 0.2 + dfxRnd(i + 6) * 0.8, z, Math.cos(a) * 0.8, 0.9 + dfxRnd(i + 8) * 1.2, Math.sin(a) * 0.8, T0 + 0.1 + (rr / R) * 1.0 + dfxRnd(i + 5) * 0.4, 0.75 + dfxRnd(i + 3) * 0.45, 0.18, 0.04, i % 2 ? 0.8 : 0.62, i % 2 ? 0.4 : 0.34, 1.0, 0.86, { rot: a, rspd: 3.0, fo: 0.45, shrink: 0.45 }); }
+  for (let i = 0; i < 36; i++) { const a = dfxRnd(i * 3.7 + 3) * 6.283, rr = R * (0.2 + 0.7 * dfxRnd(i + 5)); b13Card(i % 2 ? L.sm : L.smk2, p.x + Math.cos(a) * rr, gy + 0.3, p.z + Math.sin(a) * rr, Math.cos(a) * 0.8, 0.3, Math.sin(a) * 0.8, T0 + 0.12 + i * 0.025, 1.7 + dfxRnd(i + 7) * 0.9, 0.85, 2.0, 0.1, 0.11, 0.15, 0.38, { rot: a, rspd: 0.6, fo: 0.55, shrink: 0.35 }); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const die = Math.max(0, Math.min(1, (ttl - age) / 0.7)), s = dfxU.value;
+    for (let i = 0; i < vines.length; i++) { const v = vines[i], k = Math.min(1, Math.max(0, (age - 0.04 - v.d) / 0.26)), e = 1 - Math.pow(1 - k, 3), sc = Math.max(0.001, e * die), m = v.m; m.visible = sc > 0.01; m.scale.set(v.s0 * sc, v.sy * sc, v.s0 * sc); }
+    for (let i = 0; i < spikes.length; i++) { const sp = spikes[i], k = Math.min(1, Math.max(0, (age - sp.d) / 0.26)), e = 1 - Math.pow(1 - k, 3), sc = Math.max(0.001, e * die), m = sp.m; if (sp.spr) { m.scale.setScalar((0.6 + 0.2 * Math.sin(s * 3.2 + i)) * sc); m.material.opacity = 0.35 * sc; } else { m.visible = sc > 0.01; const w = sp.h > 1 ? sp.w : 0; if (sp.h > 1 && sp.glow == null && m.parent) { m.scale.set(sp.w * sc, sp.h * sc, sp.w * 0.72 * sc); } else { m.scale.set(sp.w * sc, sp.h * sc, (sp.w * 0.72) * sc); } } }
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.1) { fx._ne = 0.12; const a = dfxRnd(age * 13) * 6.283, rr = R * (0.15 + 0.7 * dfxRnd(age * 17)); b13E(age % 1 < 0.5 ? L.mg : (age % 1 < 0.75 ? L.st : L.arc), p.x + Math.cos(a) * rr, gy + 0.25 + dfxRnd(age * 19) * 1.2, p.z + Math.sin(a) * rr, 0, 0.5, 0, 0.9, 0.32, 0.7, 0.66, 0.34, 1.0, 0.7 * die, { rot: a, rspd: 1.6, fo: 0.45, shrink: 0.4 }); } };
+  b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+/* ---- B14 LOOK PASS END ---- */
+
 
 // ---- END ABILITY PREVIEW ----
 /* B12 LOOK PASS BEGIN */
