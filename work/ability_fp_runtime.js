@@ -63,7 +63,7 @@ var XAF_SET = {
   // quick teleport, From the Shadows channels then activates.
   shrouded: { eq: "FP_Wraith_S0_E_ShortTeleport_Equip", idle: "FP_Wraith_S0_E_ShortTeleport_Equip", cast: "FP_Wraith_S0_E_ShortTeleport_Equip", hand: "R", rel: 0.08 },
   paranoia: { eq: "FP_Wraith_S0_Q_DarkSight_Equip", idle: "FP_Wraith_S0_Q_DarkSight_IdleAnim", cast: "FP_Wraith_S0_Q_DarkSight_Fire", hand: "L", rel: 0.12 },
-  darkcover: { cast: "FP_Wraith_4_SmokeMissile_Activate", hand: "R", rel: 0.52 },
+  darkcover: { eq: "FP_Wraith_S0_Q_DarkSight_Equip", idle: "FP_Wraith_S0_Q_DarkSight_IdleAnim", cast: "FP_Wraith_4_SmokeMissile_Activate", hand: "R", rel: 0.52 }, // orb cupped in the hand on draw / hold (own Wraith clips), hurled on FIRE
   shadows: { eq: "FP_Wraith_S0_X_Teleport_Equip", idle: "FP_Wraith_S0_X_Teleport_Idle", cast: "FP_Wraith_S0_X_Teleport_Activate", hand: "R", rel: 0.82 },
   // Killjoy (fp-rocklan-killjoy): authored Alarmbot + Turret (Nanoswarm / Lockdown clips already shipped with her rig).
   alarmbot: { eq: "FP_Killjoy_S0_Q_Equip", idle: "FP_Killjoy_S0_Q_StealthDrone_Idle1", cast: "FP_Killjoy_S0_Q_Cast", hand: "R", rel: 0.27 },
@@ -81,7 +81,7 @@ var XAF_SET = {
   // Cypher (fp-rocklan-cypher; Gumshoe): Cyber Cage toss, Spycam (PrivateEye) dart cam, Neural Theft - all left-handed.
   cybercage: { cast: "FP_Gumshoe_S0_4", hand: "L", rel: 0.02 },
   spycam: { eq: "FP_Gumshoe_S0_Q_Equip", idle: "FP_Gumshoe_S0_Q_Loop", cast: "FP_Gumshoe_S0_Q_Fire", hand: "L", rel: 0.07 },
-  neuraltheft: { cast: "FP_Gumshoe_S0_X_Activate", hand: "L", rel: 0.18 },
+  neuraltheft: { eq: "FP_Gumshoe_S0_Q_Equip", idle: "FP_Gumshoe_S0_Q_Loop", cast: "FP_Gumshoe_S0_X_Activate", hand: "L", rel: 0.18 }, // own Gumshoe device draw / hold, then X Activate
   // Astra (fp-rocklan-astra; Rift): star casts (Gravity Well / Nova Pulse / Nebula are quick pulls from the
   // astral plane) and the Cosmic Divide wall draw. BlackHole / Nebula releases sit at the end of the clip.
   gravwell: { cast: "FP_Rift_S0_4_BlackHole_Cast", hand: "R", rel: 0.95 },
@@ -100,7 +100,7 @@ var XAF_SET = {
   thrash: { eq: "FP_AggroBot_S0_X_BabyShark_Equip", idle: "FP_AggroBot_S0_X_BabyShark_Idle", cast: "FP_AggroBot_S0_X_BabyShark_Cast", hand: "L", rel: 0.02 },
   // Yoru (fp-rocklan-yoru; Stealth): Gatecrash pull, and Dimensional Drift: the authored Invis sequence - he pulls the
   // rift mask (dimensional-drift.glb, sp.prop) onto his face in the equip, holds through the drift (Equip_Idle), and the DeCloak plays on exit.
-  gatecrash: { cast: "FP_Stealth_S0_E_DimensionalPull_Teleport", hand: "L", rel: 0.37 },
+  gatecrash: { eq: "FP_Stealth_S0_X_Invis_Equip", idle: "FP_Stealth_S0_X_Invis_Equip_Idle", cast: "FP_Stealth_S0_E_DimensionalPull_Teleport", hand: "L", rel: 0.37 }, // own Stealth rift-pull draw / hold
   drift: { eq: "FP_Stealth_S0_X_Invis_Equip", idle: "FP_Stealth_S0_X_Invis_Equip_Idle", cast: "FP_Stealth_S0_X_Invis_Activate", hand: "R", rel: 0.5 },
   // Sova's bow: the left arm raises the bow (Owl Drone gauntlet raise, left-side tracks) while the right hand holds the
   // bolt (grenade-ready right-side tracks); HOLD FIRE draws the string back with the charge (xAfBowDraw).
@@ -467,11 +467,36 @@ function xAfBowDraw(R, pw) { // HOLD FIRE: the right hand pulls the bolt back to
   const s = xAfBone(R, "R_Shoulder"), e = xAfBone(R, "R_Elbow"); if (!s || !e || !(pw > 0)) return;
   const q = new THREE.Quaternion(); q.setFromEuler(new THREE.Euler(0, 0, -0.55 * pw)); s.quaternion.multiply(q); q.setFromEuler(new THREE.Euler(0, 0, 0.9 * pw)); e.quaternion.multiply(q);
 }
+// Crisp first-person hand action on the rig's arm group (camera-space metres / radians, keyframed from the equip flow, no
+// allocation, no extra objects): the arms rise into view during the equip draw with a small settle, a held charge pulls
+// them back (Breach Fault Line), the release gives a quick push follow-through and the recover lets them drop out.
+function xAfAction(R, P, sp, dt, q) {
+  const sc = R && R.sc; if (!sc) return; const A = R.act || (R.act = { bp: sc.position.clone(), bq: sc.quaternion.clone(), q: new THREE.Quaternion(), e: new THREE.Euler() });
+  if (sp && /^bow/.test(sp.s)) { sc.position.copy(A.bp); sc.quaternion.copy(A.bq); return; } // Sova's bow sets carry their own draw clips and framing
+  let fx = 0, fy = 0, fz = 0, rx = 0, rz = 0; const ph = P && P.ph, u = P && P.u >= 0 ? P.u : 0;
+  if (ph === "equip") { // draw: arms rise from below, ease out and level with a small settle at the hold pose
+    const t = Math.max(0, Math.min(1, u)), e = 1 - Math.pow(1 - t, 3), s = Math.sin(Math.PI * t) * (1 - t);
+    fx -= (1 - e) * 0.035; fy -= (1 - e) * 0.085 + s * 0.012; rz += (1 - e) * 0.17 + s * 0.05;
+  } else if (ph === "hold") { // held wind-up: pull the arms back / down with the charge power
+    let pw = 0; try { if (sp && sp.s === "faultline" && q && typeof xEqHoldPw === "function") pw = xEqHoldPw(q) || 0; } catch (e) {}
+    if (pw > 0) { fx -= 0.07 * pw; fy -= 0.016 * pw; rz += 0.05 * pw; }
+  } else if (ph === "cast") { // release: quick push along the view then slow to the hold pose
+    const a = Math.min(1, u / 0.05), b = Math.max(0, 1 - Math.max(0, u - 0.05) / 0.22), t = a * b;
+    fx += 0.036 * t; fy += 0.009 * t; rz -= 0.04 * t;
+  } else if (ph === "quick") { // instant cast: raise into the release fraction, then the same push follow-through
+    const rel = sp && sp.rel != null ? sp.rel : 0.2, d = u - rel, t = d < 0 ? 0 : Math.min(1, d / 0.05) * Math.max(0, 1 - Math.max(0, d - 0.05) / 0.22);
+    fx += 0.036 * t; fy += 0.009 * t; rz -= 0.04 * t; fy -= Math.max(0, 1 - Math.min(1, u / Math.max(0.05, rel))) * 0.05;
+  } else if (ph === "recover") { // arms drop a little on the way out (gun comes back)
+    const t = Math.sin(Math.PI * Math.min(1, Math.max(0, u))); fy -= 0.022 * t; rz += 0.03 * t;
+  }
+  sc.position.set(A.bp.x + fx, A.bp.y + fy, A.bp.z + fz);
+  if (rx || rz) sc.quaternion.copy(A.bq).multiply(A.q.setFromEuler(A.e.set(rx, 0, rz, "XYZ"))); else sc.quaternion.copy(A.bq);
+}
 // Pure timing: which clip of the set plays at which fraction for an equip state (exported for tests).
 function xAfPhase(set, q, rel, rec) {
   const c = (x) => Math.max(0, Math.min(1, x)), f = q.alt && set.alt ? set.arel || set.rel : set.rel, cast = q.alt && set.alt ? set.alt : set.cast;
   if (q.st === "draw") return { ph: "equip", clip: set.eq, u: c(1 - q.t / (q.d0 || XABT.draw)), item: true };
-  if (q.st === "ready" || q.st === "hold") return { ph: q.st === "hold" ? "hold" : "idle", clip: set.idle, u: -1, item: true };
+  if (q.st === "ready" || q.st === "hold" || q.st === "mark" || q.st === "steer") return { ph: q.st === "ready" ? "idle" : "hold", clip: set.idle, u: -1, item: true }; // mark: Omen Dark Cover marker move; steer: Skye Guiding Light held in hand
   if (q.st === "rel") return { ph: "cast", clip: cast, u: c(f * (1 - q.t / rel)), item: true };
   if (q.st === "rec") return { ph: "recover", clip: cast, u: c(f + (1 - f) * (1 - q.t / rec)), item: false };
   return null;
@@ -717,7 +742,7 @@ function xAfGunTick(dt, k, ag) {
 }
 function xAfHideGun() { gun.visible = false; knife.visible = false; if (typeof XV !== "undefined" && XV.fp && XV.fp.root) XV.fp.root.visible = false; }
 function xAfOff() {
-  const R = XAF.cur; XAF.on = false; XAF.mode = ""; xAfShowGun(); if (!R) return; R.root.visible = false; R.cfxT = 0; if (R.cfx) { R.cfx.core.visible = false; R.cfx.halo.visible = false; } for (const k in R.props) R.props[k].g.visible = false; for (const k in R.guns || {}) R.guns[k].g.visible = false; XAF.gs = null;
+  const R = XAF.cur; XAF.on = false; XAF.mode = ""; xAfShowGun(); if (!R) return; R.root.visible = false; R.cfxT = 0; if (R.cfx) { R.cfx.core.visible = false; R.cfx.halo.visible = false; } if (R.act && R.sc) { R.sc.position.copy(R.act.bp); R.sc.quaternion.copy(R.act.bq); } for (const k in R.props) R.props[k].g.visible = false; for (const k in R.guns || {}) R.guns[k].g.visible = false; XAF.gs = null;
   try { if (XV.fp) { XV.fp.kind = null; xvFPPlay(XV.fp, "equip"); } } catch (e) {} // the gun comes back with its native equip
 }
 // xAfHideGun cleared gun / knife visibility every tick while the ability was out (even while the rig was still loading or failed);
@@ -776,6 +801,7 @@ function xAfTick(dt) {
   it.g.visible = !!P.item && it.ok && (sp.prop !== "chamber-cards" || !!it.g.parent);
   if (it.g.visible && it.card) { xAfCardPose(it, played, u, sp.s, P.ph); xAfCardFingerFit(R, sp.s, P.ph, u); }
   if (it.halo) it.halo.scale.setScalar(1 + 0.12 * Math.sin(XAF.t * 7));
+  xAfAction(R, P, sp, dt, q);
   XAF.last = { ag, k, set: sp.s, ph: P.ph, clip: P.clip, played, u, item: it.g.visible, rig: true };
 }
 // fire hooks: rsFire is the click path of Showstopper and (wrapped by bcFire) Headhunter / Tour De Force
