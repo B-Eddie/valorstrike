@@ -18659,7 +18659,7 @@ function reyCss() { if (document.getElementById("reyCss")) return; const s = doc
   ".reyV.on{opacity:1}";
   (document.head || document.documentElement).appendChild(s); }
 // reyVeil("Dis"|"Emp"): first-person screen energy for Dismiss / Empress; end() or ttl removes it.
-function reyVeil(kind, seconds) { try { reyCss(); const d = document.createElement("div"); d.className = "reyV reyV" + kind; document.body.appendChild(d);
+function reyVeil(kind, seconds) { try { const b13h = b13ReynaVeil(kind, seconds); if (b13h) return b13h; reyCss(); const d = document.createElement("div"); d.className = "reyV reyV" + kind; document.body.appendChild(d);
   requestAnimationFrame(() => { d.classList.add("on"); });
   const life = seconds || 3600; // Empress lasts until death: the caller ends the handle
   const fx = { age: 0, ttl: life, objs: [], tick: () => {}, done: () => { d.classList.remove("on"); setTimeout(() => d.remove(), 300); } };
@@ -19142,7 +19142,7 @@ function cyxStep(dt) { cyxU.value += dt; for (let i = cyxLive.length - 1; i >= 0
   if (!fx.dying && fx.age >= fx.ttl) { try { fx.done(); } catch (e) {} cyxLive.splice(i, 1); } } }
 function cyxUseGameTick() { cyxGT = true; cyxPumpOn = false; } // integrator then calls cyxTick(dt) per frame
 function cyxTick(dt) { cyxStep(Math.min(0.1, Math.max(0.0005, dt || 0.016))); }
-function cyxEnd(h) { const fx = h && h.fx; if (!fx) return; const i = cyxLive.indexOf(fx); if (i < 0) return; if (fx.grace === false) { cyxLive.splice(i, 1); try { fx.done(); } catch (e) {} } else fx.dying = true; }
+function cyxEnd(h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); const fx = h && h.fx; if (!fx) return; const i = cyxLive.indexOf(fx); if (i < 0) return; if (fx.grace === false) { cyxLive.splice(i, 1); try { fx.done(); } catch (e) {} } else fx.dying = true; }
 function cyxReset() { while (cyxLive.length) { const fx = cyxLive.pop(); try { fx.done(); } catch (e) {} } document.querySelectorAll(".cyxV").forEach((d) => d.remove()); }
 function cyxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, fade: 1, dying: false, objs, tick, done: done || function () { objs.forEach((o) => { try { scene.remove(o); o.traverse((m) => { if (m.material && m.material.dispose) m.material.dispose(); if (m.geometry && m.geometry.userData && m.geometry.userData.cyxOwn) m.geometry.dispose(); }); } catch (e) {} }); } }; objs.forEach((o) => scene.add(o)); cyxPush(fx); return { fx, end: function () { cyxEnd(this); } }; }
 function cyxBill(m) { try { if (typeof camera !== "undefined" && camera) m.lookAt(camera.position); } catch (e) {} }
@@ -19193,7 +19193,7 @@ function cyxToss(o, p, col, secs) { try { const G = cyxGeos(), from = cyxV3(o), 
 function cyxWireToss(o, p) { return cyxToss(o, p, 0x35c0f0, 0.45); }
 function cyxCageToss(o, p) { return cyxToss(o, p, 0x4fd0ff, 0.5); }
 // ---- Trapwire ----
-function cyxTrapwire(a, b) { try { const A = cyxV3(a), B = cyxV3(b), grp = new THREE.Group();
+function cyxTrapwire(a, b) { try { const b13h = b13CypherTrapwire(a, b); if (b13h) return b13h; const A = cyxV3(a), B = cyxV3(b), grp = new THREE.Group();
   const nodes = []; [A, B].forEach((P) => { const n = new THREE.Mesh(cyxGeos().sph, cyxBasic(0x35c0f0, 0.75, true)); n.scale.setScalar(0.055); n.position.copy(P); grp.add(n); nodes.push(n); });
   const mid = A.clone().add(B).multiplyScalar(0.5), len = A.distanceTo(B), dir = B.clone().sub(A).normalize();
   const wire = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), cyxMat("wire", cyxWIRE, Math.random() * 7));
@@ -19221,7 +19221,7 @@ function cyxWireTrigger(p, target) { try { const G = cyxGeos(), P = cyxV3(p), T 
   if (out) { const d0 = h.fx.done; h.fx.done = function () { out.dispose(); d0(); }; }
   return h; } catch (e) { cyxErr(e); return null; } }
 // ---- Cyber Cage ----
-function cyxCage(p, r, halfH, secs) { try { const G = cyxGeos(), P = cyxV3(p), R = r || 3.72, H = halfH || 5, T = secs || 7.25, grp = new THREE.Group(); grp.position.copy(P);
+function cyxCage(p, r, halfH, secs) { try { const b13h = b13CypherCage(p, r, halfH, secs); if (b13h) return b13h; const G = cyxGeos(), P = cyxV3(p), R = r || 3.72, H = halfH || 5, T = secs || 7.25, grp = new THREE.Group(); grp.position.copy(P);
   const wall = new THREE.Mesh(G.cyl, cyxMat("cage", cyxCAGE, 0)); wall.scale.set(R, 0.01, R); wall.renderOrder = 3; grp.add(wall);
   const cap = new THREE.Mesh(G.circle, cyxMat("cagecap", cyxCAP, 0)); cap.rotation.x = Math.PI / 2; cap.renderOrder = 3; grp.add(cap);
   const base = new THREE.Mesh(G.ringThin, cyxBasic(0x9fe0ff, 0.7, true)); base.rotation.x = -Math.PI / 2; base.position.y = 0.07; base.scale.setScalar(R); grp.add(base);
@@ -19246,7 +19246,7 @@ function cyxCage(p, r, halfH, secs) { try { const G = cyxGeos(), P = cyxV3(p), R
     base.material.opacity = 0.7 * grow * fx.fade * (0.7 + 0.3 * Math.sin(cyxU.value * 3));
     glow.material.opacity = 0.16 * grow * fx.fade; }); } catch (e) { cyxErr(e); return null; } }
 // ---- Spycam ----
-function cyxCamPlace(p, yaw) { try { const G = cyxGeos(), P = cyxV3(p), grp = new THREE.Group(); grp.position.copy(P); grp.rotation.y = yaw || 0;
+function cyxCamPlace(p, yaw) { try { const b13h = b13CypherCamPlace(p, yaw); if (b13h) return b13h; const G = cyxGeos(), P = cyxV3(p), grp = new THREE.Group(); grp.position.copy(P); grp.rotation.y = yaw || 0;
   // camera body (wiki Spycam: a small camera fixed on vertical terrain): housing, sun hood, lens ring, wall bracket, red status light
   const body = new THREE.Mesh(G.box, cyxBasic(0x2b323a, 0.97, false)); body.scale.set(0.22, 0.16, 0.13); body.position.set(0, 0.06, 0.06); grp.add(body);
   const hood = new THREE.Mesh(G.box, cyxBasic(0x1a1f25, 0.97, false)); hood.scale.set(0.24, 0.035, 0.16); hood.position.set(0, 0.155, 0.06); grp.add(hood);
@@ -19278,7 +19278,7 @@ function cyxCamTag(p, target, secs) { try { const P = cyxV3(p), T = secs || 1, o
   const d0 = h.fx.done; h.fx.done = function () { out.dispose(); d0(); };
   return h; } catch (e) { cyxErr(e); return null; } }
 // ---- Neural Theft ----
-function cyxTheftCast(p) { try { const G = cyxGeos(), P = cyxV3(p), grp = new THREE.Group(); grp.position.copy(P);
+function cyxTheftCast(p) { try { const b13h = b13CypherTheftCast(p); if (b13h) return b13h; const G = cyxGeos(), P = cyxV3(p), grp = new THREE.Group(); grp.position.copy(P);
   const flash = new THREE.Mesh(G.sph, cyxBasic(0xdff6ff, 0.9, true)); flash.scale.setScalar(0.35); flash.position.y = 0.4; grp.add(flash);
   const col = new THREE.Mesh(G.beam, cyxBasic(0xbfe9ff, 0.6, true)); col.scale.set(0.12, 3, 0.12); col.position.y = 1.5; grp.add(col);
   const ring = new THREE.Mesh(G.circle, cyxMat("scan", cyxSCAN, 1.7)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; ring.scale.setScalar(0.6); grp.add(ring);
@@ -19286,7 +19286,7 @@ function cyxTheftCast(p) { try { const G = cyxGeos(), P = cyxV3(p), grp = new TH
     flash.material.opacity = 0.9 * Math.max(0, 1 - age / 0.4) * fx.fade;
     col.material.opacity = 0.6 * f; col.scale.y = 3 + k * 2; col.position.y = col.scale.y / 2;
     ring.material.uniforms.uOp.value = f; ring.scale.setScalar(0.6 + k * 3.2); }); } catch (e) { cyxErr(e); return null; } }
-function cyxTheftReveal(p, target, secs) { try { const P = cyxV3(p), T = secs || 1.6, out = cyxOutline(target, P, 0xffa03c);
+function cyxTheftReveal(p, target, secs) { try { const b13h = b13CypherTheftReveal(p, target, secs); if (b13h) return b13h; const P = cyxV3(p), T = secs || 1.6, out = cyxOutline(target, P, 0xffa03c);
   const G = cyxGeos(), mark = new THREE.Mesh(G.ringThin, cyxBasic(0xffb060, 0.85, true)); mark.material.depthTest = false; mark.position.set(P.x, P.y + 2.05, P.z); mark.scale.setScalar(0.35); mark.renderOrder = 9;
   const h = cyxFx(T, [mark], (dt, age, k, fx) => { const env = Math.min(1, age / 0.2) * (1 - Math.max(0, (age - (T - 0.4)) / 0.4)) * fx.fade;
     out.set(env * (0.75 + 0.25 * Math.sin(cyxU.value * 10))); mark.material.opacity = 0.85 * env; cyxBill(mark); });
@@ -19666,7 +19666,7 @@ function chxStep(dt) { chxU.value += dt; for (let i = chxLive.length - 1; i >= 0
   if (!fx.dying && fx.age >= fx.ttl) { try { fx.done(); } catch (e) {} chxLive.splice(i, 1); } } }
 function chxUseGameTick() { chxGT = true; chxPumpOn = false; } // integrator then calls chxTick(dt) per frame
 function chxTick(dt) { chxStep(Math.min(0.1, Math.max(0.0005, dt || 0.016))); }
-function chxEnd(h) { const fx = h && h.fx; if (!fx) return; const i = chxLive.indexOf(fx); if (i < 0) return; if (fx.grace === false) { chxLive.splice(i, 1); try { fx.done(); } catch (e) {} } else fx.dying = true; }
+function chxEnd(h) { if (h && h.fx && h.fx.__dfx) return dfxEnd(h); const fx = h && h.fx; if (!fx) return; const i = chxLive.indexOf(fx); if (i < 0) return; if (fx.grace === false) { chxLive.splice(i, 1); try { fx.done(); } catch (e) {} } else fx.dying = true; }
 function chxReset() { while (chxLive.length) { const fx = chxLive.pop(); try { fx.done(); } catch (e) {} } document.querySelectorAll(".chxV").forEach((d) => d.remove()); }
 function chxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, fade: 1, dying: false, objs, tick, done: done || function () { objs.forEach((o) => { try { scene.remove(o); o.traverse((m) => { if (m.material && m.material.dispose) m.material.dispose(); if (m.geometry && m.geometry.userData && m.geometry.userData.chxOwn) m.geometry.dispose(); }); } catch (e) {} }); } }; objs.forEach((o) => scene.add(o)); chxPush(fx); return { fx, end: function () { chxEnd(this); } }; }
 function chxBill(m) { try { if (typeof camera !== "undefined" && camera) m.lookAt(camera.position); } catch (e) {} }
@@ -19711,12 +19711,12 @@ function chxTdfAim(scope) {
   scope.prepend(el);
 }
 // ---- Trademark ----
-function chxTrademarkPlace(p) { try { const G = chxGeos(), P = chxV3(p), grp = new THREE.Group(); grp.position.copy(P);
+function chxTrademarkPlace(p) { try { const b13h = b13ChamberTrademarkPlace(p); if (b13h) return b13h; const G = chxGeos(), P = chxV3(p), grp = new THREE.Group(); grp.position.copy(P);
   const ring = new THREE.Mesh(G.ringThin, chxBasic(0xffc24a, 0.7, true)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; ring.scale.setScalar(0.3); grp.add(ring);
   const glint = new THREE.Mesh(G.sph, chxBasic(0xffd68a, 0.7, true)); glint.scale.setScalar(0.09); glint.position.y = 0.1; grp.add(glint);
   return chxFx(1e9, [grp], (dt, age, k, fx) => { ring.material.opacity = Math.max(0, 0.7 * (1 - age / 2)) * fx.fade * (0.7 + 0.3 * Math.sin(chxU.value * 3)); ring.scale.setScalar(0.3 + Math.min(1, age / 2) * 0.4);
     const blink = (chxU.value % 1.6) < 0.12 ? 1 : 0.15; glint.material.opacity = 0.7 * blink * fx.fade; }); } catch (e) { chxErr(e); return null; } }
-function chxSlowField(p, r, secs) { try { const G = chxGeos(), P = chxV3(p), R = r || 6, T = secs || 4, grp = new THREE.Group(); grp.position.copy(P);
+function chxSlowField(p, r, secs) { try { const b13h = b13ChamberSlowField(p, r, secs); if (b13h) return b13h; const G = chxGeos(), P = chxV3(p), R = r || 6, T = secs || 4, grp = new THREE.Group(); grp.position.copy(P);
   const field = new THREE.Mesh(G.circle, chxMat("field", chxFIELD, 0)); field.rotation.x = -Math.PI / 2; field.position.y = 0.06; field.scale.setScalar(0.01); field.renderOrder = 2; grp.add(field);
   const rim = new THREE.Mesh(G.ringThin, chxBasic(0xffc24a, 0.65, true)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.07; rim.scale.setScalar(0.01); grp.add(rim);
   const flash = new THREE.Mesh(G.sph, chxBasic(0xffd68a, 0, true)); flash.scale.setScalar(R * 0.4); flash.position.y = 0.4; grp.add(flash);
@@ -19749,10 +19749,10 @@ function chxGunGild(viewmodelGroup, tdf) { try { const G = chxGeos(), grp = new 
     shards.forEach((m, i) => { const a = chxU.value * 1.8 + i * 2.094; m.position.set(Math.cos(a) * 0.12, Math.sin(chxU.value * 2.4 + i) * 0.03, Math.sin(a) * 0.12 - 0.05); m.rotation.y = a; m.material.opacity = 0.8 * fxf.fade; }); };
   chxPush(fx); return { fx, end: function () { chxEnd(this); } }; } catch (e) { chxErr(e); return null; } }
 // ---- Rendezvous ----
-function chxAnchorPlace(p) { try { const G = chxGeos(), P = chxV3(p), grp = new THREE.Group(); grp.position.copy(P);
+function chxAnchorPlace(p) { try { const b13h = b13ChamberAnchorPlace(p); if (b13h) return b13h; const G = chxGeos(), P = chxV3(p), grp = new THREE.Group(); grp.position.copy(P);
   const card = new THREE.Mesh(G.card, chxBasic(0x14101e, 0.95, false)); card.rotation.x = -Math.PI / 2; card.position.y = 0.04; grp.add(card);
   return chxFx(1e9, [grp], (dt, age, k, fx) => { card.material.opacity = 0.95 * fx.fade; }); } catch (e) { chxErr(e); return null; } }
-function chxRendezvous(p, opts) { try { const G = chxGeos(), P = chxV3(p), own = opts && opts.caster, grp = new THREE.Group(); grp.position.copy(P);
+function chxRendezvous(p, opts) { try { const b13h = b13ChamberRendezvous(p, opts); if (b13h) return b13h; const G = chxGeos(), P = chxV3(p), own = opts && opts.caster, grp = new THREE.Group(); grp.position.copy(P);
   const shards = chxShards(grp, 14, 0xffd68a, 2.2, 2.6, 1.3);
   const flash = new THREE.Mesh(G.sph, chxBasic(0xffe0a0, 0.7, true)); flash.scale.setScalar(0.4); flash.position.y = 0.8; grp.add(flash);
   let veil = null;
@@ -22061,7 +22061,7 @@ function ageSafe() { return 1; }
 // Empress cast: violet implosion on Reyna with a ground pulse.
 // Empress body glow: shared violet aura overlay on the caster, wisps and pulsing ground glow.
 // Boom Bot: small wheeled bot with a red sensor eye + trail puffs and ground glow following it.
-function rzxBoomBot() { try {
+function rzxBoomBot() { try { const b13h = b13RazeBoomBot(); if (b13h) return b13h;
   const fx = dfxNew(1e9, 0, 0, 0), grp = new THREE.Group(); scene.add(grp); fx.objs.push(grp); fx.centerObj = grp;
   function part(geo, mat, sx, sy, sz, px, py, pz, rx, ry) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; m.raycast = function () {}; grp.add(m); return m; }
   const sph = dfxGeom("bbSph", function () { return new THREE.SphereGeometry(1, 16, 12); }), box = dfxGeom("bbBox", function () { return new THREE.BoxGeometry(1, 1, 1); }), tor = dfxGeom("bbTor", function () { return new THREE.TorusGeometry(1, 0.16, 8, 24); }), cone = dfxGeom("bbCone", function () { return new THREE.ConeGeometry(0.5, 1, 8); }), cyl = dfxGeom("bbCyl", function () { return new THREE.CylinderGeometry(1, 1, 1, 12); });
@@ -22114,7 +22114,7 @@ function rzxBoomBotBlast(p, r) { try { p = dfxPP(p); const R = (r || 4) * 0.55, 
   dfxGroundAdd(gr, cx, gy + 0.045, cz, T0 + 0.03, 0.8, R * 0.7, R * 1.9, 0.85, 0.3, 0.7, 0.36, 0.06, 0.4, 0);
   return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
 // Blast Pack: dark satchel with teal strips and a blinking red light; blast = yellow flash, sharp yellow blades, red ribbons + teal sparks.
-function rzxBlastPack(p) { try {
+function rzxBlastPack(p) { try { const b13h = b13RazeBlastPack(p); if (b13h) return b13h;
   const fx = dfxNew(1e9, 0, 0, 0), grp = new THREE.Group(); scene.add(grp); fx.objs.push(grp); fx.centerObj = grp; if (p) { p = dfxPP(p); grp.position.set(p.x, p.y, p.z); }
   const box = dfxGeom("bpBox", function () { return new THREE.BoxGeometry(1, 1, 1); }), sph = dfxGeom("bpSph", function () { return new THREE.SphereGeometry(1, 14, 10); }), cyl = dfxGeom("bpCyl", function () { return new THREE.CylinderGeometry(1, 1, 1, 12); });
   function part(geo, mat, sx, sy, sz, px, py, pz, rx, rz) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(px, py, pz); if (rx) m.rotation.x = rx; if (rz) m.rotation.z = rz; m.raycast = function () {}; grp.add(m); return m; }
@@ -23412,9 +23412,9 @@ function b6CypherTheftCast(p) { try {
 } catch (e) { dfxErr(e); return null; } }
 
 (function () {
-  if (typeof cyxTrapwire === "function") cyxTrapwire = b6Wrap(cyxTrapwire, b6CypherTrapwire);
+  if (typeof cyxTrapwire === "function" && typeof b13CypherTrapwire !== "function") cyxTrapwire = b6Wrap(cyxTrapwire, b6CypherTrapwire);
   if (typeof cyxCage === "function") cyxCage = b6Wrap(cyxCage, b6CypherCage);
-  if (typeof cyxCamPlace === "function") cyxCamPlace = b6Wrap(cyxCamPlace, b6CypherCamPlace);
+  if (typeof cyxCamPlace === "function" && typeof b13CypherCamPlace !== "function") cyxCamPlace = b6Wrap(cyxCamPlace, b6CypherCamPlace);
   if (typeof cyxCamDart === "function") cyxCamDart = b6Wrap(cyxCamDart, b6CypherCamDart);
   if (typeof cyxTheftCast === "function") cyxTheftCast = b6Wrap(cyxTheftCast, b6CypherTheftCast);
 })();
@@ -42108,9 +42108,9 @@ function b8OmenSmoke(p, ttl, converge) { try {
     if (i < 7) dfxCard(gl, p.x + Math.cos(a + 0.6) * rr0 * 0.55, y + 0.15, p.z + Math.sin(a + 0.6) * rr0 * 0.55, Math.cos(a) * inV * 0.5, 0.5, Math.sin(a) * inV * 0.5, T0 + 0.03 + i * 0.012, ttl * 0.62, 0.55, 1.3, 0.42, 0.28, 0.92, 0.42, a, 1.5, 0, 0.1, 0.55, 0.35, 1, 1.25);
   }
   return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
-function omxStepVanish(p) { return b5OmAdd(b8OmenSmoke(p, 0.88, false)); }
-function omxStepArrive(p) { return b5OmAdd(b8OmenSmoke(p, 0.78, true)); }
-function omxStepMark(p) { try {
+function omxStepVanish(p) { try { const b13h = b13OmenStep(p, false); if (b13h) return b13h; } catch (e) { dfxErr(e); } return b5OmAdd(b8OmenSmoke(p, 0.88, false)); }
+function omxStepArrive(p) { try { const b13h = b13OmenStep(p, true); if (b13h) return b13h; } catch (e) { dfxErr(e); } return b5OmAdd(b8OmenSmoke(p, 0.78, true)); }
+function omxStepMark(p) { try { const b13h = b13OmenStepMark(p); if (b13h) return b13h;
   p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(1.5, p.x, gy + 0.85, p.z);
   const sm = dfxLayer(fx, "smoke", "norm", "bill", 12, false), vp = dfxLayer(fx, "vapor3", "norm", "bill", 10, false), gl = dfxLayer(fx, "magic5", "add", "bill", 4, false);
   for (let i = 0; i < 15; i++) { const a = i * 2.3999, h = 0.1 + dfxRnd(i * 2.3 + 2) * 1.45, rr = 0.1 + dfxRnd(i * 1.7 + 4) * 0.35;
@@ -42119,7 +42119,7 @@ function omxStepMark(p) { try {
   return b5OmAdd(dfxHandle(fx)); } catch (e) { dfxErr(e); return null; } }
 
 // Paranoia: dark shadow bolt with twisted indigo ribbons, violet-pale core and heavy smoke trail. No ground glow.
-function omxParanoiaBolt(o, d, t) { try {
+function omxParanoiaBolt(o, d, t) { try { const b13h = b13OmenParanoia(o, d, t); if (b13h) return b13h;
   o = dfxPP(o); const dx = d && d.x || 0, dy = d && d.y || 0, dz = d && d.z || 0, L0 = Math.hypot(dx, dy, dz) || 1, ux = dx / L0, uy = dy / L0, uz = dz / L0;
   const age0 = Number.isFinite(t) && t > 0 ? t : 0, SPEED = 20, RANGE = 25, TTL = Math.max(0.06, 1.48 - age0), T0 = dfxU.value, G = ifxGeos();
   const root = new THREE.Group(), yaw0 = Math.atan2(ux, uz); root.position.set(o.x + ux * SPEED * age0, o.y + uy * SPEED * age0, o.z + uz * SPEED * age0); root.rotation.y = yaw0;
@@ -42151,7 +42151,7 @@ function omxParanoiaBolt(o, d, t) { try {
   return b5OmAdd(dfxHandle(fx)); } catch (e) { dfxErr(e); return null; } }
 
 // Dark Cover: dense, defined dark smoke ball with violet rim and smoky edges; no ground glow or halo.
-function omxCoverDome(p, r, seconds) { try {
+function omxCoverDome(p, r, seconds) { try { const b13h = b13OmenCover(p, r, seconds); if (b13h) return b13h;
   p = dfxPP(p); const R = r || 4.1, ttl = Math.max(0.8, seconds || 15), T0 = dfxU.value, gy = dfxGY(p.x, p.z, p.y), cy = gy + R * 0.86;
   const fx = dfxNew(ttl, p.x, cy, p.z);
   const coreG = b8G("domeCore", function () { return new THREE.SphereGeometry(1, 20, 14); });
@@ -42170,7 +42170,7 @@ function omxCoverDome(p, r, seconds) { try {
   return b5OmAdd(dfxHandle(fx)); } catch (e) { dfxErr(e); return null; } }
 
 // From the Shadows: rising dark smoke spiral column, no ground rings or glow.
-function omxShadowsTP(p, options) { try {
+function omxShadowsTP(p, options) { try { const b13h = b13OmenShadows(p, options); if (b13h) return b13h;
   p = dfxPP(p); const gy = dfxGY(p.x, p.z, p.y), T0 = dfxU.value, ttl = 1.7, fx = dfxNew(ttl, p.x, gy + 1.35, p.z);
   const sm = dfxLayer(fx, "smoke", "norm", "bill", 20, false), vp = dfxLayer(fx, "vapor3", "norm", "bill", 22, false), gl = dfxLayer(fx, "magic5", "add", "bill", 7, false);
   for (let i = 0; i < 36; i++) {
@@ -42886,7 +42886,7 @@ function reySoul(p, ttl) { try {
   return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
 
 // Leer: dark violet floating eye with pale pink iris, dark slit pupil, smoky petals; no target rings, halo or ground disc.
-function reyLeerCast(a, b, travel, windup, active) { try {
+function reyLeerCast(a, b, travel, windup, active) { try { const b13h = b13ReynaLeer(a, b, travel, windup, active); if (b13h) return b13h;
   a = dfxPP(a); b = dfxPP(b); const tr = travel || 0.55, wu = windup || 0.4, act = active || 1.6, T0 = dfxU.value, ttl = tr + wu + act + 0.4, G = ifxGeos();
   const fx = dfxNew(ttl, b.x, b.y, b.z), eye = new THREE.Group(); scene.add(eye); fx.objs.push(eye); eye.position.set(a.x, a.y, a.z);
   const shell = new THREE.Mesh(G.sph, b8Mat(0x2a0a4a, false, 1)); shell.scale.set(0.30, 0.25, 0.19); shell.raycast = function () {}; eye.add(shell);
@@ -42928,7 +42928,7 @@ function reyDevour(a, b, dur) { try {
   return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
 
 // Dismiss: translucent violet ghost shell + wisps; no ground pulse.
-function reyDismiss(obj, dur) { try {
+function reyDismiss(obj, dur) { try { const b13h = b13ReynaDismiss(obj, dur); if (b13h) return b13h;
   const life = dur || 1.5, p = obj && obj.position ? obj.position : { x: 0, y: 0, z: 0 }, fx = dfxNew(life + 0.35, p.x, p.y + 1, p.z); fx.centerObj = obj;
   const mat = new THREE.ShaderMaterial({ uniforms: { uT: dfxU, uInflate: { value: 0.04 }, uCol: { value: new THREE.Color(0xa63cff) }, uA: { value: 0.98 } }, vertexShader: DFX_GHOST_VS, fragmentShader: B8_GHOST_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
   const ovs = dfxShell(obj, mat, "dfxGhost"); let vis = true;
@@ -43217,7 +43217,7 @@ function brxOrbitalStrike(p, r, opts) { try { p = dfxPP(p); const O = opts || {}
   return b9Handle(fx); } catch (e) { dfxErr(e); return null; } }
 
 // ---------- REYNA X ----------
-function reyEmpressCast(p) { try { p = dfxPP(p); const T0 = dfxU.value, gy = dfxGY(p.x, p.z, p.y), cx = p.x, cy = p.y + 1.15, cz = p.z, fx = dfxNew(0.95, cx, cy, cz);
+function reyEmpressCast(p) { try { const b13h = b13ReynaEmpressCast(p); if (b13h) return b13h; p = dfxPP(p); const T0 = dfxU.value, gy = dfxGY(p.x, p.z, p.y), cx = p.x, cy = p.y + 1.15, cz = p.z, fx = dfxNew(0.95, cx, cy, cz);
   const vp = dfxLayer(fx, "vapor2", "norm", "bill", 8, false), tw = dfxLayer(fx, "twirl1", "add", "bill", 8, false), gl = dfxLayer(fx, "magic5", "add", "bill", 4, false);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.3 + dfxRnd(i * 2.1) * 0.3, r = 1.7 + dfxRnd(i) * 0.8, v = 4.2 + dfxRnd(i * 3.1) * 1.9; dfxCard(vp, cx + Math.cos(a) * r, cy + (dfxRnd(i + 7) - 0.5) * 1.5, cz + Math.sin(a) * r, -Math.cos(a) * v, 0.8 + dfxRnd(i) * 1.0, -Math.sin(a) * v, T0 + dfxRnd(i * 5.1) * 0.1, 0.46, 0.42, 0.78, 0.42, 0.12, 0.72, 0.5, dfxRnd(i * 7) * 6.3, 2.2, 0, 0.06, 0.55, 0.4, 1, 1); dfxCard(tw, cx + Math.cos(a) * (r + 0.25), cy + (dfxRnd(i + 17) - 0.5) * 1.4, cz + Math.sin(a) * (r + 0.25), -Math.cos(a) * (v + 1.8), 0.9, -Math.sin(a) * (v + 1.8), T0 + dfxRnd(i * 5.1) * 0.1, 0.4, 0.27, 0.53, 0.86, 0.28, 1.0, 0.78, a, 3.2, 0, 0.05, 0.5, 0.4, 0.75, 1.35); }
   dfxCard(gl, cx, cy, cz, 0, 0, 0, T0 + 0.26, 0.4, 0.36, 1.35, 0.95, 0.38, 1.0, 0.92, 0, 0, 0, 0.06, 0.4, 0.35, 1, 1); dfxCard(gl, cx, cy, cz, 0, 0, 0, T0 + 0.05, 0.5, 1.0, 0.42, 0.85, 0.24, 0.95, 0.4, 0, 0, 0, 0.1, 0.6, 0.4, 1, 1);
@@ -45065,6 +45065,618 @@ try {
   window.addEventListener("resize", function () { try { if (A.on) fit(); } catch (e) {} });
   window.addEventListener("orientationchange", function () { try { if (A.on) setTimeout(fit, 250); } catch (e) {} });
 })();
+/* ---- B13 LOOK PASS BEGIN ---- */
+// ===== BATCH 13 LOOK PASS: shared helpers + Omen =====
+// Self-contained dfx look pass. No flat rings: shadow smoke, violet rune energy, cyan eyes.
+function b13Ground(x, z, y) { try { const g = groundAt(x, z, 0.3, (y == null ? 3 : y) + 1); if (Number.isFinite(g)) return g; } catch (e) {} try { const g2 = xFy(x, z, y == null ? 3 : y); if (Number.isFinite(g2)) return g2; } catch (e) {} return y || 0; }
+function b13RGB(h) { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }
+function b13Mat(color, add, op) { return dfxMeshMat(null, add ? "add" : "norm", color, op == null ? 1 : op, false); }
+function b13Cone() { return dfxGeom("b13cone", function () { return new THREE.ConeGeometry(0.5, 1, 8); }); }
+function b13Mesh(parent, geo, mat, sx, sy, sz, x, y, z, rx, ry, rz) { return b5Mesh(parent, geo, mat, sx, sy, sz, x || 0, y || 0, z || 0, rx || 0, ry || 0, rz || 0); }
+function b13Card(layer, x, y, z, vx, vy, vz, birth, life, s0, s1, r, g, b, a, o) { o = o || {}; dfxCard(layer, x, y, z, vx, vy, vz, birth, life, s0, s1, r, g, b, a, o.rot || 0, o.rspd == null ? 1.5 : o.rspd, o.grav || 0, o.fi == null ? 0.08 : o.fi, o.fo == null ? 0.5 : o.fo, o.shrink == null ? 0.4 : o.shrink, o.ax || 1, o.ay || 1, o.adv || 0, o.fr || 0); }
+function b13E(layer, x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, o) { o = o || {}; dfxCardEmit(layer, x, y, z, vx, vy, vz, dfxU.value, life, s0, s1, r, g, b, a, o.rot || 0, o.rspd == null ? 1.5 : o.rspd, o.grav || 0, o.fi == null ? 0.08 : o.fi, o.fo == null ? 0.5 : o.fo, o.shrink == null ? 0.4 : o.shrink, o.ax || 1, o.ay || 1, o.adv || 0, o.fr || 0); }
+function b13Spr(fx, parent, tex, color, op, s, x, y, z) { const sp = dfxSprite(tex, color, op, s); sp.position.set(x || 0, y || 0, z || 0); (parent || scene).add(sp); return sp; }
+
+// Omen Shrouded Step: body dissolves into dark violet shadow smoke with rising tendrils; arrival flashes violet and forms a smoke column.
+function b13OmenStep(p, arrive) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, TTL = 1.25, fx = dfxNew(TTL, p.x, gy + 1.0, p.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(p.x, gy, p.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const dark = b13Mat(0x0e0820, false, 0.9), dark2 = b13Mat(0x180c36, false, 0.86), vio = b13Mat(0x7a4cff, true, 0.8), cyan = b13Mat(0x66d8ff, true, 0.88);
+  b13Mesh(root, G.sph, dark, 0.34, 0.6, 0.34, 0, 0.92, 0);
+  b13Mesh(root, G.cyl, dark2, 0.22, 1.2, 0.22, 0, 0.95, 0);
+  const tend = [];
+  for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3; const m = b13Mesh(root, b13Cone(), i % 2 ? dark2 : dark, 0.22 + (i % 2) * 0.08, 1.4 + (i % 3) * 0.35, 0.16, Math.cos(a) * 0.42, 0.9, Math.sin(a) * 0.42, Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); tend.push({ m, a }); }
+  for (let i = 0; i < 5; i++) { const a = i * 1.2566; b13Mesh(root, b13Cone(), i % 2 ? vio : cyan, 0.10, 0.7 + (i % 2) * 0.3, 0.08, Math.cos(a) * 0.55, 1.2 + (i % 3) * 0.2, Math.sin(a) * 0.55, 0.1, 0, a); }
+  const flash = b13Spr(fx, root, "magic5", arrive ? 0xb48cff : 0x8a5cff, 0.45, arrive ? 1.3 : 1.0, 0, arrive ? 0.95 : 0.8, 0);
+  const glow = b13Spr(fx, root, "light1", 0x9a6cff, 0.3, 1.7, 0, 0.1, 0);
+  const baseC = arrive ? 0xb08cff : 0x7a5cff;
+  const cards = [["smoke", 30], ["vapor3", 26], ["magic5", 24], ["spark4", 18], ["arc2", 12], ["light1", 8]];
+  const L = {}; for (const [t, m] of cards) L[t] = dfxLayer(fx, t, (t === "smoke" || t === "vapor3") ? "norm" : "add", "bill", m, true);
+  for (let i = 0; i < 28; i++) { const a = i * 0.4488 + dfxRnd(i * 2.3) * 0.5, rr = 0.22 + dfxRnd(i * 1.7 + 3) * 0.7, h = 0.12 + dfxRnd(i * 3.1 + 5) * 2.1;
+    b13Card(i % 2 ? L.smoke : L.vapor3, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, Math.cos(a) * 0.75, 1.5 + dfxRnd(i + 7) * 1.5, Math.sin(a) * 0.75, T0 + i * 0.008, 0.65 + dfxRnd(i + 9) * 0.35, 0.5 + (i % 3) * 0.16, 1.25 + (i % 2) * 0.35, 0.115, 0.065, 0.25, 0.93, { rot: a, rspd: 1.2, fo: 0.65, shrink: 0.3, ax: 1, ay: 1.3 }); }
+  for (let i = 0; i < 9; i++) { const a = i * 0.698 + 0.5, rr = 0.3 + dfxRnd(i * 2.1 + 7) * 0.55, h = 0.25 + dfxRnd(i * 3.3 + 2) * 2.0;
+    b13Card(L.magic5, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.5, 1.4 + dfxRnd(i + 3), Math.cos(a) * 0.5, T0 + 0.02 + i * 0.012, 0.5 + dfxRnd(i + 6) * 0.3, 0.22 + (i % 2) * 0.1, 0.6 + (i % 3) * 0.15, baseC, 0.3, 0.95, 0.32, { rot: a, rspd: 2.0, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.4 }); }
+  for (let i = 0; i < 10; i++) { b13Card(L.spark4, p.x + (dfxRnd(i * 3.7) - 0.5) * 0.7, gy + 0.2 + dfxRnd(i * 4.1) * 1.6, p.z + (dfxRnd(i * 5.3) - 0.5) * 0.7, (dfxRnd(i + 2) - 0.5) * 0.9, 1.8 + dfxRnd(i + 5) * 2.0, (dfxRnd(i + 4) - 0.5) * 0.9, T0 + 0.02 + i * 0.015, 0.5 + dfxRnd(i) * 0.3, 0.18, 0.05, i % 2 ? 0.72 : 0.42, i % 2 ? 0.85 : 0.5, 1.0, 0.9, { rspd: 3.6, grav: 1.2, fo: 0.5, shrink: 0.4, ax: 1, ay: 1 }); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.55), die = Math.max(0, Math.min(1, (TTL - age) / 0.45)), grow = 0.5 + 0.5 * (1 - Math.pow(1 - k, 3));
+    root.rotation.y += dt * (arrive ? -2.2 : 2.6); root.scale.set(1.0 + 0.45 * grow, 0.95 + 0.65 * grow, 1.0 + 0.45 * grow);
+    for (const t of tend) { t.m.rotation.z = Math.sin(age * 5 + t.a) * 0.22; t.m.scale.y = (1.2 + 0.4 * k) * die; }
+    flash.material.opacity = 0.42 * Math.max(0, 1 - age / 0.28) * die; flash.scale.setScalar((arrive ? 1.8 : 1.3) + age * 1.8); glow.material.opacity = 0.28 * Math.max(0, 1 - age / 0.6) * die;
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.05; for (let i = 0; i < 3; i++) { const a = dfxRnd(age * 17 + i * 4) * 6.3, rr = 0.35 + dfxRnd(age * 11 + i) * 0.65;
+      b13E(i < 2 ? L.vapor3 : L.smoke, p.x + Math.cos(a) * rr, gy + 0.3 + dfxRnd(age * 13 + i) * 1.8, p.z + Math.sin(a) * rr, Math.cos(a) * 0.3, 1.2 + dfxRnd(age * 19 + i), Math.sin(a) * 0.3, 0.58, 0.7, 1.65, 0.115, 0.065, 0.25, 0.86 * die, { rot: a, rspd: 1.1, fo: 0.6, shrink: 0.3 });
+      if (i === 0) b13E(L.magic5, p.x + Math.cos(a) * rr * 0.7, gy + 0.7 + dfxRnd(age * 23) * 1.4, p.z + Math.sin(a) * rr * 0.7, -Math.sin(a) * 0.4, 1.5, Math.cos(a) * 0.4, 0.4, 0.22, 0.5, baseC, 0.3, 0.95, 0.26 * die, { rot: a, rspd: 2.0, fo: 0.5, shrink: 0.3 }); } }
+  };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Omen Paranoia: bright violet-white shadow orb with dark smoke wake and cyan-white core, flies through walls.
+function b13OmenParanoia(o, d, t) { try {
+  o = dfxPP(o); const dx = d && d.x || 0, dy = d && d.y || 0, dz = d && d.z || 0, L0 = Math.hypot(dx, dy, dz) || 1, ux = dx / L0, uy = dy / L0, uz = dz / L0;
+  const age0 = Number.isFinite(t) && t > 0 ? t : 0, SPEED = 20, RANGE = 25, TTL = Math.max(0.1, 1.48 - age0), T0 = dfxU.value, G = ifxGeos();
+  const root = new THREE.Group(), yaw0 = Math.atan2(ux, uz); root.position.set(o.x + ux * SPEED * age0, o.y + uy * SPEED * age0, o.z + uz * SPEED * age0); root.rotation.y = yaw0; root.scale.setScalar(1.35); scene.add(root);
+  const dark = b13Mesh(root, G.sph, b13Mat(0x0c0618, false, 0.96), 0.40, 0.36, 0.86, 0, 0, 0);
+  const mid = b13Mesh(root, G.sph, b13Mat(0x2a1468, true, 0.75), 0.31, 0.28, 0.62, 0, 0.01, 0.05);
+  const core = b13Mesh(root, G.sph, b13Mat(0xb48cff, true, 0.95), 0.19, 0.17, 0.30, 0, 0.02, 0.26);
+  const eye = b13Mesh(root, G.sph, b13Mat(0xe8f8ff, true, 1), 0.11, 0.10, 0.16, 0, 0.02, 0.55);
+  const swirl = new THREE.Group(); root.add(swirl); const arcG = dfxGeom("b13pArc", function () { return new THREE.TorusGeometry(1, 0.075, 5, 20, Math.PI * 1.3); });
+  for (let i = 0; i < 4; i++) { const a = b13Mesh(swirl, arcG, b13Mat(i % 2 ? 0xc8a4ff : (i === 2 ? 0x66d8ff : 0x6a3cff), true, 0.8), 0.42 - i * 0.05, 0.42 - i * 0.04, 1.0, 0, 0, (i - 1.5) * 0.14, 0.6 * i, i * 1.9, i * 1.25); a.renderOrder = 5; }
+  const sp = b13Spr(null, root, "magic5", 0xb088ff, 0.7, 3.0, 0, 0, 0.1);
+  const sp2 = b13Spr(null, root, "star3", 0xe8dcff, 0.6, 1.7, 0, 0, 0.35);
+  const fx = dfxNew(TTL, root.position.x, root.position.y, root.position.z); fx.objs.push(root); fx.centerObj = root;
+  const sm = dfxLayer(fx, "smoke", "norm", "bill", 44, true), vp = dfxLayer(fx, "vapor3", "norm", "bill", 40, true), gl = dfxLayer(fx, "magic5", "add", "bill", 36, true), sk = dfxLayer(fx, "spark4", "add", "bill", 20, true), arc = dfxLayer(fx, "arc2", "add", "bill", 18, true), st = dfxLayer(fx, "star3", "add", "bill", 12, true);
+  for (let i = 0; i < 18; i++) { const back = (i / 18) * 7.5 + 0.3, j = 0.12 + (i % 3) * 0.08;
+    b13Card(i % 2 ? sm : vp, root.position.x - ux * back + (dfxRnd(i * 1.7) - 0.5) * j * 3, root.position.y - uy * back + (dfxRnd(i + 3) - 0.5) * j * 3, root.position.z - uz * back + (dfxRnd(i + 5) - 0.5) * j * 3, -ux * 0.4, 0.2, -uz * 0.4, T0 - Math.min(age0, 0.28) + i * 0.008, 0.55 + (i % 4) * 0.1, 0.5 + (i % 3) * 0.2, 1.35 + (i % 2) * 0.4, 0.07, 0.04, 0.16, 0.8, { rspd: 1.2, fo: 0.55, shrink: 0.35, ax: 1, ay: 1.2 });
+    if (i % 2 === 0) b13Card(gl, root.position.x - ux * back, root.position.y - uy * back, root.position.z - uz * back, -ux * 0.3, 0.25, -uz * 0.3, T0 + i * 0.009, 0.45, 0.5, 1.15, 0.55, 0.32, 0.95, 0.55, { rspd: 2.0, fo: 0.5, shrink: 0.3, ax: 1, ay: 1.2 });
+    if (i % 3 === 0) b13Card(arc, root.position.x - ux * back * 0.8, root.position.y - uy * back * 0.8, root.position.z - uz * back * 0.8, -ux * 0.2, 0.2, -uz * 0.2, T0 + i * 0.012, 0.38, 0.45, 0.95, 0.62, 0.42, 1.0, 0.72, { rot: i * 1.3, rspd: 3.2, fo: 0.45, shrink: 0.3, ax: 1, ay: 1.4 }); }
+  fx._ne = 0; fx._ny = 0;
+  fx.tick = function (dt, age) { const a = age + age0, dist = Math.min(RANGE, a * SPEED), vis = dist >= RANGE ? Math.max(0, 1 - (a - RANGE / SPEED) / 0.2) : (dist > 0.2 ? 1 : dist / 0.2);
+    root.position.set(o.x + ux * dist, o.y + uy * dist, o.z + uz * dist); fx.cx = root.position.x; fx.cy = root.position.y; fx.cz = root.position.z; root.visible = vis > 0.02;
+    root.scale.setScalar(1.35 + 0.08 * Math.sin(age * 17)); swirl.rotation.z += dt * 7.0; swirl.rotation.x += dt * 2.0; sp.material.opacity = 0.62 * vis; sp.scale.setScalar(2.8 + 0.4 * Math.sin(age * 12)); sp2.material.opacity = 0.55 * vis; eye.material.opacity = 0.9 * vis;
+    fx._ne -= dt; if (fx._ne <= 0 && vis > 0.05) { fx._ne = 0.035; const s = 1;
+      for (let k = 0; k < 2; k++) { const ox = (dfxRnd(age * 7 + k * 3.1) - 0.5) * 0.45, oz = (dfxRnd(age * 9 + k * 4.3) - 0.5) * 0.45;
+        b13E(k ? vp : sm, root.position.x - ux * 0.6 + ox, root.position.y - uy * 0.6 + (dfxRnd(age * 11 + k) - 0.5) * 0.45, root.position.z - uz * 0.6 + oz, -ux * 0.7, 0.25, -uz * 0.7, 0.5, 0.55, 1.4, 0.07, 0.04, 0.16, 0.75 * vis, { rspd: 1.1, fo: 0.55, shrink: 0.35, ax: 1, ay: 1.2 });
+        b13E(gl, root.position.x + ox * 0.5 - ux * 0.35, root.position.y + (dfxRnd(age * 13 + k) - 0.5) * 0.35, root.position.z + oz * 0.5 - uz * 0.35, -ux * 0.3 + (dfxRnd(age * 15 + k) - 0.5) * 0.5, 0.25, -uz * 0.3 + (dfxRnd(age * 17 + k) - 0.5) * 0.5, 0.4, 0.42, 1.0, 0.55, 0.32, 0.95, 0.55 * vis, { rspd: 2.2, fo: 0.5, shrink: 0.3, ax: 1, ay: 1.2 }); }
+      if (Math.sin(age * 19) > 0) b13E(sk, root.position.x, root.position.y, root.position.z, -ux * 0.6 + (dfxRnd(age * 21) - 0.5) * 1.2, 0.4, -uz * 0.6 + (dfxRnd(age * 23) - 0.5) * 1.2, 0.36, 0.16, 0.05, 0.68, 0.5, 1.0, 0.9 * vis, { rspd: 3.6, grav: 1, fo: 0.5, shrink: 0.4 });
+      if (Math.sin(age * 13 + 1) > 0.4) b13E(arc, root.position.x, root.position.y, root.position.z, -ux * 0.25 + (dfxRnd(age * 27) - 0.5) * 0.8, 0.3, -uz * 0.25 + (dfxRnd(age * 29) - 0.5) * 0.8, 0.34, 0.42, 0.9, 0.64, 0.44, 1.0, 0.65 * vis, { rot: age * 4, rspd: 3.2, fo: 0.45, shrink: 0.3, ax: 1, ay: 1.4 });
+      if (Math.sin(age * 17 + 2) > 0.6) b13E(st, root.position.x, root.position.y, root.position.z, -ux * 0.2, 0.2, -uz * 0.2, 0.3, 0.5, 1.3, 0.9, 0.82, 1.0, 0.55 * vis, { rot: age * 2, rspd: 2.2, fo: 0.45, shrink: 0.3 }); }
+  };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Omen Dark Cover: dark violet void sphere with swirling night smoke and a faint violet rim.
+function b13OmenCover(p, r, seconds) { try {
+  p = dfxPP(p); const R = r || 4.1, ttl = Math.max(0.9, seconds || 15), T0 = dfxU.value, gy = b13Ground(p.x, p.z, p.y), cy = gy + R * 0.86, fx = dfxNew(ttl, p.x, cy, p.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(p.x, cy, p.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const core = b13Mesh(root, G.sph, b13Mat(0x05030c, false, 0.99), R * 0.72, R * 0.69, R * 0.72, 0, 0, 0); core.renderOrder = 2;
+  const sm = dfxLayer(fx, "smoke", "norm", "bill", 96, true), v1 = dfxLayer(fx, "vapor2", "norm", "bill", 70, true), v2 = dfxLayer(fx, "vapor3", "norm", "bill", 48, true), gw = dfxLayer(fx, "magic5", "add", "bill", 24, true), st = dfxLayer(fx, "star3", "add", "bill", 8, true);
+  for (let i = 0; i < 34; i++) { const a = dfxRnd(i * 2.31 + 1) * 6.283, rad = R * (0.58 + 0.28 * dfxRnd(i * 1.77 + 4)), yy = (dfxRnd(i * 3.13 + 6) - 0.5) * R * 1.15; b13Card(i % 2 ? sm : v1, p.x + Math.cos(a) * rad, cy + yy, p.z + Math.sin(a) * rad, Math.cos(a) * 0.05, 0.03, Math.sin(a) * 0.05, T0 + 0.02 + i * 0.004, ttl * 0.95, R * (0.5 + 0.16 * dfxRnd(i + 3)), R * (0.74 + 0.2 * dfxRnd(i * 1.9)), 0.34, 0.18, 0.74, 0.9, { rot: dfxRnd(i * 5.7) * 6.3, rspd: (dfxRnd(i * 7.3) - 0.5) * 0.05, fo: 0.92, shrink: 0.14, ax: 1, ay: 1 }); }
+  const N = 62;
+  for (let i = 0; i < N; i++) { const y = 1 - (2 * (i + 0.5)) / N, a = i * 2.399963, rr = Math.sqrt(Math.max(0.01, 1 - y * y)), rad = R * (0.56 + 0.34 * dfxRnd(i * 1.7 + 3)), dx = Math.cos(a) * rr, dz = Math.sin(a) * rr, dy = y * 0.84, sh = 0.76 + 0.3 * dfxRnd(i * 3.3 + 2);
+    const L = i % 2 === 0 ? sm : v1;
+    b13Card(L, p.x + dx * rad, cy + dy * rad, p.z + dz * rad, dx * 0.12, 0.05 + 0.06 * dfxRnd(i + 5), dz * 0.12, T0 + i * 0.004, ttl * 0.965, R * (0.54 + 0.1 * dfxRnd(i + 9)), R * (0.72 + 0.24 * dfxRnd(i * 2.3)), 0.14 * sh, 0.075 * sh, 0.3 * sh, 0.94, { rot: dfxRnd(i * 7) * 6.3, rspd: (dfxRnd(i * 11) - 0.5) * 0.08, fo: 0.92, shrink: 0.12, ax: 1, ay: 1, adv: i % 2 === 0 ? 9 : 0, fr: i % 2 === 0 ? dfxRnd(i * 13) * 5 : 0 });
+    if (i < 11) b13Card(gw, p.x + dx * rad * 0.93, cy + dy * rad + 0.1, p.z + dz * rad * 0.93, dx * 0.06, 0.06, dz * 0.06, T0 + 0.03 + i * 0.008, Math.min(ttl * 0.9, 5.5), R * 0.32, R * 0.62, 0.6, 0.34, 0.98, 0.36, { rot: dfxRnd(i * 5) * 6.3, rspd: 0.25, fo: 0.9, shrink: 0.18, adx: 0 }); }
+  for (let i = 0; i < 30; i++) { const a = i * 0.2094 + 0.4, yy = -0.55 + dfxRnd(i * 2.1 + 4) * 1.0, rr = R * (0.98 + 0.06 * dfxRnd(i + 3)); b13Card(i % 2 ? sm : v1, p.x + Math.cos(a) * rr, cy + yy * R, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.5, 0.5, Math.cos(a) * 0.5, T0 + 0.02, Math.min(ttl * 0.85, 6), R * 0.42, R * 0.74, 0.5, 0.28, 0.9, 0.82, { rot: a, rspd: 0.6, fo: 0.85, shrink: 0.2, adx: 0 }); }
+  for (let i = 0; i < 14; i++) { const a = i * 0.4488, yy = 0.2 + (i % 3) * 0.2; b13Card(gw, p.x + Math.cos(a) * R * 0.86, cy + yy * R - R * 0.2, p.z + Math.sin(a) * R * 0.86, Math.cos(a + 1.57) * 0.45, 0.25, Math.sin(a + 1.57) * 0.45, T0 + 0.05 + i * 0.02, Math.min(3.5, ttl * 0.6), R * 0.26, R * 0.5, 0.56, 0.3, 0.96, 0.48, { rot: a, rspd: 1.2, fo: 0.7, shrink: 0.2 }); }
+  for (let i = 0; i < 16; i++) { const a = i * 0.3927 + 0.2, gy2 = gy + 0.15 + dfxRnd(i * 3.7) * 0.6; b13Card(i % 2 ? sm : v1, p.x + Math.cos(a) * R * 0.35, gy2, p.z + Math.sin(a) * R * 0.35, Math.cos(a) * 1.8, 0.8 + dfxRnd(i + 4), Math.sin(a) * 1.8, T0 + i * 0.012, 0.7 + dfxRnd(i + 3) * 0.3, R * 0.2, R * 0.55, 0.07, 0.045, 0.15, 0.8, { rot: a, rspd: 1.2, fo: 0.6, shrink: 0.3, ax: 1, ay: 1.2 }); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const grow = Math.min(1, age / 0.45), s = 0.16 + 0.84 * (1 - Math.pow(1 - grow, 3)), die = Math.max(0, Math.min(1, (ttl - age) / 0.75)), sc = Math.max(0.02, s * die);
+    root.scale.set(sc, sc, sc); root.rotation.y += dt * 0.12; root.visible = sc > 0.015;
+    fx._ne -= dt; if (fx._ne <= 0 && age > 0.1 && die > 0.08) { fx._ne = 0.09; const a = age * 1.9, yy = ((age * 0.22) % 1) * R * 1.15 - R * 0.55, rr = R * 0.93;
+      b13E(gw, p.x + Math.cos(a) * rr, cy + yy, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.7, 0.5, Math.cos(a) * 0.7, 0.85, R * 0.26, R * 0.62, 0.55, 0.3, 0.96, 0.32 * die, { rot: a, rspd: 1.4, fo: 0.65, shrink: 0.25 }); }
+  };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Omen From the Shadows: tall dark smoke portal with violet-cyan tendrils, a hooded shade with three blue eye slits, and a rising shadow column.
+function b13OmenShadows(p, opts) { try {
+  p = dfxPP(p); opts = opts || {}; const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, ttl = Math.max(1.4, opts.seconds || 1.9), fx = dfxNew(ttl, p.x, gy + 1.6, p.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(p.x, gy, p.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const dark = b13Mat(0x0e0720, false, 0.95), dark2 = b13Mat(0x24124e, false, 0.9), vio = b13Mat(0x7c4cff, true, 0.85), cyan = b13Mat(0x6ae0ff, true, 0.95);
+  b13Mesh(root, G.sph, dark, 0.52, 0.85, 0.52, 0, 1.0, 0);
+  b13Mesh(root, G.cyl, dark2, 0.34, 2.0, 0.34, 0, 1.2, 0);
+  const tend = [];
+  for (let i = 0; i < 7; i++) { const a = i * 0.8976, m = b13Mesh(root, b13Cone(), i % 3 === 0 ? vio : (i % 3 === 1 ? dark2 : dark), 0.24, 1.6 + (i % 3) * 0.6, 0.17, Math.cos(a) * 0.6, 1.1, Math.sin(a) * 0.6, Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); tend.push({ m, a }); }
+  for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.4; b13Mesh(root, b13Cone(), i % 2 ? cyan : vio, 0.09, 0.9 + (i % 2) * 0.4, 0.075, Math.cos(a) * 0.66, 1.5 + (i % 3) * 0.3, Math.sin(a) * 0.66, 0.15, 0, a); }
+  const shade = new THREE.Group(); shade.position.set(0, 0, 0); root.add(shade);
+  b13Mesh(shade, b13Cone(), b13Mat(0x0b0618, false, 0.97), 0.62, 1.75, 0.42, 0, 0.9, 0);
+  b13Mesh(shade, G.sph, b13Mat(0x120a26, false, 0.97), 0.36, 0.42, 0.34, 0, 1.76, 0);
+  const hood = b13Mesh(shade, b13Cone(), b13Mat(0x1c1040, false, 0.95), 0.46, 0.62, 0.44, 0, 2.08, -0.03, 0.12, 0, 0);
+  for (let i = -1; i <= 1; i++) b13Mesh(shade, G.sph, cyan, 0.05, 0.042, 0.04, i * 0.13, 1.78, -0.31);
+  const sp = b13Spr(fx, root, "magic5", 0x9c78ff, 0.42, 2.6, 0, 1.2, 0);
+  const sp2 = b13Spr(fx, root, "magic5", 0x66d8ff, 0.28, 1.5, 0, 1.7, 0);
+  const eyeG = b13Spr(fx, shade, "star3", 0x8ae8ff, 0.65, 0.5, 0, 1.78, -0.36);
+  const L = { sm: dfxLayer(fx, "smoke", "norm", "bill", 54, true), vp: dfxLayer(fx, "vapor3", "norm", "bill", 46, true), gl: dfxLayer(fx, "magic5", "add", "bill", 40, true), sk: dfxLayer(fx, "spark4", "add", "bill", 24, true), arc: dfxLayer(fx, "arc2", "add", "bill", 20, true), gd: dfxLayer(fx, "vapor3", "norm", "ground", 10, true), gw: dfxLayer(fx, "magic5", "add", "ground", 10, true) };
+  for (let i = 0; i < 38; i++) { const a = i * 0.5236 + dfxRnd(i * 2.1) * 0.4, rr = 0.35 + dfxRnd(i * 1.7 + 3) * 0.95, h = 0.12 + (i / 38) * 4.8;
+    b13Card(i % 2 ? L.sm : L.vp, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.8, 1.3 + dfxRnd(i + 7) * 1.4, Math.cos(a) * 0.8, T0 + i * 0.005, 0.75 + dfxRnd(i + 9) * 0.45, 0.75 + (i % 3) * 0.25, 1.9 + (i % 2) * 0.5, 0.11, 0.06, 0.24, 0.92, { rot: a, rspd: 0.9, fo: 0.65, shrink: 0.3, ax: 1, ay: 1.35 }); }
+  for (let i = 0; i < 12; i++) { const a = i * 0.5236 + 0.2, rr = 0.35 + dfxRnd(i * 2.3 + 5) * 0.85, h = 0.3 + (i / 12) * 4.0;
+    b13Card(L.gl, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.6, 1.5 + dfxRnd(i + 3), Math.cos(a) * 0.6, T0 + 0.02 + i * 0.01, 0.55 + dfxRnd(i + 6) * 0.35, 0.28, 0.72, i % 3 === 0 ? 0.42 : 0.56, i % 3 === 0 ? 0.82 : 0.34, 1.0, 0.4, { rot: a, rspd: 1.8, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.5 }); }
+  for (let i = 0; i < 16; i++) { b13Card(L.sk, p.x + (dfxRnd(i * 3.7) - 0.5) * 1.1, gy + 0.2 + dfxRnd(i * 4.1) * 2.8, p.z + (dfxRnd(i * 5.3) - 0.5) * 1.1, (dfxRnd(i + 2) - 0.5) * 1.1, 2.0 + dfxRnd(i + 5) * 2.2, (dfxRnd(i + 4) - 0.5) * 1.1, T0 + 0.02 + i * 0.012, 0.55 + dfxRnd(i) * 0.35, 0.18, 0.05, i % 2 ? 0.74 : 0.42, i % 2 ? 0.86 : 0.5, 1.0, 0.92, { rspd: 3.6, grav: 1.0, fo: 0.5, shrink: 0.4 }); }
+  for (let i = 0; i < 12; i++) { const a = i * 0.5236 + 0.3, rr = 0.3 + dfxRnd(i + 4) * 0.7, h = 0.6 + (i / 12) * 3.2; b13Card(L.arc, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.4, 1.1, Math.cos(a) * 0.4, T0 + 0.03 + i * 0.014, 0.45, 0.4, 1.0, i % 2 ? 0.6 : 0.45, i % 2 ? 0.42 : 0.8, 1.0, 0.68, { rot: i * 1.1, rspd: 3.2, fo: 0.45, shrink: 0.3, ax: 1, ay: 1.5 }); }
+  b13Card(L.gd, p.x, gy + 0.05, p.z, 0, 0, 0, T0, ttl * 0.95, 1.4, 3.4, 0.06, 0.035, 0.15, 0.85, { rot: 0, rspd: 0, fo: 0.55, shrink: 0 });
+  b13Card(L.gw, p.x, gy + 0.055, p.z, 0, 0, 0, T0, ttl * 0.8, 0.8, 2.4, 0.45, 0.24, 0.9, 0.42, { rot: 0, rspd: 0, fo: 0.5, shrink: 0 });
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const k = Math.min(1, age / 0.35), die = Math.max(0, Math.min(1, (ttl - age) / 0.5));
+    root.rotation.y += dt * 1.6; root.scale.set(0.7 + 0.65 * k, 0.62 + 0.72 * k, 0.7 + 0.65 * k); root.visible = die > 0.02;
+    for (const t of tend) { t.m.rotation.z = Math.sin(age * 4.2 + t.a) * 0.25; } shade.scale.setScalar(1.3); shade.position.y = (1 - k) * 0.3; hood.rotation.x = 0.12 + Math.sin(age * 2.4) * 0.08;
+    sp.material.opacity = 0.42 * Math.max(0, 1 - age / 0.35) * die; sp.scale.setScalar(3.2 + age * 2.0); sp2.material.opacity = 0.28 * Math.max(0, 1 - age / 0.7) * die;
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.05; for (let i = 0; i < 3; i++) { const a = age * 2.4 + i * 2.094, rr = 0.4 + dfxRnd(age * 11 + i) * 0.9, h = dfxRnd(age * 13 + i * 3) * 4.0;
+      b13E(i < 2 ? L.vp : L.sm, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.7, 1.4 + dfxRnd(age * 17 + i), Math.cos(a) * 0.7, 0.7, 0.8, 1.95, 0.11, 0.06, 0.24, 0.88 * die, { rot: a, rspd: 0.9, fo: 0.6, shrink: 0.3, ax: 1, ay: 1.3 });
+      if (i === 0) b13E(L.gl, p.x + Math.cos(a) * rr * 0.8, gy + h + 0.2, p.z + Math.sin(a) * rr * 0.8, -Math.sin(a) * 0.5, 1.5, Math.cos(a) * 0.5, 0.45, 0.24, 0.62, 0.56, 0.32, 0.95, 0.32 * die, { rot: a, rspd: 1.8, fo: 0.5, shrink: 0.3, ax: 1, ay: 1.4 }); } }
+  };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Omen Shrouded Step destination marker: a dark violet rune flame pillar at the chosen spot (no flat disc).
+function b13OmenStepMark(p) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, TTL = 2.4, fx = dfxNew(TTL, p.x, gy + 0.8, p.z);
+  const sm = dfxLayer(fx, "vapor3", "norm", "bill", 26, true), gw = dfxLayer(fx, "magic5", "add", "bill", 22, true), sk = dfxLayer(fx, "spark4", "add", "bill", 14, true);
+  const core = b13Spr(fx, scene, "star3", 0x9c78ff, 0.6, 0.92, p.x, gy + 0.55, p.z), glow = b13Spr(fx, scene, "magic5", 0x6a3cff, 0.5, 1.6, p.x, gy + 0.55, p.z);
+  for (let i = 0; i < 12; i++) { const a = i * 0.5236; b13Card(gw, p.x + Math.cos(a) * 0.18, gy + 0.12 + i * 0.09, p.z + Math.sin(a) * 0.18, -Math.sin(a) * 0.2, 0.8, Math.cos(a) * 0.2, T0 + i * 0.02, 0.8, 0.26, 0.6, 0.56, 0.34, 1.0, 0.5, { rot: a, rspd: 1.8, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.6 }); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const die = Math.max(0, Math.min(1, (TTL - age) / 0.4)), k = Math.min(1, age / 0.25); core.material.opacity = 0.62 * (0.75 + 0.25 * Math.sin(age * 8)) * die; core.scale.setScalar(0.8 + 0.2 * k + 0.12 * Math.sin(age * 7)); glow.material.opacity = 0.45 * die; glow.scale.setScalar(1.4 + 0.4 * k);
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.07; const a = age * 3; b13E(sm, p.x + Math.cos(a) * 0.2, gy + 0.2 + (age * 0.7 % 1) * 1.4, p.z + Math.sin(a) * 0.2, -Math.sin(a) * 0.3, 0.9, Math.cos(a) * 0.3, 0.55, 0.34, 0.82, 0.07, 0.04, 0.18, 0.75 * die, { rot: a, rspd: 1.2, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.4 });
+      b13E(gw, p.x, gy + 0.25, p.z, (dfxRnd(age * 7) - 0.5) * 0.3, 1.1, (dfxRnd(age * 9) - 0.5) * 0.3, 0.5, 0.22, 0.55, 0.58, 0.36, 1.0, 0.5 * die, { rspd: 1.8, fo: 0.5, shrink: 0.3, ax: 1, ay: 1.6 });
+      if (Math.sin(age * 13) > 0.4) b13E(sk, p.x, gy + 0.2, p.z, (dfxRnd(age * 11) - 0.5) * 0.4, 1.4, (dfxRnd(age * 13) - 0.5) * 0.4, 0.4, 0.14, 0.04, 0.62, 0.44, 1.0, 0.85 * die, { rspd: 3.4, fo: 0.5, shrink: 0.4 }); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// ===== END B13 OMEN =====
+
+// ===== BATCH 13 LOOK PASS: Reyna =====
+// Leer: large violet-pink ethereal eye with dark smoke petals, magenta iris and slit pupil; Dismiss: violet spectre wisp vortex; Empress: magenta-violet frenzy burst and flame aura.
+function b13ReynaLeer(a, b, travel, windup, active) { try {
+  a = dfxPP(a); b = dfxPP(b); const tr = travel || 0.4, wu = windup || 0.4, act = active || 1.6, T0 = dfxU.value, ttl = tr + wu + act + 0.5, fx = dfxNew(ttl, b.x, b.y, b.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(a.x, a.y, a.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const dark = b13Mat(0x1c0838, false, 0.96), dark2 = b13Mat(0x341056, false, 0.92), mag = b13Mat(0xff58d8, true, 0.96), pink = b13Mat(0xffb0f4, true, 0.98), white = b13Mat(0xfff2ff, true, 1);
+  const orbG = new THREE.Group(); root.add(orbG);
+  b13Mesh(orbG, G.sph, dark, 0.42, 0.36, 0.42, 0, 0, 0);
+  b13Mesh(orbG, G.sph, mag, 0.26, 0.22, 0.26, 0, 0, 0);
+  b13Mesh(orbG, G.sph, pink, 0.13, 0.12, 0.13, -0.1, 0.08, 0.26);
+  for (let i = 0; i < 6; i++) { const ang = i * 1.047; b13Mesh(orbG, b13Cone(), dark2, 0.16, 0.75, 0.2, Math.cos(ang) * 0.34, Math.sin(ang) * 0.3, 0, Math.sin(ang) * 0.35, 0, -Math.cos(ang) * 0.35); }
+  const eye = new THREE.Group(); root.add(eye);
+  const sclera = b13Mesh(eye, G.sph, dark, 0.92, 0.74, 0.56, 0, 0, 0);
+  const iris = b13Mesh(eye, dfxGeom("b13disc", function () { return new THREE.CircleGeometry(1, 28); }), b13Mat(0xb024e8, true, 0.92), 0.56, 0.5, 1, 0, 0, 0.34);
+  const iris2 = b13Mesh(eye, dfxGeom("b13disc", function () { return new THREE.CircleGeometry(1, 28); }), b13Mat(0xff8cf0, true, 0.95), 0.42, 0.38, 1, 0, 0, 0.46);
+  const halo = b13Mesh(eye, dfxGeom("b13disc", function () { return new THREE.CircleGeometry(1, 28); }), b13Mat(0xff4ce0, true, 0.55), 0.62, 0.58, 1, 0, 0, 0.35);
+  const pupil = b13Mesh(eye, dfxGeom("b13pup", function () { return new THREE.PlaneGeometry(1, 1); }), b13Mat(0x180424, false, 0.98), 0.10, 0.46, 1, 0, 0, 0.56);
+  const glint = b13Spr(null, eye, "star3", 0xfff0ff, 0.85, 0.5, -0.22, 0.2, 0.6);
+  const petals = [];
+  for (let i = 0; i < 8; i++) { const ang = i * 0.7854, rr = 0.86 + (i % 2) * 0.15, m = b13Mesh(eye, b13Cone(), i % 2 ? dark2 : dark, 0.26, 1.0 + (i % 3) * 0.25, 0.2, Math.cos(ang) * rr, Math.sin(ang) * rr * 0.8, -0.18, Math.sin(ang) * 0.9 + Math.PI, 0, Math.cos(ang) * 0.9); petals.push({ m, ang }); }
+  const aura = b13Spr(fx, eye, "magic5", 0xd44cff, 0.6, 4.6, 0, 0, 0.1), aura2 = b13Spr(fx, eye, "star3", 0xff9cf2, 0.5, 2.2, 0, 0, 0.3);
+  const fly = new THREE.Group(); root.add(fly);
+  const sm = dfxLayer(fx, "smoke", "norm", "bill", 44, true), vp = dfxLayer(fx, "vapor3", "norm", "bill", 40, true), gl = dfxLayer(fx, "magic5", "add", "bill", 42, true), sk = dfxLayer(fx, "spark4", "add", "bill", 16, true), st = dfxLayer(fx, "star3", "add", "bill", 10, true);
+  for (let i = 0; i < 16; i++) { const ang = i * 0.3927 + 0.3, rr = 0.55 + dfxRnd(i * 2.3 + 4) * 0.75;
+    b13Card(i % 2 ? sm : vp, b.x + Math.cos(ang) * rr, b.y + Math.sin(ang) * rr * 0.8, b.z + (dfxRnd(i * 1.7) - 0.5) * 0.5, Math.cos(ang) * 0.35, 0.3 + Math.sin(ang) * 0.25, Math.sin(ang) * 0.2, T0 + tr + i * 0.008, act + 0.45, 0.8 + (i % 3) * 0.2, 1.5 + (i % 2) * 0.4, 0.09, 0.03, 0.18, 0.82, { rot: ang, rspd: 0.4, fo: 0.85, shrink: 0.2 }); }
+  for (let i = 0; i < 12; i++) { const ang = i * 0.5236; b13Card(gl, b.x + Math.cos(ang) * 0.85, b.y + Math.sin(ang) * 0.7, b.z + 0.1, Math.cos(ang) * 0.4, Math.sin(ang) * 0.35 + 0.2, 0, T0 + tr + 0.02 + i * 0.01, act + 0.2, 0.6, 1.15, 1.0, 0.35, 0.86, 0.42, { rot: ang, rspd: 0.8, fo: 0.8, shrink: 0.25 }); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const flyK = Math.min(1, age / tr), dep = age >= tr;
+    if (!dep) { const k = flyK * flyK * (3 - 2 * flyK); root.position.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + Math.sin(k * Math.PI) * 0.45, a.z + (b.z - a.z) * k); orbG.visible = true; eye.visible = false; orbG.rotation.z += dt * 6;
+      fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.03; const p = root.position; for (let i = 0; i < 2; i++) {
+        b13E(i ? vp : sm, p.x + (dfxRnd(age * 7 + i * 3) - 0.5) * 0.3, p.y + (dfxRnd(age * 9 + i) - 0.5) * 0.3, p.z + (dfxRnd(age * 11 + i) - 0.5) * 0.3, 0, 0.25, 0, 0.45, 0.45, 1.1, 0.09, 0.03, 0.18, 0.75, { rspd: 1.2, fo: 0.6, shrink: 0.3 });
+        b13E(gl, p.x, p.y, p.z, (dfxRnd(age * 13 + i) - 0.5) * 0.4, 0.3, (dfxRnd(age * 15 + i) - 0.5) * 0.4, 0.35, 0.4, 0.92, 1.0, 0.36, 0.86, 0.55, { rspd: 2.0, fo: 0.5, shrink: 0.3 }); } }
+    } else { const it = age - tr, open = Math.min(1, it / 0.24), oo = 1 - Math.pow(1 - open, 3), close = Math.max(0, Math.min(1, (ttl - age) / 0.35)), pulse = 1 + 0.06 * Math.sin(it * 7);
+      root.position.set(b.x, b.y + Math.sin(it * 2.2) * 0.08, b.z); orbG.visible = false; eye.visible = true;
+      try { eye.lookAt(camera.position); } catch (e) {}
+      eye.scale.set(0.25 + 0.75 * oo, (0.25 + 0.75 * oo) * pulse, 1) ; eye.scale.multiplyScalar(close);
+      const es = 1.32 * (0.55 + 0.45 * oo); sclera.scale.set(0.92 * es, 0.74 * es, 0.56 * es); iris.scale.set(0.56 * es, 0.5 * es, 1); iris.position.z = 0.34 * es; iris2.scale.set(0.42 * es, 0.38 * es, 1); iris2.position.z = 0.46 * es; halo.scale.set(0.62 * es, 0.58 * es, 1); pupil.scale.set(0.10 * es, 0.46 * es, 1); pupil.position.z = 0.56 * es; glint.position.set(-0.22 * es, 0.2 * es, 0.6 * es); glint.scale.setScalar(0.5 * es);
+      for (const pt of petals) { pt.m.rotation.z = Math.sin(it * 2.4 + pt.ang) * 0.14; pt.m.scale.set(0.26 * es, (1.0 + 0.12 * Math.sin(it * 5 + pt.ang)) * es, 0.2 * es); }
+      aura.material.opacity = 0.55 * close * (0.7 + 0.3 * Math.sin(it * 5)); aura.scale.setScalar(4.2 + 0.4 * Math.sin(it * 4)); aura2.material.opacity = 0.45 * close; aura2.scale.setScalar(2.0 + 0.3 * Math.sin(it * 6));
+      fx._ne -= dt; if (fx._ne <= 0 && close > 0.05) { fx._ne = 0.09; const aa = it * 2.2, rr = 0.9 + 0.2 * Math.sin(it * 3);
+        b13E(gl, b.x + Math.cos(aa) * rr, b.y + Math.sin(aa) * rr * 0.7, b.z + 0.2, Math.cos(aa + 1.5) * 0.3, 0.35, 0, 0.55, 0.34, 0.75, 1.0, 0.36, 0.86, 0.42 * close, { rot: aa, rspd: 1.4, fo: 0.6, shrink: 0.3 });
+        b13E(sm, b.x - Math.cos(aa) * 1.1, b.y - Math.sin(aa) * 0.8, b.z - 0.2, -Math.cos(aa) * 0.3, -0.15, 0, 0.65, 0.55, 1.1, 0.09, 0.03, 0.18, 0.55 * close, { rot: aa, rspd: 0.6, fo: 0.7, shrink: 0.3 });
+        if (Math.sin(it * 11) > 0.3) b13E(sk, b.x + (dfxRnd(it * 7) - 0.5) * 1.4, b.y + (dfxRnd(it * 9) - 0.5) * 1.2, b.z + 0.2, (dfxRnd(it * 11) - 0.5) * 0.5, 0.45, 0, 0.45, 0.14, 0.04, 1.0, 0.45, 0.9, 0.85 * close, { rspd: 3.0, fo: 0.5, shrink: 0.4 });
+        if (Math.sin(it * 9 + 1) > 0.4) b13E(st, b.x + (dfxRnd(it * 13) - 0.5) * 1.0, b.y + (dfxRnd(it * 15) - 0.5) * 0.9, b.z + 0.3, 0, 0.3, 0, 0.4, 0.32, 0.8, 1.0, 0.7, 1.0, 0.65 * close, { rspd: 2.2, fo: 0.5, shrink: 0.3 }); } }
+  };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Reyna Dismiss (third-person / online): violet ghost column of swirling smoke and magenta flame wisps around the caster.
+function b13ReynaDismiss(obj, dur) { try {
+  const TTL = Math.max(0.8, dur || 1.5), T0 = dfxU.value, p0 = obj && obj.position ? obj.position : { x: 0, y: 0, z: 0 }, gy = b13Ground(p0.x, p0.z, p0.y), fx = dfxNew(TTL, p0.x, gy + 1.0, p0.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(p0.x, gy, p0.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const dark = b13Mat(0x1c0838, false, 0.9), vio = b13Mat(0x8a48ff, true, 0.8), mag = b13Mat(0xff54d4, true, 0.85);
+  const shell = b13Mesh(root, G.sph, dark, 0.62, 1.0, 0.6, 0, 1.0, 0);
+  for (let i = 0; i < 7; i++) { const a = i * 0.8976; b13Mesh(root, b13Cone(), i % 2 ? vio : mag, 0.16, 1.05 + (i % 3) * 0.3, 0.14, Math.cos(a) * 0.55, 1.0 + (i % 2) * 0.18, Math.sin(a) * 0.55, 0.15, 0, a); }
+  const sp = b13Spr(fx, root, "magic5", 0xb65cff, 0.6, 3.4, 0, 1.1, 0), sp2 = b13Spr(fx, root, "star3", 0xff8cf0, 0.5, 1.6, 0, 1.3, 0);
+  const sm = dfxLayer(fx, "vapor3", "norm", "bill", 42, true), sm2 = dfxLayer(fx, "smoke", "norm", "bill", 30, true), gl = dfxLayer(fx, "magic5", "add", "bill", 34, true), sk = dfxLayer(fx, "spark4", "add", "bill", 16, true);
+  for (let i = 0; i < 18; i++) { const a = i * 0.349 + 0.2, rr = 0.45 + dfxRnd(i * 2.3) * 0.35, h = 0.15 + dfxRnd(i * 3.1 + 2) * 2.0;
+    b13Card(i % 2 ? sm : sm2, p0.x + Math.cos(a) * rr, gy + h, p0.z + Math.sin(a) * rr, -Math.sin(a) * 0.9, 1.5 + dfxRnd(i + 4) * 1.5, Math.cos(a) * 0.9, T0 + i * 0.008, 0.65 + dfxRnd(i + 6) * 0.3, 0.45 + (i % 3) * 0.14, 1.05 + (i % 2) * 0.3, 0.085, 0.04, 0.19, 0.8, { rot: a, rspd: 1.5, fo: 0.6, shrink: 0.3, ax: 1, ay: 1.4 }); }
+  for (let i = 0; i < 16; i++) { const a = i * 0.3927 + 0.4, rr = 0.5 + dfxRnd(i * 1.9 + 3) * 0.35, h = 0.2 + dfxRnd(i * 2.7 + 5) * 1.9;
+    b13Card(gl, p0.x + Math.cos(a) * rr, gy + h, p0.z + Math.sin(a) * rr, -Math.sin(a) * 0.8, 1.8 + dfxRnd(i + 2) * 1.4, Math.cos(a) * 0.8, T0 + 0.02 + i * 0.01, 0.5 + dfxRnd(i + 7) * 0.3, 0.3, 0.78, i % 2 ? 1.0 : 0.62, i % 2 ? 0.4 : 0.3, 0.94, 0.58, { rot: a, rspd: 2.2, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.5 }); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const die = Math.max(0, Math.min(1, (TTL - age) / 0.4)); root.rotation.y += dt * 3.2; root.scale.setScalar(Math.min(1, 0.5 + age * 2.4)); root.visible = die > 0.02;
+    sp.material.opacity = 0.58 * die * (0.8 + 0.2 * Math.sin(age * 8)); sp2.material.opacity = 0.48 * die; shell.material.opacity = 0.9 * die;
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.05; const a = age * 4.2; for (let i = 0; i < 2; i++) { const aa = a + i * 3.14, rr = 0.55 + 0.1 * Math.sin(age * 6 + i);
+      b13E(i ? sm2 : sm, p0.x + Math.cos(aa) * rr, gy + 0.2 + (age * 0.8 % 1) * 1.8, p0.z + Math.sin(aa) * rr, -Math.sin(aa) * 0.7, 1.3, Math.cos(aa) * 0.7, 0.55, 0.4, 0.95, 0.085, 0.04, 0.19, 0.68 * die, { rot: aa, rspd: 1.4, fo: 0.6, shrink: 0.3, ax: 1, ay: 1.4 });
+      b13E(gl, p0.x + Math.cos(aa) * rr * 0.8, gy + 0.3 + (age * 1.1 % 1) * 1.6, p0.z + Math.sin(aa) * rr * 0.8, -Math.sin(aa) * 0.6, 1.6, Math.cos(aa) * 0.6, 0.42, 0.26, 0.7, 1.0, i % 2 ? 0.36 : 0.3, 0.9, 0.5 * die, { rot: aa, rspd: 2.0, fo: 0.5, shrink: 0.3, ax: 1, ay: 1.5 }); }
+      if (Math.sin(age * 13) > 0.2) b13E(sk, p0.x + Math.cos(a) * 0.5, gy + 0.3 + (age * 1.4 % 1) * 2.0, p0.z + Math.sin(a) * 0.5, -Math.sin(a) * 0.4, 1.4, Math.cos(a) * 0.4, 0.4, 0.14, 0.04, 1.0, 0.45, 0.9, 0.85 * die, { rspd: 3.4, grav: 0.6, fo: 0.5, shrink: 0.4 }); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Reyna Empress: magenta-violet frenzy eruption at the caster (ground flares, frenzied front wisps and sparks) visible in first person.
+function b13ReynaEmpressCast(p) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, TTL = 2.1, fx = dfxNew(TTL, p.x, gy + 1.05, p.z);
+  const root = new THREE.Group(); root.position.set(p.x, gy, p.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const sp = b13Spr(fx, root, "magic5", 0xd44cff, 0.55, 4.8, 0, 1.1, 0), sp2 = b13Spr(fx, root, "star3", 0xff9cf2, 0.5, 2.4, 0, 1.2, 0);
+  const df = dfxLayer(fx, "smoke", "norm", "bill", 60, true), sm = dfxLayer(fx, "vapor3", "norm", "bill", 54, true), gl = dfxLayer(fx, "magic5", "add", "bill", 54, true), sk = dfxLayer(fx, "spark4", "add", "bill", 30, true), gd = dfxLayer(fx, "vapor3", "norm", "ground", 14, true), gw = dfxLayer(fx, "magic5", "add", "ground", 14, true);
+  for (let i = 0; i < 34; i++) { const a = dfxRnd(i * 2.1 + 3) * 6.283, rr = 0.6 + dfxRnd(i * 1.7 + 2) * 1.5;
+    b13Card(i % 2 ? df : sm, p.x + Math.cos(a) * rr, gy + 0.2 + dfxRnd(i * 3.3 + 1) * 1.9, p.z + Math.sin(a) * rr, Math.cos(a) * 1.2, 1.3 + dfxRnd(i + 4) * 1.2, Math.sin(a) * 1.2, T0 + i * 0.005, 0.65 + dfxRnd(i + 6) * 0.3, 0.6 + (i % 3) * 0.2, 1.4 + (i % 2) * 0.4, 0.115, 0.05, 0.24, 0.9, { rot: a, rspd: 1.4, fo: 0.6, shrink: 0.3, ax: 1, ay: 1.4 }); }
+  for (let i = 0; i < 26; i++) { const a = dfxRnd(i * 1.3 + 1) * 6.283, rr = 0.5 + dfxRnd(i * 2.9 + 4) * 1.3;
+    b13Card(gl, p.x + Math.cos(a) * rr, gy + 0.25 + dfxRnd(i * 1.9 + 5) * 1.8, p.z + Math.sin(a) * rr, Math.cos(a) * 1.3, 1.6 + dfxRnd(i + 2) * 1.2, Math.sin(a) * 1.3, T0 + 0.01 + i * 0.007, 0.5 + dfxRnd(i + 5) * 0.35, 0.3, 0.78, i % 3 === 0 ? 0.6 : 1.0, i % 3 === 0 ? 0.3 : 0.44, 0.95, 0.45, { rot: a, rspd: 2.0, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.6 }); }
+  for (let i = 0; i < 18; i++) { b13Card(sk, p.x + (dfxRnd(i * 3.7) - 0.5) * 2.6, gy + 0.15 + dfxRnd(i * 4.3) * 1.6, p.z + (dfxRnd(i * 5.1) - 0.5) * 2.6, (dfxRnd(i + 2) - 0.5) * 2.4, 2.0 + dfxRnd(i + 5) * 1.8, (dfxRnd(i + 4) - 0.5) * 2.4, T0 + 0.01 + i * 0.012, 0.55 + dfxRnd(i) * 0.35, 0.17, 0.05, i % 2 ? 1.0 : 0.62, i % 2 ? 0.42 : 0.3, 0.95, 0.92, { rspd: 3.6, grav: 1.2, fo: 0.5, shrink: 0.4 }); }
+  b13Card(gd, p.x, gy + 0.05, p.z, 0, 0, 0, T0, 1.5, 1.2, 4.6, 0.09, 0.03, 0.19, 0.75, { fo: 0.5, shrink: 0 });
+  b13Card(gw, p.x, gy + 0.06, p.z, 0, 0, 0, T0, 1.35, 0.8, 3.6, 0.82, 0.3, 0.82, 0.38, { fo: 0.5, shrink: 0 });
+  const vTmp = new THREE.Vector3(); fx._ne = 0;
+  fx.tick = function (dt, age) { const die = Math.max(0, Math.min(1, (TTL - age) / 0.55)), k = Math.min(1, age / 0.35); root.rotation.y += dt * 2.0; root.scale.setScalar(0.35 + 0.65 * (1 - Math.pow(1 - k, 3))); root.visible = die > 0.02;
+    sp.material.opacity = 0.55 * Math.max(0, 1 - age / 0.45) * die; sp.scale.setScalar(4.4 + age * 3.2); sp2.material.opacity = 0.48 * Math.max(0, 1 - age / 0.7) * die; sp2.scale.setScalar(2.2 + age * 1.8);
+    let fwx = -Math.sin(typeof yaw === "number" ? yaw : 0), fwz = -Math.cos(typeof yaw === "number" ? yaw : 0); try { camera.getWorldDirection(vTmp); const fl = Math.hypot(vTmp.x, vTmp.z) || 1; fwx = vTmp.x / fl; fwz = vTmp.z / fl; } catch (e) {}
+    const rtx = -fwz, rtz = fwx; fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.055; for (let i = 0; i < 3; i++) { const lat = (i - 1) * 1.3 + (dfxRnd(age * 11 + i) - 0.5) * 0.7, fw = 2.2 + dfxRnd(age * 9 + i) * 1.3, h = 0.25 + ((age * 0.9 + i * 0.31) % 1) * 1.9;
+        const x = p.x + fwx * fw + rtx * lat, z = p.z + fwz * fw + rtz * lat;
+        if (i < 2) b13E(i ? sm : df, x, h, z, rtx * (i - 1) * 0.3, 1.25, rtz * (i - 1) * 0.3, 0.52, 0.36, 0.82, 0.11, 0.05, 0.24, 0.68 * die, { rot: age * 2 + i, rspd: 1.5, fo: 0.6, shrink: 0.3, ax: 1, ay: 1.4 });
+        b13E(gl, x + rtx * 0.1, h + 0.1, z + rtz * 0.1, rtx * (i - 1) * 0.2, 1.7, rtz * (i - 1) * 0.2, 0.42, 0.2, 0.55, i % 3 === 0 ? 0.62 : 1.0, i % 3 === 0 ? 0.32 : 0.44, 0.95, 0.48 * die, { rot: age * 2.4 + i, rspd: 2.2, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.6 });
+        if (i === 1 && Math.sin(age * 13) > 0.1) b13E(sk, x, gy + 0.3 + dfxRnd(age * 17) * 1.5, z, 0, 1.6, 0, 0.4, 0.14, 0.04, 1.0, 0.5, 0.92, 0.85 * die, { rspd: 3.4, grav: 0.5, fo: 0.5, shrink: 0.4 }); } }
+  };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// First-person Dismiss / Empress screen energy: original DOM veil plus world-space wisp aura at the lower edges and front of the view (so it reads in captures and gameplay).
+function b13ReynaVeil(kind, seconds) { try {
+  reyCss(); const d = document.createElement("div"); d.className = "reyV reyV" + kind; document.body.appendChild(d); requestAnimationFrame(function () { d.classList.add("on"); });
+  const emp = kind === "Emp", TTL = emp ? 3600 : Math.max(0.8, seconds || 1.5), fx = dfxNew(TTL, player.x, (player.y || 0) + 1.2, player.z);
+  fx.doneFns = [function () { try { d.classList.remove("on"); setTimeout(function () { d.remove(); }, 300); } catch (e) {} }];
+  const hc = emp ? [1.0, 0.34, 0.86] : [0.62, 0.34, 1.0], hc2 = emp ? [1.0, 0.58, 0.94] : [0.46, 0.28, 1.0], dc = emp ? [0.14, 0.04, 0.24] : [0.1, 0.05, 0.2];
+  const L = { sm: dfxLayer(fx, "vapor3", "norm", "bill", 110, true), dk: dfxLayer(fx, "smoke", "norm", "bill", 70, true), gl: dfxLayer(fx, "magic5", "add", "bill", 130, true), sk: dfxLayer(fx, "spark4", "add", "bill", 50, true), st: dfxLayer(fx, "star3", "add", "bill", 34, true) };
+  const aura = b13Spr(fx, scene, "magic5", emp ? 0xff5cd8 : 0x8a54ff, 0.2, 5.6, player.x, (player.y || 0) + 0.8, player.z);
+  const vTmp = new THREE.Vector3(); fx._na = 0;
+  fx.tick = function (dt, age) { const px = player.x, pz = player.z, gy = b13Ground(px, pz, player.y), die = emp ? Math.max(0, Math.min(1, (TTL - age) / 0.5)) : Math.max(0, Math.min(1, (TTL - age) / 0.35));
+    aura.position.set(px, gy + 0.9, pz); aura.material.opacity = (emp ? 0.22 : 0.16) * die * (0.8 + 0.2 * Math.sin(age * 7)); aura.scale.setScalar(5.2 + 0.5 * Math.sin(age * 5));
+    let fwx = -Math.sin(typeof yaw === "number" ? yaw : 0), fwz = -Math.cos(typeof yaw === "number" ? yaw : 0); try { camera.getWorldDirection(vTmp); const fl = Math.hypot(vTmp.x, vTmp.z) || 1; fwx = vTmp.x / fl; fwz = vTmp.z / fl; } catch (e) {}
+    const rtx = -fwz, rtz = fwx;
+    fx._na -= dt; if (fx._na <= 0 && die > 0.03) { fx._na = 0.045;
+      for (let s = -1; s <= 1; s += 2) { const fw = 1.7 + (s > 0 ? 0.15 : 0), lat = s * (1.15 + 0.1 * Math.sin(age * 5 + s)), x = px + fwx * fw + rtx * lat, z = pz + fwz * fw + rtz * lat, h = gy + 0.35 + ((age * 1.25 + (s > 0 ? 0.55 : 0)) % 1) * (emp ? 1.85 : 1.55);
+        b13E(L.gl, x, h, z, -rtx * s * 0.25, 0.95, -rtz * s * 0.25, 0.5, 0.22, 0.6, hc[0], hc[1], hc[2], (emp ? 0.56 : 0.46) * die, { rot: age * 2 + s, rspd: 2.4, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.7 });
+        b13E(L.sm, x + rtx * s * 0.2, gy + 0.2 + ((age * 0.8 + (s > 0 ? 0.45 : 0.1)) % 1) * 1.5, z + rtz * s * 0.2, -rtx * s * 0.15, 0.85, -rtz * s * 0.15, 0.6, 0.36, 0.78, dc[0], dc[1], dc[2], 0.52 * die, { rspd: 1.3, fo: 0.6, shrink: 0.3, ax: 1, ay: 1.5 });
+        if (Math.sin(age * 13 + s) > 0.35) b13E(L.st, x, h + 0.2, z, 0, 0.5, 0, 0.4, 0.26, 0.62, hc2[0], hc2[1], hc2[2], 0.55 * die, { rspd: 2.2, fo: 0.5, shrink: 0.3 }); }
+      for (let i = 0; i < 2; i++) { const lat = (i ? 1 : -1) * (0.4 + dfxRnd(age * 7 + i) * 0.7), fw = 2.5 + dfxRnd(age * 9 + i) * 0.9, x = px + fwx * fw + rtx * lat, z = pz + fwz * fw + rtz * lat, h = gy + 0.5 + ((age * 1.05 + i * 0.45) % 1) * (emp ? 1.7 : 1.3);
+        b13E(L.gl, x, h, z, -rtx * 0.3, 0.9, -rtz * 0.3, 0.5, 0.2, 0.52, hc2[0], hc2[1], hc2[2], 0.44 * die, { rot: age * 2 + i, rspd: 2.2, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.5 });
+        if (emp || age < 0.5) b13E(L.dk, x - fwx * 0.5, gy + 0.15 + ((age * 0.9 + i * 0.4) % 1) * 1.2, z - fwz * 0.5, 0, 0.7, 0, 0.55, 0.5, 0.95, dc[0], dc[1], dc[2], 0.45 * die, { rspd: 1.1, fo: 0.65, shrink: 0.3 }); }
+      if (Math.sin(age * 15) > 0.1) b13E(L.sk, px + fwx * 2.0 + rtx * (dfxRnd(age * 13) - 0.5) * 2.4, gy + 0.3 + dfxRnd(age * 17) * 1.6, pz + fwz * 2.0 + rtz * (dfxRnd(age * 19) - 0.5) * 2.4, 0, 1.4, 0, 0.42, 0.14, 0.04, hc2[0], hc2[1], hc2[2], 0.85 * die, { rspd: 3.4, grav: 0.5, fo: 0.5, shrink: 0.4 });
+    }
+  };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// ===== END B13 REYNA =====
+
+// ===== BATCH 13 LOOK PASS: Cypher =====
+// Trapwire: two blue sensor pods with a bright cyan 3D laser beam and travelling pulses; Cyber Cage: frosted white-blue hollow cylinder with cyan ribs; Spycam: compact white/blue camera with lens glow and red LED; Neural Theft: floating cream fedora, gold-cyan scan pillar and orange silhouette.
+function b13Own(color, add, op) { return new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: op == null ? 1 : op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide, fog: false, toneMapped: false }); }
+
+function b13CypherTrapwire(a, b) { try {
+  const A = dfxPP(a), B = dfxPP(b), T0 = dfxU.value, fx = dfxNew(3600, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(fx.cx, fx.cy, fx.cz); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, len = Math.max(0.2, Math.hypot(dx, dy, dz)), ux = dx / len, uy = dy / len, uz = dz / len;
+  const beamG = dfxGeom("b13beam", function () { return new THREE.CylinderGeometry(1, 1, 1, 8, 1, true); });
+  const dirV = new THREE.Vector3(ux, uy, uz), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion().setFromUnitVectors(up, dirV);
+  const beam = new THREE.Mesh(beamG, b13Own(0x16bcf6, false, 1)); beam.position.set(0, 0, 0); beam.quaternion.copy(q); beam.scale.set(0.058, len, 0.058); beam.renderOrder = 6; root.add(beam); fx.doneFns = [function () { try { beam.material.dispose(); } catch (e) {} }];
+  const halo = new THREE.Mesh(beamG, b13Mat(0x1cc0f8, true, 0.42)); halo.quaternion.copy(q); halo.scale.set(0.24, len, 0.24); halo.renderOrder = 5; root.add(halo);
+  const coreLine = new THREE.Mesh(beamG, b13Own(0xe8fcff, true, 0.9)); coreLine.quaternion.copy(q); coreLine.scale.set(0.018, len, 0.018); coreLine.renderOrder = 7; root.add(coreLine);
+  const pods = [];
+  for (let s = 0; s < 2; s++) { const sx = s ? 1 : -1, pod = new THREE.Group(); pod.scale.setScalar(2.0); pod.position.set(ux * sx * len / 2, uy * sx * len / 2, uz * sx * len / 2); root.add(pod);
+    b13Mesh(pod, G.cyl, b13Mat(0x16283c, false, 0.98), 0.15, 0.3, 0.15, 0, 0, 0, Math.PI / 2, 0, 0);
+    b13Mesh(pod, G.sph, b13Own(0x50d8ff, false, 1), 0.14, 0.14, 0.14, 0, 0, 0);
+    b13Mesh(pod, G.cyl, b13Mat(0xb8c8d8, false, 0.95), 0.18, 0.07, 0.18, -ux * sx * 0.14, -uy * sx * 0.14, -uz * sx * 0.14, Math.PI / 2, 0, 0);
+    for (let i = 0; i < 3; i++) { const ang = i * 2.094 + 0.5; b13Mesh(pod, b13Cone(), b13Mat(0x2a4c70, false, 0.95), 0.06, 0.26, 0.06, Math.cos(ang) * 0.16, Math.sin(ang) * 0.16, 0, 0, 0, -ang + 1.57); }
+    const gl = b13Spr(fx, pod, "magic5", 0x4cc8ff, 0.85, 0.5, 0, 0, 0), st = b13Spr(fx, pod, "star3", 0xc8f4ff, 0.78, 0.26, 0, 0, 0);
+    pods.push({ pod, gl, st, mat: pod.children[1].material }); }
+  const beads = []; for (let i = 0; i < 5; i++) { const sp = b13Spr(fx, root, "magic5", 0x9fe8ff, 0.85, 1.35, 0, 0, 0); beads.push(sp); }
+  const L = { sp: dfxLayer(fx, "spark4", "add", "bill", 26, true), gl: dfxLayer(fx, "magic5", "add", "bill", 22, true) };
+  for (let i = 0; i < 14; i++) { const k = (i + 0.5) / 14, ox = -ux * len / 2 + ux * len * k, oy = -uy * len / 2 + uy * len * k, oz = -uz * len / 2 + uz * len * k;
+    b13Card(i % 2 ? L.gl : L.sp, fx.cx + ox, fx.cy + oy + (dfxRnd(i * 2.1 + 3) - 0.5) * 0.3, fx.cz + oz + (dfxRnd(i * 1.7 + 5) - 0.5) * 0.3, (dfxRnd(i * 3.3) - 0.5) * 0.15, 0.16 + dfxRnd(i + 2) * 0.2, (dfxRnd(i * 4.1) - 0.5) * 0.15, T0 + i * 0.03, 3.6, 0.36, 0.78, 0.4, 0.85, 1.0, i % 2 ? 0.48 : 0.85, { rspd: 2.4, fo: 0.6, shrink: 0.3 }); }
+  fx.tick = function (dt, age) { const pulse = 0.7 + 0.3 * Math.sin(age * 5.5);
+    halo.scale.set(0.22 + 0.04 * pulse, len, 0.22 + 0.04 * pulse);
+    for (const p of pods) { p.gl.scale.setScalar(1.25 + 0.22 * Math.sin(age * 7)); p.glowOn = 1; }
+    for (let i = 0; i < beads.length; i++) { const k = ((age * 0.42 + i / beads.length) % 1); const s = k < 0 ? -1 : 1; beads[i].position.set((-ux * len / 2) + ux * len * k, (-uy * len / 2) + uy * len * k, (-uz * len / 2) + uz * len * k); beads[i].scale.setScalar(0.75 + 0.3 * Math.sin(age * 9 + i)); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Cyber Cage: hollow frosted white-blue smoke cylinder with bright cyan vertical ribs, top/bottom trim and base glow (no flat cap).
+function b13CypherCage(p, r, halfH, secs) { try {
+  p = dfxPP(p); const R = r || 3.4, H = Math.min(halfH || 3.0, 3.4), T = Math.max(0.9, secs || 7.25), T0 = dfxU.value, fx = dfxNew(T, p.x, p.y + H, p.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(p.x, p.y, p.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const wallG = dfxGeom("b13cageWall", function () { return new THREE.CylinderGeometry(1, 1, 1, 28, 1, true); });
+  const wall = new THREE.Mesh(wallG, b13Own(0xd6ecff, false, 0.36)); wall.scale.set(R, H * 2, R); wall.position.y = H; wall.renderOrder = 3; root.add(wall);
+  const wall2 = new THREE.Mesh(wallG, b13Own(0x8fcaff, false, 0.2)); wall2.scale.set(R * 0.93, H * 2, R * 0.93); wall2.position.y = H; wall2.renderOrder = 3; root.add(wall2);
+  const ribG = dfxGeom("b13rib", function () { return new THREE.CylinderGeometry(1, 1, 1, 5, 1, true); });
+  const ribMat = b13Mat(0x9fe6ff, true, 0.72);
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.2832, m = new THREE.Mesh(ribG, ribMat); m.scale.set(0.055, H * 2, 0.055); m.position.set(Math.cos(a) * R * 0.985, H, Math.sin(a) * R * 0.985); root.add(m); }
+  const trimG = dfxGeom("b13trim", function () { return new THREE.TorusGeometry(1, 0.018, 5, 32); });
+  const topRim = new THREE.Mesh(trimG, b13Mat(0xc4f0ff, true, 0.85)); topRim.rotation.x = Math.PI / 2; topRim.position.y = H * 2; topRim.scale.setScalar(R * 0.985); root.add(topRim);
+  const botRim = new THREE.Mesh(trimG, b13Mat(0xaee6ff, true, 0.85)); botRim.rotation.x = Math.PI / 2; botRim.position.y = 0.08; botRim.scale.setScalar(R * 0.985); root.add(botRim);
+  const baseGlow = new THREE.Mesh(wallG, b13Mat(0x6cc4ff, true, 0.32)); baseGlow.scale.set(R * 1.01, 0.5, R * 1.01); baseGlow.position.y = 0.25; root.add(baseGlow);
+  fx.doneFns = [function () { try { wall.material.dispose(); wall2.material.dispose(); } catch (e) {} }];
+  const L = { vp: dfxLayer(fx, "vapor2", "norm", "bill", 58, true), v2: dfxLayer(fx, "vapor3", "norm", "bill", 46, true), gl: dfxLayer(fx, "magic5", "add", "bill", 26, true), sk: dfxLayer(fx, "spark4", "add", "bill", 20, true), gd: dfxLayer(fx, "magic5", "add", "ground", 10, true) };
+  for (let i = 0; i < 34; i++) { const a = (i / 34) * 6.2832 + 0.1, h = 0.55 + ((i * 0.37) % 1) * H * 1.85, rr = R * (0.9 + 0.06 * dfxRnd(i + 4));
+    b13Card(i % 2 ? L.vp : L.v2, p.x + Math.cos(a) * rr, p.y + h, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.18, 0.28 + dfxRnd(i + 2) * 0.3, Math.cos(a) * 0.18, T0 + i * 0.004, T * 0.97, 1.5 + (i % 3) * 0.45, 2.2 + (i % 2) * 0.5, 0.82, 0.92, 1.0, 0.52, { rot: a, rspd: 0.3, fo: 0.92, shrink: 0.15, ax: 1, ay: 1.5, adv: i % 2 ? 5 : 0, fr: dfxRnd(i * 7) * 5 }); }
+  for (let i = 0; i < 10; i++) { const a = i * 0.628 + 0.2, h = 0.3 + ((i * 0.61) % 1) * H * 1.7; b13Card(L.gl, p.x + Math.cos(a) * R * 0.95, p.y + h, p.z + Math.sin(a) * R * 0.95, -Math.sin(a) * 0.2, 0.35, Math.cos(a) * 0.2, T0 + 0.02 + i * 0.01, Math.min(4.5, T * 0.9), 0.55, 1.2, 0.56, 0.84, 1.0, 0.4, { rot: a, rspd: 0.8, fo: 0.8, shrink: 0.25 }); }
+  b13Card(L.gd, p.x, p.y + 0.06, p.z, 0, 0, 0, T0, T * 0.97, R * 0.6, R * 1.05, 0.4, 0.7, 1.0, 0.33, { fo: 0.6, shrink: 0 });
+  fx._sh = false; fx._ne = 0;
+  fx.tick = function (dt, age, k) { const grow = Math.min(1, age / 0.36), gg = 1 - Math.pow(1 - grow, 3), die = Math.max(0, Math.min(1, (T - age) / 0.55));
+    root.scale.set(0.75 + 0.25 * gg, Math.max(0.02, gg * die), 0.75 + 0.25 * gg); root.visible = die > 0.02 && age < T;
+    wall.material.opacity = 0.3 * (0.9 + 0.1 * Math.sin(age * 3)); topRim.scale.setScalar(R * 0.985 * (0.75 + 0.25 * gg));
+    if (die < 0.99 && !fx._sh) { fx._sh = true; for (let i = 0; i < 30; i++) { const a = i * 0.2094 + 0.2, h = 0.4 + (i % 5) * H * 0.42;
+        b13E(L.v2, p.x + Math.cos(a) * R, p.y + h, p.z + Math.sin(a) * R, Math.cos(a) * (1.2 + dfxRnd(i + 2) * 1.6), 1.2 + dfxRnd(i + 4) * 1.6, Math.sin(a) * (1.2 + dfxRnd(i + 6) * 1.6), 0.55, 0.55, 1.25, 0.82, 0.92, 1.0, 0.55, { rot: a, rspd: 1.6, grav: 1.4, fo: 0.6, shrink: 0.3, ax: 1, ay: 1.3 });
+        if (i % 2 === 0) b13E(L.sk, p.x + Math.cos(a) * R, p.y + h, p.z + Math.sin(a) * R, Math.cos(a) * 1.5, 1.8, Math.sin(a) * 1.5, 0.5, 0.16, 0.05, 0.8, 0.94, 1.0, 0.9, { rspd: 3.2, grav: 2.5, fo: 0.5, shrink: 0.4 }); } }
+    if (die > 0.05 && age < 0.5) { fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.06; const a = age * 3; b13E(L.gl, p.x + Math.cos(a) * R * 0.98, p.y + 0.4 + ((age * 1.8) % 1) * H * 1.7, p.z + Math.sin(a) * R * 0.98, -Math.sin(a) * 0.5, 0.6, Math.cos(a) * 0.5, 0.6, 0.5, 1.1, 0.56, 0.84, 1.0, 0.4, { rot: a, rspd: 1.2, fo: 0.6, shrink: 0.3 }); } } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Spycam: compact white-and-steel wall camera with glowing cyan lens, red status LED, wall bracket and a short cyan scan beam.
+function b13CypherCamPlace(p, yaw) { try {
+  const P = dfxPP(p), T0 = dfxU.value, fx = dfxNew(1e9, P.x, P.y, P.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.copy(P); root.rotation.y = yaw || 0; root.scale.setScalar(3.2); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const steel = b13Mat(0x223440, false, 0.98), white = b13Mat(0x3880b0, false, 0.98), dark = b13Mat(0x090d13, false, 0.98), cyan = b13Mat(0x48d4ff, true, 0.95);
+  b13Mesh(root, G.box, steel, 0.44, 0.38, 0.09, 0, 0, -0.19);
+  b13Mesh(root, G.cyl, steel, 0.05, 0.2, 0.05, 0, 0.02, -0.1, Math.PI / 2, 0, 0);
+  b13Mesh(root, G.box, white, 0.34, 0.24, 0.36, 0, 0.06, 0.05);
+  b13Mesh(root, G.box, dark, 0.38, 0.06, 0.4, 0, 0.21, 0.04);
+  b13Mesh(root, G.box, b13Mat(0x182630, false, 0.98), 0.36, 0.055, 0.12, 0, -0.08, 0.06);
+  b13Mesh(root, G.box, cyan, 0.24, 0.025, 0.02, 0, 0.12, 0.235);
+  const lensRing = new THREE.Mesh(dfxGeom("b13camRing", function () { return new THREE.TorusGeometry(1, 0.2, 6, 20); }), dark); lensRing.scale.setScalar(0.098); lensRing.position.set(0, 0.04, 0.235); root.add(lensRing);
+  const lens = b13Mesh(root, G.sph, b13Own(0x3cc8f6, false, 1), 0.062, 0.062, 0.04, 0, 0.04, 0.24);
+  const lensGlow = b13Spr(fx, root, "magic5", 0x4cc8ff, 0.3, 0.045, 0, 0.04, 0.27);
+  const ledMat = b13Own(0xff3b30, false, 1), led = b13Mesh(root, G.sph, ledMat, 0.045, 0.045, 0.045, 0.13, 0.15, 0.21);
+  const ledGlow = b13Spr(fx, root, "light1", 0xff4a3a, 0.65, 0.055, 0.13, 0.15, 0.24);
+  b13Mesh(root, G.cyl, steel, 0.016, 0.34, 0.016, -0.15, 0.32, -0.04);
+  b13Mesh(root, G.sph, b13Mat(0x9fe8ff, true, 0.8), 0.03, 0.03, 0.03, -0.15, 0.5, -0.04);
+  const scanG = dfxGeom("b13scanCone", function () { return new THREE.ConeGeometry(1, 1, 16, 1, true); });
+  const scan = new THREE.Mesh(scanG, b13Mat(0x4cc8ff, true, 0.18)); scan.position.set(0, 0.1, 1.1); scan.rotation.x = -Math.PI / 2; scan.scale.set(0.55, 1.5, 0.55); root.add(scan);
+  const sp = b13Spr(fx, root, "magic5", 0x4cc8ff, 0.4, 0.1, 0, 0.06, 0.22);
+  fx.doneFns = [function () { try { lens.material.dispose(); ledMat.dispose(); lensRing.material.dispose(); } catch (e) {} }];
+  const sm = dfxLayer(fx, "vapor2", "norm", "bill", 24, true), gl = dfxLayer(fx, "magic5", "add", "bill", 20, true), sk = dfxLayer(fx, "spark4", "add", "bill", 16, true);
+  for (let i = 0; i < 5; i++) { const a = i * 1.2566; b13Card(i % 2 ? sm : gl, P.x + Math.cos(a) * 0.18, P.y + Math.sin(a) * 0.18, P.z + 0.2, Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.3, T0 + i * 0.008, 0.35, 0.25, 0.6, i % 2 ? 0.78 : 0.3, i % 2 ? 0.9 : 0.8, 1.0, 0.45, { rot: a, rspd: 2.4, fo: 0.6, shrink: 0.3 }); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const blink = (age % 1.6) < 0.35 ? 1 : 0.08, fl = Math.max(0, 1 - age / 0.4);
+    led.material.opacity = 1; led.material.color.setHex(blink > 0.5 ? 0xff3428 : 0x551410); ledGlow.material.opacity = 0.75 * blink; lensGlow.material.opacity = 0.24 + 0.1 * Math.sin(age * 6); lensGlow.scale.setScalar(0.75 + 0.12 * Math.sin(age * 6));
+    sp.material.opacity = 0.32 * fl; sp.scale.setScalar(0.8 + age * 1.6); scan.material.opacity = 0.08 + 0.06 * Math.sin(age * 4);
+    fx._ne -= dt; if (fx._ne <= 0 && age < 0.9) { fx._ne = 0.07; const a = age * 4.2; for (let i = 0; i < 2; i++) { const aa = a + i * 3.14;
+        b13E(i ? gl : sm, P.x + Math.cos(aa) * 0.28, P.y + 0.1 + Math.sin(aa) * 0.28, P.z + 0.28, Math.cos(aa) * 0.9, 0.4 + Math.sin(aa) * 0.5, 0.4, 0.45, 0.28, 0.7, i ? 0.4 : 0.78, i ? 0.8 : 0.9, 1.0, 0.5, { rot: aa, rspd: 2.2, fo: 0.55, shrink: 0.3 }); }
+      b13E(sk, P.x, P.y + 0.1, P.z + 0.32, (dfxRnd(age * 7) - 0.5) * 1.2, 0.6 + dfxRnd(age * 9), 0.4, 0.4, 0.14, 0.04, 0.62, 0.88, 1.0, 0.85, { rspd: 3.2, grav: 1.4, fo: 0.5, shrink: 0.4 }); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Neural Theft: floating cream fedora with dark band and cyan tech strip, gold-cyan scan pillar with rising motes and reveal rings, orange enemy silhouette at the corpse.
+function b13CypherTheftCast(p) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, TTL = 2.5, fx = dfxNew(TTL, p.x, gy + 1.2, p.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(p.x, gy, p.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const cream = b13Mat(0xf0e4c8, false, 0.98), cream2 = b13Mat(0xd8c8a4, false, 0.98), navy = b13Mat(0x1a2030, false, 0.98), gold = b13Mat(0xffc45a, true, 0.9), cyan = b13Mat(0x58d8ff, true, 0.92), orange = b13Mat(0xffa844, true, 0.95);
+  const shaftG = dfxGeom("b13shaft", function () { return new THREE.CylinderGeometry(1, 1, 1, 16, 1, true); });
+  const shaft = new THREE.Mesh(shaftG, b13Mat(0x64d4ff, true, 0.28)); shaft.scale.set(0.32, 6.2, 0.32); shaft.position.y = 3.1; root.add(shaft);
+  const shaft2 = new THREE.Mesh(shaftG, b13Mat(0xffc86a, true, 0.34)); shaft2.scale.set(0.16, 6.4, 0.16); shaft2.position.y = 3.2; root.add(shaft2);
+  const hat = new THREE.Group(); hat.position.set(0, 2.35, 0); root.add(hat);
+  b13Mesh(hat, G.cyl, cream, 1.02, 0.085, 1.02, 0, 0, 0);
+  b13Mesh(hat, G.cyl, cream2, 1.06, 0.045, 1.06, 0, -0.05, 0);
+  b13Mesh(hat, G.cyl, cream, 0.56, 0.56, 0.56, 0, 0.32, 0);
+  b13Mesh(hat, G.cyl, navy, 0.585, 0.16, 0.585, 0, 0.15, 0);
+  b13Mesh(hat, G.cyl, cyan, 0.596, 0.045, 0.596, 0, 0.2, 0);
+  b13Mesh(hat, G.cyl, gold, 0.24, 0.05, 0.24, 0, 0.62, 0);
+  b13Mesh(hat, G.box, navy, 0.12, 0.2, 0.06, 0, 0.62, 0.5);
+  b13Mesh(hat, G.sph, cyan, 0.045, 0.03, 0.03, 0, 0.64, 0.54);
+  const hGlow = b13Spr(fx, hat, "magic5", 0x66d8ff, 0.5, 1.15, 0, 0.25, 0);
+  const gGlow = b13Spr(fx, root, "magic5", 0xffc45a, 0.5, 1.7, 0, 1.2, 0);
+  // orange revealed silhouette on the corpse
+  const sil = new THREE.Group(); root.add(sil);
+  b13Mesh(sil, b13Cone(), orange, 0.6, 1.7, 0.42, 0, 0.85, 0);
+  b13Mesh(sil, G.sph, orange, 0.34, 0.38, 0.32, 0, 1.78, 0);
+  b13Mesh(sil, b13Cone(), orange, 0.26, 0.9, 0.2, -0.48, 1.05, 0, 0, 0, 0.5);
+  b13Mesh(sil, b13Cone(), orange, 0.26, 0.9, 0.2, 0.48, 1.05, 0, 0, 0, -0.5);
+  const sGlow = b13Spr(fx, sil, "magic5", 0xff8a2e, 0.45, 1.4, 0, 1.2, 0);
+  const L = { sm: dfxLayer(fx, "vapor3", "norm", "bill", 24, true), gl: dfxLayer(fx, "magic5", "add", "bill", 40, true), sk: dfxLayer(fx, "spark4", "add", "bill", 28, true), st: dfxLayer(fx, "star3", "add", "bill", 20, true), arc: dfxLayer(fx, "arc2", "add", "bill", 22, true), gd: dfxLayer(fx, "magic5", "add", "ground", 12, true) };
+  for (let i = 0; i < 18; i++) { const a = i * 0.349, rr = 0.5 + dfxRnd(i * 2.1 + 3) * 0.55, h = 0.2 + dfxRnd(i * 3.3 + 1) * 2.0;
+    b13Card(L.gl, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.4, 0.8 + dfxRnd(i + 4), Math.cos(a) * 0.4, T0 + i * 0.012, 0.65 + dfxRnd(i + 6) * 0.5, 0.32, 0.85, i % 3 === 0 ? 0.8 : (i % 3 === 1 ? 0.52 : 1.0), i % 3 === 0 ? 0.46 : (i % 3 === 1 ? 0.32 : 0.42), 1.0, 0.62, { rot: a, rspd: 1.8, fo: 0.6, shrink: 0.3, ax: 1, ay: 1.5 }); }
+  for (let i = 0; i < 16; i++) { const a = i * 0.3927, h = (i / 16) * 4.0; b13Card(L.arc, p.x + Math.cos(a) * 0.75, gy + 0.4 + h, p.z + Math.sin(a) * 0.75, -Math.sin(a) * 0.8, 1.0, Math.cos(a) * 0.8, T0 + 0.02 + i * 0.02, 0.55, 0.45, 1.05, i % 2 ? 0.95 : 0.66, i % 2 ? 0.7 : 0.42, i % 2 ? 0.3 : 1.0, 0.7, { rot: i * 1.2, rspd: 2.4, fo: 0.5, shrink: 0.3, ax: 1, ay: 1.5 }); }
+  b13Card(L.gd, p.x, gy + 0.06, p.z, 0, 0, 0, T0, TTL * 0.95, 1.0, 2.6, 0.55, 0.72, 0.95, 0.35, { fo: 0.6, shrink: 0 });
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const die = Math.max(0, Math.min(1, (TTL - age) / 0.5)), rise = Math.min(1, age / 0.4), rr2 = 1 - Math.pow(1 - rise, 3);
+    root.visible = die > 0.02; hat.position.y = 2.2 + 0.18 * rr2 + Math.sin(age * 3.2) * 0.07; hat.rotation.y += dt * 1.4; hat.scale.setScalar(1.15 * (0.9 + 0.1 * rr2));
+    hat.scale.multiplyScalar(0.82 + 0.18 * Math.sin(Math.min(1, age * 3) * Math.PI / 2));
+    shaft.material.opacity = 0.28 * die; shaft2.material.opacity = 0.34 * die; shaft.scale.set(0.32 * (0.7 + 0.3 * Math.sin(age * 4)), 6.2, 0.32 * (0.7 + 0.3 * Math.sin(age * 4)));
+    hGlow.material.opacity = 0.4 * die; hGlow.scale.setScalar(1.05 + 0.15 * Math.sin(age * 6)); gGlow.material.opacity = 0.42 * die; gGlow.scale.setScalar(1.55 + 0.2 * Math.sin(age * 4));
+    sil.visible = age > 0.12; const sk2 = Math.min(1, Math.max(0, (age - 0.12) / 0.35)); sil.scale.set(1.05 + 0.35 * sk2, 0.85 + 0.55 * sk2, 1.05 + 0.35 * sk2); sGlow.material.opacity = 0.45 * sk2 * die * (0.8 + 0.2 * Math.sin(age * 7));
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.055; for (let i = 0; i < 2; i++) { const a = age * 4 + i * 3.14, h = 0.2 + ((age * 1.2 + i * 0.5) % 1) * 3.8;
+        b13E(i ? L.st : L.gl, p.x + Math.cos(a) * 0.7, gy + h, p.z + Math.sin(a) * 0.7, -Math.sin(a) * 0.5, 1.0, Math.cos(a) * 0.5, 0.5, 0.28, 0.72, i ? 1.0 : 0.95, i ? 0.8 : 0.68, i ? 0.4 : 0.42, 0.55 * die, { rot: a, rspd: 2.2, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.5 });
+        if (i === 0) b13E(L.sk, p.x + Math.cos(a) * 0.5, gy + 0.3, p.z + Math.sin(a) * 0.5, Math.cos(a) * 0.3, 1.5 + dfxRnd(age * 9), Math.sin(a) * 0.3, 0.45, 0.14, 0.04, 0.96, 0.7, 0.42, 0.85 * die, { rspd: 3.2, grav: 0.8, fo: 0.5, shrink: 0.4 }); }
+      if (Math.sin(age * 8) > 0.55) b13E(L.arc, p.x + Math.cos(age * 3) * 0.55, gy + 0.8 + ((age * 2.1) % 1) * 2.4, p.z + Math.sin(age * 3) * 0.55, -Math.sin(age * 3) * 0.6, 0.8, Math.cos(age * 3) * 0.6, 0.38, 0.42, 0.9, 0.62, 0.85, 1.0, 0.65 * die, { rot: age * 4, rspd: 3.0, fo: 0.5, shrink: 0.3, ax: 1, ay: 1.5 }); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Neural Theft reveal pulse on a tracked enemy: orange spectral silhouette with scanning cyan-gold sparks.
+function b13CypherTheftReveal(p, target, secs) { try {
+  const TTL = Math.max(0.7, secs || 1.6), T0 = dfxU.value, tp = target && target.position ? target.position : dfxPP(p), fx = dfxNew(TTL, tp.x, tp.y + 1, tp.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(tp.x, tp.y, tp.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const orange = b13Mat(0xff9a3a, true, 0.86);
+  b13Mesh(root, b13Cone(), orange, 0.62, 1.75, 0.44, 0, 0.88, 0);
+  b13Mesh(root, G.sph, orange, 0.34, 0.38, 0.32, 0, 1.8, 0);
+  b13Mesh(root, b13Cone(), orange, 0.26, 0.92, 0.2, -0.48, 1.06, 0, 0, 0, 0.5);
+  b13Mesh(root, b13Cone(), orange, 0.26, 0.92, 0.2, 0.48, 1.06, 0, 0, 0, -0.5);
+  const sp = b13Spr(fx, root, "magic5", 0xff8a2e, 0.5, 1.7, 0, 1.2, 0), sp2 = b13Spr(fx, root, "magic5", 0x66d8ff, 0.45, 1.3, 0, 1.6, 0);
+  const gl = dfxLayer(fx, "magic5", "add", "bill", 28, true), sk = dfxLayer(fx, "spark4", "add", "bill", 20, true), arc = dfxLayer(fx, "arc2", "add", "bill", 16, true);
+  for (let i = 0; i < 14; i++) { const a = i * 0.4488, rr = 0.5 + dfxRnd(i + 3) * 0.45, h = 0.2 + dfxRnd(i * 2.1 + 5) * 1.9;
+    b13Card(gl, tp.x + Math.cos(a) * rr, tp.y + h, tp.z + Math.sin(a) * rr, -Math.sin(a) * 0.5, 0.9, Math.cos(a) * 0.5, T0 + i * 0.01, 0.6, 0.3, 0.8, 1.0, i % 2 ? 0.55 : 0.38, i % 2 ? 0.2 : 0.86, 0.6, { rot: a, rspd: 2.0, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.5 }); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) { if (target && target.position) root.position.copy(target.position); const die = Math.max(0, Math.min(1, (TTL - age) / 0.3));
+    root.rotation.y += dt * 0.6; root.scale.setScalar(Math.min(1, 0.55 + age * 3)); sp.material.opacity = 0.45 * die * (0.8 + 0.2 * Math.sin(age * 9)); sp2.material.opacity = 0.4 * die;
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.07; for (let i = 0; i < 2; i++) { const a = age * 3.2 + i * 3.14, rr = 0.45 + dfxRnd(age * 7 + i) * 0.4;
+        b13E(i ? sk : gl, root.position.x + Math.cos(a) * rr, root.position.y + 0.2 + ((age * 1.2 + i * 0.4) % 1) * 1.9, root.position.z + Math.sin(a) * rr, -Math.sin(a) * 0.5, 0.9, Math.cos(a) * 0.5, 0.42, 0.18, 0.5, 1.0, i ? 0.6 : 0.55, i ? 0.25 : 0.4, 0.75 * die, { rot: a, rspd: 2.2, fo: 0.5, shrink: 0.3, ax: 1, ay: 1.5 }); }
+      if (Math.sin(age * 10) > 0.5) b13E(arc, root.position.x + (dfxRnd(age * 11) - 0.5) * 0.9, root.position.y + 0.5 + dfxRnd(age * 13) * 1.3, root.position.z + 0.2, 0, 0.5, 0, 0.35, 0.34, 0.75, 0.55, 0.8, 1.0, 0.6 * die, { rot: age * 3, rspd: 3.0, fo: 0.5, shrink: 0.3 }); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// ===== END B13 CYPHER =====
+
+// ===== BATCH 13 LOOK PASS: Chamber =====
+// Trademark: ornate gold/navy trap pod with glinting card emitter; Rendezvous: gold anchor spire with spinning gold cards and teleport shard burst; Tour De Force / Headhunter: gold-purple gilded viewmodel shimmer; Slow Field: golden deco spokes with amber mist.
+function b13ChamberTrademarkPlace(p) { try {
+  const P = dfxPP(p), gy = b13Ground(P.x, P.z, P.y), T0 = dfxU.value, fx = dfxNew(1e9, P.x, gy, P.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(P.x, gy, P.z); root.scale.setScalar(3.3); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const navy = b13Mat(0x141826, false, 0.98), gold = b13Mat(0xe8a83c, true, 0.85), goldS = b13Mat(0xffb430, false, 0.96), dark = b13Mat(0x0c0f1a, false, 0.96);
+  b13Mesh(root, G.cyl, navy, 0.34, 0.09, 0.34, 0, 0.05, 0);
+  b13Mesh(root, G.sph, gold, 0.38, 0.035, 0.38, 0, 0.1, 0);
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; b13Mesh(root, G.cyl, goldS, 0.035, 0.28, 0.035, Math.cos(a) * 0.3, 0.15, Math.sin(a) * 0.3, Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); b13Mesh(root, G.sph, gold, 0.055, 0.055, 0.055, Math.cos(a) * 0.4, 0.03, Math.sin(a) * 0.4); }
+  b13Mesh(root, G.cyl, navy, 0.1, 0.36, 0.1, 0, 0.28, 0);
+  const card = new THREE.Group(); card.position.set(0, 0.58, 0); root.add(card);
+  b13Mesh(card, G.box, goldS, 0.3, 0.42, 0.06, 0, 0, 0);
+  b13Mesh(card, G.box, navy, 0.21, 0.32, 0.07, 0, 0, 0);
+  b13Mesh(card, G.sph, b13Own(0xffe09c, true, 0.95), 0.065, 0.065, 0.035, 0, 0, 0.04);
+  const sp = b13Spr(fx, root, "magic5", 0xffc45a, 0.62, 0.62, 0, 0.56, 0), st = b13Spr(fx, root, "star3", 0xfff0c8, 0.8, 0.3, 0, 0.58, 0.06);
+  const shG = dfxGeom("b13diam", function () { return new THREE.CylinderGeometry(0.01, 0.089, 0.09, 4); });
+  const shards = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(shG, gold); m.scale.setScalar(0.9); root.add(m); shards.push({ m, a: i * 1.5708 }); }
+  const beamG = dfxGeom("b13tbeam", function () { return new THREE.CylinderGeometry(1, 1, 1, 8, 1, true); });
+  const beam = new THREE.Mesh(beamG, b13Mat(0xffca66, true, 0.22)); beam.scale.set(0.07, 1.7, 0.07); beam.position.y = 1.15; root.add(beam);
+  const L = { gl: dfxLayer(fx, "magic5", "add", "bill", 18, true), sk: dfxLayer(fx, "spark4", "add", "bill", 16, true) };
+  for (let i = 0; i < 7; i++) { const a = i * 0.8976; b13Card(L.sk, P.x + Math.cos(a) * 0.35, gy + 0.25 + (i % 3) * 0.3, P.z + Math.sin(a) * 0.35, Math.cos(a) * 0.25, 0.5 + dfxRnd(i + 2) * 0.4, Math.sin(a) * 0.25, T0 + i * 0.08, 2.2, 0.16, 0.05, 1.0, 0.78, 0.32, 0.7, { rspd: 2.4, grav: 0.4, fo: 0.6, shrink: 0.35 }); }
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const pulse = 0.8 + 0.2 * Math.sin(age * 5.2);
+    card.rotation.y += dt * 1.1; card.position.y = 0.58 + Math.sin(age * 2.2) * 0.03;
+    for (const s of shards) { const a = s.a + age * 1.6; s.m.position.set(Math.cos(a) * 0.36, 0.34 + Math.sin(age * 3 + s.a) * 0.08, Math.sin(a) * 0.36); s.m.rotation.y = a * 2; }
+    sp.material.opacity = 0.42 * pulse; sp.scale.setScalar(0.55 + 0.08 * Math.sin(age * 5.2)); st.material.opacity = 0.68 * pulse; st.scale.setScalar(0.26 + 0.06 * Math.sin(age * 7));
+    beam.material.opacity = 0.16 + 0.08 * pulse;
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.22; const a = age * 2.4; b13E(L.sk, P.x + Math.cos(a) * 0.32, gy + 0.3 + Math.sin(age * 2.7) * 0.2, P.z + Math.sin(a) * 0.32, Math.cos(a + 1.5) * 0.25, 0.35, Math.sin(a + 1.5) * 0.25, 0.7, 0.14, 0.04, 1.0, 0.8, 0.36, 0.75, { rspd: 2.6, fo: 0.55, shrink: 0.35 });
+      b13E(L.gl, P.x, gy + 0.55, P.z, (dfxRnd(age * 7) - 0.5) * 0.2, 0.3, (dfxRnd(age * 9) - 0.5) * 0.2, 0.6, 0.16, 0.4, 1.0, 0.78, 0.34, 0.4, { rspd: 2.0, fo: 0.55, shrink: 0.3 }); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Trademark slow field: golden deco ground pattern (spokes + ornament), amber mist wall and drifting gold paper motes.
+function b13ChamberSlowField(p, r, secs) { try {
+  p = dfxPP(p); const R = r || 6, T = Math.max(1, secs || 4), gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, fx = dfxNew(T, p.x, gy + 0.9, p.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(p.x, gy, p.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const gold = b13Mat(0xf0b84a, true, 0.75), amber = b13Mat(0xffc86a, true, 0.45), dark = b13Mat(0x2a2010, false, 0.36);
+  const ringG = dfxGeom("b13sRing", function () { return new THREE.TorusGeometry(1, 0.012, 5, 44); });
+  const r1 = new THREE.Mesh(ringG, gold); r1.rotation.x = Math.PI / 2; r1.scale.setScalar(R); r1.position.y = 0.09; root.add(r1);
+  const r2 = new THREE.Mesh(ringG, amber); r2.rotation.x = Math.PI / 2; r2.scale.setScalar(R * 0.66); r2.position.y = 0.1; root.add(r2);
+  const r3 = new THREE.Mesh(ringG, amber); r3.rotation.x = Math.PI / 2; r3.scale.setScalar(R * 0.34); r3.position.y = 0.11; root.add(r3);
+  for (let i = 0; i < 8; i++) { const a = i * 0.7854 + 0.2; const m = new THREE.Mesh(G.box, gold); m.scale.set(R * 0.5, 0.012, 0.035); m.position.set(Math.cos(a) * R * 0.48, 0.1, Math.sin(a) * R * 0.48); m.rotation.y = -a; root.add(m);
+    const t = new THREE.Mesh(G.box, amber); t.scale.set(R * 0.16, 0.012, 0.03); t.position.set(Math.cos(a + 0.3927) * R * 0.82, 0.1, Math.sin(a + 0.3927) * R * 0.82); t.rotation.y = -(a + 0.3927); root.add(t); }
+  const disc = new THREE.Mesh(dfxGeom("b13sDisc", function () { return new THREE.CircleGeometry(1, 36); }), dark); disc.rotation.x = -Math.PI / 2; disc.scale.setScalar(R * 0.98); disc.position.y = 0.07; root.add(disc);
+  const sp = b13Spr(fx, root, "magic5", 0xffc45a, 0.42, R * 1.6, 0, 0.3, 0);
+  const L = { vp: dfxLayer(fx, "vapor3", "norm", "bill", 46, true), gl: dfxLayer(fx, "magic5", "add", "bill", 38, true), sk: dfxLayer(fx, "spark4", "add", "bill", 26, true), gd: dfxLayer(fx, "magic5", "add", "ground", 12, true) };
+  for (let i = 0; i < 24; i++) { const a = i * 0.2618 + 0.1, rr = R * (0.35 + 0.6 * dfxRnd(i * 2.1 + 3)), h = 0.15 + dfxRnd(i * 3.3 + 1) * 1.6;
+    b13Card(L.vp, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.5, 0.35 + dfxRnd(i + 4) * 0.3, Math.cos(a) * 0.5, T0 + i * 0.008, 1.2 + dfxRnd(i + 6) * 0.5, 0.7 + (i % 3) * 0.2, 1.5 + (i % 2) * 0.3, 0.2, 0.13, 0.04, 0.5, { rot: a, rspd: 0.8, fo: 0.85, shrink: 0.2, ax: 1, ay: 1.4 }); }
+  for (let i = 0; i < 16; i++) { const a = i * 0.3927, rr = R * (0.2 + 0.72 * dfxRnd(i * 1.7 + 5)); b13Card(L.gl, p.x + Math.cos(a) * rr, gy + 0.2 + (i % 4) * 0.22, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.3, 0.5 + dfxRnd(i + 2) * 0.4, Math.cos(a) * 0.3, T0 + 0.02 + i * 0.012, 1.3 + dfxRnd(i + 7) * 0.4, 0.35, 0.85, 1.0, 0.76, 0.32, 0.45, { rot: a, rspd: 1.2, fo: 0.75, shrink: 0.25 }); }
+  b13Card(L.gd, p.x, gy + 0.08, p.z, 0, 0, 0, T0, T * 0.95, R * 0.5, R * 0.95, 1.0, 0.72, 0.28, 0.26, { fo: 0.6, shrink: 0 });
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const grow = Math.min(1, age / 0.35), die = Math.max(0, Math.min(1, (T - age) / 0.55)); root.scale.setScalar(Math.max(0.02, (0.35 + 0.65 * grow) * die)); root.rotation.y += dt * 0.25; root.visible = die > 0.02;
+    sp.material.opacity = 0.4 * die * (0.8 + 0.2 * Math.sin(age * 4)); r1.position.y = 0.09 + 0.02 * Math.sin(age * 4);
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.06; const a = age * 1.6, rr = R * (0.2 + 0.68 * ((age * 0.23) % 1)); b13E(L.sk, p.x + Math.cos(a) * rr, gy + 0.15 + ((age * 0.9) % 1) * 1.4, p.z + Math.sin(a) * rr, -Math.sin(a) * 0.4, 0.6, Math.cos(a) * 0.4, 0.7, 0.16, 0.04, 1.0, 0.8, 0.36, 0.78 * die, { rspd: 2.8, fo: 0.55, shrink: 0.35 });
+      b13E(L.gl, p.x + Math.cos(a + 2) * rr, gy + 0.25, p.z + Math.sin(a + 2) * rr, 0, 0.5, 0, 0.6, 0.26, 0.7, 1.0, 0.76, 0.34, 0.4 * die, { rot: a, rspd: 1.6, fo: 0.6, shrink: 0.3 }); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Rendezvous anchor: tall navy/gold spire with an upright glowing gold card, orbiting gold cards and a gold light shaft.
+function b13ChamberAnchorPlace(p) { try {
+  const P = dfxPP(p), gy = b13Ground(P.x, P.z, P.y), T0 = dfxU.value, fx = dfxNew(1e9, P.x, gy, P.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(P.x, gy, P.z); root.scale.setScalar(3.3); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const navy = b13Mat(0x121626, false, 0.98), gold = b13Mat(0xe8a83c, true, 0.85), goldS = b13Mat(0xffb430, false, 0.97), dark = b13Mat(0x0a0d16, false, 0.96);
+  b13Mesh(root, G.cyl, navy, 0.3, 0.07, 0.3, 0, 0.045, 0);
+  b13Mesh(root, G.sph, gold, 0.34, 0.03, 0.34, 0, 0.09, 0);
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; b13Mesh(root, b13Cone(), goldS, 0.08, 0.5, 0.08, Math.cos(a) * 0.24, 0.28, Math.sin(a) * 0.24, Math.sin(a) * 0.32, 0, -Math.cos(a) * 0.32); }
+  b13Mesh(root, G.cyl, navy, 0.075, 0.7, 0.075, 0, 0.4, 0);
+  const card = new THREE.Group(); card.position.set(0, 1.0, 0); root.add(card);
+  b13Mesh(card, G.box, goldS, 0.4, 0.58, 0.07, 0, 0, 0);
+  b13Mesh(card, G.box, navy, 0.29, 0.44, 0.08, 0, 0, 0);
+  b13Mesh(card, G.sph, b13Own(0xffe6a8, true, 0.98), 0.085, 0.085, 0.04, 0, 0, 0.05);
+  b13Mesh(card, G.cyl, gold, 0.11, 0.03, 0.11, 0, 0, 0.04, Math.PI / 2, 0, 0);
+  const sg = b13Spr(fx, root, "magic5", 0xffc45a, 0.65, 0.72, 0, 0.98, 0), sg2 = b13Spr(fx, root, "star3", 0xfff2cc, 0.82, 0.34, 0, 0.98, 0.08);
+  const beam = new THREE.Mesh(dfxGeom("b13abeam", function () { return new THREE.CylinderGeometry(1, 1, 1, 8, 1, true); }), b13Mat(0xffca66, true, 0.22)); beam.scale.set(0.085, 1.9, 0.085); beam.position.y = 1.3; root.add(beam);
+  const ring = new THREE.Mesh(dfxGeom("b13aring", function () { return new THREE.TorusGeometry(1, 0.02, 5, 28); }), gold); ring.position.y = 1.0; ring.scale.setScalar(0.52); root.add(ring);
+  const shG = dfxGeom("b13acard", function () { return new THREE.BoxGeometry(1, 1, 1); });
+  const shards = []; for (let i = 0; i < 5; i++) { const m = b13Mesh(root, shG, goldS, 0.12, 0.17, 0.025, 0, 1, 0); shards.push({ m, a: i * 1.2566 }); }
+  fx.doneFns = [function () { try { card.children[0].material.dispose(); } catch (e) {} }];
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const pulse = 0.8 + 0.2 * Math.sin(age * 4.6);
+    card.rotation.y = Math.sin(age * 1.2) * 0.45; card.position.y = 1.0 + Math.sin(age * 2.1) * 0.035;
+    ring.rotation.x = Math.PI / 2 + Math.sin(age * 1.4) * 0.3; ring.rotation.y += dt * 1.2; ring.scale.setScalar(0.5 + 0.04 * Math.sin(age * 4));
+    for (const s of shards) { const a = s.a + age * 1.3; s.m.position.set(Math.cos(a) * 0.48, 0.72 + Math.sin(age * 2.4 + s.a) * 0.35, Math.sin(a) * 0.48); s.m.rotation.set(age * 1.6 + s.a, a, age * 1.1); }
+    sg.material.opacity = 0.44 * pulse; sg.scale.setScalar(0.62 + 0.08 * Math.sin(age * 4.6)); sg2.material.opacity = 0.72 * pulse; sg2.scale.setScalar(0.32 + 0.05 * Math.sin(age * 6)); beam.material.opacity = 0.16 + 0.08 * pulse;
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.16; for (let i = 0; i < 2; i++) { const a = age * 2.2 + i * 3.14; b13E(i ? Lgl : Lsk, P.x + Math.cos(a) * 0.42, gy + 0.4 + ((age * 0.7 + i * 0.4) % 1) * 1.8, P.z + Math.sin(a) * 0.42, -Math.sin(a) * 0.3, 0.55, Math.cos(a) * 0.3, 0.75, i ? 0.18 : 0.14, i ? 0.45 : 0.04, 1.0, i ? 0.8 : 0.8, i ? 0.36 : 0.36, 0.6, { rot: a, rspd: 2.4, fo: 0.55, shrink: 0.35 }); } } };
+  const Lgl = dfxLayer(fx, "magic5", "add", "bill", 22, true), Lsk = dfxLayer(fx, "spark4", "add", "bill", 18, true);
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Rendezvous teleport: gold shard column, white-gold flash and violet-gold soul wisps at the arrival point.
+function b13ChamberRendezvous(p, opts) { try {
+  p = dfxPP(p); const gy = b13Ground(p.x, p.z, p.y), T0 = dfxU.value, TTL = 1.25, fx = dfxNew(TTL, p.x, gy + 1.0, p.z), G = ifxGeos();
+  const root = new THREE.Group(); root.position.set(p.x, gy, p.z); scene.add(root); fx.objs.push(root); fx.centerObj = root;
+  const gold = b13Mat(0xffd27a, true, 0.9), cream = b13Mat(0xfff0c8, true, 0.85), vio = b13Mat(0xb45cff, true, 0.8), shG = dfxGeom("b13rshard", function () { return new THREE.BoxGeometry(1, 1, 1); });
+  const shards = []; for (let i = 0; i < 16; i++) { const a = i * 0.3927, m = b13Mesh(root, shG, i % 3 === 0 ? vio : (i % 2 ? gold : cream), 0.07 + (i % 3) * 0.03, 0.16 + (i % 2) * 0.1, 0.025, Math.cos(a) * 0.25, 0.2 + (i % 4) * 0.28, Math.sin(a) * 0.25, i * 0.7, a, i * 0.5); shards.push({ m, a, h: 0.2 + (i % 4) * 0.28, sp: 1.4 + (i % 3) * 0.5 }); }
+  const flash = b13Spr(fx, root, "magic5", 0xffd27a, 0.75, 3.6, 0, 1.0, 0), flash2 = b13Spr(fx, root, "star3", 0xfff2cc, 0.7, 2.0, 0, 1.0, 0), vgl = b13Spr(fx, root, "magic5", 0xb45cff, 0.45, 2.6, 0, 0.7, 0);
+  const L = { sm: dfxLayer(fx, "vapor3", "norm", "bill", 26, true), gl: dfxLayer(fx, "magic5", "add", "bill", 34, true), sk: dfxLayer(fx, "spark4", "add", "bill", 24, true), gd: dfxLayer(fx, "magic5", "add", "ground", 8, true) };
+  for (let i = 0; i < 20; i++) { const a = i * 0.314 + 0.3, rr = 0.25 + dfxRnd(i * 2.1 + 3) * 0.55, h = 0.2 + dfxRnd(i * 3.3 + 1) * 2.2;
+    b13Card(L.gl, p.x + Math.cos(a) * rr, gy + h, p.z + Math.sin(a) * rr, Math.cos(a) * 0.7, 1.4 + dfxRnd(i + 4) * 1.0, Math.sin(a) * 0.7, T0 + i * 0.006, 0.55 + dfxRnd(i + 6) * 0.3, 0.3, 0.85, i % 3 === 0 ? 0.72 : 1.0, i % 3 === 0 ? 0.38 : 0.8, i % 3 === 0 ? 0.95 : 0.42, 0.62, { rot: a, rspd: 2.2, fo: 0.55, shrink: 0.3, ax: 1, ay: 1.5 }); }
+  for (let i = 0; i < 14; i++) { b13Card(L.sk, p.x + (dfxRnd(i * 3.7) - 0.5) * 0.7, gy + 0.2 + dfxRnd(i * 4.1) * 1.8, p.z + (dfxRnd(i * 5.3) - 0.5) * 0.7, (dfxRnd(i + 2) - 0.5) * 1.4, 2.0 + dfxRnd(i + 5) * 1.8, (dfxRnd(i + 4) - 0.5) * 1.4, T0 + i * 0.01, 0.5, 0.16, 0.04, 1.0, 0.82, 0.42, 0.9, { rspd: 3.6, grav: 1.2, fo: 0.5, shrink: 0.4 }); }
+  b13Card(L.gd, p.x, gy + 0.06, p.z, 0, 0, 0, T0, TTL * 0.9, 0.8, 2.2, 1.0, 0.78, 0.36, 0.4, { fo: 0.55, shrink: 0 });
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const die = Math.max(0, Math.min(1, (TTL - age) / 0.45)), k = Math.min(1, age / 0.45);
+    root.rotation.y += dt * 1.2; root.scale.setScalar(0.5 + 0.55 * (1 - Math.pow(1 - k, 3))); root.visible = die > 0.02;
+    for (const s of shards) { const a = s.a + age * 1.4; s.m.position.set(Math.cos(a) * (0.25 + 0.4 * age * s.sp), s.h + age * 1.2, Math.sin(a) * (0.25 + 0.4 * age * s.sp)); s.m.rotation.x += dt * 4; s.m.rotation.y += dt * 3; }
+    flash.material.opacity = 0.72 * Math.max(0, 1 - age / 0.4) * die; flash.scale.setScalar(3.2 + age * 2.2); flash2.material.opacity = 0.65 * Math.max(0, 1 - age / 0.55) * die; vgl.material.opacity = 0.36 * die;
+    fx._ne -= dt; if (fx._ne <= 0 && die > 0.05) { fx._ne = 0.06; const a = age * 4; b13E(L.sm, p.x + Math.cos(a) * 0.5, gy + 0.2 + (age * 0.9 % 1) * 1.6, p.z + Math.sin(a) * 0.5, -Math.sin(a) * 0.5, 1.0, Math.cos(a) * 0.5, 0.5, 0.45, 0.95, 0.09, 0.04, 0.18, 0.65 * die, { rot: a, rspd: 1.5, fo: 0.6, shrink: 0.3, ax: 1, ay: 1.4 });
+      b13E(L.gl, p.x + Math.cos(a + 2) * 0.45, gy + 0.3 + (age * 1.3 % 1) * 1.5, p.z + Math.sin(a + 2) * 0.45, -Math.sin(a + 2) * 0.5, 1.5, Math.cos(a + 2) * 0.5, 0.42, 0.26, 0.7, 1.0, 0.8, 0.38, 0.5 * die, { rot: a, rspd: 2.0, fo: 0.5, shrink: 0.3, ax: 1, ay: 1.5 }); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// ===== END B13 CHAMBER =====
+
+// ===== BATCH 13 LOOK PASS: Raze =====
+// Boom Bot: larger wheeled teal/olive rover with orange belt, yellow face plate, glowing red sensor eye and front blaster; Blast Pack: chunky orange/yellow satchel with blinking red beacon and glow.
+function b13RazeBoomBot() { try {
+  const fx = dfxNew(1e9, 0, 0, 0), grp = new THREE.Group(); grp.scale.setScalar(1.72); scene.add(grp); fx.objs.push(grp); fx.centerObj = grp;
+  const G = ifxGeos(), sph = dfxGeom("bb13sph", function () { return new THREE.SphereGeometry(1, 16, 12); }), box = dfxGeom("bb13box", function () { return new THREE.BoxGeometry(1, 1, 1); }), tor = dfxGeom("bb13tor", function () { return new THREE.TorusGeometry(1, 0.2, 8, 22); }), cyl = dfxGeom("bb13cyl", function () { return new THREE.CylinderGeometry(1, 1, 1, 12); });
+  const chassis = b13Mat(0x1b2228, false, 0.98), teal = b13Mat(0x2fa098, false, 0.98), teal2 = b13Mat(0x257a72, false, 0.98), orange = b13Mat(0xff7a22, false, 0.98), yellow = b13Mat(0xffd044, false, 0.98), dark = b13Mat(0x101418, false, 0.98), steel = b13Mat(0x9aa8b2, false, 0.98);
+  const eyeMat = b13Own(0xff3a2a, true, 0.98), hubMat = b13Mat(0x38e0d0, true, 0.9);
+  b13Mesh(grp, sph, chassis, 0.34, 0.18, 0.46, 0, 0.22, 0);
+  b13Mesh(grp, sph, teal, 0.44, 0.27, 0.52, 0, 0.4, 0.03);
+  b13Mesh(grp, sph, teal2, 0.3, 0.17, 0.36, 0, 0.53, 0.05);
+  const belt = new THREE.Mesh(tor, orange); belt.scale.set(0.385, 0.385, 0.26); belt.position.set(0, 0.36, 0.01); belt.rotation.x = Math.PI / 2; grp.add(belt);
+  const wheels = [];
+  for (let sx = -1; sx <= 1; sx += 2) for (let sz = -1; sz <= 1; sz += 2) { const w = new THREE.Mesh(tor, dark); w.scale.set(0.125, 0.125, 0.095); w.position.set(sx * 0.31, 0.14, sz * 0.16); w.rotation.y = Math.PI / 2; grp.add(w); wheels.push(w);
+    b13Mesh(grp, cyl, hubMat, 0.045, 0.08, 0.045, sx * 0.31, 0.14, sz * 0.16, 0, 0, Math.PI / 2); }
+  b13Mesh(grp, sph, yellow, 0.22, 0.13, 0.08, 0, 0.4, 0.47);
+  b13Mesh(grp, box, dark, 0.18, 0.09, 0.04, 0, 0.41, 0.53);
+  const eye = b13Mesh(grp, sph, eyeMat, 0.05, 0.055, 0.035, 0, 0.42, 0.56);
+  const eyeGlow = b13Spr(null, grp, "light1", 0xff4a32, 0.88, 0.34, 0, 0.42, 0.58);
+  b13Mesh(grp, box, steel, 0.18, 0.13, 0.2, 0, 0.29, 0.49);
+  b13Mesh(grp, cyl, steel, 0.052, 0.55, 0.052, 0, 0.29, 0.68, Math.PI / 2, 0, 0);
+  b13Mesh(grp, cyl, dark, 0.075, 0.13, 0.075, 0, 0.29, 0.95, Math.PI / 2, 0, 0);
+  b13Mesh(grp, cyl, hubMat, 0.038, 0.06, 0.038, 0, 0.29, 1.02, Math.PI / 2, 0, 0);
+  for (let sx = -1; sx <= 1; sx += 2) { b13Mesh(grp, sph, dark, 0.1, 0.09, 0.13, sx * 0.14, 0.37, 0.31); b13Mesh(grp, b13Cone(), hubMat, 0.06, 0.18, 0.06, sx * 0.18, 0.66, -0.13); b13Mesh(grp, cyl, orange, 0.045, 0.14, 0.045, sx * 0.2, 0.28, -0.34, Math.PI / 2, 0, 0); }
+  b13Mesh(grp, box, yellow, 0.1, 0.08, 0.02, 0.2, 0.44, 0.3);
+  const topGlow = b13Spr(null, grp, "magic5", 0xffc85a, 0.34, 0.55, 0, 0.42, 0.1);
+  const vp = dfxLayer(fx, "vapor2", "norm", "bill", 44, true), tw = dfxLayer(fx, "twirl1", "add", "bill", 26, true), gl = dfxLayer(fx, "magic5", "add", "bill", 16, true);
+  fx.doneFns = [function () { try { eyeMat.dispose(); } catch (e) {} }];
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const p = grp.position;
+    eyeGlow.material.opacity = 0.8 + 0.2 * Math.sin(age * 9); eyeGlow.scale.setScalar(0.3 + 0.06 * Math.sin(age * 9)); topGlow.material.opacity = 0.26 + 0.06 * Math.sin(age * 5);
+    for (let i = 0; i < wheels.length; i++) wheels[i].rotation.x += dt * 6;
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.065; const a = age * 13, gy = b13Ground(p.x, p.z, p.y);
+      b13E(vp, p.x + (dfxRnd(a) - 0.5) * 0.35, gy + 0.12, p.z - 0.35 + (dfxRnd(a + 3) - 0.5) * 0.25, (dfxRnd(a + 5) - 0.5) * 0.3, 0.25, -0.4 - dfxRnd(a + 7) * 0.4, 0.55, 0.32, 0.8, 0.45, 0.44, 0.42, 0.34, { rot: dfxRnd(a + 9) * 6.3, rspd: 0.9, fo: 0.6, shrink: 0.35 });
+      if (Math.floor(age * 20) % 2 === 0) b13E(tw, p.x + (dfxRnd(a + 11) - 0.5) * 0.3, gy + 0.52, p.z + (dfxRnd(a + 13) - 0.5) * 0.3, (dfxRnd(a + 15) - 0.5) * 0.4, 0.35, (dfxRnd(a + 17) - 0.5) * 0.4, 0.28, 0.16, 0.3, 1.0, 0.48, 0.24, 0.66, { rspd: 2.8, fo: 0.5, shrink: 0.4 });
+      if (Math.floor(age * 16) % 3 === 0) b13E(gl, p.x, gy + 0.25, p.z, (dfxRnd(a + 19) - 0.5) * 0.25, 0.3, (dfxRnd(a + 21) - 0.5) * 0.25, 0.4, 0.18, 0.45, 1.0, 0.8, 0.36, 0.45, { rspd: 2.2, fo: 0.55, shrink: 0.3 }); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+
+// Blast Pack: chunky orange satchel with yellow straps, dark end caps, hazard strip, blinking red beacon and a warm pulsing glow.
+function b13RazeBlastPack(p) { try {
+  const fx = dfxNew(1e9, 0, 0, 0), grp = new THREE.Group(); grp.scale.setScalar(3.0); scene.add(grp); fx.objs.push(grp); fx.centerObj = grp;
+  if (p) { p = dfxPP(p); grp.position.set(p.x, b13Ground(p.x, p.z, p.y) + 0.02, p.z); }
+  const G = ifxGeos(), box = dfxGeom("bp13box", function () { return new THREE.BoxGeometry(1, 1, 1); }), sph = dfxGeom("bp13sph", function () { return new THREE.SphereGeometry(1, 14, 10); }), cyl = dfxGeom("bp13cyl", function () { return new THREE.CylinderGeometry(1, 1, 1, 12); }), tor = dfxGeom("bp13tor", function () { return new THREE.TorusGeometry(1, 0.22, 7, 18); });
+  const dark = b13Mat(0x181c22, false, 0.98), orange = b13Mat(0xff7024, false, 0.98), orange2 = b13Mat(0xff923c, false, 0.98), yellow = b13Mat(0xffdc4a, false, 0.98), steel = b13Mat(0x8c98a4, false, 0.98), red = b13Own(0xff3226, true, 0.98);
+  b13Mesh(grp, sph, dark, 0.22, 0.085, 0.22, 0, 0.08, 0);
+  b13Mesh(grp, sph, orange, 0.22, 0.125, 0.2, 0, 0.16, 0);
+  b13Mesh(grp, sph, orange2, 0.16, 0.09, 0.14, 0, 0.25, 0);
+  b13Mesh(grp, box, yellow, 0.035, 0.24, 0.36, 0, 0.19, 0);
+  b13Mesh(grp, box, yellow, 0.36, 0.07, 0.07, 0, 0.2, 0.17);
+  b13Mesh(grp, box, yellow, 0.06, 0.24, 0.34, 0.14, 0.17, 0);
+  b13Mesh(grp, box, dark, 0.09, 0.05, 0.02, -0.09, 0.18, 0.185);
+  b13Mesh(grp, box, yellow, 0.09, 0.05, 0.021, 0.02, 0.18, 0.187);
+  b13Mesh(grp, box, dark, 0.09, 0.05, 0.02, 0.13, 0.18, 0.185);
+  for (let sx = -1; sx <= 1; sx += 2) { b13Mesh(grp, cyl, dark, 0.095, 0.07, 0.095, sx * 0.22, 0.17, 0, 0, 0, Math.PI / 2); b13Mesh(grp, cyl, steel, 0.045, 0.09, 0.045, sx * 0.25, 0.17, 0, 0, 0, Math.PI / 2);
+    const st = new THREE.Mesh(tor, yellow); st.scale.setScalar(0.07); st.position.set(sx * 0.165, 0.34, 0); st.rotation.y = Math.PI / 2; grp.add(st); }
+  b13Mesh(grp, cyl, steel, 0.022, 0.16, 0.022, 0.09, 0.34, -0.05);
+  const beacon = b13Mesh(grp, sph, red, 0.075, 0.075, 0.075, 0, 0.34, 0.03);
+  const bglow = b13Spr(null, grp, "light1", 0xff3428, 0.9, 0.28, 0, 0.36, 0.06);
+  const wglow = b13Spr(null, grp, "magic5", 0xffb040, 0.4, 0.6, 0, 0.2, 0.08);
+  const L = { sm: dfxLayer(fx, "vapor3", "norm", "bill", 20, true), gl: dfxLayer(fx, "magic5", "add", "bill", 18, true), sk: dfxLayer(fx, "spark4", "add", "bill", 12, true), gd: dfxLayer(fx, "magic5", "add", "ground", 6, true) };
+  fx.doneFns = [function () { try { red.dispose(); } catch (e) {} }];
+  fx._ne = 0;
+  fx.tick = function (dt, age) { const p = grp.position, gy = b13Ground(p.x, p.z, p.y), blink = (age % 1.0) < 0.3 ? 1 : 0.06, pulse = blink * (0.7 + 0.3 * Math.sin(age * 22));
+    bglow.material.opacity = 0.9 * pulse; bglow.scale.setScalar(0.24 + 0.1 * pulse); red.opacity = 0.98 * Math.max(0.1, blink); wglow.material.opacity = 0.3 + 0.12 * Math.sin(age * 4.2); wglow.scale.setScalar(0.55 + 0.08 * Math.sin(age * 4.2));
+    fx._ne -= dt; if (fx._ne <= 0) { fx._ne = 0.11; const a = age * 3;
+      b13E(L.gl, p.x + Math.cos(a) * 0.22, gy + 0.1, p.z + Math.sin(a) * 0.22, -Math.sin(a) * 0.25, 0.35, Math.cos(a) * 0.25, 0.55, 0.22, 0.58, 1.0, 0.76, 0.32, 0.42, { rot: a, rspd: 2.0, fo: 0.6, shrink: 0.3 });
+      if (Math.sin(age * 9) > 0.2) b13E(L.sk, p.x + (dfxRnd(a + 3) - 0.5) * 0.3, gy + 0.25, p.z + (dfxRnd(a + 5) - 0.5) * 0.3, (dfxRnd(a + 7) - 0.5) * 0.35, 0.55, (dfxRnd(a + 9) - 0.5) * 0.35, 0.6, 0.13, 0.035, 1.0, 0.82, 0.36, 0.8, { rspd: 3.0, fo: 0.55, shrink: 0.35 });
+      if (Math.sin(age * 5) > 0.3) b13E(L.sm, p.x + (dfxRnd(a + 11) - 0.5) * 0.25, gy + 0.05, p.z + (dfxRnd(a + 13) - 0.5) * 0.25, 0, 0.18, 0, 0.75, 0.22, 0.5, 0.3, 0.28, 0.28, 0.24, { rspd: 1.2, fo: 0.65, shrink: 0.35 }); } };
+  return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
+// ===== END B13 RAZE =====
+/* ---- B13 LOOK PASS END ---- */
+
 // ---- END ABILITY PREVIEW ----
 /* B12 LOOK PASS BEGIN */
 
