@@ -139,8 +139,23 @@ function dlxGravNet(p, r, seconds) { try { const G = dlxGeos(), R = r || 6, ttl 
   const rim2M = dlxBasic(0x5f7cff, 0.5, true), rim2 = new THREE.Mesh(G.ring, rim2M); rim2.rotation.x = -Math.PI / 2; rim2.position.set(p.x, gy + 0.082, p.z); rim2.scale.setScalar(0.05); rim2.renderOrder = 3;
   const dome = new THREE.Mesh(G.sph, dlxMat("burst", dlxBURST, 1.3)); dome.scale.setScalar(0.35); dome.position.set(p.x, gy + 0.5, p.z);
   const nodes = []; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3, m = new THREE.Mesh(G.sph, dlxMat("vnode", VN, i * 1.3)); m.position.set(p.x + Math.cos(a) * R * 0.87, gy + 0.14, p.z + Math.sin(a) * R * 0.87); m.scale.setScalar(0.12); m.renderOrder = 4; nodes.push(m); }
+  // GravNet: sagging web cords between anchor pegs + conical spiral strands that wrap and twist around targets
+  const web = new THREE.Group(); web.position.set(p.x, gy, p.z);
+  const wM = dlxBasic(0xc9b0ff, 0.82, true), wM2 = dlxBasic(0x8e5cff, 0.7, true), wM3 = dlxBasic(0xf0e6ff, 0.9, true);
+  const upV = new THREE.Vector3(0, 1, 0);
+  const seg = (par, ax, ay, az, bx, by, bz, rad, mat) => { const m = new THREE.Mesh(G.cyl, mat); const d = new THREE.Vector3(bx - ax, by - ay, bz - az); const L = d.length() || 0.001; m.scale.set(rad, L, rad); m.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); m.quaternion.setFromUnitVectors(upV, d.multiplyScalar(1 / L)); m.raycast = function () {}; par.add(m); return m; };
+  const NA = 8, Ra = R * 0.86, ax = [], az = [], ty = [];
+  for (let i = 0; i < NA; i++) { const a = i / NA * Math.PI * 2 + 0.18; ax.push(Math.cos(a) * Ra); az.push(Math.sin(a) * Ra); ty.push(1.30 + 0.10 * Math.sin(i * 2.1)); }
+  for (let i = 0; i < NA; i++) { const nx = ax[i] * 1.04, nz = az[i] * 1.04, t = ty[i]; seg(web, ax[i], 0.02, az[i], nx * 0.62, t * 0.55, nz * 0.62, 0.034, wM2); seg(web, nx * 0.62, t * 0.55, nz * 0.62, nx, t, nz, 0.028, wM2); }
+  for (let i = 0; i < NA; i++) { const j = (i + 1) % NA, sag = 0.52 + 0.14 * Math.sin(i * 1.9); let px = ax[i] * 1.04, py = ty[i], pz = az[i] * 1.04; for (let k = 1; k <= 6; k++) { const t = k / 6, u = 1 - t; const qx = u * ax[i] * 1.04 + t * ax[j] * 1.04, qz = u * az[i] * 1.04 + t * az[j] * 1.04, qy = u * ty[i] + t * ty[j] - sag * Math.sin(Math.PI * t); seg(web, px, py, pz, qx, qy, qz, 0.030, wM); px = qx; py = qy; pz = qz; } }
+  for (let i = 0; i < NA; i++) { let px = 0, py = 0.16, pz = 0; for (let k = 1; k <= 4; k++) { const t = k / 4; const qx = t * ax[i] * 1.04, qz = t * az[i] * 1.04, qy = 0.16 + t * (ty[i] - 0.16) - 0.34 * Math.sin(Math.PI * t); seg(web, px, py, pz, qx, qy, qz, 0.026, wM); px = qx; py = qy; pz = qz; } }
+  const wrap = new THREE.Group(); web.add(wrap);
+  const spiral = (turns, r0, r1, y0, y1, steps, rad, mat, dir, phase) => { let px = null, py = 0, pz = 0; for (let k = 0; k <= steps; k++) { const t = k / steps, a = phase + dir * turns * Math.PI * 2 * t, rr = r0 + (r1 - r0) * t, qx = Math.cos(a) * rr, qz = Math.sin(a) * rr, qy = y0 + (y1 - y0) * t; if (px !== null) seg(wrap, px, py, pz, qx, qy, qz, rad, mat); px = qx; py = qy; pz = qz; } };
+  for (let k = 0; k < 3; k++) spiral(1.35, R * 0.70, R * 0.30, 0.12, 2.24, 16, 0.032, wM3, 1, k * 2.094);
+  for (let k = 0; k < 3; k++) spiral(-1.0, R * 0.52, R * 0.22, 0.24, 2.04, 13, 0.024, wM, -1, 1.047 + k * 2.094);
+  const knot = new THREE.Mesh(G.sph, wM3); knot.position.set(0, 2.28, 0); knot.scale.setScalar(0.16); knot.raycast = function () {}; wrap.add(knot);
   const xzg = new THREE.Group(); xzg.position.set(p.x, gy, p.z); try { xvzZone(xzg, R, { col: 0x6a4cff, h: 1.4, op: 0.45, ttl: ttl, wisps: 20 }); } catch (e) {}
-  const objs = [glow, field, rim, rim2, dome, xzg].concat(nodes);
+  const objs = [glow, field, rim, rim2, dome, xzg, web].concat(nodes);
   return dlxFx(ttl, objs, (dt, age) => { const dk = Math.min(1, age / 0.3); dome.scale.setScalar(0.35 + dk * 1.25); dome.material.uniforms.uP.value = age < 0.18 ? 0 : Math.min(1, (age - 0.18) / 0.32); dome.visible = age < 0.55;
     const g = Math.min(1, Math.max(0, (age - 0.06) / 0.35)), out = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (ttl - age) / 0.6)), ds = Math.max(0.04, die);
     field.scale.setScalar(Math.max(0.05, out) * ds); field.material.uniforms.uT = dlxU; field.material.uniforms.uP.value = 1 - die; field.visible = true;
@@ -148,6 +163,8 @@ function dlxGravNet(p, r, seconds) { try { const G = dlxGeos(), R = r || 6, ttl 
     const br = 0.68 + 0.32 * Math.sin(dlxU.value * 2.8); rim.scale.setScalar(Math.max(0.05, out) * R * ds); rim2.scale.setScalar(Math.max(0.05, out) * R * 0.52 * ds);
     rimM.opacity = 0.9 * br * ds; rim2M.opacity = 0.5 * (1 - br * 0.4) * ds; rim.visible = true; rim2.visible = true;
     for (let i = 0; i < nodes.length; i++) { const n = nodes[i]; n.scale.setScalar((0.085 + 0.035 * Math.sin(dlxU.value * 3.2 + i * 1.4)) * out * ds); n.material.uniforms.uP.value = 1 - die; n.visible = true; }
+    web.scale.setScalar(Math.max(0.05, 0.18 + 0.82 * out)); web.rotation.y = age * 0.30 + dlxU.value * 0.12; wrap.rotation.y = -age * 1.05 - Math.sin(age * 1.3) * 0.22; wrap.position.y = 0.05 * Math.sin(dlxU.value * 2.1);
+    wM.opacity = 0.74 * ds * (0.82 + 0.18 * Math.sin(dlxU.value * 2.2)); wM2.opacity = 0.62 * ds; wM3.opacity = 0.88 * ds * (0.84 + 0.16 * Math.sin(dlxU.value * 3.1)); web.visible = die > 0.02;
   });
 } catch (e) { try { window.dlxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Annihilation cast: blue nanowire energy spirals racing forward

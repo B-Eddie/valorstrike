@@ -81,7 +81,7 @@ async function main(){
    await E('window.__sN=0;window.__draw=false;window.__shot=null;(function(){const r=renderer.render.bind(renderer);renderer.render=function(){if(!window.__draw)return;window.__draw=false;const out=r.apply(this,arguments);try{window.__shot=renderer.domElement.toDataURL("image/jpeg",0.8);}catch(e){window.__err=String(e);}window.__sN++;return out;};})();if(typeof XRT!=="undefined"){XRT.max=XRT.step;}true');
    let pauseAcc=0;
    const grab=async()=>{const n0=await pg.evaluate(()=>{window.__draw=true;return window.__sN;});const ts=Date.now();await pg.waitForFunction(n=>window.__sN>n,n0,{timeout:90000});const d=await pg.evaluate(()=>window.__shot||'');pauseAcc+=Date.now()-ts;if(!d)throw Error('no canvas frame '+await pg.evaluate(()=>window.__err||'?'));return Buffer.from(d.split(',')[1],'base64');};
-   const resetView=`player.x=${home[0]};player.y=${home[1]};player.z=${home[2]};player.vx=0;player.vz=0;yaw=${by};pitch=0.05;J.dash=null;player.hp=100;J.dr=null;J.ftp=false;J.fts=null;try{rgEnd()}catch(e){};try{XCA.on=false;XCA.t=0}catch(e){};try{a18FxClear()}catch(e){};try{rzxReset()}catch(e){};try{dfxReset()}catch(e){};try{J.eq=null}catch(e){};try{xCancelAll&&xCancelAll()}catch(e){};`;
+   const resetView=`player.x=${home[0]};player.y=${home[1]};player.z=${home[2]};player.vx=0;player.vz=0;yaw=${by};pitch=0.05;J.dash=null;player.hp=100;J.dr=null;J.ftp=false;J.fts=null;try{rgEnd()}catch(e){};try{XCA.on=false;XCA.t=0}catch(e){};try{a18FxClear()}catch(e){};try{dlxReset()}catch(e){};try{rzxReset()}catch(e){};try{dfxReset()}catch(e){};try{J.eq=null}catch(e){};try{xCancelAll&&xCancelAll()}catch(e){};`;
    const metrics={agent:ag,view:`ascent ${VW}x${VH} WebGL canvas, low preset, eye height, yaw to open space, pitch 0.05`,loadMs:Date.now()-agT0,abilities:{}};allMetrics[ag]=metrics;
    // neutral baseline once per agent (same camera for every ability)
    await E(resetView+'true');await pg.waitForTimeout(400);
@@ -89,6 +89,7 @@ async function main(){
    const cells=[];
    for(const k of KEYS){
     const slot=k.toUpperCase(),name=NAMES[ag][k],abT0=Date.now();
+    const phys=(ag==='Deadlock'&&k==='c')?'e':(ag==='Deadlock'&&k==='e')?'c':k;
     let trigger=null;
     if(ag==='Astra'&&k==='x')trigger=`(()=>{const px=player.x-Math.sin(yaw)*12,pz=player.z-Math.cos(yaw)*12,cx=Math.cos(yaw),sx=Math.sin(yaw);J.a18.stars=5;J.a18.starList=[];a18TacLocal('x',[px-sx*14,pz+cx*14,px+sx*14,pz-cx*14]);})()`;
     else if(ag==='Clove'&&k==='e')trigger=`(()=>{const px=player.x-Math.sin(yaw)*12,pz=player.z-Math.cos(yaw)*12,cx=Math.cos(yaw),sx=Math.sin(yaw);J.e=2;J.cd.e=0;a18TacLocal('e',[px-sx*5,pz+cx*5,px+sx*5,pz-cx*5]);})()`;
@@ -104,7 +105,7 @@ async function main(){
     if(trigger){
       await E(trigger);
     } else {
-      await pg.keyboard.down('Key'+slot);await pg.waitForTimeout(70);await pg.keyboard.up('Key'+slot);
+      await pg.keyboard.down('Key'+phys.toUpperCase());await pg.waitForTimeout(70);await pg.keyboard.up('Key'+phys.toUpperCase());
       tPress=Date.now();
       // the key handler runs synchronously on keydown: an equipped ability sets J.eq, an instant one does not
       let equip=false;try{equip=await E('!!(J.eq&&J.eq.st!=="rec")');}catch(e){}
@@ -115,7 +116,7 @@ async function main(){
         else{await pg.mouse.down({button:'left'});await pg.waitForTimeout(60);await pg.mouse.up({button:'left'});}
         tPress=Date.now();
         // recast / trigger abilities need the follow-up press
-        if((ag==='Killjoy'&&k==='c')||(ag==='Cypher'&&k==='q')||(ag==='Vyse'&&k==='c')){await pg.waitForTimeout(650);await pg.keyboard.down('Key'+slot);await pg.waitForTimeout(60);await pg.keyboard.up('Key'+slot);tPress=Date.now();}
+        if((ag==='Killjoy'&&k==='c')||(ag==='Cypher'&&k==='q')||(ag==='Vyse'&&k==='c')){await pg.waitForTimeout(650);await pg.keyboard.down('Key'+phys.toUpperCase());await pg.waitForTimeout(60);await pg.keyboard.up('Key'+phys.toUpperCase());tPress=Date.now();}
         if(ag==='Vyse'&&k==='q'){await pg.waitForTimeout(650);try{await E('(()=>{const e=(J.a18fx||[]).find(e=>e&&e.kind==="shear");if(e&&bots&&bots[0]){bots[0].alive=true;bots[0].hp=999;bots[0].g.position.set(e.p.x+0.2,(e.p&&e.p.y)||player.y,e.p.z);}})()');}catch(e){}await pg.waitForTimeout(300);tPress=Date.now();}
       }
     }
