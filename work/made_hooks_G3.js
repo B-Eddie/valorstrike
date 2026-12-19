@@ -16,26 +16,6 @@ var MADE_G3 = { faultYaw: 0 };
   }
 })();
 
-// The runtime wraps global functions through window[name]: publish the originals, then sync the bindings after MAD.add.
-try { window.b12Aftershock = b12Aftershock; } catch (e) {}
-try { window.b12Flashpoint = b12Flashpoint; } catch (e) {}
-try { window.b12FaultLine = b12FaultLine; } catch (e) {}
-try { window.b12ThunderWave = b12ThunderWave; } catch (e) {}
-try { window.b12Incendiary = b12Incendiary; } catch (e) {}
-try { window.b12Orbital = b12Orbital; } catch (e) {}
-try { window.cvxMeddleBurst = cvxMeddleBurst; } catch (e) {}
-try { window.cvxRuse = cvxRuse; } catch (e) {}
-try { window.cvxPickMeUp = cvxPickMeUp; } catch (e) {}
-try { window.cvxNotDeadYet = cvxNotDeadYet; } catch (e) {}
-try { window.b12HauntOrb = b12HauntOrb; } catch (e) {}
-try { window.fdxHauntOrb = fdxHauntOrb; } catch (e) {}
-try { window.b12Prowler = b12Prowler; } catch (e) {}
-try { window.fdxProwler = fdxProwler; } catch (e) {}
-try { window.b12SeizePool = b12SeizePool; } catch (e) {}
-try { window.fdxSeizePool = fdxSeizePool; } catch (e) {}
-try { window.b12Nightfall = b12Nightfall; } catch (e) {}
-try { window.fdxNightfall = fdxNightfall; } catch (e) {}
-
 MAD.add([
   // ---------------- Breach ----------------
   // C Aftershock: burst out of the wall / ground (b12Aftershock returns the raw fx, world centre = x, gy+1, z)
@@ -77,23 +57,3 @@ MAD.add([
   { a: "Fade", d: "fade", k: "nightfall", fn: "b12Nightfall", o: { size: 9.0, ly: 0.05 } },
   { a: "Fade", d: "fade", k: "nightfall", fn: "fdxNightfall", o: { size: 9.0, ly: 0.05 } }
 ]);
-
-// Point the page's function bindings at the wrapped globals (browser: same binding; audit harness: outer scope).
-try { if (typeof b12Aftershock === "function") b12Aftershock = window.b12Aftershock; } catch (e) {}
-try { if (typeof b12Flashpoint === "function") b12Flashpoint = window.b12Flashpoint; } catch (e) {}
-try { if (typeof b12FaultLine === "function") b12FaultLine = window.b12FaultLine; } catch (e) {}
-try { if (typeof b12ThunderWave === "function") b12ThunderWave = window.b12ThunderWave; } catch (e) {}
-try { if (typeof b12Incendiary === "function") b12Incendiary = window.b12Incendiary; } catch (e) {}
-try { if (typeof b12Orbital === "function") b12Orbital = window.b12Orbital; } catch (e) {}
-try { if (typeof cvxMeddleBurst === "function") cvxMeddleBurst = window.cvxMeddleBurst; } catch (e) {}
-try { if (typeof cvxRuse === "function") cvxRuse = window.cvxRuse; } catch (e) {}
-try { if (typeof cvxPickMeUp === "function") cvxPickMeUp = window.cvxPickMeUp; } catch (e) {}
-try { if (typeof cvxNotDeadYet === "function") cvxNotDeadYet = window.cvxNotDeadYet; } catch (e) {}
-try { if (typeof b12HauntOrb === "function") b12HauntOrb = window.b12HauntOrb; } catch (e) {}
-try { if (typeof fdxHauntOrb === "function") fdxHauntOrb = window.fdxHauntOrb; } catch (e) {}
-try { if (typeof b12Prowler === "function") b12Prowler = window.b12Prowler; } catch (e) {}
-try { if (typeof fdxProwler === "function") fdxProwler = window.fdxProwler; } catch (e) {}
-try { if (typeof b12SeizePool === "function") b12SeizePool = window.b12SeizePool; } catch (e) {}
-try { if (typeof fdxSeizePool === "function") fdxSeizePool = window.fdxSeizePool; } catch (e) {}
-try { if (typeof b12Nightfall === "function") b12Nightfall = window.b12Nightfall; } catch (e) {}
-try { if (typeof fdxNightfall === "function") fdxNightfall = window.fdxNightfall; } catch (e) {}
