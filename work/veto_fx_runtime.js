@@ -42,7 +42,7 @@ function vtxCss() { if (document.getElementById("vtxCss")) return; const s = doc
   ".vtxV{position:fixed;inset:0;pointer-events:none;z-index:6;background-repeat:no-repeat;opacity:0;transition:opacity .15s}" +
   "@keyframes vtxPulse{0%,100%{opacity:.75}50%{opacity:1}}" +
   ".vtxVTp{background:radial-gradient(80% 80% at 50% 50%,rgba(40,140,255,.55) 0%,rgba(10,60,180,.75) 55%,rgba(4,20,70,.92) 100%)}" +
-  ".vtxVEvo{background:radial-gradient(130% 130% at 50% 50%,rgba(255,255,255,0) 50%,rgba(255,250,240,.12) 78%,rgba(255,255,255,.24) 100%),repeating-conic-gradient(from 20deg at 50% 50%,rgba(255,255,255,0) 0deg 14deg,rgba(255,244,224,.10) 15deg 16deg,rgba(255,255,255,0) 17deg 33deg);animation:vtxPulse 0.9s ease-in-out infinite}";
+  ".vtxVEvo{background:radial-gradient(130% 130% at 50% 50%,rgba(60,140,255,0) 50%,rgba(70,150,255,.16) 78%,rgba(130,205,255,.32) 100%);animation:vtxPulse 0.9s ease-in-out infinite}";
   (document.head || document.documentElement).appendChild(s); }
 function vtxVeil(kind, seconds) { try { vtxCss(); const d = document.createElement("div"); d.className = "vtxV vtxV" + kind; document.body.appendChild(d); d.style.opacity = "1";
   const life = seconds || (kind === "Evo" ? 12 : 0.7);

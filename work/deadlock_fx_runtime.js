@@ -40,7 +40,7 @@ const dlxNODE = "uniform float uT;uniform float uP;uniform float uSeed;varying v
 // cocoon wire: dark translucent blue body, bright vertical+dagonal nanowire lines, slow swirl
 const dlxWIRE = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.6);float a1=vUv.x*28.0+uT*1.8+uSeed;float a2=vUv.x*28.0-uT*1.8+uSeed+vUv.y*10.0;float w1=smoothstep(0.92,1.0,abs(sin(a1)));float w2=smoothstep(0.94,1.0,abs(sin(a2)));float hor=smoothstep(0.96,1.0,abs(sin(vUv.y*22.0-uT*2.4)));float w=clamp(w1+w2+hor,0.0,1.0);vec3 c=mix(vec3(0.10,0.28,0.62),vec3(0.55,0.88,1.0),w);c+=vec3(0.3,0.7,1.0)*f*0.5;float al=(0.55+0.45*w)*(0.85+0.15*sin(uT*5.0))*(1.0-uP);gl_FragColor=vec4(c,al);}";
 // gravnet ground lattice: dark blue field, cyan net lines, breathing rim
-const dlxNET = "uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;void main(){vec2 q=(vUv-0.5)*2.0;float r=length(q);if(r>1.0)discard;float g1=abs(fract((q.x*3.5+q.y*2.0)*2.0)-0.5);float g2=abs(fract((q.x*3.5-q.y*2.0)*2.0)-0.5);float g3=abs(fract(q.y*7.0)-0.5);float line=(1.0-smoothstep(0.02,0.10,min(min(g1,g2),g3)));float breathe=0.6+0.4*sin(uT*2.6);float rim=smoothstep(0.86,1.0,r)*breathe;vec3 c=mix(vec3(0.05,0.14,0.42),vec3(0.35,0.80,1.0),line*0.9+rim);float a=(0.30+0.55*line+0.35*rim)*(1.0-smoothstep(0.92,1.0,r))*(1.0-uP);gl_FragColor=vec4(c,a);}";
+const dlxNET = "uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;void main(){vec2 q=(vUv-0.5)*2.0;float r=length(q);if(r>1.0)discard;float an=atan(q.y,q.x);vec2 rq=vec2(an/3.14159*3.0+r*2.4-uT*0.4,r*4.4-uT*0.22);vec2 c1=abs(fract(vec2(rq.x+rq.y,rq.x-rq.y)*1.0)-0.5);float line=1.0-smoothstep(0.04,0.12,min(c1.x,c1.y));float cell=0.5+0.5*sin(rq.x*6.2832)*sin(rq.y*6.2832);float rim=smoothstep(0.84,0.975,r)*(0.65+0.35*sin(uT*3.2));float breathe=0.72+0.28*sin(uT*2.6-r*4.2);vec3 base=vec3(0.10,0.05,0.32);vec3 mid=vec3(0.42,0.26,0.92);vec3 hot=vec3(0.86,0.90,1.0);vec3 c=mix(base,mid,clamp(line*0.95+cell*0.22+breathe*0.18,0.0,1.0));c=mix(c,hot,clamp(rim*0.65+line*0.22,0.0,1.0));float a=(0.40+0.42*line+0.12*cell+0.32*rim)*breathe*(1.0-smoothstep(0.94,1.0,r))*(1.0-uP);gl_FragColor=vec4(c,clamp(a,0.0,0.96));}";
 // energy burst ring (sensor blast / net pop)
 const dlxBURST = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.2);vec3 c=mix(vec3(0.85,0.95,1.0),vec3(0.25,0.60,1.0),f);float a=(0.85-0.55*f)*(1.0-uP);gl_FragColor=vec4(c,a);}";
 // annihilation spiral ribbon: translucent blue energy band with bright core edge
@@ -72,41 +72,57 @@ function dlxBarrierMesh(p, yaw, len, seconds) { try { /* yaw: radians (Three.js 
 function dlxMeshDisc(p){const m=new THREE.Mesh(dlxGeos().cyl,dlxMat('node',dlxNODE,2));m.scale.set(.16,.06,.16);m.position.set(...p);const h=dlxFx(3600,[m],()=>{});h.move=q=>m.position.set(...q);return h;}
 // Node/arm state renderer for the shared BarrierMesh model. Kept separate from legacy entry until all gameplay consumers migrate.
 // The row is persistent state: first sight of a missing node is silent; update never invents a destruction burst.
-function dlxBarrierState(state) { try {
-  const G=dlxGeos(),grp=new THREE.Group(),orbs=[],arms=[];
-  for(let i=0;i<5;i++){
-    const orb=new THREE.Mesh(G.sph,dlxMat('node',dlxNODE,i*1.7));orb.userData.meshNode=i;grp.add(orb);orbs.push(orb);
-    if(i){const arm=new THREE.Group();arm.userData.meshArm=i;const strands=[];
-      // Six diagonal runs on each radial arm, plus the top edge. Heights are project approximations.
-      for(let j=0;j<6;j++){const a=j/6,b=(j+1)/6;
-        strands.push(dlxStrand({x:a,y:j%2?0.2:2.8,z:0},{x:b,y:j%2?2.8:0.2,z:0},.02,j+i*7));
-        strands.push(dlxStrand({x:a,y:j%2?2.8:0.2,z:0},{x:b,y:j%2?0.2:2.8,z:0},.02,j+i*13));}
-      strands.push(dlxStrand({x:0,y:2.9,z:0},{x:1,y:2.9,z:0},.018,i*19));strands.forEach(s=>arm.add(s));grp.add(arm);arms[i]=arm;}
+function dlxBarrierState(state) { try { const G = dlxGeos(), grp = new THREE.Group(), orbs = [], arms = [];
+  const BNET = "uniform float uT;uniform float uP;uniform float uSeed;varying vec2 vUv;varying vec3 vP;void main(){float dx=vUv.x*5.0+vUv.y*2.3, dy=vUv.x*5.0-vUv.y*2.3;float l1=1.0-smoothstep(0.03,0.085,abs(fract(dx)-0.5));float l2=1.0-smoothstep(0.03,0.085,abs(fract(dy)-0.5));float line=max(l1,l2);float flow=0.62+0.38*sin(vUv.x*17.0-uT*2.4+vUv.y*4.0);float edge=smoothstep(0.0,0.05,vUv.x)*(1.0-smoothstep(0.95,1.0,vUv.x))*smoothstep(0.0,0.06,vUv.y)*(1.0-smoothstep(0.94,1.0,vUv.y));float top=1.0-smoothstep(0.02,0.12,vUv.y);vec3 base=vec3(0.42,0.52,0.62);vec3 hot=vec3(0.90,0.97,1.0);vec3 c=mix(base,hot,clamp(line*flow+top*0.5,0.0,1.0));float a=(0.14+line*0.52*flow+top*0.35)*edge*(1.0-uP);gl_FragColor=vec4(c,clamp(a,0.0,0.92));}";
+  for (let i = 0; i < 5; i++) {
+    const orb = new THREE.Mesh(G.sph, dlxMat("node", dlxNODE, i * 1.7)); orb.userData.meshNode = i; grp.add(orb); orbs.push(orb);
+    if (i) {
+      const arm = new THREE.Group(); arm.userData.meshArm = i;
+      const netMat = dlxMat("bnet", BNET, i * 0.7), net = new THREE.Mesh(G.plane, netMat); net.position.set(0.5, 1.30, 0); net.scale.set(1, 2.35, 1); net.renderOrder = 3; net.raycast = function () {};
+      arm.add(net);
+      const top = dlxStrand({ x: 0, y: 2.46, z: 0 }, { x: 1, y: 2.46, z: 0 }, 0.018, i * 19), bot = dlxStrand({ x: 0, y: 0.16, z: 0 }, { x: 1, y: 0.16, z: 0 }, 0.016, i * 23);
+      arm.add(top); arm.add(bot); arm.userData.net = net; arm.userData.netMat = netMat; arm.userData.top = top; arm.userData.bot = bot;
+      grp.add(arm); arms[i] = arm;
+    }
   }
-  let current=state;
-  const apply=()=>{if(!current||!Array.isArray(current.nodes)||current.nodes.length!==5)throw Error('Barrier Mesh state needs five node slots');
-    const centre=current.nodes[0];if(!centre||!Array.isArray(centre.p))throw Error('Barrier Mesh centre missing');
-    grp.visible=!current.dead;
-    current.nodes.forEach((n,i)=>{const orb=orbs[i],live=!!n&&n.hp>0&&!current.dead;orb.visible=live;
-      if(n){orb.position.set(n.p[0],n.p[1]+.2,n.p[2]);orb.scale.setScalar(i?.2:.28);orb.material.uniforms.uP.value=1-Math.max(0,Math.min(1,n.hp/(n.max||n.hp||1)));}
-      if(i){const arm=arms[i],up=live&&(current.age||0)>=1&&centre.hp>0;arm.visible=up;if(n){const dx=n.p[0]-centre.p[0],dz=n.p[2]-centre.p[2],L=Math.hypot(dx,dz),dy=n.p[1]-centre.p[1];
-        arm.position.set(...centre.p);arm.rotation.y=Math.atan2(-dz,dx);
-        // Transform each unit-length strand endpoint into the terrain-sloped arm before orienting its cylinder.
-        arm.children.forEach((m,j)=>{const a=j===12?0:Math.floor(j/2)/6,b=j===12?1:(Math.floor(j/2)+1)/6,flip=j%2,odd=Math.floor(j/2)%2;
-          const ya=j===12?2.9:((odd^flip)?0.2:2.8),yb=j===12?2.9:((odd^flip)?2.8:0.2),A=new THREE.Vector3(a*L,ya+a*dy,0),B=new THREE.Vector3(b*L,yb+b*dy,0),D=B.clone().sub(A);
-          m.position.copy(A.add(B).multiplyScalar(.5));m.scale.set(j===12?.018:.02,D.length(),j===12?.018:.02);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),D.normalize());m.material.uniforms.uP.value=0;});}}
-    });};
-  const h=dlxFx(3600,[grp],()=>{});h.update=s=>{current=s;apply();};h.orbs=orbs;h.arms=arms;h.update(state);return h;
- } catch(e){try{xE(e);}catch(er){}return null;} }
+  let current = state;
+  const apply = () => { if (!current || !Array.isArray(current.nodes) || current.nodes.length !== 5) throw Error("Barrier Mesh state needs five node slots");
+    const centre = current.nodes[0]; if (!centre || !Array.isArray(centre.p)) throw Error("Barrier Mesh centre missing");
+    grp.visible = !current.dead;
+    current.nodes.forEach((n, i) => { const orb = orbs[i], live = !!n && n.hp > 0 && !current.dead; orb.visible = live;
+      if (n) { orb.position.set(n.p[0], n.p[1] + 0.14, n.p[2]); orb.scale.setScalar(i ? 0.10 : 0.15); orb.material.uniforms.uP.value = 1 - Math.max(0, Math.min(1, n.hp / (n.max || n.hp || 1))); }
+      if (i) { const arm = arms[i], up = live && (current.age || 0) >= 1 && centre.hp > 0; arm.visible = up; if (n) { const dx = n.p[0] - centre.p[0], dz = n.p[2] - centre.p[2], L = Math.hypot(dx, dz), dy = n.p[1] - centre.p[1];
+        arm.position.set(centre.p[0], centre.p[1], centre.p[2]); arm.rotation.y = Math.atan2(-dz, dx);
+        arm.userData.net.scale.set(L, 2.35, 1); arm.userData.net.position.set(L * 0.5, 1.30, 0); arm.userData.netMat.uniforms.uP.value = 0;
+        for (const [m, ya] of [[arm.userData.top, 2.46], [arm.userData.bot, 0.16]]) { const A = new THREE.Vector3(0, ya, 0), B = new THREE.Vector3(L, ya + dy, 0), D = B.clone().sub(A); m.position.copy(A.add(B).multiplyScalar(0.5)); m.scale.set(ya > 1 ? 0.018 : 0.016, D.length(), ya > 1 ? 0.018 : 0.016); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize()); m.material.uniforms.uP.value = 0; }
+      } }
+    });
+  };
+  const h = dlxFx(3600, [grp], () => {}); h.update = (st) => { current = st; apply(); }; h.orbs = orbs; h.arms = arms; h.update(state); return h;
+} catch (e) { try { xE(e); } catch (er) {} return null; } }
 // Sonic Sensor: small wall/ground device, dark body + pulsing blue lens + periodic faint scan ring
-function dlxSonicSensor(p, seconds) { try { const G = dlxGeos(), ttl = Math.max(1, seconds || 30);
-  const body = new THREE.Mesh(G.box, dlxBasic(0x1a2430, 0.95, false)); body.scale.set(0.34, 0.20, 0.22); body.position.set(p.x, (p.y || 0) + 0.12, p.z);
-  const lens = new THREE.Mesh(G.sph, dlxMat("node", dlxNODE, 3.1)); lens.scale.setScalar(0.11); lens.position.set(p.x, (p.y || 0) + 0.16, p.z);
-  const scan = new THREE.Mesh(G.ring, dlxBasic(0x5ab0ff, 0.0, true)); scan.rotation.x = -Math.PI / 2; scan.position.set(p.x, (p.y || 0) + 0.05, p.z);
-  const fx = dlxFx(ttl, [body, lens, scan], (dt, age) => { const ph = age % 2.4;
-    scan.scale.setScalar(0.2 + ph * 2.2); scan.material.opacity = Math.max(0, 0.45 * (1 - ph / 2.4));
-    lens.material.uniforms.uP.value = 0; const die = Math.max(0, (age - (ttl - 0.4)) / 0.4); lens.material.uniforms.uP.value = die; scan.material.opacity *= (1 - die); body.material.opacity = 0.95 * (1 - die); });
-  return fx; } catch (e) { try { window.dlxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
+function dlxSonicSensor(p, seconds) { try { const G = dlxGeos(), ttl = Math.max(1, seconds || 30), gy = p.y || 0;
+  const grp = new THREE.Group(); grp.position.set(p.x, gy + 2.65, p.z); grp.scale.setScalar(1.9);
+  const add = (m, x, y, z, sx, sy, sz) => { m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.raycast = function () {}; grp.add(m); return m; };
+  add(new THREE.Mesh(G.cyl, dlxBasic(0x2a323c, 0.96, false)), 0, 0.09, 0, 0.42, 0.12, 0.42);
+  add(new THREE.Mesh(G.cyl, dlxBasic(0x1a2028, 0.96, false)), 0, 0.16, 0, 0.33, 0.07, 0.33);
+  add(new THREE.Mesh(G.cyl, dlxBasic(0x3c4652, 0.96, false)), 0, 0.34, 0, 0.26, 0.30, 0.26);
+  add(new THREE.Mesh(G.box, dlxBasic(0x2f3842, 0.95, false)), 0, 0.44, 0, 0.08, 0.34, 0.46);
+  const LENS = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.3);float p=0.72+0.28*sin(uT*4.5+uSeed);vec3 c=mix(vec3(1.0,0.88,0.62),vec3(0.95,0.42,0.08),f)*p;c+=vec3(1.0,0.75,0.35)*(1.0-f)*0.4;float a=(0.96-0.35*f)*(1.0-uP);gl_FragColor=vec4(c,clamp(a,0.0,0.96));}";
+  const lensM = dlxMat("lensO", LENS, 1.7), lens = add(new THREE.Mesh(G.sph, lensM), 0, 0.47, 0, 0.13, 0.13, 0.13); lens.renderOrder = 4;
+  const hotM = dlxBasic(0xfff1d0, 0.95, true), hot = add(new THREE.Mesh(G.sph, hotM), 0, 0.47, 0, 0.055, 0.055, 0.055); hot.renderOrder = 5;
+  const haloM = dlxBasic(0xffa63a, 0.34, true), halo = add(new THREE.Mesh(G.sph, haloM), 0, 0.47, 0, 0.28, 0.28, 0.28); halo.renderOrder = 4;
+  const beamM = dlxBasic(0xffd28a, 0.5, true), beamUp = add(new THREE.Mesh(G.cyl, beamM), 0, 0.82, 0, 0.022, 0.34, 0.022); beamUp.renderOrder = 4;
+  const rg = dlxSonicSensor._rg || (dlxSonicSensor._rg = new THREE.RingGeometry(0.93, 1.0, 64));
+  const baseM = dlxBasic(0xffb45a, 0.55, true), baseRing = new THREE.Mesh(rg, baseM); baseRing.rotation.x = -Math.PI / 2; baseRing.position.set(p.x, gy + 2.66, p.z); baseRing.scale.setScalar(1.05); baseRing.renderOrder = 3; baseRing.raycast = function () {};
+  const sA = dlxBasic(0xffc56a, 0.0, true), rA = new THREE.Mesh(rg, sA); rA.rotation.x = -Math.PI / 2; rA.position.set(p.x, gy + 2.67, p.z); rA.renderOrder = 3; rA.raycast = function () {};
+  const sB = dlxBasic(0xffa040, 0.0, true), rB = new THREE.Mesh(rg, sB); rB.rotation.x = -Math.PI / 2; rB.position.set(p.x, gy + 2.685, p.z); rB.renderOrder = 3; rB.raycast = function () {};
+  const fx = dlxFx(ttl, [grp, baseRing, rA, rB], (dt, age) => { const die = Math.max(0, Math.min(1, (ttl - age) / 0.4)), pu = 0.5 + 0.5 * Math.sin(dlxU.value * 4.2);
+    lensM.uniforms.uP.value = 1 - die; lensM.uniforms.uT = dlxU; hot.scale.setScalar((0.045 + 0.016 * pu) * die); hotM.opacity = 0.95 * (1 - die); haloM.opacity = (0.26 + 0.14 * pu) * die; beamM.opacity = (0.4 + 0.2 * pu) * die; grp.visible = die > 0.01;
+    baseM.opacity = (0.52 + 0.26 * pu) * die; baseRing.scale.setScalar(1.05 + 0.08 * pu);
+    const per = 2.4; for (const [rm, mat, off, rr] of [[rA, sA, 0, 4.4], [rB, sB, per * 0.5, 3.2]]) { const ao = age + off - per * 0.5; if (ao < 0) { mat.opacity = 0; continue; } const e = (ao % per) / per; rm.scale.setScalar(0.55 + e * rr); mat.opacity = 0.8 * Math.pow(1 - e, 1.15) * (0.7 + 0.3 * pu) * Math.min(1, age / 0.12) * die; }
+  }); return fx;
+} catch (e) { try { window.dlxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Sonic Sensor trigger: white-blue concuss flash + expanding rings
 function dlxSensorBlast(p) { try { const G = dlxGeos();
   const core = new THREE.Mesh(G.sph, dlxMat("burst", dlxBURST, 0)); core.scale.setScalar(0.3); core.position.set(p.x, (p.y || 0) + 0.4, p.z);
@@ -115,18 +131,25 @@ function dlxSensorBlast(p) { try { const G = dlxGeos();
   return dlxFx(0.85, [core, r1, r2], (dt, age, k) => { core.scale.setScalar(0.3 + age * 5); core.material.uniforms.uP.value = k * k;
     r1.scale.setScalar(0.4 + age * 9); r1.material.opacity = 0.8 * (1 - k); r2.scale.setScalar(0.3 + age * 6.5); r2.material.opacity = 0.5 * (1 - k * k); }); } catch (e) { try { window.dlxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // GravNet: translucent blue net dome pops, then a persistent hex-lattice ground field
-function dlxGravNet(p, r, seconds) { try { const G = dlxGeos(), R = r || 6, ttl = Math.max(1.2, seconds || 8);
-  const dome = new THREE.Mesh(G.sph, dlxMat("burst", dlxBURST, 1.3)); dome.scale.setScalar(0.4); dome.position.set(p.x, (p.y || 0) + 0.4, p.z);
-  const field = new THREE.Mesh(new THREE.CircleGeometry(R, 40), dlxMat("net", dlxNET, 0)); field.userData.dlxOwnGeo = true;
-  field.rotation.x = -Math.PI / 2; field.position.set(p.x, (p.y || 0) + 0.06, p.z); field.scale.setScalar(0.05);
-  const rim = new THREE.Mesh(G.ring, dlxBasic(0x66baff, 0.5, true)); rim.rotation.x = -Math.PI / 2; rim.position.set(p.x, (p.y || 0) + 0.07, p.z); rim.scale.setScalar(0.05);
-  const xzg = new THREE.Group(); xzg.position.set(p.x, p.y || 0, p.z); xvzZone(xzg, R, { col: 0x4cb0ff, h: 1.5, op: 0.5, ttl: ttl, wisps: 24 });
-  return dlxFx(ttl, [dome, field, rim, xzg], (dt, age, k) => { const dk = Math.min(1, age / 0.45);
-    dome.scale.setScalar(0.4 + dk * R * 0.8); dome.material.uniforms.uP.value = age < 0.45 ? 0 : Math.min(1, (age - 0.45) / 0.3); dome.visible = age < 0.8;
-    const g = Math.min(1, Math.max(0, (age - 0.12) / 0.35)), out = 1 - Math.pow(1 - g, 3);
-    const die = Math.max(0, (age - (ttl - 0.6)) / 0.6);
-    field.scale.setScalar(Math.max(0.05, out) * Math.max(0.05, 1 - die)); field.material.uniforms.uP.value = die;
-    rim.scale.setScalar(Math.max(0.05, out) * R); rim.material.opacity = 0.5 * (0.6 + 0.4 * Math.sin(dlxU.value * 2.6)) * (1 - die); }); } catch (e) { try { window.dlxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
+function dlxGravNet(p, r, seconds) { try { const G = dlxGeos(), R = r || 6, ttl = Math.max(1.2, seconds || 8), gy = p.y || 0;
+  const VN = "uniform float uT;uniform float uP;uniform float uSeed;varying vec3 vN;varying vec3 vV;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.3);float p=0.7+0.3*sin(uT*3.4+uSeed*9.0);vec3 c=mix(vec3(0.86,0.78,1.0),vec3(0.36,0.16,0.95),f)*p;c+=vec3(0.7,0.5,1.0)*(1.0-f)*0.6;float a=(0.95-0.5*f)*(1.0-uP);gl_FragColor=vec4(c,clamp(a,0.0,0.95));}";
+  const field = new THREE.Mesh(new THREE.CircleGeometry(R, 48), dlxMat("net", dlxNET, 0)); field.userData.dlxOwnGeo = true; field.rotation.x = -Math.PI / 2; field.position.set(p.x, gy + 0.075, p.z); field.scale.setScalar(0.05); field.renderOrder = 2;
+  const glowM = dlxBasic(0x5a34c8, 0.2, true), glow = new THREE.Mesh(new THREE.CircleGeometry(R * 0.97, 36), glowM); glow.userData.dlxOwnGeo = true; glow.rotation.x = -Math.PI / 2; glow.position.set(p.x, gy + 0.064, p.z); glow.scale.setScalar(0.05); glow.renderOrder = 1;
+  const rimM = dlxBasic(0xb28cff, 0.85, true), rim = new THREE.Mesh(G.ring, rimM); rim.rotation.x = -Math.PI / 2; rim.position.set(p.x, gy + 0.09, p.z); rim.scale.setScalar(0.05); rim.renderOrder = 3;
+  const rim2M = dlxBasic(0x5f7cff, 0.5, true), rim2 = new THREE.Mesh(G.ring, rim2M); rim2.rotation.x = -Math.PI / 2; rim2.position.set(p.x, gy + 0.082, p.z); rim2.scale.setScalar(0.05); rim2.renderOrder = 3;
+  const dome = new THREE.Mesh(G.sph, dlxMat("burst", dlxBURST, 1.3)); dome.scale.setScalar(0.35); dome.position.set(p.x, gy + 0.5, p.z);
+  const nodes = []; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3, m = new THREE.Mesh(G.sph, dlxMat("vnode", VN, i * 1.3)); m.position.set(p.x + Math.cos(a) * R * 0.87, gy + 0.14, p.z + Math.sin(a) * R * 0.87); m.scale.setScalar(0.12); m.renderOrder = 4; nodes.push(m); }
+  const xzg = new THREE.Group(); xzg.position.set(p.x, gy, p.z); try { xvzZone(xzg, R, { col: 0x6a4cff, h: 1.4, op: 0.45, ttl: ttl, wisps: 20 }); } catch (e) {}
+  const objs = [glow, field, rim, rim2, dome, xzg].concat(nodes);
+  return dlxFx(ttl, objs, (dt, age) => { const dk = Math.min(1, age / 0.3); dome.scale.setScalar(0.35 + dk * 1.25); dome.material.uniforms.uP.value = age < 0.18 ? 0 : Math.min(1, (age - 0.18) / 0.32); dome.visible = age < 0.55;
+    const g = Math.min(1, Math.max(0, (age - 0.06) / 0.35)), out = 1 - Math.pow(1 - g, 3), die = Math.max(0, Math.min(1, (ttl - age) / 0.6)), ds = Math.max(0.04, die);
+    field.scale.setScalar(Math.max(0.05, out) * ds); field.material.uniforms.uT = dlxU; field.material.uniforms.uP.value = 1 - die; field.visible = true;
+    glow.scale.setScalar(Math.max(0.05, out) * ds); glowM.opacity = (0.20 + 0.08 * Math.sin(dlxU.value * 2.4)) * out * ds; glow.visible = true;
+    const br = 0.68 + 0.32 * Math.sin(dlxU.value * 2.8); rim.scale.setScalar(Math.max(0.05, out) * R * ds); rim2.scale.setScalar(Math.max(0.05, out) * R * 0.52 * ds);
+    rimM.opacity = 0.9 * br * ds; rim2M.opacity = 0.5 * (1 - br * 0.4) * ds; rim.visible = true; rim2.visible = true;
+    for (let i = 0; i < nodes.length; i++) { const n = nodes[i]; n.scale.setScalar((0.085 + 0.035 * Math.sin(dlxU.value * 3.2 + i * 1.4)) * out * ds); n.material.uniforms.uP.value = 1 - die; n.visible = true; }
+  });
+} catch (e) { try { window.dlxErr = String(e && e.stack || e).slice(0, 300); xE(e); } catch (e2) {} return null; } }
 // Annihilation cast: blue nanowire energy spirals racing forward
 function dlxAnnihilation(o, d, dist) { try { const G = dlxGeos(), dir = new THREE.Vector3(d.x, d.y || 0, d.z).normalize(), origin = new THREE.Vector3(o.x, o.y, o.z), D = dist || 20;
   const grp = new THREE.Group(); grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
