@@ -32,7 +32,7 @@ export const A18={
  ruse:{life:14,r:4,deadLife:6,range:60,deadRange:42.5,wind:1},/* wiki /Ruse: 14 s alive / 6 s cast dead, radius 4, 60 m alive / 42.5 m dead range, 1 s windup */
  ndy:{channel:1.5,window:12},/* Not Dead Yet: 1.5 s revive windup (wiki); earn kill/assist inside 12 s or die */
  surge:{r:6,near:2,slow:2,wind:.6},/* Storm Surge (wiki /Storm_Surge, current): radius 6 m, 0.6 s windup after landing, nearsight 2 s + slow 2 s, no line of sight needed (v12), affects allies/self. Flight uses the shared Class 3 orb model (SovaBolt.orb); its speed/gravity are project approximations, not wiki stats. */
- tide:{dist:45,life:15,slow:2,w:2},/* High Tide: vision wall that travels and slows on touch */
+ tide:{dist:60,life:15,slow:2,w:2,speed:25},/* High Tide: vision wall that travels and slows on touch */
  cove:{life:19.25,r:4.6,shieldHp:680},/* Cove: smoke, then destructible shield (wiki 680 HP); 30 s recharge */
  reckon:{dist:34,near:3,slow:2,speed:8,stop:7},/* Reckoning (wiki v12.02): 21 m wide, travels 34 m at 8 m/s, 3 s nearsight + 2 s slow to ALL players; REACTIVATE stops it in place for 7 s */
  mpulse:{life:6,pulse:2,r:6,concuss:2,heal:40},/* M-pulse: concuss OR heal pulses */
@@ -60,7 +60,7 @@ export const A18={
  blindside:{blind:1.5,delay:.6},gcrash:{speed:12,life:20,range:30},/* Yoru */
  drift:{life:10},/* Dimensional Drift: invisible + intangible, Gatecrash stays up */
  prowler:{life:2.5,speed:9,near:2.75,r:6},seize:{r:4.5,tether:4.5,decay:75},haunt:{r:25,reveal:12,mark:2},/* Fade */
- nightfall:{dist:40,w:20,decay:80,mark:12},/* Nightfall wave: 40 m x 20 m (wiki v11.08), flat 80 decay, 12 s mark */
+ nightfall:{dist:40,w:20,decay:80,mark:8},/* Nightfall wave: 40 m x 20 m (wiki v11.08), flat 80 decay, 12 s mark */
  mosh:{r:5,life:3,dps:10,boom:70},wing:{life:5,speed:9,concuss:2.5,r:3,run:6.3,hp:60,plant:4,defuse:7,aim:.9,lost:2.5}/* wiki Wingman: 60 HP, 6.3 m/s run speed; plant / defuse use the Spike's own 4 s / 7 s (the page gives no separate figure; spike.js); aim: cos of the 25 degree cone Gekko must hold on the site / Spike; lost: s stuck before the errand is dropped */,dizzy:{life:2.5,blind:1,r:15},thrash:{r:6,detain:6,dash:12},/* Gekko; globule reclaim: used basics return after 10 s at the drop point (lightweight: auto-return) */
  globule:{reclaim:15},/* wiki: globules are granted back after 15 s */
  frag:{r:4,inner:1,pulses:4,gap:1,dmg:60,dmgOut:25,wind:.5},fdrive:{blind:2.25,delay:1.6,altDelay:1.0},zero:{r:15,supp:8,wind:1},nullcmd:{life:12,pulse:3,r:42.5,supp:4,pulses:5},/* NULL/cmd: 4 s suppression per pulse, 42.5 m pulse radius (wiki) *//* KAY/O (downed state not modelled) */
@@ -69,7 +69,7 @@ export const A18={
  sensor:{life:30,r:8,concuss:2.5},gnet:{r:6,life:8,slowK:.35},/* Deadlock */
  annih:{range:40,w:3,detain:7,dmg:70,bloom:6.5},/* Annihilation (wiki): 40 m beam, one bounce, first enemy cocooned (600 HP, teammates shoot it free, wire end = kill), otherwise a 6.5 m bloom at the end */
  xcut:{range:25},choke:{life:30,r:6,decay:75,slow:2},cept:{life:30,r:10},/* Veto */
- evo:{life:12,hps:40},/* Evolution: stim + 40 HP/s heal + debuff immunity (wiki) */
+ evo:{life:9999,hps:40},/* Evolution: stim + 40 HP/s heal + debuff immunity (wiki) */
  vine:{life:30,r:6,slowK:.4,dps:15},shear:{life:30,r:2.5,wall:8},rose:{life:30,blind:2,r:20},garden:{r:28,jam:8},/* Vyse Steel Garden: 28 m radius (wiki v12.00), 8 s gun jam */
 };
 // Signature recharge: seconds per charge of the agents-18 E (wiki pages). The simulations' blanket recharge (abilities.js
