@@ -42227,6 +42227,761 @@ try { if (typeof a18ToxWall === "function") a18ToxWall = kamWrapFx(a18ToxWall, f
 G_.KAM = KAM;
 })();
 // ---- END ABILITY MODELS ----
+// ---- MADE MODELS ----
+// Made ability models (models/made/<agent>/<ability>/<ability>.glb), visual only.
+// The existing procedural effect stays in place under the model: this block only adds the real
+// model on top of the cast / placed object / projectile (and never blocks a cast - the model
+// loads lazily in the background and is simply absent until then, or if the glb fails).
+// Same pattern as work/ability_models_runtime.js (Kingdom Archives models):
+// - lazy load (GLTFLoader), cache per model, clone per use
+// - preload the picked agent's models (J.pick watcher -> first cast is ready)
+// - materials kept (unlit glow stays unlit, lit parts get a little self-light so nothing renders black)
+// - model anchored on the effect handle the ability returns (fx.centerObj / fx.objs[0] / world fx.cx,cy,cz /
+//   a18 records), removed when the effect ends or its anchor leaves the scene
+// - hooks are declared by the work/made_hooks_*.js files with MAD.add([...]).
+(function () {
+"use strict";
+var G_ = (0, eval)("this");
+var MAD = (G_.MAD = { live: [], cache: {}, hooks: [], err: null, fail: {}, lastPick: null, n: 0 });
+
+// ---- material prep (keep the model's look, never black under the game lights) ----------------
+function madPrepMat(m) {
+  if (!m || m.userData.mad) return m;
+  try {
+    if (m.isMeshBasicMaterial) {
+      var b = m.clone();
+      b.userData = Object.assign({}, m.userData, { mad: 1 });
+      b.vertexColors = !!m.vertexColors;
+      return b;
+    }
+    var col = (m.color && m.color.clone) ? m.color.clone() : new THREE.Color(1, 1, 1);
+    var out = new THREE.MeshLambertMaterial({
+      map: m.map || null,
+      color: col,
+      vertexColors: !!m.vertexColors,
+      transparent: !!m.transparent,
+      opacity: m.opacity == null ? 1 : m.opacity,
+      alphaTest: m.alphaTest || 0,
+      side: m.side,
+      depthWrite: m.depthWrite
+    });
+    out.name = m.name || "";
+    if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05) {
+      out.emissive = m.emissive.clone();
+      if (m.emissiveMap) out.emissiveMap = m.emissiveMap;
+      out.emissiveIntensity = m.emissiveIntensity || 1;
+    } else {
+      out.emissive = col.clone().multiplyScalar(0.24);
+      out.emissiveIntensity = 1;
+    }
+    out.userData.mad = 1;
+    return out;
+  } catch (e) { return m; }
+}
+
+// ---- lazy load + cache ----------------------------------------------------------------------
+function madUrl(e) { return "models/made/" + e.d + "/" + e.k + "/" + e.k + ".glb"; }
+function madGet(e) {
+  var id = e.d + "/" + e.k;
+  if (!MAD.cache[id]) {
+    MAD.cache[id] = new Promise(function (resolve, reject) {
+      try {
+        new THREE.GLTFLoader().load(madUrl(e), function (g) { resolve(g); }, undefined, function (err) { reject(err || new Error("load " + id)); });
+      } catch (err) { reject(err); }
+    }).catch(function (err) { delete MAD.cache[id]; MAD.fail[id] = String((err && err.message) || err); throw err; });
+  }
+  return MAD.cache[id];
+}
+
+// Build one clone: bottom centred on its own origin, scaled to o.height / o.size (largest dim) or o.k.
+function madBuild(gl, o) {
+  o = o || {};
+  var obj;
+  try { obj = (THREE.SkeletonUtils && THREE.SkeletonUtils.clone) ? THREE.SkeletonUtils.clone(gl.scene) : gl.scene.clone(true); }
+  catch (e) { obj = gl.scene.clone(true); }
+  obj.traverse(function (m) {
+    if (!m.isMesh) return;
+    if (Array.isArray(m.material)) m.material = m.material.map(madPrepMat);
+    else m.material = madPrepMat(m.material);
+    m.frustumCulled = false;
+    m.castShadow = false;
+    m.raycast = function () {};
+  });
+  var b = new THREE.Box3().setFromObject(obj), sz = b.getSize(new THREE.Vector3());
+  var k = o.k || 1;
+  if (o.size) k = o.size / Math.max(0.001, Math.max(sz.x, sz.y, sz.z));
+  else if (o.height) k = o.height / Math.max(0.001, sz.y);
+  var root = new THREE.Group();
+  obj.position.set(-(b.min.x + b.max.x) / 2, (o.keepY ? 0 : -b.min.y), -(b.min.z + b.max.z) / 2);
+  root.add(obj);
+  root.scale.setScalar(k);
+  if (o.yaw) root.rotation.y = o.yaw;
+  if (o.rx) obj.rotation.x = o.rx;
+  if (o.rz) obj.rotation.z = o.rz;
+  return { root: root, obj: obj, size: sz, k: k };
+}
+
+function madRemove(rec) {
+  try {
+    var i = MAD.live.indexOf(rec); if (i >= 0) MAD.live.splice(i, 1);
+    if (rec.root && rec.root.parent) rec.root.parent.remove(rec.root);
+    if (rec.root) rec.root.traverse(function (m) { if (m.isMesh && m.geometry && m.geometry.dispose) { /* geometry is shared by clones of the cached gltf: never dispose */ } });
+  } catch (e) {}
+  rec.dead = true;
+}
+
+function madOnDone(fx, fn) {
+  if (!fx) { try { fn(); } catch (e) {} return; }
+  var wrap = function () { if (wrap.ran) return; wrap.ran = true; try { fn(); } catch (e) {} };
+  if (fx.__dfx) { (fx.doneFns || (fx.doneFns = [])).push(wrap); return; }
+  if (typeof fx.done === "function") {
+    var d0 = fx.done;
+    fx.done = function () { wrap(); return d0.apply(this, arguments); };
+    return;
+  }
+  (fx.madDoneFns || (fx.madDoneFns = [])).push(wrap);
+}
+
+function madSceneConnected(o) {
+  try {
+    var s = 0;
+    while (o && s++ < 60) { if (o === scene) return true; o = o.parent; }
+  } catch (e) {}
+  return false;
+}
+
+// Find the visible anchor object and/or world position in an effect handle / fx record.
+function madResolve(h) {
+  var out = { parent: null, fx: null, x: null, y: null, z: null };
+  try {
+    if (!h) return out;
+    try { if (h.fx && h.fx.__b6pair) h = h.fx.__b6pair; } catch (e) {}
+    var fx = (h && h.fx) ? h.fx : h;
+    try { if (fx && fx.__b6pair) fx = fx.__b6pair; } catch (e) {}
+    if (fx && fx.isObject3D) { out.parent = fx; out.fx = h && h.fx ? h.fx : null; return out; }
+    if (fx && fx.__dfx) {
+      out.fx = fx;
+      if (fx.centerObj && fx.centerObj.isObject3D) out.parent = fx.centerObj;
+      else if (fx.objs && fx.objs[0] && fx.objs[0].isObject3D) out.parent = fx.objs[0];
+      if (!out.parent) { out.x = fx.cx || 0; out.y = fx.cy || 0; out.z = fx.cz || 0; }
+      return out;
+    }
+    if (fx && fx.fx && fx.fx !== fx) { var r2 = madResolve(fx.fx); if (r2.parent || r2.fx) { return r2; } }
+    if (fx && fx.isGroup) { out.parent = fx; return out; }
+    if (fx && fx.isMesh) { out.parent = fx; return out; }
+    if (fx) {
+      out.fx = fx;
+      var cands = [fx.centerObj, fx.grp, fx.m, fx.mesh, fx.root, fx.obj, fx.g, fx.meshObj, fx.fx];
+      if (fx.objs && fx.objs.length) { out.parent = fx.objs[0]; return out; }
+      if (fx.items && fx.items.length) {
+        for (var i = 0; i < fx.items.length; i++) { var it = fx.items[i]; if (it && (it.grp || it.root)) { out.parent = it.grp || it.root; return out; } if (it && it.m && it.m.isObject3D && it.m.visible !== false) { out.parent = it.m; return out; } }
+        for (var j = 0; j < fx.items.length; j++) { var it2 = fx.items[j]; if (it2 && it2.m && it2.m.isObject3D) { out.parent = it2.m; return out; } }
+      }
+      for (var c = 0; c < cands.length; c++) { var v = cands[c]; if (v && v.isObject3D) { out.parent = v; return out; } if (Array.isArray(v) && v[0] && v[0].isObject3D) { out.parent = v[0]; return out; } }
+      if (Array.isArray(fx)) { for (var a = 0; a < fx.length; a++) if (fx[a] && fx[a].isObject3D) { out.parent = fx[a]; return out; } }
+      if (typeof fx.x === "number" && typeof fx.z === "number") { out.x = fx.x; out.y = fy(fx.y); out.z = fx.z; }
+    }
+  } catch (e) {}
+  return out;
+}
+function fy(v) { return typeof v === "number" && isFinite(v) ? v : 0; }
+
+// Attach one model instance for hook entry e on handle h (ret of the wrapped fx function), args of the call.
+function madAttach(e, h, args) {
+  if (!h) return;
+  var fx = null, parent = null, wx = null, wy = null, wz = null;
+  if (typeof e.at === "function") {
+    // explicit world spot from the call args
+    try { var p = e.at(args || []); if (p) { wx = fy(p.x); wy = fy(p.y); wz = fy(p.z); } } catch (er) { return; }
+    if (wx == null) return;
+    var f0 = h && h.fx ? h.fx : h;
+    fx = f0 && (f0.__dfx || typeof f0.done === "function" || f0.madDoneFns) ? f0 : null;
+  } else {
+    var r = madResolve(h);
+    parent = r.parent; fx = r.fx;
+    if (!parent && r.x == null) return;
+    if (!parent) { wx = r.x; wy = r.y; wz = r.z; }
+  }
+  // FX warm casts far below the map: skip so the warm pass never loads models.
+  try {
+    if (parent) { var wp = new THREE.Vector3(); parent.getWorldPosition(wp); if (wp.y < -250) return; }
+    else if (wy != null && wy < -250) return;
+  } catch (er) {}
+  // one model per hook per effect
+  if (fx) {
+    var tags = fx.__madTags || (fx.__madTags = {});
+    if (tags[e.id]) return;
+    tags[e.id] = 1;
+  }
+  if (parent && e.tag) {
+    var tg = parent.userData.madTags || (parent.userData.madTags = {});
+    if (tg[e.tag]) return;
+    tg[e.tag] = 1;
+  }
+  var gone = false, rec = null;
+  if (fx) madOnDone(fx, function () { gone = true; if (rec) madRemove(rec); });
+  MAD.get(e).then(function (gl) {
+    if (gone) return;
+    if (fx && (fx.__dead || fx.dead)) return;
+    if (parent && !parent.parent) return;
+    try {
+      if (parent) { var wp1 = new THREE.Vector3(); parent.getWorldPosition(wp1); if (wp1.y < -250) return; }
+      else if (wy != null && wy < -250) return;
+    } catch (er) {}
+    var o = Object.assign({}, e.o || {});
+    if (e.yawFrom != null) { try { o.yaw = ((args && typeof args[e.yawFrom] === "number") ? args[e.yawFrom] : 0) + (o.yaw || 0); } catch (er) {} }
+    var inst;
+    try { inst = madBuild(gl, o); } catch (er) { MAD.err = String(er); return; }
+    var root = inst.root;
+    root.name = "made-" + e.k;
+    if (parent && !e.world) {
+      root.position.set(o.lx || 0, o.ly || 0, o.lz || 0);
+      parent.add(root);
+      rec = { root: root, parent: parent, fx: fx || null, slug: e.d + "/" + e.k };
+    } else {
+      root.position.set(wx != null ? wx : 0, (wy != null ? wy : 0), wz != null ? wz : 0);
+      scene.add(root);
+      rec = { root: root, fx: fx || null, slug: e.d + "/" + e.k, drop: false };
+      rec.follow = function (r) {
+        if (parent) {
+          if (!madSceneConnected(parent)) { if (r.seenConn) r.drop = true; return; }
+          r.seenConn = 1;
+          var wp = new THREE.Vector3(); parent.getWorldPosition(wp);
+          r.root.position.set(wp.x + (o.lx || 0), wp.y + (o.ly || 0), wp.z + (o.lz || 0));
+        } else if (fx) {
+          var q = madResolve(fx);
+          if (q.parent) {
+            if (!madSceneConnected(q.parent)) { if (r.seenConn) r.drop = true; return; }
+            r.seenConn = 1;
+            var wp2 = new THREE.Vector3(); q.parent.getWorldPosition(wp2);
+            r.root.position.set(wp2.x + (o.lx || 0), wp2.y + (o.ly || 0), wp2.z + (o.lz || 0));
+          } else {
+            r.root.position.set(fy(q.x) + (o.lx || 0), fy(q.y) + (o.ly || 0), fy(q.z) + (o.lz || 0));
+          }
+        }
+      };
+      if (e.ttl) { rec.ttl = e.ttl; rec.age = 0; }
+      if (e.at) rec.follow = null;
+    }
+    if (o.face !== false && !e.world && o.yaw && !e.yawFrom) root.rotation.y = o.yaw;
+    MAD.live.push(rec);
+    MAD.n++;
+  }).catch(function (er) { MAD.err = String(er && er.message || er); });
+}
+
+// ---- wrap the declared fx functions ---------------------------------------------------------
+function madInstall() {
+  var hooks = MAD.hooks;
+  for (var i = 0; i < hooks.length; i++) {
+    var e = hooks[i];
+    if (!e || e._on || !e.fn) continue;
+    if (typeof e.fn === "string") {
+      var nm = e.fn, f0 = null;
+      // The page game code is one classic script scope (not window properties): resolve and assign
+      // the fx function with a direct eval in this block's scope (the same scope the fx functions
+      // are declared in), falling back to the global object.
+      try { f0 = eval(nm); } catch (er) { f0 = null; }
+      if (typeof f0 !== "function") { try { f0 = G_[nm]; } catch (er) { f0 = null; } }
+      if (typeof f0 !== "function") { e._miss = 1; continue; }
+      e._on = 1;
+      (function (ent, name, orig) {
+        ent.id = ent.d + "/" + ent.k + "/" + name;
+        var w = function () {
+          var ret = orig.apply(this, arguments);
+          try { madAttach(ent, ret, arguments); } catch (er) { MAD.err = String(er); }
+          return ret;
+        };
+        MAD._w = w;
+        try { eval(name + " = MAD._w"); } catch (er) { try { G_[name] = w; } catch (er2) {} }
+        MAD._w = null;
+      })(e, nm, f0);
+    } else if (typeof e.fn === "function") {
+      e._on = 1;
+    }
+  }
+}
+
+// ---- per-frame: animate + cleanup -----------------------------------------------------------
+var madLast = 0;
+function madTick() {
+  try {
+    var now = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+    var dt = Math.min(0.1, Math.max(0.001, (now - madLast) / 1000)); madLast = now;
+    try {
+      if (typeof J !== "undefined" && J && J.pick && J.pick !== MAD.lastPick) {
+        MAD.lastPick = J.pick;
+        for (var h = 0; h < MAD.hooks.length; h++) {
+          var e = MAD.hooks[h];
+          if (e.a === J.pick) { try { madGet(e).catch(function () {}); } catch (er) {} }
+        }
+      }
+    } catch (er) {}
+    for (var i = MAD.live.length - 1; i >= 0; i--) {
+      var r = MAD.live[i]; if (!r) continue;
+      if (r.parent) { if (!r.parent.parent && r.hadParent) { madRemove(r); continue; } else if (r.parent.parent) r.hadParent = 1; }
+      if (r.root && !r.root.parent) { madRemove(r); continue; }
+      if (r.ttl) { r.age += dt; if (r.age >= r.ttl) { madRemove(r); continue; } }
+      if (r.follow) { try { r.follow(r, dt); } catch (er) {} if (r.drop || !r.root.parent) { madRemove(r); continue; } }
+      if (r.fx && r.fx.__dead) { madRemove(r); continue; }
+    }
+  } catch (er) { MAD.err = String(er); }
+}
+(window.XHK || (window.XHK = [])).push(madTick);
+
+MAD.add = function (list) {
+  if (!list) return;
+  for (var i = 0; i < list.length; i++) { var e = list[i]; if (e && e.d && e.k) MAD.hooks.push(e); }
+  madInstall();
+};
+MAD.url = madUrl;
+MAD.get = madGet;
+MAD.load = function (d, k) { return madGet({ d: d, k: k }); };
+G_.MAD = MAD;
+})();
+// made_hooks_G1.js
+(function () {
+var MAD = (0, eval)("this").MAD;
+if (!MAD) return;
+// G1: Astra, Harbor, Sage, Skye made ability models.
+MAD.add([
+  // ---- Astra ----
+  // Gravity Well: placed well on the ground (fx anchor group sits on the floor at the star point).
+  { a: "Astra", d: "astra", k: "gravity_well", fn: "asxGravityWell", o: { size: 7.2, ly: 0.02 } },
+  // Nova Pulse: ground detonation. The fx anchor is a flat ring mesh rotated -PI/2, so place the model in the world at the cast point.
+  { a: "Astra", d: "astra", k: "nova_pulse", fn: "asxNovaPulse", ttl: 4.2,
+    at: function (a) { var p = a[0] || {}; return { x: p.x || 0, y: (typeof p.y === "number" ? p.y : 0) + 0.04, z: p.z || 0 }; },
+    o: { size: 8.6, ly: 0.02 } },
+  // Nebula: smoke dome on the ground. fx.objs[0] is the tiny-scaled core mesh, so place in the world at the cast point.
+  { a: "Astra", d: "astra", k: "nebula", fn: "asxNebula", ttl: 16,
+    at: function (a) { var p = a[0] || {}; return { x: p.x || 0, y: (typeof p.y === "number" ? p.y : 0) + 0.02, z: p.z || 0 }; },
+    o: { size: 8.4, ly: -1.74 } },
+  // Cosmic Divide: wall. The fx group is already at the cast point and rotated by yaw; the model is a wall segment in the same XY plane.
+  { a: "Astra", d: "astra", k: "cosmic_divide", fn: "asxCosmicDivide", o: { height: 6.1, ly: 0.02 } },
+
+  // ---- Harbor ----
+  // Storm Surge (C, the "Cascade" model): landing wave. hbxSurge -> hbxCascade; hbxHighTide also calls hbxCascade,
+  // so hook hbxSurge (not hbxCascade) to keep one model per effect.
+  { a: "Harbor", d: "harbor", k: "cascade", fn: "hbxSurge", o: { height: 2.6, ly: 0.02 } },
+  // Cove: water dome. The dome mesh is squashed by fx scale, so place the model in the world at the cove centre (p.y is ground + 1.7).
+  { a: "Harbor", d: "harbor", k: "cove", fn: "hbxCove", ttl: 15.5,
+    at: function (a) { var p = a[0] || {}; return { x: p.x || 0, y: (typeof p.y === "number" ? p.y : 1.7) - 1.7 + 0.02, z: p.z || 0 }; },
+    o: { size: 8.6, ly: 0 } },
+  // High Tide: wide travelling wave on the already rotated wave root.
+  { a: "Harbor", d: "harbor", k: "high-tide", fn: "hbxHighTide", o: { height: 2.9, ly: 0.02 } },
+  // Reckoning: tall wave front (follows the moving wave root).
+  { a: "Harbor", d: "harbor", k: "reckoning", fn: "hbxReckoning", o: { height: 4.6, ly: 0.02 } },
+
+  // ---- Sage ----
+  // Barrier Orb: wall on the rotated group.
+  { a: "Sage", d: "sage", k: "barrier_orb", fn: "sgxBarrierWall", o: { height: 3.6, ly: 0.05 } },
+  // Slow Orb: flying orb, then the ice field on the ground.
+  { a: "Sage", d: "sage", k: "slow_orb", fn: "sgxSlowOrb", o: { size: 0.55, ly: 0 } },
+  { a: "Sage", d: "sage", k: "slow_orb", fn: "sgxSlowField", o: { size: 8.6, ly: 0.05 } },
+  // Healing Orb: floats at chest height (the fx aura is at y = 1.0 above the caster's feet).
+  { a: "Sage", d: "sage", k: "healing_orb", fn: "sgxHeal", o: { size: 1.05, ly: 0.55 } },
+  // Resurrection: jade column around the body.
+  { a: "Sage", d: "sage", k: "resurrection", fn: "sgxResurrection", o: { height: 2.7, ly: 0 } },
+
+  // ---- Skye ----
+  // Guiding Light: hawk in flight (anchor is the hawk group, moves with the bird).
+  { a: "Skye", d: "skye", k: "guiding_light", fn: "skxHawk", o: { size: 1.1, ly: 0 } },
+  // Seekers: wisp creature (anchor is the wisp group, follows .move()).
+  { a: "Skye", d: "skye", k: "seekers", fn: "skxSeeker", o: { size: 1.15, ly: 0 } }
+]);
+})();
+// made_hooks_G2.js
+(function () {
+var MAD = (0, eval)("this").MAD;
+if (!MAD) return;
+MAD.add([
+  // Reyna: Leer eye orb rides the cast root (b13ReynaLeer moves root along the path; eye faces +Z)
+  { a: "Reyna", d: "reyna", k: "leer", fn: "reyLeerCast", o: { size: 0.95, keepY: true } },
+  // Reyna: Devour soul orb + tether at the soul orb position (arg 0, world position), origin is the orb centre
+  { a: "Reyna", d: "reyna", k: "devour", fn: "reyDevour",
+    at: function (args) { var p = (args && args[0]) || {}; return { x: p.x || 0, y: p.y || 0, z: p.z || 0 }; },
+    ttl: 3.4, o: { k: 1.15, keepY: true } },
+  // Reyna: Dismiss burst around the caster (b13 root at the caster's feet)
+  { a: "Reyna", d: "reyna", k: "dismiss", fn: "reyDismiss", o: { size: 0.95, ly: 1.05, keepY: true } },
+  // Reyna: Empress clawed hands at the cast point, in front of the chest, palms facing +Z
+  { a: "Reyna", d: "reyna", k: "empress", fn: "reyEmpressCast", o: { size: 0.8, ly: 1.15, lz: 0.24 } },
+
+  // KAY/O: FRAG/ment grenade rides the procedural canister group (thrown, bounces)
+  { a: "KAY/O", d: "kayo", k: "frag-ment", fn: "a18KCanister", o: { size: 0.34, ly: 0.02 } },
+  // KAY/O: NULL/cmd overload sphere around the caster (procedural sphere is at y 1.05, radius 0.62)
+  { a: "KAY/O", d: "kayo", k: "null-cmd", fn: "a18KOverload", o: { size: 1.35, ly: 1.05, keepY: true } },
+
+  // Yoru: Fakeout decoy figure rides the decoy root (root moves and turns to the real Yoru's facing)
+  { a: "Yoru", d: "yoru", k: "fakeout", fn: "yoxFakeoutFigure", o: { size: 1.85 } },
+  // Yoru: Blindside orb follows the flying orb group without inheriting its spin
+  { a: "Yoru", d: "yoru", k: "blindside", fn: "yoxBlindsideOrb", world: true, o: { size: 0.9, keepY: true } },
+  // Yoru: Gatecrash portal on the anchor group (billboarded to the camera, portal centre at gy + 1.62)
+  { a: "Yoru", d: "yoru", k: "gatecrash", fn: "yoxGatecrashAnchor", o: { size: 2.1, keepY: true, lz: 0.08 } },
+
+  // Tejo: Special Delivery burst at the target point (explosion is 1.35 s)
+  { a: "Tejo", d: "tejo", k: "special-delivery", fn: "tjxSpecialDeliveryBoom",
+    at: function (args) { var p = (args && args[0]) || {}; return { x: p.x || 0, y: (p.y || 0) + 1.0, z: p.z || 0 }; },
+    ttl: 1.35, world: true, o: { size: 2.2, keepY: true } },
+  // Tejo: Guided Salvo shard burst at the first target point (tjxGuidedSalvo returns an array of strike handles, one per target point)
+  { a: "Tejo", d: "tejo", k: "guided-salvo", fn: "tjxGuidedSalvo",
+    at: function (args) { var pts = (args && args[0]) || []; var py = (typeof player !== "undefined" && player && typeof player.y === "number") ? player.y : 0; return { x: pts[0] || 0, y: py + 1.0, z: pts[1] || 0 }; },
+    ttl: 3.6, world: true, o: { size: 2.4, keepY: true } },
+  // Tejo: Armageddon flame pillar at the middle of the strike line (fx centre at p + dir * 13..16, gy + 1)
+  { a: "Tejo", d: "tejo", k: "armageddon", fn: "tjxArmageddonStart", world: true, o: { size: 2.9, ly: -1.0 } }
+]);
+})();
+// made_hooks_G3.js
+(function () {
+var MAD = (0, eval)("this").MAD;
+if (!MAD) return;
+// Made ability model hooks: Breach, Brimstone, Clove, Fade.
+// Breach / Brimstone / Fade cast visuals run through the b12 look-pass functions (b12Aftershock, b12Flashpoint,
+// b12FaultLine, b12ThunderWave, b12Incendiary, b12Orbital, b12Prowler, b12SeizeOrb/Pool, b12HauntOrb, b12Nightfall);
+// Clove through cvxMeddleBurst / cvxRuse / cvxPickMeUp / cvxNotDeadYet. The fdx* Fade functions stay wired too for
+// the remote / bot rows. All are dfx handles (centerObj / objs[0] anchor, or fx.cx,cy,cz world centre).
+
+// b12FaultLine has no yaw argument: direction (fx, fz) -> yaw captured for the model orientation getter below.
+var MADE_G3 = { faultYaw: 0 };
+(function () {
+  var o = (typeof b12FaultLine === "function") ? b12FaultLine : null;
+  if (o) {
+    b12FaultLine = function (P, fx, fz, nr, L, halfW) {
+      MADE_G3.faultYaw = Math.atan2(-fx, -fz);
+      return o.apply(this, arguments);
+    };
+  }
+})();
+
+// The runtime wraps global functions through window[name]: publish the originals, then sync the bindings after MAD.add.
+try { window.b12Aftershock = b12Aftershock; } catch (e) {}
+try { window.b12Flashpoint = b12Flashpoint; } catch (e) {}
+try { window.b12FaultLine = b12FaultLine; } catch (e) {}
+try { window.b12ThunderWave = b12ThunderWave; } catch (e) {}
+try { window.b12Incendiary = b12Incendiary; } catch (e) {}
+try { window.b12Orbital = b12Orbital; } catch (e) {}
+try { window.cvxMeddleBurst = cvxMeddleBurst; } catch (e) {}
+try { window.cvxRuse = cvxRuse; } catch (e) {}
+try { window.cvxPickMeUp = cvxPickMeUp; } catch (e) {}
+try { window.cvxNotDeadYet = cvxNotDeadYet; } catch (e) {}
+try { window.b12HauntOrb = b12HauntOrb; } catch (e) {}
+try { window.fdxHauntOrb = fdxHauntOrb; } catch (e) {}
+try { window.b12Prowler = b12Prowler; } catch (e) {}
+try { window.fdxProwler = fdxProwler; } catch (e) {}
+try { window.b12SeizePool = b12SeizePool; } catch (e) {}
+try { window.fdxSeizePool = fdxSeizePool; } catch (e) {}
+try { window.b12Nightfall = b12Nightfall; } catch (e) {}
+try { window.fdxNightfall = fdxNightfall; } catch (e) {}
+
+MAD.add([
+  // ---------------- Breach ----------------
+  // C Aftershock: burst out of the wall / ground (b12Aftershock returns the raw fx, world centre = x, gy+1, z)
+  { a: "Breach", d: "breach", k: "aftershock", fn: "b12Aftershock", yawFrom: 3, o: { size: 2.8, ly: -0.95 } },
+  // Q Flashpoint: orange orb in flight on the grp (fx.objs[0]), centred on the orb
+  { a: "Breach", d: "breach", k: "flashpoint", fn: "b12Flashpoint", o: { size: 0.72, keepY: true } },
+  // E Fault Line: card along the line (X axis), world centre = strip mid point at gy+0.4
+  { a: "Breach", d: "breach", k: "fault_line", fn: "b12FaultLine", o: { size: 8.0, ly: -0.38, get yaw() { return MADE_G3.faultYaw; } } },
+  // X Rolling Thunder: wave strip centre (b12ThunderWave: cx, cy, cz world, ry argument 1)
+  { a: "Breach", d: "breach", k: "rolling_thunder", fn: "b12ThunderWave", yawFrom: 1, o: { size: 8.2, ly: -0.35 } },
+
+  // ---------------- Brimstone ----------------
+  // C Incendiary: fire pool at p (a18 cast path calls b12Incendiary(p, r, life))
+  { a: "Brimstone", d: "brimstone", k: "incendiary", fn: "b12Incendiary", world: true, at: function (a) { var p = a[0] || {}; return { x: p.x, y: p.y, z: p.z }; }, o: { size: 3.6, ly: 0.04 } },
+  // X Orbital Strike: target pattern at p (b12Orbital(p, r, opts))
+  { a: "Brimstone", d: "brimstone", k: "orbital_strike", fn: "b12Orbital", world: true, at: function (a) { var p = a[0] || {}; return { x: p.x, y: p.y, z: p.z }; }, o: { size: 6.4, ly: 0.06 } },
+
+  // ---------------- Clove ----------------
+  // C Meddle: blob at the ground root group (fx.objs[0], at p.x, gy, p.z)
+  { a: "Clove", d: "clove", k: "meddle", fn: "cvxMeddleBurst", o: { size: 3.4, ly: 0.02 } },
+  // Q Ruse: dome shell over the smoke (b11Dome objs[0] is the scaled dome mesh: place at p in the world)
+  { a: "Clove", d: "clove", k: "ruse", fn: "cvxRuse", world: true, at: function (a) { var p = a[0] || {}; return { x: p.x, y: p.y, z: p.z }; }, o: { size: 6.8, ly: 0.02 } },
+  // E Pick-me-up: butterfly / motes column at the caster (fx.cx, cy = gy+1.1, cz)
+  { a: "Clove", d: "clove", k: "pick_me_up", fn: "cvxPickMeUp", o: { size: 1.7, ly: -1.08 } },
+  // X Not Dead Yet: jade-purple revival dome (b11Dome, radius 1.6: use p in the world)
+  { a: "Clove", d: "clove", k: "not_dead_yet", fn: "cvxNotDeadYet", world: true, at: function (a) { var p = a[0] || {}; return { x: p.x, y: p.y, z: p.z }; }, o: { size: 3.0, ly: 0.02 } },
+
+  // ---------------- Fade ----------------
+  // C Haunt: eye orb in flight (b12HauntOrb + fdxHauntOrb, grp at the orb centre)
+  { a: "Fade", d: "fade", k: "haunt", fn: "b12HauntOrb", o: { size: 1.0, keepY: true } },
+  { a: "Fade", d: "fade", k: "haunt", fn: "fdxHauntOrb", o: { size: 1.0, keepY: true } },
+  // Q Prowler: hunched shadow creature on the prowler's own root group (at gy, rotation.y = yaw)
+  { a: "Fade", d: "fade", k: "prowler", fn: "b12Prowler", o: { size: 1.35, ly: 0.0 } },
+  { a: "Fade", d: "fade", k: "prowler", fn: "fdxProwler", o: { size: 1.35, ly: 0.0 } },
+  // E Seize: dark tether pool (b12SeizePool + fdxSeizePool, root group at p.x, gy, p.z)
+  { a: "Fade", d: "fade", k: "seize", fn: "b12SeizePool", o: { size: 5.2, ly: 0.02 } },
+  { a: "Fade", d: "fade", k: "seize", fn: "fdxSeizePool", o: { size: 5.2, ly: 0.02 } },
+  // X Nightfall: wave of nightmare shapes (root group at ground, rotation.y = yaw)
+  { a: "Fade", d: "fade", k: "nightfall", fn: "b12Nightfall", o: { size: 9.0, ly: 0.05 } },
+  { a: "Fade", d: "fade", k: "nightfall", fn: "fdxNightfall", o: { size: 9.0, ly: 0.05 } }
+]);
+
+// Point the page's function bindings at the wrapped globals (browser: same binding; audit harness: outer scope).
+try { if (typeof b12Aftershock === "function") b12Aftershock = window.b12Aftershock; } catch (e) {}
+try { if (typeof b12Flashpoint === "function") b12Flashpoint = window.b12Flashpoint; } catch (e) {}
+try { if (typeof b12FaultLine === "function") b12FaultLine = window.b12FaultLine; } catch (e) {}
+try { if (typeof b12ThunderWave === "function") b12ThunderWave = window.b12ThunderWave; } catch (e) {}
+try { if (typeof b12Incendiary === "function") b12Incendiary = window.b12Incendiary; } catch (e) {}
+try { if (typeof b12Orbital === "function") b12Orbital = window.b12Orbital; } catch (e) {}
+try { if (typeof cvxMeddleBurst === "function") cvxMeddleBurst = window.cvxMeddleBurst; } catch (e) {}
+try { if (typeof cvxRuse === "function") cvxRuse = window.cvxRuse; } catch (e) {}
+try { if (typeof cvxPickMeUp === "function") cvxPickMeUp = window.cvxPickMeUp; } catch (e) {}
+try { if (typeof cvxNotDeadYet === "function") cvxNotDeadYet = window.cvxNotDeadYet; } catch (e) {}
+try { if (typeof b12HauntOrb === "function") b12HauntOrb = window.b12HauntOrb; } catch (e) {}
+try { if (typeof fdxHauntOrb === "function") fdxHauntOrb = window.fdxHauntOrb; } catch (e) {}
+try { if (typeof b12Prowler === "function") b12Prowler = window.b12Prowler; } catch (e) {}
+try { if (typeof fdxProwler === "function") fdxProwler = window.fdxProwler; } catch (e) {}
+try { if (typeof b12SeizePool === "function") b12SeizePool = window.b12SeizePool; } catch (e) {}
+try { if (typeof fdxSeizePool === "function") fdxSeizePool = window.fdxSeizePool; } catch (e) {}
+try { if (typeof b12Nightfall === "function") b12Nightfall = window.b12Nightfall; } catch (e) {}
+try { if (typeof fdxNightfall === "function") fdxNightfall = window.fdxNightfall; } catch (e) {}
+})();
+// made_hooks_G4.js
+(function () {
+var MAD = (0, eval)("this").MAD;
+if (!MAD) return;
+// Made ability models: Hush, Iso, Jett, Miks.
+// World placement helpers run inside the page, so they can read dfxGY / jAim / blocked / yaw.
+MAD.add([
+  // ---------------- Hush ----------------
+  // Flow: the made model is the thrown dice; it lands where the dash anchor is (destination ground point).
+  { a: "Hush", d: "hush", k: "flow", fn: "hushxFlow", world: true, ttl: 3.6, o: { size: 0.55 },
+    at: function (args) {
+      var p = args[0] || {}, fxw = 0, fzw = 0, dmax = 17;
+      try { var d = jAim(), l = d ? Math.hypot(d.x, d.z) : 0; if (l > 0.01) { fxw = d.x / l; fzw = d.z / l; } } catch (e) {}
+      if (!fxw && !fzw) { var ay = (typeof yaw === "number") ? yaw : 0; fxw = -Math.sin(ay); fzw = -Math.cos(ay); }
+      var dist = dmax;
+      try { for (var st = 1; st <= dmax; st += 0.5) { if (typeof blocked === "function" && blocked(p.x + fxw * st, p.z + fzw * st, 0.3, (p.y || 0) + 0.3)) { dist = Math.max(1.5, st - 0.8); break; } } } catch (e) {}
+      var ax = p.x + fxw * dist, az = p.z + fzw * dist, gy = p.y || 0;
+      try { gy = dfxGY(ax, az, p.y); } catch (e) {}
+      return { x: ax, y: gy, z: az };
+    } },
+  // Displacement: dice appears at the blink destination.
+  { a: "Hush", d: "hush", k: "displacement", fn: "hushxDisplacement", world: true, ttl: 3.7, o: { size: 0.55 },
+    at: function (args) {
+      var to = args[1] || {}, gy = to.y || 0;
+      try { gy = dfxGY(to.x, to.z, to.y); } catch (e) {}
+      return { x: to.x, y: gy, z: to.z };
+    } },
+  // Suspension: mist dome at the projectile impact point (origin + direction * speed * travelT).
+  { a: "Hush", d: "hush", k: "suspension", fn: "hushxSuspension", world: true, ttl: 5.4, o: { size: 4.6 },
+    at: function (args) {
+      var o = args[0] || {}, d = args[1] || {}, op = args[2] || {}, sp = op.speed || 12, tt = op.travelT || 2;
+      var hx = o.x + d.x * sp * tt, hz = o.z + d.z * sp * tt, gy = o.y || 0;
+      try { gy = dfxGY(hx, hz, o.y); } catch (e) {}
+      return { x: hx, y: gy, z: hz };
+    } },
+
+  // ---------------- Iso ----------------
+  // Contingency: the sliding wall card rides the wall group (root at ground, rotated to the wall plane).
+  { a: "Iso", d: "iso", k: "contingency", fn: "isoxContingency", o: { height: 2.55, ly: 0 } },
+  // Undercut: plated orb rides the projectile group (centred on the orb).
+  { a: "Iso", d: "iso", k: "undercut", fn: "isoxUndercut", o: { size: 2.0, ly: -0.68 } },
+  // Double Tap: shield shell around the caster (root at the caster's feet, facing yaw + PI).
+  { a: "Iso", d: "iso", k: "double_tap", fn: "isoxDoubleTap", o: { size: 2.3, ly: 0 } },
+  // Kill Contract: the violet cage that closes on the target at the cast (root group at ground, effect is a tall pillar).
+  { a: "Iso", d: "iso", k: "kill_contract", fn: "isoxKCCast", o: { size: 9.4, ly: 0 } },
+
+  // ---------------- Jett ----------------
+  // Cloudburst: the smoke dome base sits on the ground at the cloud centre.
+  { a: "Jett", d: "jett", k: "cloudburst", fn: "jfxCbCloud", world: true, ttl: 2.5, o: { size: 6.4 },
+    at: function (args) {
+      var p = args[0] || {}, gy = p.y || 0;
+      try { gy = dfxGY(p.x, p.z, p.y); } catch (e) {}
+      return { x: p.x, y: gy, z: p.z };
+    } },
+  // Tailwind: wind streak at the middle of the dash.
+  { a: "Jett", d: "jett", k: "tailwind", fn: "jfxTailwindDash", world: true, ttl: 0.55, o: { size: 3.0 },
+    at: function (args) {
+      var a = args[0] || {}, b = args[1] || {};
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 0.2, z: (a.z + b.z) / 2 };
+    } },
+  // Updraft: wind base on the ground at the caster.
+  { a: "Jett", d: "jett", k: "updraft", fn: "jfxUpdraft", world: true, ttl: 0.72, o: { size: 2.6 },
+    at: function (args) {
+      var p = args[0] || {}, gy = p.y || 0;
+      try { gy = dfxGY(p.x, p.z, p.y); } catch (e) {}
+      return { x: p.x, y: gy, z: p.z };
+    } },
+
+  // ---------------- Miks ----------------
+  // Bassquake: wave front rides the forward-facing ground group.
+  { a: "Miks", d: "miks", k: "bassquake", fn: "mkxBassquake", o: { size: 7.5, ly: 0 } },
+  // Harmonize: pink/gold tuning shell at the caster's feet.
+  { a: "Miks", d: "miks", k: "harmonize", fn: "mkxHarmonize", world: true, ttl: 8, o: { size: 2.0 },
+    at: function (args) {
+      var p = args[0] || {}, gy = p.y || 0;
+      try { gy = dfxGY(p.x, p.z, p.y); } catch (e) {}
+      return { x: p.x, y: gy, z: p.z };
+    } },
+  // MPulse: pulse disc on the ground group.
+  { a: "Miks", d: "miks", k: "mpulse", fn: "mkxMPulse", o: { size: 11.0, ly: 0 } },
+  // Waveform: violet sound dome at the smoke centre, on the ground.
+  { a: "Miks", d: "miks", k: "waveform", fn: "mkxWaveformSmoke", world: true, ttl: 14, o: { size: 8.0 },
+    at: function (args) {
+      var p = args[0] || {}, gy = p.y || 0;
+      try { gy = dfxGY(p.x, p.z, p.y); } catch (e) {}
+      return { x: p.x, y: gy, z: p.z };
+    } }
+]);
+})();
+// made_hooks_G5.js
+(function () {
+var MAD = (0, eval)("this").MAD;
+if (!MAD) return;
+// Made ability models: Neon, Omen, Phoenix.
+MAD.add([
+  // ---- Neon ----
+  // Fast Lane: two tall side planes along the lane (b14 root local +X = lane direction, wall from X -1.2 to 28.8, height 4.2).
+  // The card is 9 x 2.7 m: height 4.2 -> 14 m long, laid over the first 14 m of the 30 m lane.
+  { a: "Neon", d: "neon", k: "fast_lane", fn: "neoxFastLane", o: { height: 4.2, lx: 5.8 } },
+  // High Gear: body aura around the runner (b14 root stays at 0,0,0; fx.cx/cz follow the runner). First person skips the model.
+  { a: "Neon", d: "neon", k: "high_gear", fn: "neoxHighGear", world: true, o: { size: 1.9 }, at: function (args) {
+      try { if (args[1] && args[1].fp) return null; var gp = typeof args[0] === "function" ? args[0]() : args[0]; if (!gp) return null; return { x: gp.x || 0, y: gp.y || 0, z: gp.z || 0 }; } catch (e) { return null; }
+    } },
+  // Overdrive: electric aura on the caster (root at the caster's feet).
+  { a: "Neon", d: "neon", k: "overdrive", fn: "neoxOverdrive", o: { size: 1.85 } },
+  // Relay Bolt: lightning ball on the flying orb group (fx.objs[0], centre of the projectile).
+  { a: "Neon", d: "neon", k: "relay_bolt", fn: "neoxRelayBolt", o: { size: 0.62, keepY: true } },
+
+  // ---- Omen ----
+  // Dark Cover: smoke dome on the dome core (root at the dome centre gy + 0.86 R, core radius 0.72 R). Model radius 1 m -> k 2.95,
+  // ly -3.53 (0.86 * 4.1) puts its bottom on the ground under the dome centre.
+  { a: "Omen", d: "omen", k: "dark_cover", fn: "omxCoverDome", o: { k: 2.95, ly: -3.53 } },
+  // From the Shadows: portal disc standing at the target (root at the ground point, 2.2 m tall figure there).
+  { a: "Omen", d: "omen", k: "from_the_shadows", fn: "omxShadowsTP", o: { size: 2.2, ly: 0.15 } },
+  // Paranoia: shadow bolt flying forward (root local +Z is forward, model long axis +X -> yaw -90 deg).
+  { a: "Omen", d: "omen", k: "paranoia", fn: "omxParanoiaBolt", o: { size: 1.5, keepY: true, yaw: -Math.PI / 2 } },
+  // Shrouded Step: apparition at the placed mark (world fx at gy + 0.8) and at the vanish / arrive bursts (root at the ground).
+  { a: "Omen", d: "omen", k: "shrouded_step", fn: "omxStepMark", o: { size: 2.2, ly: -0.8 } },
+  { a: "Omen", d: "omen", k: "shrouded_step", fn: "omxStepVanish", o: { size: 1.9 } },
+  { a: "Omen", d: "omen", k: "shrouded_step", fn: "omxStepArrive", o: { size: 1.9 } },
+
+  // ---- Phoenix ----
+  // Blaze: flame wall card (2.8 x 1.25 m plane in XY) at the wall centre (fx at gy + H/2, H = 2.2). Yaw is set per cast in the
+  // wrapper below from the wall direction so the card lies along the wall.
+  { a: "Phoenix", d: "phoenix", k: "blaze", fn: "phxBlaze", o: { height: 2.2, ly: -1.1, yaw: 0 } },
+  // Curveball: flare orb in flight and at its pop.
+  { a: "Phoenix", d: "phoenix", k: "curveball", fn: "phxCurveFlight", o: { size: 0.5, keepY: true } },
+  { a: "Phoenix", d: "phoenix", k: "curveball", fn: "phxCurvePop", o: { size: 1.0, keepY: true } },
+  // Hot Hands: fireball at the centre of the fire pool (root is the ground plane mesh, so place from the pool centre and let
+  // the runtime follow the ground plane).
+  { a: "Phoenix", d: "phoenix", k: "hot_hands", fn: "phxHotHands", o: { size: 1.3 }, at: function (args) {
+      try { var c = args[0] || {}; return { x: c.x || 0, y: (typeof c.y === "number" ? c.y : 0), z: c.z || 0 }; } catch (e) { return null; }
+    } },
+  // Run It Back: ember figure at the return mark, on the player's return form, and at the return / death bursts.
+  { a: "Phoenix", d: "phoenix", k: "run_it_back", fn: "phxRibMarker", o: { size: 1.3, ly: -0.5 } },
+  { a: "Phoenix", d: "phoenix", k: "run_it_back", fn: "phxRibForm", o: { size: 1.75, ly: 0.02 } },
+  { a: "Phoenix", d: "phoenix", k: "run_it_back", fn: "phxRibReturn", o: { size: 1.5, keepY: true } },
+  { a: "Phoenix", d: "phoenix", k: "run_it_back", fn: "phxRibDeath", o: { size: 1.5, keepY: true } }
+]);
+
+// Per-cast wall direction for Blaze: the card's local X must point along the wall (dir.x, dir.z).
+(function () {
+  try {
+    if (typeof phxBlaze === "function" && !phxBlaze.__madYaw) {
+      var inner = phxBlaze;
+      var w = function (o, dir, len, o2) {
+        try {
+          if (dir && (typeof dir.x === "number" || typeof dir.z === "number")) {
+            for (var i = 0; i < MAD.hooks.length; i++) { var e = MAD.hooks[i]; if (e.a === "Phoenix" && e.k === "blaze" && e.fn === "phxBlaze") e.o.yaw = Math.atan2(-(dir.z || 0), dir.x || 0); }
+          }
+        } catch (er) {}
+        return inner.apply(this, arguments);
+      };
+      w.__madYaw = 1;
+      phxBlaze = w;
+    }
+  } catch (er) {}
+  var G = (0, eval)("this");
+  // High Gear: keep the aura model on the runner (the b14 effect stores the runner's ground position in fx.cx / fx.cz).
+  (G.XHK || (G.XHK = [])).push(function () {
+    try {
+      if (!MAD.live || !MAD.live.length) return;
+      for (var i = 0; i < MAD.live.length; i++) {
+        var r = MAD.live[i];
+        if (r && r.root && r.root.name === "made-high_gear" && r.fx && !r.fx.__dead) {
+          var gy = 0;
+          try { gy = typeof dfxGY === "function" ? dfxGY(r.fx.cx, r.fx.cz, (typeof player !== "undefined" && player) ? player.y : 0) : 0; } catch (er) {}
+          r.root.position.set(r.fx.cx || 0, gy, r.fx.cz || 0);
+        }
+      }
+    } catch (er) {}
+  });
+})();
+})();
+// made_hooks_G6.js
+(function () {
+var MAD = (0, eval)("this").MAD;
+if (!MAD) return;
+var HOOKS = [
+  // Veto C Crosscut: ground vortex fx with fx.objs[0] = rotated ground disc (do not parent a vertical
+  // model to it), so place the model at the cast point on the ground, removed when the fx ends.
+  { a: "Veto", d: "veto", k: "crosscut", fn: "vtxCrosscut",
+    at: function (args) { var p = args[0] || {}; return { x: p.x, y: (p.y || 0), z: p.z }; },
+    o: { size: 2.8 } },
+  // Veto Q Chokehold: fx.centerObj root sits at gy + 1.05 (its pool ring is at local y -1.02).
+  // The model is a round 2.3 m trap panel facing +Z (0.84 thick): lay it flat on the ground
+  // (rx -90, kept centred) and drop its centre to the ground: centre = root.y + ly, half thickness 0.42*(1.9/2.3).
+  { a: "Veto", d: "veto", k: "chokehold", fn: "vtxChokehold",
+    o: { size: 1.9, rx: -Math.PI / 2, keepY: true, ly: -0.703 } },
+  // Veto E Interceptor: fx.objs[0] root sits on the ground, already turned to face the caster's player.
+  // Small tripod sensor (~0.5 m in the fx): the 1.74 m model is scaled to about 0.95 m tall.
+  { a: "Veto", d: "veto", k: "interceptor", fn: "vtxInterceptor",
+    o: { height: 0.95, ly: 0.02 } },
+  // Veto X Evolution: dome aura around the caster (b11Dome fx; do not parent to the growing dome mesh).
+  // Place the 2.57 m wide aura model at the caster's feet (args[0] = p), removed when the fx ends.
+  { a: "Veto", d: "veto", k: "evolution", fn: "vtxEvolution",
+    at: function (args) { var p = args[0] || {}; return { x: p.x, y: (p.y || 0), z: p.z }; },
+    o: { size: 2.6 } },
+  // Viper X Viper's Pit: a18Petals(m) is only called for the Pit smoke mesh (offline cast, relayed cast
+  // and online rows). The smoke mesh m is scaled to pr / 4 while the Pit grows; the model is a radius 4
+  // dome centred on its origin, so as a child with no rescale it follows the Pit radius exactly.
+  { a: "Viper", d: "viper", k: "vipers_pit", fn: "a18Petals",
+    o: { keepY: true } },
+  // Vyse E Arc Rose: b14 fx.centerObj root sits on the ground and grows/dies by scaling.
+  // Child in local space: the 1.01 m rose (upright, +Z face) scales with the root.
+  { a: "Vyse", d: "vyse", k: "arc_rose", fn: "vyxArcRose",
+    o: { size: 1.25, ly: 0.02 } },
+  // Vyse Q Shear: b14 fx.centerObj root sits at the wall START (p - wallDir * L / 2), yawed along the wall,
+  // so local +x runs down the wall for L (5 m in the casts). The 6.3 x 2.2 m wall card is centred at
+  // lx = L / 2 and scaled to about 5.4 m long (1.9 m tall), standing on the ground.
+  { a: "Vyse", d: "vyse", k: "shear", fn: "vyxShear",
+    o: { size: 5.4, lx: 2.5 } },
+  // Waylay X Convergent Paths: b14 root sits on the ground at the cast point, yawed; local -z is the lane
+  // ahead. The 7.2 m lane gateway model is laid along the first 7 m of the lane.
+  { a: "Waylay", d: "waylay", k: "convergent", fn: "wayxConvergentPaths",
+    o: { size: 7.2, lz: -3.5 } },
+  // Waylay Q Lightspeed: b14 root flies along the dash line at chest height (fx.objs[0]); the comet model
+  // stays centred on the root and shrinks with its scale.
+  { a: "Waylay", d: "waylay", k: "lightspeed", fn: "wayxLightspeed",
+    o: { size: 1.5, keepY: true } },
+  // Waylay E Refract: the placed beacon (b14 fx.centerObj root on the ground). The 2.3 x 3.4 m beacon card
+  // stands on the ground, scaled to 2.8 m tall.
+  { a: "Waylay", d: "waylay", k: "refract", fn: "wayxRefractBeacon",
+    o: { height: 2.8, ly: 0.02 } },
+  // Waylay C Saturate: the b14 root only carries the lobbed projectile (root.visible false after landing),
+  // so place the 5.2 m saturate zone at the landing point args[1] on the ground; removed when the fx ends.
+  { a: "Waylay", d: "waylay", k: "saturate", fn: "wayxSaturate",
+    at: function (args) { var p = args[1] || {}; return { x: p.x, y: (p.y || 0), z: p.z }; },
+    o: { size: 6.0, keepY: true, ly: 3.0 } }
+];
+
+// The game code lives in an IIFE, so the page functions are scope bindings, not window properties:
+// hand them to MAD through window and write MAD's wrappers back into this scope.
+(function () {
+  var G = (0, eval)("this");
+  if (!G.MAD) return;
+  var N = ["vtxCrosscut", "vtxChokehold", "vtxInterceptor", "vtxEvolution", "a18Petals", "vyxArcRose", "vyxShear", "wayxConvergentPaths", "wayxLightspeed", "wayxRefractBeacon", "wayxSaturate"];
+  var refs = {};
+  for (var i = 0; i < N.length; i++) { try { var f = eval(N[i]); if (typeof f === "function") { refs[N[i]] = f; G[N[i]] = f; } } catch (e) {} }
+  try { MAD.add(HOOKS); } finally {
+    for (var j = 0; j < N.length; j++) {
+      var nm = N[j];
+      if (!refs[nm] || typeof G[nm] !== "function" || G[nm] === refs[nm]) continue;
+      try { eval(nm + " = G[nm]"); } catch (e) {}
+    }
+  }
+})();
+})();
+// ---- END MADE MODELS ----
 xReady = true; // every mode is initialised; lobby launches may now start them
 { let rb = null; try { rb = sessionStorage.getItem("vs.retry"); sessionStorage.removeItem("vs.retry"); } catch (e) {} // Retry on the engine error reloaded the page: relaunch the same mode
   if (rb) setTimeout(() => { const b = $(rb); if (b) b.click(); }, 300); }

@@ -151,6 +151,14 @@ else:
 ama='// ---- ABILITY MODELS ----';amb='// ---- END ABILITY MODELS ----'
 if ama in s:s=s[:s.index(ama)]+s[s.index(amb)+len(amb):]
 block+='\n'+ama+'\n'+(root/'work/ability_models_runtime.js').read_text().rstrip('\n')+'\n'+amb
+# Made ability models (work/made_models_runtime.js + work/made_hooks_*.js): the made glb models under models/made on cast / placed fx.
+mma='// ---- MADE MODELS ----';mmb='// ---- END MADE MODELS ----'
+if mma in s:s=s[:s.index(mma)]+s[s.index(mmb)+len(mmb):]
+_mad=[(root/'work/made_models_runtime.js').read_text().rstrip('\n')]
+for _f in sorted((root/'work').glob('made_hooks_*.js')):
+ _t=_f.read_text().strip()
+ if _t:_mad.append('// '+_f.name+'\n(function () {\nvar MAD = (0, eval)("this").MAD;\nif (!MAD) return;\n'+_t+'\n})();')
+block+='\n'+mma+'\n'+'\n'.join(_mad)+'\n'+mmb
 mark='xReady = true; // every mode is initialised; lobby launches may now start them';s=s.replace(mark,block+'\n'+mark)
 if '<script src="models/valorant/manifest.js"></script>' not in s:s=s.replace('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>','<script src="models/valorant/manifest.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>')
 # Find the actual three script tag, which may use an onerror handler.
