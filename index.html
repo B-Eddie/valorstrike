@@ -11756,7 +11756,7 @@ function jUnreveal() { J.rv.forEach((b) => { (b.rvO || []).forEach((o) => o.pare
 const XRCN = { pulses: [0.9, 2.5], radius: 30, reveal: 0.75, g: 0 }, XRCN_V = [new THREE.Vector3(), new THREE.Vector3()];
 function xRcnSees(p, x, y, z) { return Math.hypot(x - p.x, z - p.z) < XRCN.radius && los(XRCN_V[0].set(p.x, p.y + 0.5, p.z), XRCN_V[1].set(x, y, z)); }
 function xRcnRings(p, en) { try { svxReconPulse(p, en); return; } catch (e) {} [[15, 0.9], [9, 0.6]].forEach(([g, t], i) => { const m = jM(xRcnGeo, xAdd((en ? "ercn" : "rcn") + i, en ? 0xff5a2a : 0x3fb4ff, 0.85 - i * 0.25)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.12 + i * 0.02, p.z); jFx(m, t).g = g; }); }
-function jReveal(p) { const g = XRCN.g; p = p.clone(); XRCN.pulses.forEach((t) => setTimeout(() => { if (g === XRCN.g) jRcnPulse(p); }, t * 1000)); }
+function jReveal(p, a) { const g = XRCN.g; p = p.clone(); XRCN.pulses.forEach((t) => setTimeout(() => { if (g === XRCN.g && !(a && a.dead)) jRcnPulse(p); }, t * 1000)); }
 function jRcnPulse(p) {
   jUnreveal(); J.rvT = XRCN.reveal;
   J.rv = bots.filter((b) => b.alive && b.g && xRcnSees(p, b.g.position.x, b.g.position.y + 1.2, b.g.position.z));
@@ -11900,7 +11900,7 @@ function svKey(code) {
   if (code === "KeyC") {
     if (J.dr) return drEnd();
     if (J.c < 1 || J.cd.c > 0) return no(); J.c--; J.cd.c = 0.6;
-    try { svxOwlLaunch(pEye(), jAim()); } catch (e) {} J.dr = { x: player.x, y: player.y + 1.4, z: player.z, t: XOWL.life, dcd: 0, yw: yaw, pt: pitch }; fireHeld = false; setScope(false);
+    try { svxOwlLaunch(pEye(), jAim()); } catch (e) {} J.dr = { x: player.x, y: player.y + 1.4, z: player.z, t: XOWL.life, dcd: 0, yw: yaw, pt: pitch, hp: XOWL.hp || 100 }; fireHeld = false; setScope(false);
     $("xDr").classList.add("on"); say("Owl Drone · WASD fly · click dart · C to return", 1400); blip(500, 0.2, "sine", 0.15); SFX.ab("drone"); return;
   }
   if (J.dr) return;
@@ -11973,7 +11973,7 @@ function jFxTick(dt) { try { blzTick(dt); } catch (e) {} try { xAbFxSync(dt); } 
     a.t += dt; xBoltMove(a); if (a.t < a.dur) return true; jRel(a.m);
     if (a.kind === "dart") { if (a.tg && a.tg.alive) drTag(a.tg); }
     else if (a.kind === "erecon") enRecon(a.b);
-    else if (a.kind === "recon") jReveal(a.b);
+    else if (a.kind === "recon") { a.dead = false; a.hp = XSHOOT.recon; (J.rbolts = J.rbolts || []).push({ p: a.b.clone(), hp: XSHOOT.recon, dead: false, g: XRCN.g }); jReveal(a.b, J.rbolts[J.rbolts.length - 1]); }
     else { blip(160, 0.3, "square", 0.2); try { svxShockBurst(a.b); } catch (e) { const m = jM(smokeGeo, fireMat(0x7fd8ff, 0.4)); m.scale.setScalar(0.75); m.position.copy(a.b); jFx(m, 0.35); } const F = XPAR2.shock; if (a.own) { if (!a.nd) mpAreaHit(a, a.b.x, a.b.z, F.outer, F.max, "Shock Bolt", null, (d) => xAoeFall(d, F)); } else { bots.forEach((b) => { if (!b.alive) return; const d = PF_B.set(b.g.position.x, 1, b.g.position.z).distanceTo(a.b); if (d < F.outer) jHit(b, xAoeFall(d, F), "Shock Bolt"); }); xFFArea("You", false, "Shock Bolt", F.max, (x, z) => { const d = PF_B.set(x, 1, z).distanceTo(a.b); return d < F.outer && xAoeFall(d, F) / F.max; }); } } // 75 inside 1.5 m -> 1 at 4 m (XPAR2.shock)
     return false;
   });
@@ -12070,7 +12070,7 @@ function ryLeerGet() {
   }
   g.userData.mats.forEach(([m, o]) => (m.opacity = o)); g.scale.setScalar(0.01); return g;
 }
-function ryLeerLook(l) { const g = l.m, k = Math.min(1, l.t / 0.25), f = l.t > 1.7 ? Math.max(0, (2 - l.t) / 0.3) : 1;
+function ryLeerLook(l) { const g = l.m, k = Math.min(1, l.t / 0.25), f = l.dead ? 1 : (l.t > 1.7 ? Math.max(0, (2 - l.t) / 0.3) : 1);
   g.scale.setScalar(k * (1 + 0.06 * Math.sin(l.t * 14))); g.lookAt(pEyeTo(PE_V)); g.userData.mats.forEach(([m, o]) => (m.opacity = o * f)); }
 // Reyna Leer (wiki Leer: "cast a fixed distance from Reyna's casting position and can travel through terrain. This distance can be reduced if cast
 // into terrain, causing the eye to deploy at a shorter distance until it is no longer within terrain"; deployment distance 10 m): the eye's spot =
@@ -12119,7 +12119,7 @@ function sgTick(dt) {
   prune(J.so, (s) => { s.t -= dt; s.m.material.opacity = 0.9 * Math.min(1, s.t / 0.5); if (s.t > 0) return true; try { reyEnd(s.rx); } catch (e) {} jRel(s.m); return false; });
   prune(J.leer, (l) => {
     l.t += dt; l.m.position.lerpVectors(l.a, l.b, Math.min(1, l.t / 0.4)); ryLeerLook(l); const p = l.m.position;
-    if (l.t >= xWf("leer")) bots.forEach((b) => { /* wiki windup 0.4 s from FIRE */ if (!b.alive) return; const bp = PF_A.set(b.g.position.x, 1.6, b.g.position.z), ry = b.g.rotation.y, vx = p.x - bp.x, vz = p.z - bp.z, d = Math.hypot(vx, vz) || 0.01;
+    if (!l.dead && l.t >= xWf("leer")) bots.forEach((b) => { /* wiki windup 0.4 s from FIRE */ if (!b.alive) return; const bp = PF_A.set(b.g.position.x, 1.6, b.g.position.z), ry = b.g.rotation.y, vx = p.x - bp.x, vz = p.z - bp.z, d = Math.hypot(vx, vz) || 0.01;
       if (d < 30 && (vx * Math.sin(ry) + vz * Math.cos(ry)) / d > 0.3 && los(bp, PF_B.copy(p))) b.blind = Math.max(b.blind || 0, 2); });
     if (l.t < xWf("leer") + XLEER) return true; scene.remove(l.m); return false;
   });
@@ -13200,7 +13200,7 @@ function drFloor(x, z, y) { const g = groundAt(x, z, 0.25, y); return Number.isF
 // Owl Drone flight (valorant.fandom.com/wiki/Owl_Drone, qa-32): 7 s, a dart every 5 s (dart cooldown, as many darts as the flight
 // allows), the flight ends early when Sova's body takes damage (drHurt), 0.3 .. 4.5 m over the floor under the drone. Cypher Spycam dart (wiki Spycam): a ping every 2 s from impact until removed (here: until the target dies or the round ends, 1 s reveals; no removal channel). Same as
 // the server (DEV.owl / DEV.spycam). Pings carry the round token (XRCN.g) and stop once the target is dead.
-const XOWL = { pings: [1.6, 3.4], reveal: 0.6, life: 7, cd: 5, lo: 0.3, hi: 4.5 }, XSPY = { every: 2, reveal: 1, remove: 1.85, reach: 20, deploy: 1.15, cd: 6 }; // Spycam: every 2 s until removed (wiki 1.85 s removal channel: xDartRmTick; = server DEV.spycam)
+const XOWL = { pings: [1.6, 3.4], reveal: 0.6, life: 7, cd: 5, lo: 0.3, hi: 4.5, hp: 100 }, XSPY = { every: 2, reveal: 1, remove: 1.85, reach: 20, deploy: 1.15, cd: 6 }; // Spycam: every 2 s until removed (wiki 1.85 s removal channel: xDartRmTick; = server DEV.spycam)
 const XDRT = []; // live offline Spycam darts in bots: { b, g, rm, off }
 function xDartLoop(b, every, rv) { const g = XRCN.g, d = { b, g, rm: 0, off: 0 }, ping = () => { if (d.off || g !== XRCN.g || !b.alive || !running) return; xHfRv([b], rv); setTimeout(ping, every * 1000); }; XDRT.push(d); ping(); return d; }
 // Spycam dart removal (wiki Spycam: 1.85 s channel): a darted bot channels it while it has no enemy in sight (b.see falsy), the server bots' rule (spike.js botDartRemove); sighting an enemy restarts it. Removed: no more pings.
@@ -13370,7 +13370,7 @@ function xBSwClr() { while (XBSW.length) xBSwGone(XBSW[XBSW.length - 1]); }
 // the gun's rate: body damage by distance (wDmg), shot sound and tracer, through each device's own damage path (sgDmg /
 // xBSwDmg, T.hp / o.hp, which their ticks remove at 0). Replaces the old abstract 12 HP/s turret drain (okHitBy, still used
 // for Lockdown). en: the shooter is on the enemy team (shoots the player's team's utility), else an ally (enemy utility).
-const XSHOOT = { boombot: 60, turret: 100, alarmbot: 20, barrier: 600, wingman: 60 }; // wingman: Gekko's Spike-errand Wingman (server devices.js SHOOT.wingman 60 HP), shot while it runs to the site
+const XSHOOT = { boombot: 60, turret: 100, alarmbot: 20, barrier: 600, wingman: 60, leer: 60, recon: 20, owl: 100 }; // Leer 60, Recon Bolt 20, Owl Drone 100 // wingman: Gekko's Spike-errand Wingman (server devices.js SHOOT.wingman 60 HP), shot while it runs to the site
 function xUtilCands(en) { const L = xUtilCands.L || (xUtilCands.L = []); L.length = 0; const add = (kind, o, q, hit) => L.push({ kind, o, x: q.x, y: q.y || 0, z: q.z, hit, d: 0, los: false, blocking: false });
   if (en && J.sw && J.sw.hp > 0) add("barrier", J.sw, J.sw.p, (n, si) => sgDmg(n, true, si));
   for (const w of XBSW) if (!w.en === en && w.hp > 0) add("barrier", w, w.p, (n, si) => xBSwDmg(w, n, si));
@@ -13378,6 +13378,9 @@ function xUtilCands(en) { const L = xUtilCands.L || (xUtilCands.L = []); L.lengt
   for (const T of XBTU) if (!T.en === en && T.hp > 0) add("turret", T, T.p, (n) => { T.hp -= n; });
   if (en && J.ab && J.ab.p) { if (J.ab.hp == null) J.ab.hp = XSHOOT.alarmbot; add("alarmbot", J.ab, J.ab.p, (n) => { const A = J.ab; if (!A) return; A.hp -= n; if (A.hp <= 0) { okRm(A); J.ab = null; say("Alarmbot destroyed", 800); } }); }
   for (const o of RS.bb) if (!o.en === en && o.wu == null && (o.hp == null ? (o.hp = XSHOOT.boombot) : o.hp) > 0) add("boombot", o, o.m.position, (n) => { o.hp -= n; });
+  if (en) { for (const l of J.leer || []) if (l && l.m && (l.hp == null ? (l.hp = XSHOOT.leer) : l.hp) > 0) add("leer", l, l.m.position, (n) => { l.hp -= n; if (l.hp <= 0 && !l.dead) { l.dead = true; say("Leer destroyed", 800); SFX.ab("leer"); } });
+    if (J.rbolts) for (const b of J.rbolts) if (!b.dead && b.g === XRCN.g) add("recon", b, b.p, (n) => { b.hp -= n; if (b.hp <= 0 && !b.dead) { b.dead = true; jUnreveal(); say("Recon Bolt destroyed", 800); } });
+    if (J.dr && !J.dr.tb && (J.dr.hp == null ? (J.dr.hp = XSHOOT.owl) : J.dr.hp) > 0) add("owl", J.dr, { x: J.dr.x, y: J.dr.y, z: J.dr.z }, (n) => { J.dr.hp -= n; if (J.dr.hp <= 0) { say("Owl Drone destroyed", 800); drEnd(); } }); }
   if (en && J.a18fx) for (const f of J.a18fx) if (f.wing && f.kind === "seeker" && f.tg && f.tg.alive && f.p && (f.hp == null ? (f.hp = XSHOOT.wingman) : f.hp) > 0) add("wingman", f, { x: f.p.x, y: f.p.y - 0.5, z: f.p.z }, (n) => { f.hp -= n; if (f.hp <= 0) { f.tg = { alive: false }; const sp = FV.sp; if (sp && sp.wpl) sp.wpl = null; say("Wingman destroyed", 900); } }); // a shot-down Wingman ends its errand: the carrier plants the Spike himself (server wingOrphan)
   return L; }
 // a barrier across the bot's way: on the line to where it is heading (b.xUg) within 14 m, or the bot pressed against it
