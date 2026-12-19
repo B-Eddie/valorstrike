@@ -45990,9 +45990,9 @@ function b14WayLightspeed(o, d, opts) { try {
   pinkM.opacity = 0.55; cyanM.opacity = 0.55;
   const gl = b14Spr(fx, root, "flare1", 0xffe0a0, 0.9, 0.82, 0, 0, 0), st = b14Spr(fx, root, "star3", 0xfffff0, 0.9, 0.5, 0, 0, 0), mg = b14Spr(fx, root, "magic5", 0xffd27a, 0.6, 1.15, 0, 0, 0);
   const L = {}; for (const [k, t, b, m] of [["st", "star3", "add", 100], ["mg", "magic5", "add", 100], ["sp", "spark4", "add", 90], ["sm", "vapor2", "norm", 30]]) L[k] = dfxLayer(fx, t, b, "bill", m, false);
-  for (let i = 0; i < 30; i++) { const k = 0.03 + 0.95 * dfxRnd(i * 2.3 + 1), x = from.x + dir.x * LEN * k + (dfxRnd(i * 3.1 + 2) - 0.5) * 0.32, y = y0 + (dfxRnd(i + 4) - 0.5) * 0.42, z = from.z + dir.z * LEN * k + (dfxRnd(i * 4.7 + 5) - 0.5) * 0.32, c = i % 3 === 0 ? [1.0, 0.55, 0.86] : (i % 3 === 1 ? [0.6, 0.92, 1.0] : [1.0, 0.86, 0.5]);
-    b13Card(i % 2 ? L.st : L.mg, x, y, z, dir.x * 2.2, 0.15, dir.z * 2.2, T0 + 0.02 + k * 0.08, 0.64, 0.5, 0.1, c[0], c[1], c[2], 0.92, { rot: k * 5, rspd: 1.6, fo: 0.4, shrink: 0.5, ax: 0.5, ay: 2.2 }); }
-  for (let i = 0; i < 18; i++) { const k = 0.05 + 0.9 * dfxRnd(i * 1.7 + 3), x = from.x + dir.x * LEN * k + (dfxRnd(i * 5.1 + 2) - 0.5) * 1.1, y = y0 + (dfxRnd(i * 2.9 + 4) - 0.5) * 1.0, z = from.z + dir.z * LEN * k + (dfxRnd(i * 4.3 + 5) - 0.5) * 1.1; b13Card(L.mg, x, y, z, dir.x * 1.8, 0.2, dir.z * 1.8, T0 + 0.025 + k * 0.1, 0.74, 0.56, 0.08, 1.0, 0.86, 0.5, 0.82, { rot: k * 4, rspd: 1.8, fo: 0.4, shrink: 0.5, ax: 1, ay: 1 }); }
+  for (let i = 0; i < 30; i++) { const k = 0.16 + 0.82 * dfxRnd(i * 2.3 + 1), x = from.x + dir.x * LEN * k + (dfxRnd(i * 3.1 + 2) - 0.5) * 0.24, y = y0 + (dfxRnd(i + 4) - 0.5) * 0.32, z = from.z + dir.z * LEN * k + (dfxRnd(i * 4.7 + 5) - 0.5) * 0.24, c = i % 3 === 0 ? [1.0, 0.58, 0.86] : (i % 3 === 1 ? [1.0, 0.86, 0.5] : [1.0, 0.92, 0.7]); const useSt = i % 4 === 3 && k > 0.4;
+    b13Card(useSt ? L.st : L.mg, x, y, z, dir.x * 2.0, 0.14, dir.z * 2.0, T0 + 0.02 + k * 0.08, useSt ? 0.4 : 0.46, useSt ? 0.32 : 0.5, 0.08, c[0], c[1], c[2], 0.88, { rot: k * 5, rspd: 1.6, fo: 0.4, shrink: 0.5, ax: 0.5, ay: useSt ? 1.8 : 2.2 }); }
+  for (let i = 0; i < 18; i++) { const k = 0.14 + 0.82 * dfxRnd(i * 1.7 + 3), x = from.x + dir.x * LEN * k + (dfxRnd(i * 5.1 + 2) - 0.5) * 0.8, y = y0 + (dfxRnd(i * 2.9 + 4) - 0.5) * 0.7, z = from.z + dir.z * LEN * k + (dfxRnd(i * 4.3 + 5) - 0.5) * 0.8; b13Card(L.mg, x, y, z, dir.x * 1.8, 0.2, dir.z * 1.8, T0 + 0.025 + k * 0.1, 0.46, 0.36, 0.07, 1.0, 0.88, 0.56, 0.76, { rot: k * 4, rspd: 1.8, fo: 0.4, shrink: 0.5, ax: 1, ay: 1 }); }
   b14Spray(L.sp, from.x + dir.x * LEN * 0.88, y0, from.z + dir.z * LEN * 0.88, T0 + 0.03, 34, 9.0, [1.0, 0.58, 0.86], [0.64, 0.92, 1.0], 0.3, 0.055, 0.5, 2.0);
   for (let i = 0; i < 8; i++) { const k = 0.15 + i * 0.1; b13Card(L.sm, from.x + dir.x * LEN * k, y0 - 0.2, from.z + dir.z * LEN * k, dir.x * 1.4, 0.2, dir.z * 1.4, T0 + 0.02 + k * 0.06, 0.42, 0.8, 1.8, 1.0, 0.9, 0.66, 0.3, { rot: k * 4, rspd: 0.6, fo: 0.55, shrink: 0.45 }); }
   fx.tick = function (dt, age) { const k = Math.min(1, age / 0.55), die = Math.max(0, Math.min(1, (0.8 - age) / 0.35)); root.position.set(from.x + dir.x * LEN * (0.1 + 0.9 * k), y0 + Math.sin(k * 3.14) * 0.12, from.z + dir.z * LEN * (0.1 + 0.9 * k)); root.visible = die > 0.01; const sc = Math.max(0.05, Math.min(1, age / 0.08)) * die; root.scale.set(Math.max(0.05, sc), Math.max(0.05, sc), Math.max(0.05, sc)); gl.material.opacity = 0.9 * die; st.material.opacity = 0.9 * die; mg.material.opacity = 0.6 * die; goldM.opacity = 0.95 * die; whiteM.opacity = die; pinkM.opacity = 0.75 * die; cyanM.opacity = 0.75 * die; };
@@ -46376,6 +46376,50 @@ function b14VySteelGarden(p, r, seconds) { try {
   b14Done(fx); return dfxHandle(fx); } catch (e) { dfxErr(e); return null; } }
 
 /* ---- B14 LOOK PASS END ---- */
+/* ---- B15 LOOK PASS BEGIN ---- */
+// Deadlock Sonic Sensor: B6 adds the floor disc and hides the older wall-sensor placeholder once, but the old tick sets
+// its group visible again each frame and the loaded sonic-sensor model is added to the scene at the placeholder's
+// +2.65 m height (a second sensor floated above the floor disc). Keep the old placeholder objects hidden for the
+// whole life of the handle and sit the loaded model on the floor disc.
+(function () {
+  try {
+    if (typeof dlxSonicSensor !== "function" || dlxSonicSensor.__b15Son) return;
+    var b15SonicOld = dlxSonicSensor;
+    function b15SonicSensor(p, seconds) {
+      var h = b15SonicOld.apply(this, arguments);
+      var px = p && Number.isFinite(p.x) ? p.x : null, pz = p && Number.isFinite(p.z) ? p.z : null;
+      var gy = px !== null && pz !== null && typeof dfxGY === "function" ? dfxGY(px, pz, p.y || 0) : (p && p.y || 0);
+      try {
+        var fx = h && h.fx, objs = fx && fx.objs;
+        if (objs && objs.length) for (var i = 0; i < objs.length; i++) {
+          var o = objs[i]; if (!o) continue;
+          try { Object.defineProperty(o, "visible", { configurable: true, enumerable: true, get: function () { return false; }, set: function () {} }); }
+          catch (e) { o.visible = false; }
+        }
+        if (fx && typeof fx.tick === "function" && px !== null && pz !== null) {
+          var b15Tick = fx.tick;
+          fx.tick = function (dt, age) {
+            try {
+              var live = (typeof KAD !== "undefined" && KAD && KAD.live) || [];
+              for (var j = 0; j < live.length; j++) {
+                var r = live[j];
+                if (r && r.dev === "sonic-sensor" && r.root && !r.__b15fix) {
+                  var rp = r.root.position;
+                  if (Math.abs(rp.x - px) < 0.35 && Math.abs(rp.z - pz) < 0.35) { r.root.position.set(px, gy + 0.07, pz); r.__b15fix = 1; }
+                }
+              }
+            } catch (e) {}
+            return b15Tick.apply(this, arguments);
+          };
+        }
+      } catch (e) {}
+      return h;
+    }
+    b15SonicSensor.__b15Son = 1;
+    dlxSonicSensor = b15SonicSensor;
+  } catch (e) {}
+})();
+/* ---- B15 LOOK PASS END ---- */
 
 
 // ---- END ABILITY PREVIEW ----
