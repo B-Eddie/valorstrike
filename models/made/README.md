@@ -26,6 +26,12 @@ Nothing here is wired into the game yet.
 | Special Delivery | Tejo | Q | models/made/tejo/special-delivery/special-delivery.glb | 1561 | built, awaiting review |
 | Guided Salvo | Tejo | E | models/made/tejo/guided-salvo/guided-salvo.glb | 2280 | built, awaiting review |
 | Armageddon | Tejo | X | models/made/tejo/armageddon/armageddon.glb | 2488 | built, awaiting review |
+| Guiding Light | Skye | E | models/made/skye/guiding_light/guiding_light.glb | 5672 | built, awaiting review |
+| Seekers | Skye | X | models/made/skye/seekers/seekers.glb | 5706 | built, awaiting review |
+| Gravity Well | Astra | C | models/made/astra/gravity_well/gravity_well.glb | 9544 | built, awaiting review |
+| Nova Pulse | Astra | Q | models/made/astra/nova_pulse/nova_pulse.glb | 9532 | built, awaiting review |
+| Nebula | Astra | E | models/made/astra/nebula/nebula.glb | 9560 | built, awaiting review |
+| Cosmic Divide | Astra | X | models/made/astra/cosmic_divide/cosmic_divide.glb | 5808 | built, awaiting review |
 
 ## Viewers
 
@@ -51,3 +57,13 @@ and `previews_ht.cjs` (screenshots the previews). Same tools as above (`npm i th
 server on 127.0.0.1:8792 for the repo root and one on 127.0.0.1:8791 that serves the `_build` dir as `/build` and
 `node_modules` as `/node_modules`. All seven GLBs were parsed back with `THREE.GLTFLoader` in their viewers (tris and
 size printed in each preview caption) and with a plain GLB chunk check.
+
+## Rebuilding the Skye and Astra models
+
+`models/made/_build/` has their sources too: `models_sa.js` (the six builders), `build_sa.html`, `run_sa.cjs`
+(headless Chromium export), `serve_sa.cjs` (serves the repo root on 127.0.0.1:8792 and `_build` + `node_modules`
+on 127.0.0.1:8791), `mkviewers_sa.cjs` (writes the six `viewer.html` files from `viewer_template.html`) and
+`previews_sa.cjs` (screenshots the previews, optional `agent/ability` args). Same tools as above
+(`npm i three@0.170.0 playwright`). In this cloud VM Chromium also needed `LD_LIBRARY_PATH` for the extracted
+Chromium libs and `FONTCONFIG_FILE` for a fontconfig file with a font dir, otherwise it crashed on first paint.
+All six GLBs were parsed back with `GLTFLoader` in their viewers and with a plain GLB chunk check.

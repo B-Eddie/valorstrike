@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>make GLBs (Skye + Astra)</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { BUILD } from './models_sa.js';
+window.exportOne = async (name) => {
+  const { root } = BUILD[name]();
+  let tris = 0, verts = 0, meshes = 0;
+  root.traverse(o => { if (o.isMesh) { meshes++; const g = o.geometry; verts += g.attributes.position.count; tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3; } });
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3());
+  const exporter = new GLTFExporter();
+  const buf = await new Promise((res, rej) => exporter.parse(root, res, rej, { binary: true, onlyVisible: true }));
+  const u8 = new Uint8Array(buf); let s = ''; const CH = 0x8000;
+  for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+  return { b64: btoa(s), bytes: u8.length, tris: Math.round(tris), verts, meshes, size: [size.x, size.y, size.z].map(v => +v.toFixed(3)) };
+};
+window.ready = true;
+</script>
+</body></html>
