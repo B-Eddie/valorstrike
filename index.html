@@ -11872,8 +11872,9 @@ function phKey(code) {
     if (J.e < 1 || J.cd.e > 0) return no(); J.e--; J.tk = 0; J.cd.e = 0.6;
     // Curves like the server's (devices.js DEV.curveball): 5 m ahead (short of a wall), then 2.5 m to the LEFT by default,
     // to the RIGHT while ALT FIRE (right mouse) is held, as in Valorant; pops 0.6 s after FIRE (wiki windup: release + xWf).
-    const o = pEye(), side = typeof mpAltHeld !== "undefined" && mpAltHeld ? 1 : -1, c = phCurve(o, fx, fz, side);
-    const m = xCbOrb(o); J.orbs.push({ m, a: o, c: c.mid, b: c.end, t: 0, w: xWf("curveball"), cb: 1 }); try { if (typeof xbFlashWarn === "function") xbFlashWarn(c.end, xWf("curveball")); } catch (e) {} blip(800, 0.1, "sine", 0.15); // enemy bots may read it and turn away (bots-tune-4); the cast blip sat inside this comment
+    const o = pEye(), side = typeof mpAltHeld !== "undefined" && mpAltHeld ? 1 : -1, c = phCurve(o, fx, fz, side), d0 = jAim();
+    const m = xCbOrb(o.toArray ? o.clone() : new THREE.Vector3(o.x, o.y, o.z)); const sp = 22, sgn = side, sx = -d0.z * -sgn, sz = d0.x * -sgn; // bend sideways (+right / -left) while marching
+    J.orbs.push({ m, a: o.clone(), v: new THREE.Vector3(d0.x * sp, d0.y * sp, d0.z * sp), sx: -d0.z * sgn, sz: d0.x * sgn, bend: 26, t: 0, w: xWf("curveball"), cb: 2 }); try { if (typeof xbFlashWarn === "function") xbFlashWarn(c.end, xWf("curveball")); } catch (e) {} blip(800, 0.1, "sine", 0.15); // enemy bots may read it and turn away (bots-tune-4); the cast blip sat inside this comment
   }
   if (code === "KeyQ") { // Hot Hands (basic, Q in Valorant): the zone spreads to XHOT.r over XHOT.grow s (jFxTick)
     if (J.q < 1 || J.cd.q > 0) return no(); J.q--; J.cd.q = 0.6;
@@ -11953,9 +11954,17 @@ function jFxTick(dt) { try { blzTick(dt); } catch (e) {} try { xAbFxSync(dt); } 
       if (z.R && Math.hypot(P.x - z.p.x, P.z - z.p.z) < r) heal(XHOT.heal); /* only Phoenix's Hot Hands (z.R) heals */ } if (z.t > 0) A[k++] = z; else jRel(z.m); }
     A.length = k; }
   { const A = J.orbs, n = A.length; let k = 0;
-    for (let i = 0; i < n; i++) { const o = A[i]; o.t += dt; const ow = o.w || 0.5, u = Math.min(1, o.t / ow); if (o.c) { const w = 1 - u; o.m.position.set(w * w * o.a.x + 2 * w * u * o.c.x + u * u * o.b.x, w * w * o.a.y + 2 * w * u * o.c.y + u * u * o.b.y, w * w * o.a.z + 2 * w * u * o.c.z + u * u * o.b.z); } else o.m.position.lerpVectors(o.a, o.b, u); // Curveball bends through its control point
+    for (let i = 0; i < n; i++) { const o = A[i]; o.t += dt; const ow = o.w || 0.5, u = Math.min(1, o.t / ow);
+      if (o.cb === 2) { // player Curveball: march the aim with side bend and gravity, raycast solids every step
+        const p = o.m.position, g = 18, dt2 = Math.min(dt, 0.033), ox = p.x, oy = p.y, oz = p.z; o.v.x += o.sx * o.bend * dt2; o.v.z += o.sz * o.bend * dt2; o.v.y -= g * dt2;
+        let nx = ox + o.v.x * dt2, ny = oy + o.v.y * dt2, nz = oz + o.v.z * dt2, hit = false; const dx = nx - ox, dy = ny - oy, dz = nz - oz, L = Math.hypot(dx, dy, dz) || 1e-6;
+        try { ray.set(new THREE.Vector3(ox, oy, oz), new THREE.Vector3(dx / L, dy / L, dz / L)); ray.far = L; if (ray.intersectObjects(solids, true)[0]) hit = true; } catch (e) {}
+        const gy = groundAt(nx, nz, 0.05, ny + 0.1); if (Number.isFinite(gy) && ny <= gy) { ny = gy; hit = true; }
+        if (hit) { o.m.position.set(nx, ny, nz); jRel(o.m); jPop(o.m.position.clone()); continue; }
+        p.set(nx, ny, nz); o.b = p;
+      } else { if (o.c) { const w = 1 - u; o.m.position.set(w * w * o.a.x + 2 * w * u * o.c.x + u * u * o.b.x, w * w * o.a.y + 2 * w * u * o.c.y + u * u * o.b.y, w * w * o.a.z + 2 * w * u * o.c.z + u * u * o.b.z); } else o.m.position.lerpVectors(o.a, o.b, u); } // Curveball bends through its control point
       if (o.cb) o.m.scale.setScalar(XCBF.orb * (1 + 0.12 * Math.sin(o.t * 38))); // the flare flickers in flight
-      if (o.t < ow) { A[k++] = o; continue; } jRel(o.m); o.en ? enPop(o.b, o.bl, o.bf) : jPop(o.b); }
+      if (o.t < ow) { A[k++] = o; continue; } if (o.cb === 2) o.b = o.m.position.clone(); jRel(o.m); o.en ? enPop(o.b, o.bl, o.bf) : jPop(o.b); }
     A.length = k; }
   try { if (!omxGT) omxUseGameTick(); omxTick(dt); } catch (e) {} try { if (!phxGT) phxUseGameTick(); phxTick(dt); } catch (e) {} try { if (!reyGT) reyUseGameTick(); reyTick(dt); } catch (e) {} try { if (!rzxGT) rzxUseGameTick(); rzxTick(dt); } catch (e) {} try { if (!jfxGT) jfxUseGameTick(); jfxTick(dt); } catch (e) {} try { if (!yoxGT) yoxUseGameTick(); yoxTick(dt); } catch (e) {} try { if (!cyxGT) cyxUseGameTick(); cyxTick(dt); } catch (e) {} try { if (!kjxGT) kjxUseGameTick(); kjxTick(dt); } catch (e) {} try { if (!chxGT) chxUseGameTick(); chxTick(dt); jxBindTick(); } catch (e) {} try { if (!isoxGT) isoxUseGameTick(); isoxTick(dt); } catch (e) {} try { if (!neoxGT) neoxUseGameTick(); neoxTick(dt); } catch (e) {} try { if (!wayxGT) wayxUseGameTick(); wayxTick(dt); } catch (e) {} try { if (!asxGT) asxUseGameTick(); asxTick(dt); } catch (e) {} try { if (!brxGT) brxUseGameTick(); brxTick(dt); } catch (e) {} try { if (!cvxGT) cvxUseGameTick(); cvxTick(dt); } catch (e) {} try { if (!hbxGT) hbxUseGameTick(); hbxTick(dt); } catch (e) {} try { if (!hushxGT) hushxUseGameTick(); hushxTick(dt); } catch (e) {} try { if (!fdxGT) fdxUseGameTick(); fdxTick(dt); } catch (e) {} try { if (!gkxGT) gkxUseGameTick(); gkxTick(dt); } catch (e) {} try { if (!sgxGT) sgxUseGameTick(); sgxTick(dt); sgxSyncTick(); } catch (e) {} try { if (!skxGT) skxUseGameTick(); skxTick(dt); skxSyncTick(); } catch (e) {} try { if (!dlxGT) dlxUseGameTick(); dlxTick(dt); } catch (e) {} try { if (!mkxGT) mkxUseGameTick(); mkxTick(dt); mkxSyncTick(dt); } catch (e) {} try { if (!vtxGT) vtxUseGameTick(); vtxTick(dt); } catch (e) {} try { if (!vyxGT) vyxUseGameTick(); vyxTick(dt); } catch (e) {}
   if (J.dr) drTick(dt);
@@ -12180,8 +12189,8 @@ function okKey(code) {
     }
     if (code === "KeyQ") {
       if (J.q < 1 || J.cd.q > 0) return sgNo(); J.q--; J.cd.q = 0.6;
-      const fx = -Math.sin(yaw), fz = -Math.cos(yaw), m = new THREE.Mesh(parGeo, fireMat(0x2a1550, 0.6)); m.position.set(P.x + fx, (P.y || 0) + 1.3, P.z + fz); m.rotation.y = yaw; m.visible = false; scene.add(m); try { omxParanoiaBolt(pEye(), new THREE.Vector3(fx, 0, fz), 0); } catch (e) {}
-      J.par.push({ m, fx, fz, t: 0, hit: new Set() }); say("Paranoia", 600); blip(140, 0.5, "sawtooth", 0.15); SFX.ab("paranoia");
+      const d = jAim(), o = pEye(), m = new THREE.Mesh(parGeo, fireMat(0x2a1550, 0.6)); m.position.copy(o).addScaledVector(d, 0.8); m.rotation.y = yaw; m.rotation.x = -pitch; m.visible = false; scene.add(m); try { omxParanoiaBolt(o.clone(), new THREE.Vector3(d.x, d.y, d.z), 0); } catch (e) {}
+      J.par.push({ m, fx: d.x, fy: d.y, fz: d.z, t: 0, hit: new Set() }); say("Paranoia", 600); blip(140, 0.5, "sawtooth", 0.15); SFX.ab("paranoia"); // full 3D aim direction
     }
     if (code === "KeyE") {
       if (J.e < 1 || J.cd.e > 0) return sgNo(), say("Dark Cover · next charge " + Math.ceil(40 - (J.oe || 0)) + " s", 800); J.e--; J.cd.e = 0.6;
@@ -12202,11 +12211,13 @@ function okKey(code) {
     return;
   }
   if (code === "KeyC") {
-    const pend = J.nano.filter((n) => !n.on);
+    const pend = J.nano.filter((n) => !n.on && !n.fly);
     if (pend.length && xBpOn()) { if (!(J.c >= 1)) return xBpNo("Nanoswarm · placement only in the buy phase"); } else if (pend.length) { pend.forEach((n) => { n.on = true; n.t = XNANO.active; n.m.material.opacity = 0.55; n.m.scale.setScalar(XNANO.r / 2.5); kjNanoOn(n); }); say("Nanoswarm active", 700); SFX.ab("nano", pend[0].p); return blip(700, 0.3, "square", 0.12); }
     if (J.c < 1 || J.cd.c > 0) return sgNo(); J.c--; J.cd.c = 0.6;
-    const p = okGround(15); p.y = xFy(p.x, p.z) + 0.05; const m = jM(zoneGeo, nanoMat()); m.rotation.x = -Math.PI / 2; m.position.copy(p); m.scale.setScalar(0.15); scene.add(m);
-    J.nano.push({ m, p, on: false, t: 0 }); say("Nanoswarm hidden · C to trigger", 900); blip(420, 0.15, "triangle", 0.12); SFX.ab("nanoSet", p);
+    const o = pEye(), d = jAim(), so = SovaBolt.orb([o.x, o.y, o.z], [d.x, d.y, d.z], xBoltRay, (x, z, y) => groundAt(x, z, 0.05, y));
+    if (J.abAlt && so.tr && so.tr.length > 1) { let i = 1; while (i < so.tr.length && Math.hypot(so.tr[i][0] - o.x, so.tr[i][2] - o.z) < 6) i++; if (i < so.tr.length) { const q = so.tr[i], gy = groundAt(q[0], q[2], 0.05, q[1]); so.tr = so.tr.slice(0, i + 1); so.tr[i] = [q[0], Number.isFinite(gy) ? gy : q[1], q[2], q[3]]; so.t = q[3]; so.end = [q[0], so.tr[i][1], q[2]]; } } // ALT FIRE: underhand lob (~6 m)
+    const m = jM(zoneGeo, nanoMat()); m.rotation.x = -Math.PI / 2; m.position.copy(o); m.scale.setScalar(0.4); scene.add(m);
+    J.nano.push({ m, p: new THREE.Vector3(o.x, o.y, o.z), on: false, t: 0, fly: { tr: so.tr, T: so.t, t: 0, end: so.end } }); say(J.abAlt ? "Nanoswarm · underhand" : "Nanoswarm · C to trigger", 900); blip(420, 0.15, "triangle", 0.12); SFX.ab("nanoSet", o);
   }
   if (code === "KeyQ") {
     if (J.q < 1) return sgNo(); J.q = 0; okRm(J.ab);
@@ -12247,16 +12258,20 @@ function okTick(dt) {
   if (J.ftp && !alive) { J.ftp = false; MM.style.pointerEvents = ""; }
   if (J.pick === "Omen" && J.e < (J.oeM || 1)) { J.oe = (J.oe || 0) + dt; if (J.oe >= 40) { J.e++; J.oe = 0; say("Dark Cover charge ready", 700); } } // 40 s recharge, back up to the charges owned this round
   prune(J.par, (s) => {
-    const T = XPAR.range / XPAR.speed, t0 = s.t; s.t = Math.min(T, s.t + dt); const p = s.m.position, x0 = p.x, z0 = p.z, st = (s.t - t0) * XPAR.speed; p.x += s.fx * st; p.z += s.fz * st; if (s.m.visible) s.m.material.opacity = 0.6 * Math.min(1, (T - s.t) / 0.3 + 0.01); // the carrier stays hidden (module bolt draws the orb); never rewrite the pooled fireMat opacity
-    // every bot the orb passes within 4.3 m of (allies too: friendlyfire Yes), through walls, no facing check; once each, 2 s
+    const T = XPAR.range / XPAR.speed, t0 = s.t; s.t = Math.min(T, s.t + dt); const p = s.m.position, x0 = p.x, y0 = p.y, z0 = p.z, st = (s.t - t0) * XPAR.speed, fy = s.fy || 0; p.x += s.fx * st; p.y += fy * st; p.z += s.fz * st; if (s.m.visible) s.m.material.opacity = 0.6 * Math.min(1, (T - s.t) / 0.3 + 0.01); // the carrier stays hidden (module bolt draws the orb); never rewrite the pooled fireMat opacity
+    // every bot the orb passes within 4.3 m of in 3D (allies too: friendlyfire Yes), through walls, no facing check; once each, 2 s
     // (bots have no nearsight model: b.blind, as for Leer / Seekers)
-    for (const b of bots.concat(typeof allies !== "undefined" ? allies : [])) { if (!b.alive || !b.g || s.hit.has(b)) continue; const q = b.g.position, k = st > 0 ? Math.max(0, Math.min(st, (q.x - x0) * s.fx + (q.z - z0) * s.fz)) : 0;
-      if (Math.hypot(q.x - x0 - s.fx * k, q.z - z0 - s.fz * k) < XPAR.r) { s.hit.add(b); b.blind = Math.max(b.blind || 0, XPAR.ns); } }
-    if (s.own && player.hp > 0 && !s.hit.has(player)) { const k = st > 0 ? Math.max(0, Math.min(st, (player.x - x0) * s.fx + (player.z - z0) * s.fz)) : 0; // a bot Omen's orb: the player too (nearsight, as Leer)
-      if (Math.hypot(player.x - x0 - s.fx * k, player.z - z0 - s.fz * k) < XPAR.r) { s.hit.add(player); pNs(XPAR.ns); say("Nearsighted by Paranoia", 900); } }
+    const segD = (qx, qy, qz) => { const vx = qx - x0, vy = qy - y0, vz = qz - z0, k = st > 0 ? Math.max(0, Math.min(st, vx * s.fx + vy * fy + vz * s.fz)) : 0; return Math.hypot(vx - s.fx * k, vy - fy * k, vz - s.fz * k); };
+    for (const b of bots.concat(typeof allies !== "undefined" ? allies : [])) { if (!b.alive || !b.g || s.hit.has(b)) continue; const q = b.g.position, qy = (q.y || 0) + 1.2;
+      if (segD(q.x, qy, q.z) < XPAR.r) { s.hit.add(b); b.blind = Math.max(b.blind || 0, XPAR.ns); } }
+    if (s.own && player.hp > 0 && !s.hit.has(player)) { if (segD(player.x, (player.y || 0) + 1.5, player.z) < XPAR.r) { s.hit.add(player); pNs(XPAR.ns); say("Nearsighted by Paranoia", 900); } }
     if (s.t < T) return true; scene.remove(s.m); return false;
   });
   prune(J.nano, (n) => {
+    if (n.fly) { // thrown Nanoswarm in flight: arcs, then hides on the floor it reaches
+      n.fly.t += dt; if (n.fly.t < n.fly.T) { const q = SovaBolt.at(n.fly.tr, n.fly.t, sgOrbV); n.m.position.set(q[0], q[1], q[2]); return true; }
+      const e = n.fly.end; n.fly = null; let gy = NaN; try { gy = groundAt(e[0], e[2], 0.05, e[1] + 0.2); } catch (er) {} if (!Number.isFinite(gy)) gy = xFy(e[0], e[2], e[1]); n.p.set(e[0], gy + 0.05, e[2]); n.m.position.copy(n.p); n.m.scale.setScalar(0.15); return true;
+    }
     if (!n.on) return true; n.t -= dt; n.m.material.opacity = 0.55 * Math.min(1, n.t / 0.5);
     if (n.t <= XNANO.active - XNANO.delay) { bots.forEach((b) => b.alive && Math.hypot(b.g.position.x - n.p.x, b.g.position.z - n.p.z) < XNANO.r && jHit(b, XNANO.dps * dt, "Nanoswarm")); xFFArea("You", false, "Nanoswarm", XNANO.dps * dt, (x, z) => Math.hypot(x - n.p.x, z - n.p.z) < XNANO.r); }
     if (n.t > 0) return true; kjNanoOff(n); scene.remove(n.m); return false;
@@ -12449,7 +12464,7 @@ function rsKey(code) {
     }
     if (code === "KeyE") {
       if (J.e < 1) return no(), say("Paint Shells · " + J.tk + "/2 kills", 700); J.e = 0; J.tk = 0; J.cd.e = 0.4;
-      RS.pj.push(Object.assign(rsObj("nade", 0xffb21f, 1.3, 14, 3), { fuse: XPS.fuse })); say("Paint Shells", 600); blip(300, 0.1, "triangle", 0.12);
+      const lob = !!J.abAlt; RS.pj.push(Object.assign(rsObj("nade", 0xffb21f, 1.3, lob ? 8 : 14, lob ? 6.5 : 3), { fuse: XPS.fuse })); say(lob ? "Paint Shells · lob" : "Paint Shells", 600); blip(300, 0.1, "triangle", 0.12);
     }
     if (code === "KeyX") {
       if (RS.ss) return say("Showstopper · click to fire", 700);
@@ -12477,7 +12492,7 @@ function rsKey(code) {
     if (RS.sk.length) return say("Seekers hunting", 700);
     if (J.ult < K().u) return no(), say("Seekers " + J.ult + "/" + K().u, 800);
     J.ult = 0; const live = bots.filter((b) => b.alive).sort((a, b) => Math.hypot(a.g.position.x - P.x, a.g.position.z - P.z) - Math.hypot(b.g.position.x - P.x, b.g.position.z - P.z));
-    const fwX = jAim(), rtX = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)); for (let i = 0; i < 3; i++) { const sm = rsMesh(0x7fd84a, 1.3, pEye().clone().addScaledVector(fwX, 5.2).addScaledVector(rtX, (i - 1) * 0.95).add(new RV(0, (i - 1) * 0.16, 0))); let jx = null; try { jx = skxSeeker(sm.position.x, sm.position.y, sm.position.z); if (jx) jxBind(sm, jx, 1); } catch (er) {} RS.sk.push({ m: sm, jx, tg: live[i] || live[0] || null, t: 15, dx: fwX.x, dz: fwX.z }); }
+    const fwX = jAim(), rtX = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)); for (let i = 0; i < 3; i++) { const sm = rsMesh(0x7fd84a, 1.3, pEye().clone().addScaledVector(fwX, 5.2).addScaledVector(rtX, (i - 1) * 0.95).add(new RV(0, (i - 1) * 0.16, 0))); let jx = null; try { jx = skxSeeker(sm.position.x, sm.position.y, sm.position.z); if (jx) jxBind(sm, jx, 1); } catch (er) {} RS.sk.push({ m: sm, jx, tg: live[i] || null, t: 15, dx: fwX.x, dz: fwX.z }); } // one seeker per enemy
     say("Seekers · 3 released", 1000); blip(700, 0.4, "triangle", 0.18); feed("Skye ▸ Seekers");
   }
 }
@@ -12530,11 +12545,12 @@ function rsTick(dt) {
     if (h.t <= 0) { h.t = 0; hkPop(); } } // wiki: the hawk flashes at the end of its flight (was: faded without a flash)
   }
   RS.sk = RS.sk.filter((s) => {
-    s.t -= dt; const p = s.m.position;
-    if (!s.tg || !s.tg.alive) s.tg = bots.filter((b) => b.alive).sort((a, b) => a.g.position.distanceTo(p) - b.g.position.distanceTo(p))[0] || null;
+    s.t -= dt; const p = s.m.position; const taken = new Set(RS.sk.filter((o) => o !== s && o.tg && o.tg.alive).map((o) => o.tg));
+    if (!s.tg || !s.tg.alive || taken.has(s.tg)) s.tg = bots.filter((b) => b.alive && !taken.has(b)).sort((a, b) => a.g.position.distanceTo(p) - b.g.position.distanceTo(p))[0] || null; // one per enemy
     if (s.tg) { const q = new RV(s.tg.g.position.x, (s.tg.g.position.y || 0) + 1.2, s.tg.g.position.z), v = q.sub(p), l = v.length();
       if (l < 1) { s.tg.blind = Math.max(s.tg.blind || 0, 3); s.tg.ns = 3; s.tg.sks = Math.max(s.tg.sks || 0, 5); say(s.tg.name + " nearsighted 3 s · slowed 60 % 5 s", 800); /* wiki Seekers: 3 s Nearsight, 5 s 60 % Slow (= server ULT.seekers) */ blip(500, 0.2, "sine", 0.12); try { skxSeekerBurst({ x: p.x, y: p.y, z: p.z }); } catch (er) {} scene.remove(s.m); return false; }
-      p.addScaledVector(v, Math.min(1, (12 * dt) / l)); } else if (s.dx || s.dz) { p.x += (s.dx || 0) * 9 * dt; p.z += (s.dz || 0) * 9 * dt; } // no enemy: fly straight ahead along the cast aim
+      const step = Math.min(1, (12 * dt) / l), hx = p.x + v.x * step, hz = p.z + v.z * step; let gy = NaN; try { gy = groundAt(hx, hz, 0.3, p.y + 0.5); } catch (er) {} if (!Number.isFinite(gy)) gy = xFy(hx, hz, p.y); p.x = hx; p.z = hz; p.y = (Number.isFinite(gy) ? gy : 0) + 1.0; } // follow the ground
+    else if (s.dx || s.dz) { const hx = p.x + (s.dx || 0) * 9 * dt, hz = p.z + (s.dz || 0) * 9 * dt; let gy = NaN; try { gy = groundAt(hx, hz, 0.3, p.y + 0.5); } catch (er) {} if (!Number.isFinite(gy)) gy = xFy(hx, hz, p.y); p.x = hx; p.z = hz; p.y = (Number.isFinite(gy) ? gy : 0) + 1.0; } // no enemy: fly straight ahead along the cast aim, on the ground
     if (s.t > 0) return true; scene.remove(s.m); return false;
   });
   bots.forEach((b) => { if (b.cnc > 0) b.cnc -= dt; if (b.ns > 0) b.ns -= dt; try { xConInd(b, dt); } catch (e) {} });
@@ -13525,7 +13541,7 @@ function jKey(code) {
     if (J.c < 1 || J.cd.c > 0) return no(), true; J.c--; J.cd.c = 0.6;
     const o = pEye(), d = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
     const st = Cloudburst.start([o.x, o.y, o.z], [d.x, d.y, d.z]), m = xCbProj(); m.position.set(st.p[0], st.p[1], st.p[2]); scene.add(m); // out of Jett's throwing hand (Cloudburst.hand)
-    J.cbs.push({ m, st }); SFX.ab("cbThrow");
+    J.cbs.push({ m, st, pid: xJetCb.pid, steer: true }); SFX.ab("cbThrow");
   }
   if (code === "KeyE") { // Tailwind (wiki v7.04, = server PARITY.tailwind): the first E spends the charge, 1 s windup, then a 7.5 s window in which E dashes; unused, it is lost (jTick)
     if (!J.tw) { if (J.e < 1) return no(), true; J.e = 0; J.tk = 0; J.cd.e = 0.4; J.tw = { arm: XTW.windup, t: XTW.windup + XTW.window }; say("Tailwind · empowered in " + XTW.windup + " s", 700); blip(520, 0.1, "sine", 0.08); return true; }
@@ -13576,6 +13592,10 @@ function jBuy(k) {
   J[k]++; if (k === "e" && J.pick === "Omen") J.oeM = J.e; FV.cr -= p; bLog().push({ ab: k, p }); sbSpend("You", p); blip(700, 0.08, "triangle", 0.15); buyRender(); xHud();
 }
 // Cloudburst projectiles: steered by the aim while C is held (the key, Valorant's hold), then falling; smoke 2.5 s where they land
+const xJetCb = { pid: 0 }; // per-press latch: a second cloud's press cannot re-steer an older cloud
+const xCbHeld = () => { try { const k = (typeof XS !== "undefined" && XS.keys && (XS.keys.abC || XS.keys.c)) || "KeyC"; return !!(keys.KeyC || keys[k]); } catch (e) { return !!keys.KeyC; } };
+addEventListener("keydown", (e) => { if (e.code === "KeyC" && !e.repeat) { xJetCb.pid++; for (const c of J.cbs || []) c.steer = false; } }, true);
+addEventListener("keyup", (e) => { if (e.code === "KeyC") for (const c of J.cbs || []) c.steer = false; }, true);
 const xCbRay = (o, d, max) => { const h = xBoltRay(o, d, max); return h ? h.distance : Infinity; }, xCbGround = (x, z, y) => groundAt(x, z, 0.05, y);
 // Phoenix Blaze (wiki: "Hold Fire to bend the wall toward your crosshair"; 0.125-0.75 s deploy by length, 1-21 m): the missile hugs the ground at
 // 16 m/s; while FIRE is held it turns toward the aim yaw (3 rad/s) up to XBLZ.maxBend m, otherwise it runs straight to XBLZ.length; it stops 0.3 m
@@ -13602,7 +13622,7 @@ function xBlzTick(dt) {
 function jCbTick(dt) {
   try { xBlzTick(dt); } catch (e) { J.blzM = null; xE(e); }
   const A = J.cbs; if (!A.length) return; let k = 0;
-  for (let i = 0; i < A.length; i++) { const c = A[i], aim = !c.bot && keys.KeyC && player.hp > 0 && J.pick === "Jett" ? (a => [a.x, a.y, a.z])(jAim()) : null, L = Cloudburst.step(c.st, dt, aim, xCbRay, xCbGround);
+  for (let i = 0; i < A.length; i++) { const c = A[i], aim = !c.bot && c.steer && c.pid === xJetCb.pid && xCbHeld() && player.hp > 0 && J.pick === "Jett" ? (a => [a.x, a.y, a.z])(jAim()) : null, L = Cloudburst.step(c.st, dt, aim, xCbRay, xCbGround);
     c.m.position.set(c.st.p[0], c.st.p[1], c.st.p[2]); xCbSpin(c.m, c.st.v, dt); if (!L) { A[k++] = c; continue; } try { jfxEnd(c.m.userData.jx); } catch (e) {} jRel(c.m); jCbSmoke(L, c); }
   A.length = k;
 }
@@ -14556,7 +14576,7 @@ skGroups();
 }; }
 // FEEL pass: Valorant ADS. Per-weapon zoom, 0.12 s eased FOV + viewmodel, Vandal/Phantom edge tint, ADS fire rate x0.9, move x0.76, kick x0.85; Classic alt = 3-round burst, Sheriff no alt; Operator unchanged
 var xAD = { k: 0, p: 0, z: 63, f: 75, tint: false, bs: 0, bt: 0 };
-const XZ = { Headhunter: 1.5, Vandal: 1.25, Phantom: 1.25, Bulldog: 1.25, Guardian: 1.5, Warden: 2, Spectre: 1.15, Stinger: 1.15, Bucky: 1.15, Ares: 1.25, Odin: 1.25 };
+const XZ = { Headhunter: 1.6, Vandal: 1.25, Phantom: 1.25, Bulldog: 1.25, Guardian: 1.5, Warden: 2, Spectre: 1.15, Stinger: 1.15, Bucky: 1.15, Ares: 1.25, Odin: 1.25 };
 // SCOPE pass: one zoom state owns camera.fov. xSC.z = current zoom (1 = 75° hip), eased to xSC.tz in 0.12 s in / 0.09 s out; forced unscopes snap
 var XSZ = { Operator: [2.5, 5], Marshal: [3.5], Outlaw: [3.5] }, xSC = { lv: 0, z: 1, z0: 1, tz: 1, t: 1, soft: 0 };
 function xSCf(z) { const h = typeof xHipVFov === "function" ? xHipVFov() : (window.ValorantFeel && window.ValorantFeel.C ? window.ValorantFeel.C.verticalFov : 70.5328); return (2 * Math.atan(Math.tan((h * Math.PI) / 360) / z) * 180) / Math.PI; } // zoom -> vertical FOV
@@ -14577,7 +14597,7 @@ function xADov() {
   hudS(el, "display", k ? "block" : "none"); hudS(el, "opacity", String(Math.round(k * 100) / 100)); // CSSOM keeps "1" / "0.5", so the diffed write stays idle at rest
   let hh = $("xChHpSight"); const hp = ads === 1 && xChSightGun() === "Headhunter";
   if (hp && !hh) { hh = document.createElementNS("http://www.w3.org/2000/svg", "svg"); hh.id = "xChHpSight"; hh.setAttribute("viewBox", "0 0 246 168"); hh.innerHTML = '<path d="M33 2H213L236 26V39L244 52V116L236 129V142L213 166H33L10 142V129L2 116V52L10 39V26Z" fill="#2a2342" fill-opacity=".12" stroke="#ff944c" stroke-width="2.3" stroke-linejoin="round" style="filter:drop-shadow(0 0 2px #ff6414)"/>'; $("game").appendChild(hh); }
-  if (hh) { hudS(hh, "display", hp ? "block" : "none"); hudS(hh, "opacity", hp ? String(Math.max(0, (xAD.k - .35) / .65)) : "0"); }
+  if (hh) { hudS(hh, "display", hp ? "block" : "none"); hudS(hh, "opacity", hp ? "1" : "0"); } // Headhunter ADS frame full opacity
   const sc = $("scope"); if (sc && ads === 2) hudS(sc, "opacity", xSC.t < 1 && xSC.z0 <= 1.001 && xSC.tz > 1 ? String(Math.round(Math.min(1, xSC.t / 0.6) * 100) / 100) : "1");
 }
 // Classic ALT FIRE spread (wiki.playvalorant.com/en-us/Classic "Spread values", Alt Fire row): 1.9 deg first burst (1.71 crouched,
@@ -14608,7 +14628,7 @@ function xBurst() { // Classic ALT FIRE (wiki.playvalorant.com/en-us/Classic, va
   if (ads === 2) xScopeLook(mode !== "duel" && mode !== "aim" && xTdfOp() ? "Tour De Force" : w);
   hudS($("scope"), "display", ads === 2 ? "block" : "none"); hudS($("cross"), "display", ads === 2 ? "none" : ""); // only the sniper lens replaces the crosshair; rifles keep it on ADS, as in Valorant
   const dead = mode !== "duel" && player && player.hp <= 0;
-  if (ads === 2) gun.visible = false; else if (mode !== "duel" && mode !== "aim") gun.visible = rw !== "knife" && !dead;
+  if (ads === 2) gun.visible = false; else if (mode !== "duel" && mode !== "aim") gun.visible = rw !== "knife" && !dead && !(ads === 1 && xChSightGun() === "Headhunter"); // Headhunter scoped: gun hidden like Tour De Force
 }; }
 // Sniper centre dot only while the shot is accurate (guns lane 2026-12-03, Jeff: "i dont think it should be visible when it's not
 // focused (not moving)"). VALORANT: "Players will know when their shot is accurate due to a red dot that appears at the intersection
