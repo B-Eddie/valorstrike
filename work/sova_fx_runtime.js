@@ -214,38 +214,74 @@ function svxFxShader(mesh, mat, life, op0, opts) { // register a shader/billboar
 function svxShockBurst(p) {
   try {
     svxGeo();
-    const ball = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(0x3fb4ff, 0xd8f4ff)); // soft flowing electric orb
-    ball.scale.setScalar(6.2); ball.position.copy(p); ball.raycast = () => {}; ball.renderOrder = 3;
+    const P = p.isVector3 ? p : new THREE.Vector3(p.x, p.y, p.z);
+    const ball = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(0x3fb4ff, 0xe6f8ff));
+    ball.scale.setScalar(9.2); ball.position.copy(P); ball.raycast = () => {}; ball.renderOrder = 3;
     ball.lookAt(camera.position);
-    svxFxShader(ball, ball.material, 0.6, 1.0, { grow: 0.25, bill: true });
-    const core = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(0x7fd4ff, 0xffffff)); // hot swirling center filling the sphere
-    core.scale.setScalar(2.6); core.position.copy(p); core.raycast = () => {}; core.renderOrder = 4;
+    svxFxShader(ball, ball.material, 0.7, 1.0, { grow: 0.35, bill: true });
+    const core = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(0x7fd4ff, 0xffffff));
+    core.scale.setScalar(3.8); core.position.copy(P); core.raycast = () => {}; core.renderOrder = 4;
     core.lookAt(camera.position);
-    svxFxShader(core, core.material, 0.35, 0.85, { grow: 0.4, bill: true });
-    const rg = svxPart(svxC.ring, xAdd("svxShkRingG", 0x4fc3ff, 0.16), svxC.v0.set(p.x, p.y + 0.06, p.z), 0.3, 4.4);
-    rg.rotation.x = -Math.PI / 2; // faint flat ground shockwave ring of the clip
-    for (let i = 0; i < 5; i++) { // crackle arcs curling off the burst, long enough to read past the rim
-      const bd = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 0.6, Math.random() * 2 - 1).normalize();
-      svxBoltStrip(p, bd, 2.2 + Math.random() * 1.0, 0.6 + Math.random() * 0.25, Math.random() * 90, 0.5, 0.62, null, 0.3);
+    svxFxShader(core, core.material, 0.5, 0.95, { grow: 0.5, bill: true });
+    const rgm = new THREE.MeshBasicMaterial({ color: 0x63ccff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false }); rgm.userData.svxOwn = 1;
+    const rg = new THREE.Mesh(svxC.ring, rgm); rg.scale.setScalar(4.8); rg.position.set(P.x, P.y - 0.55, P.z); rg.rotation.x = -Math.PI / 2; rg.raycast = () => {}; rg.renderOrder = 3;
+    svxFxShader(rg, rgm, 0.55, 0.85, {});
+    const rbm = new THREE.MeshBasicMaterial({ color: 0x9fe4ff, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false }); rbm.userData.svxOwn = 1;
+    const rb = new THREE.Mesh(svxC.ring, rbm); rb.scale.setScalar(2.7); rb.position.copy(P); rb.raycast = () => {}; rb.renderOrder = 4; rb.lookAt(camera.position);
+    svxFxShader(rb, rbm, 0.4, 0.75, {});
+    svxBoltStrip(P, new THREE.Vector3(0, 1, 0), 5.2, 1.4, Math.random() * 90, 0.55, 0.55, null, 0.4, 0);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.698 + Math.random() * 0.4, e = (Math.random() - 0.35) * 1.3, ce = Math.cos(e);
+      const bd = new THREE.Vector3(Math.cos(a) * ce, Math.sin(e), Math.sin(a) * ce).normalize();
+      svxBoltStrip(P, bd, 2.8 + Math.random() * 2.2, 0.7 + Math.random() * 0.5, Math.random() * 90, 0.55, 0.62, null, 0.36, 0);
     }
+    svxShards(P, null, 22, 0xa8e8ff, 6.2, 0.75, 0);
   } catch (e) { xE(e); }
 }
 // ---- Recon Bolt: expanding blue sonar sphere with a dotted grid (enemy bolt: red-orange) ----
 function svxReconPulse(p, en) {
   try {
     svxGeo();
-    const col = en ? 0xff5a2a : 0x3fb4ff, k = en ? "E" : "";
-    const core = svxPart(svxC.sph, xAdd("svxRcnC" + k, en ? 0xffb08a : 0x9fdcff, 0.2), p, 0.35, 0);
-    core.scale.setScalar(0.2);
-    svxPart(svxC.sphHi, svxMatShell("svxRcnSh" + k, col, 0.05, true), p, 0.75, 29.5); // sonar shell to the 30 m reveal radius (XRCN.radius)
-    let gy = NaN;
-    try { gy = groundAt(p.x, p.z, 0.05, p.y); } catch (e) {}
-    const hp = svxPart(svxC.plane, svxMatTex("svxRcnH" + k, svxTexDotsF(), col, 0.22), svxC.v0.set(p.x, (Number.isFinite(gy) ? gy : p.y) + 0.14, p.z), 0.75, 59.5);
-    hp.rotation.x = -Math.PI / 2;
-    for (let i = 0; i < 2; i++) { // crossed vertical grid planes through the bolt: the 3D lattice of the clip
-      const vp = svxPart(svxC.plane, svxMatTex("svxRcnV" + i + k, svxTexDotsF(), col, 0.07), p, 0.75, 59.5);
-      vp.rotation.y = i * Math.PI / 2 + 0.4;
+    const P = p.isVector3 ? p : new THREE.Vector3(p.x, p.y, p.z), col = en ? 0xff5a2a : 0x3fb4ff, hotC = en ? 0xffd0b0 : 0xe6f8ff;
+    const ball = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(col, hotC));
+    ball.scale.setScalar(7.4); ball.position.copy(P); ball.raycast = () => {}; ball.renderOrder = 4; ball.lookAt(camera.position);
+    svxFxShader(ball, ball.material, 1.15, 1.0, { grow: 0.55, bill: true });
+    const core = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(en ? 0xff8a5a : 0x8fd8ff, 0xffffff));
+    core.scale.setScalar(3.2); core.position.copy(P); core.raycast = () => {}; core.renderOrder = 5; core.lookAt(camera.position);
+    svxFxShader(core, core.material, 0.75, 0.95, { grow: 0.4, bill: true });
+    let gy = P.y;
+    try { const g = groundAt(P.x, P.z, 0.05, P.y); if (Number.isFinite(g)) gy = g; } catch (e) {}
+    // bright expanding sonar lattice shell
+    const shm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, wireframe: true, fog: false, toneMapped: false }); shm.userData.svxOwn = 1;
+    const sh = new THREE.Mesh(svxC.sphHi, shm); sh.scale.setScalar(7.5); sh.position.set(P.x, gy + 2.0, P.z); sh.raycast = () => {}; sh.renderOrder = 3;
+    svxFxShader(sh, shm, 1.2, 0.22, { grow: 2.8 });
+    // ground dot grid + crossed vertical grids
+    const texD = svxTexDotsF();
+    const mkGrid = (scale, rx, ry, op, key) => {
+      const mm = svxMatTex(key, texD, col, op).clone(); mm.userData.svxOwn = 1;
+      const m = new THREE.Mesh(svxC.plane, mm); m.scale.set(scale, scale, 1); m.position.set(P.x, gy + 0.18, P.z); if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; m.raycast = () => {}; m.renderOrder = 3;
+      svxFxShader(m, mm, 1.2, op, {});
+    };
+    mkGrid(56, -Math.PI / 2, 0, 0.55, "svxRcnG" + (en ? "E" : ""));
+    mkGrid(52, 0, 0.35, 0.24, "svxRcnV0" + (en ? "E" : ""));
+    mkGrid(52, 0, 0.35 + Math.PI / 2, 0.24, "svxRcnV1" + (en ? "E" : ""));
+    // vertical searchlight beams rising around the pulse
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * 6.2832 + 0.25, r = 2.4 + (i % 3) * 2.6;
+      const bm = new THREE.MeshBasicMaterial({ color: i % 2 ? col : hotC, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }); bm.userData.svxOwn = 1;
+      const b = new THREE.Mesh(svxC.beam, bm); b.scale.set(0.13, 11.5, 0.13); b.position.set(P.x + Math.cos(a) * r, gy + 5.6, P.z + Math.sin(a) * r); b.raycast = () => {}; b.renderOrder = 3;
+      svxFxShader(b, bm, 1.0, 0.8, {});
+      const hm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }); hm.userData.svxOwn = 1;
+      const h = new THREE.Mesh(svxC.sph, hm); h.scale.setScalar(0.32); h.position.set(P.x + Math.cos(a) * r, gy + 0.25, P.z + Math.sin(a) * r); h.raycast = () => {}; h.renderOrder = 4;
+      svxFxShader(h, hm, 0.8, 0.7, {});
     }
+    // vertical scan fans around the bolt
+    for (let i = 0; i < 2; i++) {
+      const fm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false }); fm.userData.svxOwn = 1;
+      const f = new THREE.Mesh(svxC.plane, fm); f.scale.set(12, 16, 1); f.position.set(P.x, gy + 7.5, P.z); f.rotation.y = i * Math.PI / 2 + 0.4; f.raycast = () => {}; f.renderOrder = 2;
+      svxFxShader(f, fm, 0.95, 0.3, {});
+    }
+    svxShards(P, null, 16, en ? 0xffc0a0 : 0xbfe9ff, 5.5, 0.9, 0);
   } catch (e) { xE(e); }
 }
 // ---- Hunter's Fury: the huge wall-piercing lightning blast (66 m, XHFU.len; wiki/server) ----
@@ -254,70 +290,75 @@ function svxFuryBeam(o, d, hitPoint) {
     svxGeo();
     const L = 66, dir = svxC.v1.copy(d).normalize().clone();
     svxC.lastF = { o: [o.x, o.y, o.z], d: [d.x, d.y, d.z], dl: Math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z) };
-    const end = o.clone().addScaledVector(dir, L);
-    const base = new THREE.Mesh(svxC.cone, svxMatPlasmaCone(0x2a7fe8, 0x7fd0ff, false)); // saturated normal-blend energy body: reads over bright sky
-    base.scale.set(1, 1, L - 2.5);
-    base.position.copy(o).addScaledVector(dir, 2.5 + (L - 2.5) / 2);
-    base.lookAt(end);
+    const start = o.clone().addScaledVector(dir, 1.7), end = o.clone().addScaledVector(dir, L), len = L - 1.7;
+    const base = new THREE.Mesh(svxC.cone, svxMatPlasmaCone(0x2a7fe8, 0x8fd6ff, false));
+    base.scale.set(0.34, 0.34, len); base.position.copy(start).addScaledVector(dir, len / 2); base.lookAt(end);
     base.raycast = () => {}; base.renderOrder = 2;
-    svxFxShader(base, base.material, 1.1, 0.55, { fade: 1 });
-    const cone = new THREE.Mesh(svxC.cone, svxMatPlasmaCone(0x2f9df0, 0x9fe4ff)); // additive flowing plasma glow on top
-    cone.scale.set(0.92, 0.92, L - 2.5);
-    cone.position.copy(o).addScaledVector(dir, 2.5 + (L - 2.5) / 2);
-    cone.lookAt(end);
+    svxFxShader(base, base.material, 1.1, 0.7, { fade: 1 });
+    const cone = new THREE.Mesh(svxC.cone, svxMatPlasmaCone(0x2f9df0, 0xb8ecff, true));
+    cone.scale.set(0.46, 0.46, len); cone.position.copy(start).addScaledVector(dir, len / 2); cone.lookAt(end);
     cone.raycast = () => {}; cone.renderOrder = 3;
-    svxFxShader(cone, cone.material, 1.1, 0.62, { fade: 1 });
-    const hot = svxPart(svxC.beam, xAdd("svxFuryHot", 0xeaf8ff, 0.85), o, 0.5, 0); // hot core inside the cone
-    hot.scale.set(0.5, 0.5, L - 4);
-    hot.position.copy(o).addScaledVector(dir, 4 + (L - 4) / 2);
-    hot.lookAt(end);
-    for (const so of [-1, 1]) { // three beams: the main body plus one rail each side, all built along the aim
-      const side = new THREE.Vector3().crossVectors(dir, svxC.up).normalize().multiplyScalar(0.95 * so);
-      const rail = new THREE.Mesh(svxC.cone, svxMatPlasmaCone(0x62c4ff, 0xeaf7ff));
-      rail.scale.set(0.34, 0.34, L - 2.5);
-      rail.position.copy(o).addScaledVector(dir, 2.5 + (L - 2.5) / 2).add(side);
-      rail.lookAt(end.clone().add(side)); rail.raycast = () => {}; rail.renderOrder = 3;
-      svxFxShader(rail, rail.material, 1.1, 0.75, { fade: 1 });
+    svxFxShader(cone, cone.material, 1.1, 0.9, { fade: 1 });
+    const hotM = new THREE.MeshBasicMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }); hotM.userData.svxOwn = 1;
+    const hot = new THREE.Mesh(svxC.beam, hotM); hot.scale.set(0.95, 0.95, len - 0.4); hot.position.copy(start).addScaledVector(dir, (len - 0.4) / 2); hot.lookAt(end); hot.raycast = () => {}; hot.renderOrder = 4;
+    svxFxShader(hot, hotM, 0.95, 0.9, { fade: 1 });
+    const hot2M = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }); hot2M.userData.svxOwn = 1;
+    const hot2 = new THREE.Mesh(svxC.beam, hot2M); hot2.scale.set(0.42, 0.42, len - 0.4); hot2.position.copy(start).addScaledVector(dir, (len - 0.4) / 2); hot2.lookAt(end); hot2.raycast = () => {}; hot2.renderOrder = 5;
+    svxFxShader(hot2, hot2M, 0.65, 0.95, {});
+    const flare = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(0x4fb8f8, 0xffffff));
+    flare.scale.setScalar(1.9); flare.position.copy(start.clone().addScaledVector(dir, 0.2)); flare.raycast = () => {}; flare.renderOrder = 5; flare.lookAt(camera.position);
+    svxFxShader(flare, flare.material, 0.55, 0.95, { grow: 0.3, bill: true });
+    for (let i = 0; i < 5; i++) {
+      const tdir = dir.clone(); tdir.x += (Math.random() - 0.5) * 0.045; tdir.y += (Math.random() - 0.5) * 0.04; tdir.z += (Math.random() - 0.5) * 0.045; tdir.normalize();
+      svxBoltStrip(start.clone().addScaledVector(dir, 0.25), tdir, 62, 2.2 + Math.random() * 1.1, Math.random() * 90, 1.1, 0.42, { a: i * 1.257 + Math.random() * 0.5, r: 0.32 + Math.random() * 0.42 }, 1.6, 1);
     }
-    const mz = svxPart(svxC.sphHi, xAdd("svxFuryMz", 0x4fb8f8, 0.2), svxC.v0.copy(o).addScaledVector(dir, 2.0), 0.3, 0);
-    mz.scale.setScalar(0.12);
-    for (let i = 0; i < 5; i++) { // serpentine tendrils hugging the bolt, as the clip's tight arcs
-      const tdir = dir.clone();
-      tdir.x += (Math.random() - 0.5) * 0.1; tdir.y += (Math.random() - 0.5) * 0.08; tdir.z += (Math.random() - 0.5) * 0.1;
-      tdir.normalize();
-      svxBoltStrip(svxC.v0.copy(o).addScaledVector(dir, 1.5), tdir, 62, 1.6 + Math.random() * 0.9, Math.random() * 90, 1.1, 0.45, { a: i * 1.257 + Math.random() * 0.5, r: 0.5 + Math.random() * 0.9 }, 2.3, 1);
+    for (let i = 0; i < 4; i++) {
+      const tdir = dir.clone(); tdir.x += (Math.random() - 0.5) * 0.03; tdir.y += (Math.random() - 0.5) * 0.03; tdir.z += (Math.random() - 0.5) * 0.03; tdir.normalize();
+      svxBoltStrip(start.clone().addScaledVector(dir, 0.1), tdir, 48, 1.0 + Math.random() * 0.6, Math.random() * 90, 0.85, 0.3, { a: Math.random() * 6.28, r: 0.2 + Math.random() * 0.28 }, 1.2, 1);
     }
-    for (let i = 0; i < 2; i++) { // near-field tendrils sweeping past the camera, as the clip's peripheral ribbons
-      const side = i === 0 ? 1 : -1;
-      const nf = new THREE.Vector3().crossVectors(dir, svxC.up).normalize();
-      const no = o.clone().addScaledVector(dir, -1.0).addScaledVector(nf, side * (1.2 + Math.random() * 0.8));
-      no.y -= 0.3 + Math.random() * 0.4;
-      svxBoltStrip(no, dir, 30, 1.4 + Math.random() * 0.8, Math.random() * 90, 1.1, 0.5, { a: Math.random() * 6.28, r: 0.3 + Math.random() * 0.5 }, 1.8, 1);
-    }
-    const pil = new THREE.Mesh(svxC.plane, svxMatBolt(Math.random() * 90, true, 0.5, 0.4)); // vertical discharge pillar at ignition (source 1.67-1.84s)
-    pil.scale.set(2.6, 16, 1); pil.position.copy(o).addScaledVector(dir, 1.2);
-    pil.raycast = () => {}; pil.renderOrder = 3;
-    pil.lookAt(camera.position);
-    svxFxShader(pil, pil.material, 0.28, 0.8, {});
-    for (let i = 0; i < 2; i++) { // chaotic short arcs in the muzzle mass of the clip's first frames
-      svxBoltStrip(svxC.v0.copy(o).addScaledVector(dir, 0.8), dir, 6 + Math.random() * 3, 1.6 + Math.random() * 0.8, Math.random() * 90, 0.4, 0.34, { a: Math.random() * 6.28, r: 0.3 + Math.random() * 0.5 }, 1.4, 0);
-    }
-    svxShards(o, dir, 10, 0x66c8ff, 3.5, 0.9, 40);
+    svxShards(start, dir, 16, 0x8fd8ff, 3.8, 0.9, 30);
   } catch (e) { window.__svxErr = "fury: " + String(e && e.stack || e).slice(0, 300); xE(e); }
 }
 // ---- Owl Drone: the blue hologram flash as it leaves the gauntlet ----
 function svxOwlLaunch(p, d) {
   try {
     svxGeo();
-    const fw = svxC.v1.copy(d).normalize();
-    const rt = new THREE.Vector3().crossVectors(fw, svxC.up).normalize(); // screen-right of the aim
-    const at = svxC.v0.copy(p).addScaledVector(fw, 1.6).addScaledVector(rt, 0.3);
-    at.y -= 0.18;
-    const core = svxPart(svxC.sph, xAdd("svxOwlCore", 0xbfe9ff, 0.35), at, 0.3, 0);
-    core.scale.setScalar(0.07);
-    const ring = svxPart(svxC.ring, xAdd("svxOwlRing", 0x4fc3ff, 0.4), at, 0.3, 0);
-    ring.scale.setScalar(0.28);
-    ring.lookAt(camera.position);
+    const fw = svxC.v1.copy(d).normalize().clone(), rt = new THREE.Vector3().crossVectors(fw, svxC.up).normalize();
+    const at = new THREE.Vector3().copy(p).addScaledVector(fw, 3.2).addScaledVector(rt, 0.25); at.y -= 0.4;
+    const grp = new THREE.Group(); grp.position.copy(at); grp.lookAt(at.clone().add(fw)); grp.scale.setScalar(0.66);
+    const mk = (geo, col, op, sx, sy, sz, x, y, z, rx, ry, rz, add) => { const mm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, blending: add === false ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false }); const m = new THREE.Mesh(geo, mm); m.scale.set(sx, sy, sz); m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz; m.raycast = () => {}; grp.add(m); return m; };
+    // owl drone body: white-blue shell, dark visor band, cyan eyes, gold beak, swept wings, thruster
+    mk(svxC.sph, 0xb6d8f2, 0.92, 0.34, 0.28, 0.52, 0, 0, 0, 0, 0, 0, false);
+    mk(svxC.sph, 0x3f8fd8, 0.85, 0.37, 0.13, 0.34, 0, 0.1, 0.08, 0, 0, 0, false);
+    mk(svxC.sph, 0xcfe6fa, 0.95, 0.28, 0.25, 0.27, 0, 0.06, 0.4, 0, 0, 0, false);
+    mk(svxC.sph, 0x1c4f8c, 0.85, 0.29, 0.085, 0.12, 0, 0.1, 0.58, 0, 0, 0, false);
+    for (const sx of [-1, 1]) {
+      mk(svxC.sph, 0x8ff4ff, 1, 0.075, 0.075, 0.06, sx * 0.13, 0.1, 0.62, 0, 0, 0, true);
+      mk(svxC.sph, 0xffffff, 1, 0.032, 0.032, 0.03, sx * 0.13, 0.1, 0.655, 0, 0, 0, true);
+      mk(svxC.cone, 0x3f8de0, 0.88, 0.44, 0.09, 0.34, sx * 0.52, 0.08, -0.04, 0, sx * -0.35, sx * -0.28, false);
+      mk(svxC.cone, 0xd8ecff, 0.92, 0.2, 0.42, 0.12, sx * 0.74, 0.18, 0.02, 0.25, sx * -0.4, sx * -0.9, false);
+      mk(svxC.cone, 0x2f7fd0, 0.85, 0.1, 0.28, 0.09, sx * 0.2, -0.24, 0.06, 0, 0, 0, false);
+    }
+    mk(svxC.cone, 0xffc84a, 0.98, 0.085, 0.24, 0.085, 0, 0.02, 0.72, Math.PI / 2, 0, 0, false);
+    mk(svxC.cone, 0xbfe0ff, 0.85, 0.14, 0.32, 0.08, 0, 0.16, -0.28, -0.65, 0, 0, false);
+    mk(svxC.sph, 0xbfe9ff, 0.55, 0.11, 0.08, 0.08, 0, -0.02, -0.55, 0, 0, 0, true);
+    mk(svxC.sph, 0x7fd4ff, 0.3, 0.17, 0.14, 0.15, 0, -0.02, -0.58, 0, 0, 0, true);
+    // forward scan fan planes
+    const fanM = new THREE.MeshBasicMaterial({ color: 0x9fe4ff, transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false });
+    for (const rz of [0, 0.95, -0.95]) { const f = new THREE.Mesh(svxC.plane, fanM); f.scale.set(0.42, 2.4, 1); f.position.set(0, 0.02, 1.55); f.rotation.x = -Math.PI / 2 + 0.12; f.rotation.z = rz * 0.8; f.raycast = () => {}; f.renderOrder = 4; grp.add(f); }
+    scene.add(grp);
+    const rootM = new THREE.MeshBasicMaterial({ color: 0xd8ecff, transparent: true, opacity: 0.01, depthWrite: false }); rootM.userData.svxOwn = 1;
+    const root = new THREE.Mesh(svxC.sph, rootM); root.scale.setScalar(0.01); root.raycast = () => {}; grp.add(root);
+    const holder = (function () { const h = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(0x7fd4ff, 0xffffff)); h.visible = false; return h; })();
+    svxFxShader(holder, holder.material, 0.001, 0.0, { bill: true });
+    svxC.anim.push({ fx: 1, m: grp, mat: rootM, t0: performance.now(), pt: performance.now(), life: 1600 * (svxC.lifeScale || 1), op0: 0, s: 1, grow: 0, fade: 0, bill: false, axis: null, isGroup: true });
+    if (!svxC.raf) svxC.raf = requestAnimationFrame(svxAnimTick);
+    const ringM = new THREE.MeshBasicMaterial({ color: 0x63ccff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false }); ringM.userData.svxOwn = 1;
+    const ring = new THREE.Mesh(svxC.ring, ringM); ring.scale.setScalar(1.15); ring.position.copy(at).addScaledVector(fw, 0.55); ring.raycast = () => {}; ring.renderOrder = 3; ring.lookAt(camera.position);
+    svxFxShader(ring, ringM, 0.9, 0.8, { grow: 0.8, bill: true });
+    const core = new THREE.Mesh(svxC.plane, svxMatPlasmaBall(0x4fb8f8, 0xeaffff)); core.scale.setScalar(0.85); core.position.copy(at).addScaledVector(fw, 0.1); core.raycast = () => {}; core.renderOrder = 4; core.lookAt(camera.position);
+    svxFxShader(core, core.material, 0.8, 0.4, { grow: 0.45, bill: true });
+    svxShards(at.clone().addScaledVector(fw, 0.6), fw, 12, 0x9fe4ff, 2.6, 0.9, 22);
   } catch (e) { xE(e); }
 }
 // ---- bolt / dart in flight: a glowing orb with a rune ring, as the clips (kids of the caller's jBolt mesh) ----
@@ -325,13 +366,16 @@ function svxBoltFlight(m, kind) {
   try {
     svxGeo();
     const col = kind === "shock" ? 0x4fc3ff : kind === "dart" ? 0x5fd0ff : 0x35c0f0;
-    const gm = svxMatShell("svxBoltGlow" + kind, col, 0.5);
+    const gm = svxMatShell("svxBoltGlow" + kind, col, 0.95);
     const glow = new THREE.Mesh(svxC.sph, gm);
-    glow.scale.setScalar(0.13); glow.raycast = () => {}; glow.renderOrder = 2;
-    const ring = new THREE.Mesh(svxC.ring, svxMatShell("svxBoltRing" + kind, col, 0.5));
-    ring.scale.setScalar(0.4); ring.raycast = () => {}; ring.renderOrder = 2;
-    m.add(glow); m.add(ring); ring.lookAt(camera.position);
-    m.userData.kids = (m.userData.kids || []).concat([glow, ring]); // jRel strips kids when the bolt lands
+    glow.scale.setScalar(0.24); glow.raycast = () => {}; glow.renderOrder = 2;
+    const hm = svxMatShell("svxBoltHot" + kind, 0xffffff, 1); hm.userData.svxOwn = 0;
+    const hot = new THREE.Mesh(svxC.sph, hm);
+    hot.scale.setScalar(0.11); hot.raycast = () => {}; hot.renderOrder = 3;
+    const ring = new THREE.Mesh(svxC.ring, svxMatShell("svxBoltRing" + kind, col, 0.9));
+    ring.scale.setScalar(0.78); ring.raycast = () => {}; ring.renderOrder = 2;
+    m.add(glow); m.add(hot); m.add(ring); ring.lookAt(camera.position);
+    m.userData.kids = (m.userData.kids || []).concat([glow, hot, ring]); // jRel strips kids when the bolt lands
   } catch (e) { xE(e); }
 }
 // ---- bow viewmodel: nock glow + charge ring (integrator drives setCharge with XABT.bolt.pw) ----
@@ -385,11 +429,12 @@ function svxAnimTick() {
   const now = performance.now();
   for (let i = A.length - 1; i >= 0; i--) {
     const s = A[i], u = (now - s.t0) / s.life;
-    if (u >= 1) { svxDrop(s.m); A.splice(i, 1); continue; }
+    if (u >= 1) { if (s.isGroup) { scene.remove(s.m); if (s.mat && s.mat.userData && s.mat.userData.svxOwn) s.mat.dispose(); } else svxDrop(s.m); A.splice(i, 1); continue; }
     const dt = Math.min(0.1, (now - s.pt) / 1000); s.pt = now;
     if (s.fx) { // shader / fade lane: no velocity, no gravity
       if (s.mat.uniforms) { s.mat.uniforms.uT.value += dt; let f; if (s.fade === 1) { const r = u < 0.15 ? u / 0.15 : 1; const dec = u < 0.78 ? 1 : 1 - (u - 0.78) / 0.22; f = r * dec; } else if (s.fade === 2) { f = u < 0.72 ? 1 : Math.pow(1 - (u - 0.72) / 0.28, 1.5); } else { f = Math.pow(1 - u, 1.5); } s.mat.uniforms.uOp.value = s.op0 * f; }
       else s.mat.opacity = s.op0 * (1 - u);
+      if (s.isGroup) { if (u > 0.78) s.m.scale.setScalar(Math.max(0.01, 1 - (u - 0.78) / 0.22)); continue; }
       if (s.bill) s.m.lookAt(camera.position);
       if (s.axis) svxOrient(s.m, s.axis);
       if (s.grow) s.m.scale.setScalar(s.s * (1 + s.grow * u));

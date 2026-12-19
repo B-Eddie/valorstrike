@@ -28,7 +28,7 @@ function skxShader(k, frag, opts) { if (skxProg[k]) return skxProg[k]; const m =
   fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.DoubleSide }, opts || {}));
   skxProg[k] = m; return m; }
 // spectral creature body: deep green interior, pale jade fresnel rim, faint amber energy veins
-const skxSPIRIT = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.5);float w=sin(vP.y*9.0+uT*2.2+uSeed*7.0)*sin(vP.x*7.0-uT*1.7);float vein=pow(0.5+0.5*sin(vUv.y*22.0+vP.x*6.0+uT*3.0+uSeed),6.0);vec3 c=mix(vec3(0.04,0.30,0.13),vec3(0.55,1.0,0.66),f);c+=vec3(1.0,0.82,0.30)*vein*0.55;c+=vec3(0.65,1.0,0.72)*f*f*0.4;float a=(0.42+0.55*f)*(0.9+0.1*w)*uA;if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
+const skxSPIRIT = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.4);float w=sin(vP.y*9.0+uT*2.2+uSeed*7.0)*sin(vP.x*7.0-uT*1.7);float vein=pow(0.5+0.5*sin(vUv.y*22.0+vP.x*6.0+uT*3.0+uSeed),5.0);float sheen=0.5+0.5*sin(vP.y*15.0+vP.z*11.0+uSeed*3.0);vec3 c=mix(vec3(0.03,0.26,0.10),vec3(0.35,0.92,0.48),clamp(f*0.8+sheen*0.25,0.0,1.0));c+=vec3(1.0,0.80,0.28)*vein*0.6;c+=vec3(0.55,1.0,0.68)*f*f*0.35;float a=(0.66+0.34*f)*(0.92+0.08*w)*uA;if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
 // wisp trail ribbon: bright green core fading along length, ragged edges
 const skxWISP = "uniform float uT;uniform float uP;uniform float uSeed;uniform float uA;varying vec3 vN;varying vec3 vV;varying vec3 vP;varying vec2 vUv;void main(){float x=vUv.x,y=vUv.y;float rag=0.09*sin(x*37.0+uSeed*9.0)+0.06*sin(x*61.0-uT*5.0);float across=smoothstep(0.0,0.18+rag,y)*(1.0-smoothstep(0.82+rag,1.0,y));float head=smoothstep(0.0,0.10,x);float tail=1.0-x;vec3 c=mix(vec3(0.10,0.55,0.24),vec3(0.75,1.0,0.72),pow(tail,2.0));float a=across*head*(0.15+0.85*tail)*(0.75+0.25*sin(x*23.0-uT*8.0+uSeed))*uA*(1.0-uP);if(a<0.004)discard;gl_FragColor=vec4(c,a);}";
 // red claw slash (Trailblazer leap hit): solid red core, hot edge
@@ -60,25 +60,29 @@ function skxTick(dt) { skxStep(dt); }
 function skxFx(ttl, objs, tick, done) { const fx = { age: 0, ttl, objs, tick: tick || function () {}, done: done || function () { skxFree(objs); } }; objs.forEach((o) => scene.add(o)); skxPush(fx); return { fx, end: function () { skxEnd(this); } }; }
 function skxErr(e) { try { xE(e); } catch (e2) {} return null; }
 // ---- creature builders (spectral: shared SPIRIT material, cloned per creature) ----
-function skxTiger() { const G = skxGeos(), g = new THREE.Group(), body = skxMat("spirit", skxSPIRIT, 1.3);
-  const torso = new THREE.Mesh(G.sph, body); torso.scale.set(0.34, 0.30, 0.62); torso.position.y = 0.52; g.add(torso);
-  const chest = new THREE.Mesh(G.sph, body); chest.scale.set(0.30, 0.30, 0.30); chest.position.set(0, 0.55, -0.48); g.add(chest);
-  const head = new THREE.Mesh(G.sph, body); head.scale.set(0.22, 0.20, 0.24); head.position.set(0, 0.72, -0.72); g.add(head);
-  const snout = new THREE.Mesh(G.cone, body); snout.scale.set(0.22, 0.3, 0.22); snout.rotation.x = -Math.PI / 2; snout.position.set(0, 0.68, -0.94); g.add(snout);
-  [-1, 1].forEach((s) => { const ear = new THREE.Mesh(G.cone, body); ear.scale.set(0.10, 0.16, 0.10); ear.position.set(s * 0.12, 0.88, -0.66); g.add(ear); });
-  const legs = []; [[-0.16, -0.38], [0.16, -0.38], [-0.16, 0.36], [0.16, 0.36]].forEach(([x, z]) => { const l = new THREE.Mesh(G.cyl, body); l.scale.set(0.11, 0.5, 0.11); l.position.set(x, 0.25, z); g.add(l); legs.push(l); });
-  const tail = new THREE.Mesh(G.cone, body); tail.scale.set(0.09, 0.55, 0.09); tail.rotation.x = 2.3; tail.position.set(0, 0.62, 0.66); g.add(tail);
-  for (let i = 0; i < 4; i++) { const sp = new THREE.Mesh(G.cone, skxMat("spiritS", skxSPIRIT, 5 + i)); sp.scale.set(0.08, 0.22 - i * 0.03, 0.08); sp.position.set(0, 0.82 - i * 0.02, -0.3 + i * 0.26); sp.material.uniforms.uA.value = 0.9; g.add(sp); } // amber-veined dorsal spikes
-  const glow = skxGlow(0x63ff9a, 0.5, 1.1); glow.position.y = 0.55; g.add(glow);
+function skxTiger() { const G = skxGeos(), g = new THREE.Group(), body = skxMat("spirit", skxSPIRIT, 1.3), dark = skxBasic(0x0b3a1c, 0.85, false), gold = skxBasic(0xffdc66, 0.95, true);
+  const torso = new THREE.Mesh(G.sph, body); torso.scale.set(0.4, 0.34, 0.72); torso.position.y = 0.55; g.add(torso);
+  const chest = new THREE.Mesh(G.sph, body); chest.scale.set(0.36, 0.35, 0.36); chest.position.set(0, 0.58, -0.54); g.add(chest);
+  const head = new THREE.Mesh(G.sph, body); head.scale.set(0.27, 0.24, 0.28); head.position.set(0, 0.78, -0.82); g.add(head);
+  const snout = new THREE.Mesh(G.sph, body); snout.scale.set(0.18, 0.14, 0.2); snout.position.set(0, 0.72, -1.03); g.add(snout);
+  [-1, 1].forEach((s) => { const ear = new THREE.Mesh(G.cone, body); ear.scale.set(0.14, 0.22, 0.12); ear.position.set(s * 0.16, 0.98, -0.74); g.add(ear); const eye = new THREE.Mesh(G.sph, gold); eye.scale.setScalar(0.055); eye.position.set(s * 0.13, 0.82, -1.03); g.add(eye); });
+  for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(G.sph, dark); st.scale.set(0.42, 0.075, 0.09); st.position.set(0, 0.78 - i * 0.025, -0.32 + i * 0.26); g.add(st); const gl = new THREE.Mesh(G.sph, gold); gl.scale.set(0.3, 0.035, 0.055); gl.position.set(0, 0.83 - i * 0.025, -0.32 + i * 0.26); g.add(gl); }
+  const legs = []; [[-0.2, -0.46], [0.2, -0.46], [-0.2, 0.44], [0.2, 0.44]].forEach(([x, z]) => { const l = new THREE.Mesh(G.cyl, body); l.scale.set(0.12, 0.58, 0.12); l.position.set(x, 0.29, z); g.add(l); const paw = new THREE.Mesh(G.sph, body); paw.scale.set(0.14, 0.08, 0.19); paw.position.set(x, 0.04, z - 0.06); g.add(paw); legs.push(l); });
+  const tail = new THREE.Mesh(G.cone, body); tail.scale.set(0.11, 0.68, 0.11); tail.rotation.x = 2.25; tail.position.set(0, 0.68, 0.82); g.add(tail);
+  const glow = skxGlow(0x63ff9a, 0.55, 2.2); glow.position.y = 0.6; g.add(glow);
   return { g, legs, tail, body, glow }; }
 function skxBird() { const G = skxGeos(), g = new THREE.Group(), body = skxMat("spiritB", skxSPIRIT, 3.1);
-  const torso = new THREE.Mesh(G.sph, body); torso.scale.set(0.16, 0.15, 0.34); g.add(torso);
-  const head = new THREE.Mesh(G.sph, body); head.scale.setScalar(0.11); head.position.set(0, 0.05, -0.34); g.add(head);
-  const beak = new THREE.Mesh(G.cone, skxBasic(0xffd24a, 0.9, true)); beak.scale.set(0.06, 0.16, 0.06); beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.04, -0.48); g.add(beak);
-  const wings = []; [-1, 1].forEach((s) => { const w = new THREE.Mesh(G.plane, skxMat("wing", skxWING, s)); w.scale.set(0.85, 0.42, 1); w.position.set(s * 0.45, 0.06, 0.02); w.rotation.z = s * 0.12; if (s < 0) w.scale.x *= -1; g.add(w); wings.push(w); });
-  const tail = new THREE.Mesh(G.plane, skxMat("wingT", skxWING, 7)); tail.scale.set(0.3, 0.34, 1); tail.rotation.x = 0.35; tail.position.set(0, 0.02, 0.42); g.add(tail);
-  const trails = []; [-1, 1].forEach((s) => { const tm = skxMat("wisp", skxWISP, s * 2.7); [Math.PI / 2, 0].forEach((rx, pi) => { const t = new THREE.Mesh(G.plane, pi ? tm : tm.clone()); t.material.uniforms.uT = skxU; t.scale.set(1.5, pi ? 0.16 : 0.22, 1); t.position.set(s * 0.55, 0.04, 0.85); t.rotation.x = rx; if (!pi) t.rotation.y = Math.PI / 2; g.add(t); trails.push(t); }); });
-  const glow = skxGlow(0x63ff9a, 0.6, 0.9); g.add(glow);
+  const torso = new THREE.Mesh(G.sph, body); torso.scale.set(0.26, 0.22, 0.56); g.add(torso);
+  const head = new THREE.Mesh(G.sph, body); head.scale.setScalar(0.2); head.position.set(0, 0.1, -0.5); g.add(head);
+  const crest = new THREE.Mesh(G.cone, body); crest.scale.set(0.1, 0.28, 0.1); crest.position.set(0, 0.26, -0.42); crest.rotation.x = -0.35; g.add(crest);
+  const beak = new THREE.Mesh(G.cone, skxBasic(0xffd24a, 0.95, true)); beak.scale.set(0.1, 0.26, 0.1); beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.08, -0.74); g.add(beak);
+  [-1, 1].forEach((s) => { const e = new THREE.Mesh(G.sph, skxBasic(0xfff3a8, 0.95, true)); e.scale.setScalar(0.045); e.position.set(s * 0.11, 0.14, -0.62); g.add(e); });
+  const wings = []; [-1, 1].forEach((s) => { const w = new THREE.Group(); w.position.set(s * 0.14, 0.08, 0.0);
+    for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(G.plane, skxMat("wing", skxWING, s + i * 0.4)); f.scale.set(0.95 - i * 0.18, 0.55, 1); f.position.set(s * (0.38 + i * 0.08), -i * 0.03, 0.06 + i * 0.16); f.rotation.z = s * (0.12 + i * 0.18); f.rotation.y = s * 0.25; if (s < 0) f.scale.x *= -1; w.add(f); }
+    g.add(w); wings.push(w); });
+  const tail = new THREE.Mesh(G.plane, skxMat("wingT", skxWING, 7)); tail.scale.set(0.5, 0.55, 1); tail.rotation.x = 0.35; tail.position.set(0, 0.02, 0.62); g.add(tail);
+  const trails = []; [-1, 1].forEach((s) => { const tm = skxMat("wisp", skxWISP, s * 2.7); [Math.PI / 2, 0].forEach((rx, pi) => { const t = new THREE.Mesh(G.plane, pi ? tm : tm.clone()); t.material.uniforms.uT = skxU; t.scale.set(2.1, pi ? 0.22 : 0.3, 1); t.position.set(s * 0.5, 0.04, 1.05); t.rotation.x = rx; if (!pi) t.rotation.y = Math.PI / 2; g.add(t); trails.push(t); }); });
+  const glow = skxGlow(0x63ff9a, 0.65, 1.6); glow.position.set(0, 0.06, -0.1); g.add(glow);
   return { g, wings, trails, glow }; }
 function skxWisp() { const G = skxGeos(), g = new THREE.Group(); // Seekers_Activation frame: a cream-white core (#fefffa .. #eafdd0) in a three-petal green star (petals #68f078, light edges #a8f890), ribbon trail
   const core = new THREE.Mesh(G.sph, skxBasic(0xf4ffe0, 0.95, true)); core.scale.setScalar(0.085); g.add(core);
