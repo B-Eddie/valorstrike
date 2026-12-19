@@ -294,7 +294,8 @@ function xHasteK() { try { if (typeof NET !== "undefined" && NET && NET.socket &
 function a18Deafen(sec) { try { if (typeof ac === "undefined" || !ac || typeof master === "undefined" || !master) return; const t = ac.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(0.0001, t); master.gain.setValueAtTime(S.muted ? 0 : S.vol / 100, t + sec); } catch (e) {} }/* Bassquake deafen: the mix ducks for the duration (wiki: deafened) */
 // A thrown agents-18 projectile without its own fx module (Tejo's drone / Special Delivery, KAY/O's FLASH/drive and ZERO/point ...): the orb now
 // FLIES from the hand to its point over the fuse (it used to sit at the target from the first frame) and bursts into a ground pulse when it goes off.
-function a18Orb(p, delay, fn, hide, fly) { const m = jM(orbGeo, xAdd("a18orb" + (a18Fx.n = (a18Fx.n || 0) + 1), 0xfff6e8, 1)); let from = null; if (!hide || (fly && fly.move)) { try { const f = jAim(); from = pEye().clone().addScaledVector(f, 0.9); from.y -= 0.25; } catch (e) { from = null; } } /* fly: a module orb handle with move(): it travels the same path (Seize / Haunt used to hang at the caster's head, the camera inside it) */ if (fly && fly.move && from) { try { fly.move(from.x, from.y, from.z); } catch (e) {} } m.position.copy(from || p); if (from) m.scale.setScalar(0.6); scene.add(m); if (hide) m.visible = false;
+function a18Orb(p, delay, fn, hide, fly) {
+  try { const b14h = (typeof b14KayoOrb === "function" ? b14KayoOrb(p, delay, fn, hide, fly) : null); if (b14h) return b14h; } catch (e) { dfxErr(e); } const m = jM(orbGeo, xAdd("a18orb" + (a18Fx.n = (a18Fx.n || 0) + 1), 0xfff6e8, 1)); let from = null; if (!hide || (fly && fly.move)) { try { const f = jAim(); from = pEye().clone().addScaledVector(f, 0.9); from.y -= 0.25; } catch (e) { from = null; } } /* fly: a module orb handle with move(): it travels the same path (Seize / Haunt used to hang at the caster's head, the camera inside it) */ if (fly && fly.move && from) { try { fly.move(from.x, from.y, from.z); } catch (e) {} } m.position.copy(from || p); if (from) m.scale.setScalar(0.6); scene.add(m); if (hide) m.visible = false;
   let to2 = p.clone(), dl2 = delay; if (from && typeof J !== "undefined" && J.abAlt && !(arguments[5] && arguments[5].noAlt)) { to2 = from.clone().lerp(p, 0.55); dl2 = delay * 0.6; } // ALT FIRE: underhand, shorter throw
   a18Fx({ m, t: dl2, T: Math.max(0.05, dl2), from, to: to2, phys: !!from, bounces: 1, fly: fly && fly.move ? fly : null, pop: () => { fn(); if (!hide) { try { const r = a18Ring(p, 2.6, 0xfff1d0, 0.85); a18Fx({ kind: "burst", m: r, t: 0.35 }); } catch (e) {} } } }); }
 function a18Seen(P, r, dy) { const e = new RV(P.x, (P.y || 0) + 1.6, P.z), out = []; for (const t of a18BotsIn(new THREE.Vector3(P.x, 0, P.z), r, dy)) { const q = t.g.position; if (los(e, new RV(q.x, (q.y || 0) + 1, q.z))) out.push(t); } return out; } /* wiki Prowler / Wingman: chases the first enemy it SEES (a wall blocks the pick, no through-wall hunting) */
@@ -321,7 +322,7 @@ function a18UnderPath(P, d, U) { /* Undercut ground path: 0.25 m samples, ground
 function a18BotsIn(p, r, dy) { const out = [], py = p.y > 0.06 ? p.y : (player.y || 0); /* callers that pass a flat (x, 0, z) point mean "around the caster": on a native map (floor at y 4-12) the height test against 0 never passed, so Prowler, Wingman, Annihilation and Viper's Pit found no one */ for (const b of bots) if (b.alive && Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z) < r && Math.abs(b.g.position.y - py) < (dy || 4)) out.push(b); return out; }
 function a18StripBots(p, d, dist, w) { const out = []; for (const b of bots) if (b.alive) { const q = [b.g.position.x - p.x, b.g.position.z - p.z], f = q[0] * d.x + q[1] * d.z, s = q[0] * -d.z + q[1] * d.x; if (f > 0 && f < dist && Math.abs(s) < w / 2) out.push(b); } return out; }
 function a18Blind(p, bl) { p = p.clone(); p.y += 1.3; /* the pop is head-high over the floor point a18Aim gives */ xFlashBots(p, bl); const e = pEyeTo(PE_V), v = p.clone().sub(e), l = v.length() || 0.01; if (player.hp > 0 && l < 30 && v.dot(jAim()) / l > 0.5 && los(e, p)) xFlashPlayer(p, bl); }
-function a18Ring(p, r, col, op) { const m = new THREE.Mesh(ringGeo, fireMat(col || 0xff9a3a, op == null ? 0.9 : op)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, a18Fy(p) + 0.06, p.z); m.scale.setScalar(r); scene.add(m); return m; }
+function a18Ring(p, r, col, op) { try { if (typeof J !== "undefined" && J && J.pick === "Tejo" && col === 0xff6a3a && typeof b14TejoArmagBoom === "function") { const mh = new THREE.Mesh(ringGeo, fireMat(0xff6a3a, 0)); mh.visible = false; mh.position.set(p.x, a18Fy(p) + 0.06, p.z); mh.scale.setScalar(0.001); return mh; } } catch (e) {} const m = new THREE.Mesh(ringGeo, fireMat(col || 0xff9a3a, op == null ? 0.9 : op)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, a18Fy(p) + 0.06, p.z); m.scale.setScalar(r); scene.add(m); return m; }
 // Tactical-map targeting for Astra (Astral Form) and Tejo (Guided Salvo / Armageddon). The real kits place
 // stars, salvos and the Armageddon origin from an overhead tactical view (wiki.playvalorant.com Astra "placed
 // through the Astral Form map", Tejo "select target locations on a tactical map", fetched 2026-11-03), so these
@@ -1031,6 +1032,7 @@ const A18VIS = { star: ["star", 0xb9a7ff, .9], divide: ["wall", 0x9a6ff0, .5], c
 // explosions (a18ArmagBoom: expanding fireball + shock ring + lit core), not slabs. Used offline and by the online fx row.
 let a18BoomGeo = null, a18BoomRing = null;
 function a18ArmagGroup(px, pz, dx, dz, online) {
+  try { if (typeof J !== "undefined" && J && J.pick === "Tejo" && typeof b14TejoArmagBoom === "function") return { grp: new THREE.Group(), segs: [], flash: [], fired: [] }; } catch (e) {}
   const AG = A18C.armag, grp = new THREE.Group(), pts = [], rx = -dz, rz = dx, hw = AG.w / 2;
   const gy = (x, z) => { try { const g = groundAt(x, z, 0.3, typeof player !== "undefined" ? player.y : 3); return Number.isFinite(g) ? g + 0.08 : 0.08; } catch (err) { return 0.08; } };
   const P = (f, sd) => { const x = px + dx * f + rx * sd, z = pz + dz * f + rz * sd; return [x, gy(x, z), z]; };
@@ -1132,6 +1134,7 @@ function a18AfterBoom(x, y, z) { try { a18AfterCracks(x, y + 0.2, z); } catch (e
 // Breach Flashpoint (wiki Flashpoint clip): a small orange orb with a thin blue ring that bursts into a white-orange flare with long radiating light rays.
 let a18FlareTex = null;
 function a18Flare(p, size) {
+  try { if (typeof J !== "undefined" && J && J.pick === "KAY/O" && typeof b14KayoFlash === "function") { b14KayoFlash(p, size); return; } } catch (e) { dfxErr(e); }
   if (!a18FlareTex) { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "rgba(255,244,200,1)"); gr.addColorStop(0.12, "rgba(255,176,60,0.95)"); gr.addColorStop(0.5, "rgba(255,110,20,0.22)"); gr.addColorStop(1, "rgba(255,120,60,0)"); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + Math.random() * 0.2, l = 70 + Math.random() * 58, w = 0.035 + Math.random() * 0.05; g.fillStyle = "rgba(255,190,80," + (0.45 + Math.random() * 0.4) + ")"; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.cos(a - w) * l, 128 + Math.sin(a - w) * l); g.lineTo(128 + Math.cos(a) * (l + 12), 128 + Math.sin(a) * (l + 12)); g.lineTo(128 + Math.cos(a + w) * l, 128 + Math.sin(a + w) * l); g.closePath(); g.fill(); }
     a18FlareTex = new THREE.CanvasTexture(c); }
@@ -1144,6 +1147,7 @@ function a18Flare(p, size) {
   a18Fx({ kind: "flare", sp, age: 0, life: 0.45, size: size || 6 });
 }
 function a18ArmagBoom(x, gy, z, size) {
+  try { if (typeof J !== "undefined" && J && J.pick === "Tejo" && typeof b14TejoArmagBoom === "function") { const hb = b14TejoArmagBoom(x, gy, z, size); if (hb) return hb; } } catch (e) { try { dfxErr(e); } catch (e2) {} }
   size = size || 1;
   if (!a18BoomGeo) { a18BoomGeo = new THREE.SphereGeometry(1, 14, 10); a18BoomRing = new THREE.RingGeometry(0.85, 1, 28); a18BoomRing.rotateX(-Math.PI / 2); }
   const core = new THREE.Mesh(a18BoomGeo, new THREE.MeshBasicMaterial({ color: 0xffb030, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -1248,6 +1252,7 @@ function a18SalvoMissiles(p, delay, gap, n) { try { const gy = groundAt(p.x, p.z
     const from = new THREE.Vector3(p.x - 7 + Math.random() * 2, y0 + 34, p.z - 4), to = new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.2, y0 + 0.2, p.z + (Math.random() - 0.5) * 1.2);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.clone().sub(to).normalize()); A18SM.push({ m, t: -(delay + i * gap - 0.45), dur: 0.45, from, to }); } } catch (e) {} }
 function a18Salvo(p) {
+  try { if (typeof J !== "undefined" && J && J.pick === "Tejo" && typeof b14TejoSalvoVisual === "function") b14TejoSalvoVisual(p); } catch (e) { try { dfxErr(e); } catch (e2) {} }
   const S = A18C.salvo, d = Math.hypot(p.x - player.x, p.z - player.z), delay = d / S.fly + S.wind;
   const o = a18Fx({ kind: "pulses", p, t: delay, gap: S.gap, left: S.pulses, r: S.r, inner: S.inner, dmg: S.dmg, dmgOut: S.dmgOut, name: "Guided Salvo" });
   for (const [r, op] of [[S.r, 0.35], [S.inner, 0.55]]) { const m = a18Ring(p, r, 0xff6a3a, op); try { const gy = groundAt(p.x, p.z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(gy)) m.position.y = gy + 0.05; } catch (err) {} a18Fx({ kind: "burst", m, t: delay }); }

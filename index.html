@@ -6215,7 +6215,7 @@ function shoot(hv) {
   if (!kn) bFx(null, ray.ray.direction, xSurfHit(hit, ray.ray.direction, sf), sf); else if (!(hit && hit.object && hit.object.userData && (hit.object.userData.bot || hit.object.userData.aim || hit.object.userData.sw || hit.object.userData.ld))) kWallMark(hit, ray.ray.direction, sf); // knife: wall slash mark (same decal pool, no tracer or bullet hole)
   if (!kn && hit) { const wb = xWall(hit, ray.ray.direction, w); if (wb) { hit = wb; wk = xPen(w).k; } } // wallbang: first hitbox past a thin wall
   if (hit && hit.object.userData.sw) sgDmg(body, hit.object.userData.sw, hit.object.userData.si);
-  if (hit && hit.object.userData.ld) { const o = hit.object.userData.ld, n = kn ? body : wDmg(W, "body", hit.distance); o.hp -= n; vmHit(hit.point, n, false, o.hp <= 0); }
+  if (hit && hit.object.userData.ld) { const o = hit.object.userData.ld, n = kn ? body : wDmg(W, "body", hit.distance); xLdHp(o, n); vmHit(hit.point, n, false, o.hp <= 0); }
   if (hit && hit.object.userData.bot) {
     const b = hit.object.userData.bot, hs = !!hit.object.userData.head;
     const legs = !hs && b.g && hit.point.y - b.g.position.y < 0.9; // below hip height
@@ -6278,7 +6278,7 @@ function xPellets(W, targets) {
     if (c) { const u = c.object.userData; bFx(null, d, xSurfHit(c, d, BA.dist), BA.dist);
       if (u.bot && u.bot.alive) { const b = u.bot, hs = !!u.head, legs = !hs && b.g && c.point.y - b.g.position.y < 0.9, dmg = hs ? BA.head : legs ? BA.legs : BA.body;
         xHS = hs; hurt(b, dmg); xTagAt(b, dmg, wName(), Math.hypot(b.g.position.x - player.x, b.g.position.z - player.z)); vmHit(c.point, dmg, hs, b.hp <= 0.001, b); if (b.hp <= 0.001) kill(b, hs); else flash(b); }
-      else if (u.sw) sgDmg(BA.body, u.sw, u.si); else if (u.ld) u.ld.hp -= BA.body;
+      else if (u.sw) sgDmg(BA.body, u.sw, u.si); else if (u.ld) xLdHp(u.ld, BA.body);
       return; }
     o0 = ray.ray.origin.clone(); ray.ray.origin.addScaledVector(d, BA.dist); }
   XPB.copy(d); XPM.clear(); XPP.clear(); xPelOn = true; XPR.crossVectors(XPB, XPY).normalize(); if (XPR.lengthSq() < 0.5) XPR.set(1, 0, 0); XPU.crossVectors(XPR, XPB).normalize();
@@ -6292,7 +6292,7 @@ function xPellets(W, targets) {
       if (!hit) continue;
       const u = hit.object.userData;
       if (u.sw) sgDmg(wDmg(D, "body", hit.distance), u.sw, u.si);
-      if (u.ld) u.ld.hp -= wDmg(D, "body", hit.distance);
+      if (u.ld) xLdHp(u.ld, wDmg(D, "body", hit.distance));
       if (u.bot) { const b = u.bot, hs = !!u.head, legs = !hs && b.g && hit.point.y - b.g.position.y < 0.9;
         XPM.set(b, (XPM.get(b) || 0) + wDmg(D, hs ? "head" : legs ? "legs" : "body", hit.distance)); if (hs || !XPP.has(b)) XPP.set(b, hs ? -1 : 1); if (hs) b._pp = hit.point; else if (!b._pp) b._pp = hit.point; }
     }
@@ -11972,11 +11972,12 @@ function jFxTick(dt) { try { blzTick(dt); } catch (e) {} try { xAbFxSync(dt); } 
   J.arrows = J.arrows.filter((a) => {
     a.t += dt; xBoltMove(a); if (a.t < a.dur) return true; jRel(a.m);
     if (a.kind === "dart") { if (a.tg && a.tg.alive) drTag(a.tg); }
-    else if (a.kind === "erecon") enRecon(a.b);
+    else if (a.kind === "erecon") xERcnLand(a.b);
     else if (a.kind === "recon") { a.dead = false; a.hp = XSHOOT.recon; (J.rbolts = J.rbolts || []).push({ p: a.b.clone(), hp: XSHOOT.recon, dead: false, g: XRCN.g }); jReveal(a.b, J.rbolts[J.rbolts.length - 1]); }
     else { blip(160, 0.3, "square", 0.2); try { svxShockBurst(a.b); } catch (e) { const m = jM(smokeGeo, fireMat(0x7fd8ff, 0.4)); m.scale.setScalar(0.75); m.position.copy(a.b); jFx(m, 0.35); } const F = XPAR2.shock; if (a.own) { if (!a.nd) mpAreaHit(a, a.b.x, a.b.z, F.outer, F.max, "Shock Bolt", null, (d) => xAoeFall(d, F)); } else { bots.forEach((b) => { if (!b.alive) return; const d = PF_B.set(b.g.position.x, 1, b.g.position.z).distanceTo(a.b); if (d < F.outer) jHit(b, xAoeFall(d, F), "Shock Bolt"); }); xFFArea("You", false, "Shock Bolt", F.max, (x, z) => { const d = PF_B.set(x, 1, z).distanceTo(a.b); return d < F.outer && xAoeFall(d, F) / F.max; }); } } // 75 inside 1.5 m -> 1 at 4 m (XPAR2.shock)
     return false;
   });
+  xERcnTick(dt);
   J.fx = J.fx.filter((f) => { f.t -= dt; if (f.g) f.m.scale.setScalar(0.5 + f.g * (1 - Math.max(0, f.t / f.t0))); f.m.material.opacity = f.o * Math.max(0, f.t / f.t0); if (f.t > 0) return true; jRel(f.m); return false; });
   if (J.rib > 0) { J.rib -= dt; if (J.rib <= 0) { if (J.ribP && player.hp > 0 && running) { jRibBack(); say("Run It Back · back at the marker", 1200); } else { J.rib = 0; scene.remove(J.ribM); } } } // VALORANT: the timer running out also returns him to the marker
   if (J.rvT > 0) { J.rvT -= dt; if (J.rvT <= 0) jUnreveal(); else J.rv.forEach(xRevealRefresh); }
@@ -12118,10 +12119,13 @@ function sgTick(dt) {
   if (J.hl) { const t = J.hl.tg, ok = t === P ? P.hp > 0 : t.alive, cap = J.hl.cap || 100; if (!ok) J.hl = null; else if (J.hl.pause > 0) J.hl.pause -= dt; else { if (t.hp < cap) t.hp = Math.min(cap, t.hp + J.hl.r * dt); J.hl.t -= dt; if (J.hl.t <= 0) J.hl = null; } } // heal pauses briefly on damage
   prune(J.so, (s) => { s.t -= dt; s.m.material.opacity = 0.9 * Math.min(1, s.t / 0.5); if (s.t > 0) return true; try { reyEnd(s.rx); } catch (e) {} jRel(s.m); return false; });
   prune(J.leer, (l) => {
-    l.t += dt; l.m.position.lerpVectors(l.a, l.b, Math.min(1, l.t / 0.4)); ryLeerLook(l); const p = l.m.position;
-    if (!l.dead && l.t >= xWf("leer")) bots.forEach((b) => { /* wiki windup 0.4 s from FIRE */ if (!b.alive) return; const bp = PF_A.set(b.g.position.x, 1.6, b.g.position.z), ry = b.g.rotation.y, vx = p.x - bp.x, vz = p.z - bp.z, d = Math.hypot(vx, vz) || 0.01;
+    l.t += dt; l.m.position.lerpVectors(l.a, l.b, Math.min(1, l.t / 0.4)); ryLeerLook(l); const p = l.m.position; if (l.hb) l.hb.position.copy(p);
+    if (l.en) { // enemy Leer: nearsights the player within 15 m with line of sight while active (server radius 15), ends on death / expiry
+      const on = !l.dead && l.t >= xWf("leer") && l.t < xWf("leer") + XLEER && player.hp > 0 && Math.hypot(player.x - p.x, player.z - p.z) < 15 && los(pEyeTo(PE_V), p);
+      if (on !== !!l.nsOn) { xEleerNs(l, on); if (on) say("Nearsighted by Leer", 900); }
+    } else if (!l.dead && l.t >= xWf("leer")) bots.forEach((b) => { /* wiki windup 0.4 s from FIRE */ if (!b.alive) return; const bp = PF_A.set(b.g.position.x, 1.6, b.g.position.z), ry = b.g.rotation.y, vx = p.x - bp.x, vz = p.z - bp.z, d = Math.hypot(vx, vz) || 0.01;
       if (d < 30 && (vx * Math.sin(ry) + vz * Math.cos(ry)) / d > 0.3 && los(bp, PF_B.copy(p))) b.blind = Math.max(b.blind || 0, 2); });
-    if (l.t < xWf("leer") + XLEER) return true; scene.remove(l.m); return false;
+    if (l.t < xWf("leer") + XLEER) return true; if (l.nsOn) xEleerNs(l, false); xLdDrop(l); scene.remove(l.m); return false;
   });
   if (J.dis > 0) { J.dis -= dt; if (J.dis <= 0) { J.dis = 0; $("xEmp").classList.remove("dis"); } }
   if (J.emp > 0 && !(P.hp > 0)) { J.emp = 0; $("xEmp").classList.remove("on"); } // Empress (current Valorant): lasts until death (round reset clears it in sgClear)
@@ -12131,7 +12135,7 @@ function sgTick(dt) {
 { const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { if (t === player && n > 0 && J.hl && J.hl.tg === player && J.pick === "Sage") J.hl.pause = 0.7; return h0.apply(this, arguments); }; } // Healing Orb: heal pauses on damage
 { const h0 = typeof hurt === "function" ? hurt : null; if (h0) hurt = function (t, n, by) { if (t === player && J.dis > 0 && J.pick === "Reyna" && jOn()) return; return h0(t, t && t.vul > 0 && bots.includes(t) ? n * 2 : n, by); }; } // Killjoy Alarmbot: Vulnerable takes double · Reyna Dismiss: intangible, no damage // Killjoy Alarmbot: Vulnerable takes double
 function sgClear() {
-  sgWallEnd(); (J.slz || []).concat(J.so || [], J.leer || [], J.sgo || []).forEach((s) => scene.remove(s.m)); J.sgo = []; // sgo: Slow Orbs still in the air
+  sgWallEnd(); (J.slz || []).concat(J.so || [], J.leer || [], J.sgo || []).forEach((s) => scene.remove(s.m)); (J.leer || []).forEach((l) => { if (l.nsOn) xEleerNs(l, false); xLdDrop(l); }); J.sgo = []; // sgo: Slow Orbs still in the air
   if (J.rz) { scene.remove(J.rz.m); J.rz = null; }
   J.slz = []; J.so = []; J.leer = []; J.hl = null; J.dis = 0; J.emp = 0; $("xEmp").classList.remove("on", "dis");
   okClear();
@@ -12594,7 +12598,7 @@ function botCanShoot(b) { return !(b.blind > 0) && !(b.det > 0) && !(b.cnc > 0) 
 function pNs(t) { const o = $("xNs"); o.classList.add("on"); clearTimeout(pNs.h); pNs.h = setTimeout(() => o.classList.remove("on"), t * 1000); }
 { const b0 = botAb; botAb = function (b, dt, see, tg, from) { b0(b, dt, see, tg, from);
   if (!jOn() || b.name !== "Reyna" || !see || !tg || tg.t !== player || !b.ab) return; const A = b.ab; if (A.leer == null) A.leer = Math.random() < 0.6;
-  if (A.leer && Math.random() < dt * 0.5 && xBUse(b, "c")) { A.leer = (xBCh(b).c >= 1); feed("Reyna ▸ Leer"); pNs(2.5); say("Nearsighted by Leer", 900); } }; }
+  if (A.leer && Math.random() < dt * 0.5 && xBUse(b, "c")) { A.leer = (xBCh(b).c >= 1); feed("Reyna ▸ Leer"); try { xEleerCast(from, tg); } catch (e) {} } }; }
 // bot Breach (team-agnostic): Flashpoint before a peek, Fault Line toward the site while executing
 { const b0 = botAb; botAb = function (b, dt, see, tg, from) { b0(b, dt, see, tg, from);
   if (!jOn() || !running || !b.ab || (b.name !== "Breach" && xAgOf(b.name) !== "Breach")) return; const A = b.ab, al = allies.indexOf(b) >= 0;
@@ -13232,7 +13236,7 @@ function enPop(p, bl, bf) { try { xFlashAllies(p, bl || XCBF.blind); } catch (e)
   if (player.hp <= 0 || J.dr) return; if (bl) { try { xCbRing(p); } catch (e) {} return void xFlashPlayer(p, bl, "phoenix"); } const e = pEyeTo(PE_V), v = p.clone().sub(e), l = v.length() || 0.01;
   if (l < 30 && v.dot(jAim()) / l > 0.5 && los(e, p)) { const w = $("xWh"); w.style.transition = "none"; w.style.opacity = 1; setTimeout(() => { w.style.transition = "opacity .8s"; w.style.opacity = 0; }, 450); }
 }
-function enRecon(p) { const g = XRCN.g; p = p.clone(); XRCN.pulses.forEach((t) => setTimeout(() => { if (g === XRCN.g) enRcnPulse(p); }, t * 1000)); }
+function enRecon(p, a) { const g = XRCN.g; p = p.clone(); XRCN.pulses.forEach((t) => setTimeout(() => { if (g === XRCN.g && !(a && a.dead)) enRcnPulse(p); }, t * 1000)); }
 function enRcnPulse(p) { // an enemy bolt's pulse: same rings (tinted red-orange), 30 m and the bolt's line of sight to the player's eye
   xRcnRings(p, true);
   blip(500, 0.2, "sine", 0.12);
@@ -13371,6 +13375,33 @@ function xBSwClr() { while (XBSW.length) xBSwGone(XBSW[XBSW.length - 1]); }
 // xBSwDmg, T.hp / o.hp, which their ticks remove at 0). Replaces the old abstract 12 HP/s turret drain (okHitBy, still used
 // for Lockdown). en: the shooter is on the enemy team (shoots the player's team's utility), else an ally (enemy utility).
 const XSHOOT = { boombot: 60, turret: 100, alarmbot: 20, barrier: 600, wingman: 60, leer: 60, recon: 20, owl: 100 }; // Leer 60, Recon Bolt 20, Owl Drone 100 // wingman: Gekko's Spike-errand Wingman (server devices.js SHOOT.wingman 60 HP), shot while it runs to the site
+// Shootable enemy Leer / Recon Bolt / Owl Drone hitboxes for the player gun (the XLDH list, as other enemy utility):
+// bullet body damage through xLdHp -> o.hit (same rule as xUtilCands), HP = XSHOOT / server devices.js SHOOT, effect ends at 0 HP.
+function xLdHp(o, n) { if (o && typeof o.hit === "function") o.hit(n); else o.hp -= n; }
+function xLdBox(r) { const M = xLdBox.M || (xLdBox.M = new THREE.MeshBasicMaterial({ visible: false })); return new THREE.Mesh(new THREE.BoxGeometry(r * 2, r * 2, r * 2), M); }
+function xLdPush(o, m) { m.userData.ld = o; if (XLDH.indexOf(m) < 0) XLDH.push(m); return o; }
+function xLdDrop(o) { const m = o && o.hb; if (!m) return; const i = XLDH.indexOf(m); if (i >= 0) XLDH.splice(i, 1); if (m.parent) m.parent.remove(m); o.hb = null; }
+function xLeerDmg(l, n) { if (!l || l.dead) return; if (l.hp == null) l.hp = XSHOOT.leer; l.hp -= n; if (l.hp <= 0) { l.dead = true; xLdDrop(l); if (l.en) xEleerNs(l, false); say("Leer destroyed", 800); try { SFX.ab("leer"); } catch (e) {} } }
+function xRcnDmg(b, n) { if (!b || b.dead) return; if (b.hp == null) b.hp = XSHOOT.recon; b.hp -= n; if (b.hp <= 0) { b.dead = true; xLdDrop(b); if (!b.en) jUnreveal(); say("Recon Bolt destroyed", 800); } }
+function xOwlDmg(d, n) { if (!d) return; if (d.hp == null) d.hp = XSHOOT.owl; d.hp -= n; if (d.hp <= 0) { xLdDrop(d); say("Owl Drone destroyed", 800); if (d === J.dr) drEnd(); } }
+function xEleerNs(l, on) { l.nsOn = !!on; const o = document.getElementById("xNs"); if (o) { if (on) o.classList.add("on"); else o.classList.remove("on"); } }
+function xEleerAdd(a, e, rx) {
+  const m = ryLeerGet(); m.position.copy(a); scene.add(m); if (rx) m.visible = false;
+  const l = { m, a: a.clone(), b: e.clone(), t: 0, rx: rx || null, hp: XSHOOT.leer, dead: false, en: true, nsOn: false };
+  l.hb = xLdBox(0.5); l.hb.position.copy(e); scene.add(l.hb); xLdPush(l, l.hb);
+  J.leer.push(l); blip(420, 0.3, "sine", 0.15); return l;
+}
+function xEleerCast(from, tg) { // enemy bot Leer: spot 10 m toward the target, pulled back out of terrain (as ryLeerSpot)
+  const dx = tg.x - from.x, dz = tg.z - from.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, y = (from.y || 1.6) - 0.25;
+  let t = XLEERD.d; while (t > XLEERD.min && ryLeerIn(from.x + ux * t, y, from.z + uz * t)) t -= 0.25;
+  const e = new THREE.Vector3(from.x + ux * t, y, from.z + uz * t), a = from.clone(); let rx = null;
+  try { rx = reyLeerCast(a.clone(), e.clone(), 0.4, 0.4, XLEER); } catch (er) {}
+  return xEleerAdd(a, e, rx);
+}
+const XERB = []; // enemy Recon Bolts on the ground: { p, hp, dead, g, hb, t, life }
+function xERcnLand(p) { const b = { p: p.clone(), hp: XSHOOT.recon, dead: false, g: XRCN.g, en: true, t: 0, life: (XRCN.pulses[XRCN.pulses.length - 1] || 2.5) + 0.15 }; b.hb = xLdBox(0.3); b.hb.position.set(p.x, p.y + 0.1, p.z); scene.add(b.hb); xLdPush(b, b.hb); XERB.push(b); enRecon(p, b); return b; }
+function xERcnTick(dt) { for (let i = XERB.length - 1; i >= 0; i--) { const b = XERB[i]; b.t += dt; if (b.dead || b.g !== XRCN.g || b.t >= b.life) { xLdDrop(b); XERB.splice(i, 1); } } }
+function xERcnClear() { for (const b of XERB) xLdDrop(b); XERB.length = 0; }
 function xUtilCands(en) { const L = xUtilCands.L || (xUtilCands.L = []); L.length = 0; const add = (kind, o, q, hit) => L.push({ kind, o, x: q.x, y: q.y || 0, z: q.z, hit, d: 0, los: false, blocking: false });
   if (en && J.sw && J.sw.hp > 0) add("barrier", J.sw, J.sw.p, (n, si) => sgDmg(n, true, si));
   for (const w of XBSW) if (!w.en === en && w.hp > 0) add("barrier", w, w.p, (n, si) => xBSwDmg(w, n, si));
@@ -13378,9 +13409,11 @@ function xUtilCands(en) { const L = xUtilCands.L || (xUtilCands.L = []); L.lengt
   for (const T of XBTU) if (!T.en === en && T.hp > 0) add("turret", T, T.p, (n) => { T.hp -= n; });
   if (en && J.ab && J.ab.p) { if (J.ab.hp == null) J.ab.hp = XSHOOT.alarmbot; add("alarmbot", J.ab, J.ab.p, (n) => { const A = J.ab; if (!A) return; A.hp -= n; if (A.hp <= 0) { okRm(A); J.ab = null; say("Alarmbot destroyed", 800); } }); }
   for (const o of RS.bb) if (!o.en === en && o.wu == null && (o.hp == null ? (o.hp = XSHOOT.boombot) : o.hp) > 0) add("boombot", o, o.m.position, (n) => { o.hp -= n; });
-  if (en) { for (const l of J.leer || []) if (l && l.m && (l.hp == null ? (l.hp = XSHOOT.leer) : l.hp) > 0) add("leer", l, l.m.position, (n) => { l.hp -= n; if (l.hp <= 0 && !l.dead) { l.dead = true; say("Leer destroyed", 800); SFX.ab("leer"); } });
-    if (J.rbolts) for (const b of J.rbolts) if (!b.dead && b.g === XRCN.g) add("recon", b, b.p, (n) => { b.hp -= n; if (b.hp <= 0 && !b.dead) { b.dead = true; jUnreveal(); say("Recon Bolt destroyed", 800); } });
-    if (J.dr && !J.dr.tb && (J.dr.hp == null ? (J.dr.hp = XSHOOT.owl) : J.dr.hp) > 0) add("owl", J.dr, { x: J.dr.x, y: J.dr.y, z: J.dr.z }, (n) => { J.dr.hp -= n; if (J.dr.hp <= 0) { say("Owl Drone destroyed", 800); drEnd(); } }); }
+  if (en) { for (const l of J.leer || []) if (l && l.m && !l.en && (l.hp == null ? (l.hp = XSHOOT.leer) : l.hp) > 0) add("leer", l, l.m.position, (n) => xLeerDmg(l, n));
+    if (J.rbolts) for (const b of J.rbolts) if (!b.dead && !b.en && b.g === XRCN.g) add("recon", b, b.p, (n) => xRcnDmg(b, n));
+    if (J.dr && !J.dr.tb && (J.dr.hp == null ? (J.dr.hp = XSHOOT.owl) : J.dr.hp) > 0) add("owl", J.dr, { x: J.dr.x, y: J.dr.y, z: J.dr.z }, (n) => xOwlDmg(J.dr, n)); }
+  else { for (const l of J.leer || []) if (l && l.m && l.en && (l.hp == null ? (l.hp = XSHOOT.leer) : l.hp) > 0) add("leer", l, l.m.position, (n) => xLeerDmg(l, n));
+    for (const b of XERB) if (!b.dead && b.g === XRCN.g && (b.hp == null ? (b.hp = XSHOOT.recon) : b.hp) > 0) add("recon", b, b.p, (n) => xRcnDmg(b, n)); }
   if (en && J.a18fx) for (const f of J.a18fx) if (f.wing && f.kind === "seeker" && f.tg && f.tg.alive && f.p && (f.hp == null ? (f.hp = XSHOOT.wingman) : f.hp) > 0) add("wingman", f, { x: f.p.x, y: f.p.y - 0.5, z: f.p.z }, (n) => { f.hp -= n; if (f.hp <= 0) { f.tg = { alive: false }; const sp = FV.sp; if (sp && sp.wpl) sp.wpl = null; say("Wingman destroyed", 900); } }); // a shot-down Wingman ends its errand: the carrier plants the Spike himself (server wingOrphan)
   return L; }
 // a barrier across the bot's way: on the line to where it is heading (b.xUg) within 14 m, or the bot pressed against it
@@ -13462,7 +13495,7 @@ function botAb(b, dt, see, tg, from) {
   }
 }
 function jClear() {
-  drEnd();
+  drEnd(); try { xERcnClear(); } catch (e) {}
   J.smokes.concat(J.walls, J.zones, J.orbs, J.arrows, J.fx, J.cbs).forEach((s) => jRel(s.m)); J.smokes = []; J.walls = []; J.zones = []; J.orbs = []; J.arrows = []; J.fx = []; J.cbs = []; (J.phq || []).forEach((g) => jRel(g.m)); J.phq = []; try { xAbFxClear(); } catch (e) {} if (J.ribFx) { try { J.ribFx.end(); } catch (e) {} J.ribFx = null; } try { omxReset(); } catch (e) {} try { if (typeof A18IMP !== "undefined") A18IMP.last.clear(); } catch (e) {} try { phxReset(); } catch (e) {} try { reyReset(); } catch (e) {} try { rzxReset(); } catch (e) {} try { jfxReset(); } catch (e) {} try { yoxReset(); } catch (e) {} try { cyxReset(); } catch (e) {} try { kjxReset(); } catch (e) {} try { chxReset(); for (const b of JXB) { try { jRel(b.m); } catch (er) {} } JXB.length = 0; } catch (e) {} /* bound fx anchors (Arc Rose / Crosscut rings, hidden) leave with the list */ try { isoxReset(); } catch (e) {} try { neoxReset(); } catch (e) {} try { wayxReset(); } catch (e) {} try { asxReset(); } catch (e) {} try { brxReset(); } catch (e) {} try { cvxReset(); } catch (e) {} try { hbxReset(); } catch (e) {} try { hushxReset(); } catch (e) {} try { fdxReset(); } catch (e) {} try { vtxReset(); vyxReset(); mkxReset(); J._mkH = null; dlxReset(); skxReset(); J._skT = null; gkxReset(); J._sgxw = null; J._sgxh = null; sgxReset(); } catch (e) {}
   if (J.ribM) scene.remove(J.ribM); J.rib = 0; J.hf = 0; XRCN.g++; XHFU.g++; jUnreveal(); $("xWh").style.opacity = 0; sgClear(); rsClear(); bcClear(); try { xKnClr(); xBTurClr(); xBSwClr(); } catch (e) {}
 }
@@ -17905,8 +17938,8 @@ function mpFx(u, ag, k, o, d, auth, p, quiet) { // u: caster unit, o/d: eye + ai
   }
   else if (ty === "eye") {
     if (ag === "Sova") { const B = MPC.bolt, P = B && xBoltPath(o, d, B.pw, B.b), e = P ? (p ? p.clone() : new THREE.Vector3(P.end[0], P.end[1], P.end[2])) : tg(50, 0.2).clone(), a = o.clone(), m = jBolt(al ? 0x45d0ff : 0xff4655, a, e); if (P && p) P.tr[P.tr.length - 1] = [p.x, p.y, p.z, P.t]; J.arrows.push({ m, a, b: e, t: 0, dur: P ? Math.max(0.05, P.t) : Math.max(0.05, a.distanceTo(e) / 45), kind: al ? "recon" : "erecon", tr: P ? P.tr : null }); }
-    else { const ry = ag === "Reyna", e = tg(ry ? 15 : 10, 0.4); let rx = null; if (ry) { try { rx = reyLeerCast(o.clone(), e.clone(), 0.4, 0.4, XLEER); } catch (er) {} } if (!rx) { const m = jM(orbGeo, fireMat(ry ? 0xc75cff : 0xd9d3c4, 0.9)); m.scale.setScalar(2); m.position.copy(e); jFx(m, ry ? 2 : 4); }
-      if (ry && (en || (FV.dm && !FV.tdm)) && player.hp > 0 && Math.hypot(player.x - e.x, player.z - e.z) < 15) { pNs(2.5); say("Nearsighted by Leer", 900); } }
+    else if (ag === "Reyna" && (en || (FV.dm && !FV.tdm))) { const e = tg(15, 0.4); let rx = null; try { rx = reyLeerCast(o.clone(), e.clone(), 0.4, 0.4, XLEER); } catch (er) {} try { xEleerAdd(o.clone(), e.clone(), rx); } catch (er) {} } // enemy Leer: shootable eye in XLDH, nearsight on arrival (0.4 s), ends at 0 HP
+    else { const ry = ag === "Reyna", e = tg(ry ? 15 : 10, 0.4); let rx = null; if (ry) { try { rx = reyLeerCast(o.clone(), e.clone(), 0.4, 0.4, XLEER); } catch (er) {} } if (!rx) { const m = jM(orbGeo, fireMat(ry ? 0xc75cff : 0xd9d3c4, 0.9)); m.scale.setScalar(2); m.position.copy(e); jFx(m, ry ? 2 : 4); } }
   }
   else if (ty === "dash" && ag === "Reyna" && !XABA.nopp) { try { reyDismiss(u.g, 1.5); } catch (e) {} } // Reyna Dismiss seen from outside: module smoke trail (no ring or orb)
   if (!quiet) { try { feed(ag + " ▸ " + nm); } catch (e) {} }
