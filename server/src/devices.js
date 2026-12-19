@@ -35,7 +35,7 @@ export const DEV={
 // (barrierRay, segments). Owl Drone / Spycam: a body effect ('owl' 100 HP over the aim point, 'spycam' 1 HP where it was placed)
 // beside their 'dart'; a body shot down before the dart has tagged anyone ends the dart. Bots shoot these down
 // (spike.js shootUtility, vendor/bot-brain.cjs shootUtility); the offline game uses the same HP (index.html XSHOOT).
-export const SHOOT={rdvanchor:{hp:50,y:.1,r:.4},hunter:{hp:150,y:.4,r:.45},boombot:{hp:60,y:.2,r:.4},turret:{hp:100,y:.45,r:.45},alarmbot:{hp:20,y:.3,r:.35},trademark:{hp:20,y:.2,r:.3},nanoswarm:{hp:20,y:.1,r:.3},trapwire:{hp:20,y:.3,r:.2,ends:true},wingman:{hp:60,y:-.5,r:.45},blastpack:{hp:20,y:0,r:.25},spycam:{hp:1,y:0,r:.25},owl:{hp:100,y:0,r:.45}};/* Spycam 1 HP, Owl Drone 100 HP (wiki Spycam / Owl_Drone, v9.0) */
+export const SHOOT={rdvanchor:{hp:50,y:.1,r:.4},hunter:{hp:150,y:.4,r:.45},boombot:{hp:60,y:.2,r:.4},turret:{hp:100,y:.45,r:.45},alarmbot:{hp:20,y:.3,r:.35},trademark:{hp:20,y:.2,r:.3},nanoswarm:{hp:20,y:.1,r:.3},trapwire:{hp:20,y:.3,r:.2,ends:true},wingman:{hp:60,y:-.5,r:.45},blastpack:{hp:20,y:0,r:.25},spycam:{hp:1,y:0,r:.25},owl:{hp:100,y:0,r:.45},leer:{hp:60,y:0,r:.6},recon:{hp:20,y:0,r:.3}};/* Spycam 1 HP, Owl Drone 100 HP (wiki Spycam / Owl_Drone, v9.0) */
 // Snapshot rows for the persistent devices the online client draws as their real models (server_runtime.js netSyncDevices):
 // {id, kind:'dev', d: device kind, o: owner id, tm: team, p (cm), q: Trapwire's other anchor, yaw, hp}.
 export const DEV_ROWS=new Set(['rdvanchor','boombot','hunter','turret','alarmbot','trapwire','trademark','blastpack','spycam','owl']);

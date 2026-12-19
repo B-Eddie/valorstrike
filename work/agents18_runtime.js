@@ -295,7 +295,7 @@ function a18Deafen(sec) { try { if (typeof ac === "undefined" || !ac || typeof m
 // A thrown agents-18 projectile without its own fx module (Tejo's drone / Special Delivery, KAY/O's FLASH/drive and ZERO/point ...): the orb now
 // FLIES from the hand to its point over the fuse (it used to sit at the target from the first frame) and bursts into a ground pulse when it goes off.
 function a18Orb(p, delay, fn, hide, fly) { const m = jM(orbGeo, xAdd("a18orb" + (a18Fx.n = (a18Fx.n || 0) + 1), 0xfff6e8, 1)); let from = null; if (!hide || (fly && fly.move)) { try { const f = jAim(); from = pEye().clone().addScaledVector(f, 0.9); from.y -= 0.25; } catch (e) { from = null; } } /* fly: a module orb handle with move(): it travels the same path (Seize / Haunt used to hang at the caster's head, the camera inside it) */ if (fly && fly.move && from) { try { fly.move(from.x, from.y, from.z); } catch (e) {} } m.position.copy(from || p); if (from) m.scale.setScalar(0.6); scene.add(m); if (hide) m.visible = false;
-  let to2 = p.clone(), dl2 = delay; if (from && typeof J !== "undefined" && J.abAlt) { to2 = from.clone().lerp(p, 0.55); dl2 = delay * 0.6; } // ALT FIRE: underhand, shorter throw
+  let to2 = p.clone(), dl2 = delay; if (from && typeof J !== "undefined" && J.abAlt && !(arguments[5] && arguments[5].noAlt)) { to2 = from.clone().lerp(p, 0.55); dl2 = delay * 0.6; } // ALT FIRE: underhand, shorter throw
   a18Fx({ m, t: dl2, T: Math.max(0.05, dl2), from, to: to2, phys: !!from, bounces: 1, fly: fly && fly.move ? fly : null, pop: () => { fn(); if (!hide) { try { const r = a18Ring(p, 2.6, 0xfff1d0, 0.85); a18Fx({ kind: "burst", m: r, t: 0.35 }); } catch (e) {} } } }); }
 function a18Seen(P, r, dy) { const e = new RV(P.x, (P.y || 0) + 1.6, P.z), out = []; for (const t of a18BotsIn(new THREE.Vector3(P.x, 0, P.z), r, dy)) { const q = t.g.position; if (los(e, new RV(q.x, (q.y || 0) + 1, q.z))) out.push(t); } return out; } /* wiki Prowler / Wingman: chases the first enemy it SEES (a wall blocks the pick, no through-wall hunting) */
 function a18UnderFloor(x, z, y) {
@@ -596,7 +596,7 @@ function a18Key(code) {
       else { try { b12Nightfall({ x: P.x, y: P.y || 0, z: P.z }, Math.atan2(d.x, d.z), 14, 9, 2.5); } catch (e) {} a18Fx({ kind: "nightfall", p: new THREE.Vector3(P.x, 0, P.z), d: new THREE.Vector3(d.x, 0, d.z).normalize(), t: 0.7 }); }
       return true; }
     case "Gekko": { spend();
-      if (k === "c") { let mph = null; { const zm = a18Zone(p, C.mosh.life, C.mosh.r, C.mosh.dps, "Mosh Pit", 0x4ad01a); try { mph = gkxMoshPool({ x: p.x, y: p.y || 0, z: p.z }, C.mosh.r, C.mosh.life); jxBind(zm, mph, 1); } catch (er) {} } a18Fx({ kind: "boom", p, t: C.mosh.life, r: C.mosh.r, ro: C.mosh.ro, dmg: C.mosh.boom, dmgOut: C.mosh.boomOut, name: "Mosh Pit" }); a18Glob("c", mph); }
+      if (k === "c") { const pq = J.abAlt ? p.clone().lerp(p, 0.55) : p; a18Orb(pq, 0.6, () => { const p = pq; let mph = null; { const zm = a18Zone(p, C.mosh.life, C.mosh.r, C.mosh.dps, "Mosh Pit", 0x4ad01a); try { mph = gkxMoshPool({ x: p.x, y: p.y || 0, z: p.z }, C.mosh.r, C.mosh.life); jxBind(zm, mph, 1); } catch (er) {} } a18Fx({ kind: "boom", p, t: C.mosh.life, r: C.mosh.r, ro: C.mosh.ro, dmg: C.mosh.boom, dmgOut: C.mosh.boomOut, name: "Mosh Pit" }); a18Glob("c", mph); }, false, undefined, { noAlt: true }); }
       else if (k === "q" && a18WingPlant(P)) { a18Glob("q", a18WingPlant.jx); }
       else if (k === "q") { const t = a18Seen(P, 30)[0]; let jx = null; const sp = FV && FV.sp; const aimQ = a18Aim(12), fq = jAim(), qx = P.x + fq.x * 1.5, qz = P.z + fq.z * 1.5;
         if (!t && mode === "five" && sp && sp.st === "plant" && !FV.atk && !sp.wd) { const tg = { alive: true, g: { position: new THREE.Vector3(sp.x, P.y || 0, sp.z) } }; try { jx = gkxWingman(P.x, P.y || 0, P.z, Math.atan2(sp.x - P.x, sp.z - P.z)); } catch (er) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(P.x, (P.y || 0) + 1, P.z), jx, jy: P.y || 0, tg, t: 12, sp: C.wing.speed, arrive: () => { if (FV.sp === sp && sp.st === "plant") { sp.wd = true; say("Wingman defusing", 900); } } }); say("Wingman · running to the Spike", 900); a18Glob("q", jx); }
@@ -1255,10 +1255,11 @@ function a18Salvo(p) {
 }
 // KAY/O FRAG/ment (wiki): 0.5 s windup after landing, 4 pulses 1 s apart, inner 1 m 60 falling to 25 at 4 m; allies (1/3) and self too.
 function a18Frag(p) {
+  if (typeof J !== "undefined" && J.abAlt) { try { p = pEye().clone().lerp(p, 0.55); } catch (e) {} } // ALT FIRE: underhand
   const F = A18C.frag, gy = a18KFy(p.x, p.z), can = a18KCanister();
   scene.add(can); let from = null; try { const f = jAim(); from = pEye().clone().addScaledVector(f, 0.8); from.y -= 0.2; } catch (e) {}
   can.position.copy(from || new THREE.Vector3(p.x, gy + 0.2, p.z));
-  a18Fx({ m: can, t: 0.45, T: 0.45, from, to: new THREE.Vector3(p.x, gy + 0.14, p.z), pop: () => {}, popped: 1 }); /* the throw arc, then it sticks */
+  a18Fx({ m: can, t: 0.45, T: 0.45, from, to: new THREE.Vector3(p.x, gy + 0.14, p.z), phys: true, bounces: 1, pop: () => {}, popped: 1 }); /* real projectile: ballistic arc, bounce/stick */
   const o = a18Fx({ kind: "pulses", p, t: F.wind, gap: F.gap, left: F.pulses, r: F.r, inner: F.inner, dmg: F.dmg, dmgOut: F.dmgOut, name: "FRAG/ment", can, led: can.userData.led });
   for (const [r, op] of [[F.r, 0.3], [F.inner, 0.5]]) { const m = a18Ring(p, r, 0xffa03a, op); try { const gy = groundAt(p.x, p.z, 0.3, typeof player !== "undefined" ? player.y : 3); if (Number.isFinite(gy)) m.position.y = gy + 0.05; } catch (err) {} a18Fx({ kind: "burst", m, t: F.wind }); }
   return o;
