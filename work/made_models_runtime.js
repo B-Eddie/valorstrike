@@ -50,7 +50,10 @@ function madPrepMat(m) {
 }
 
 // ---- lazy load + cache ----------------------------------------------------------------------
-function madUrl(e) { return "models/made/" + e.d + "/" + e.k + "/" + e.k + ".glb"; }
+// One build constant for every made-model URL: bump it when models/made or the made wiring changes so a
+// browser / CDN never serves an older cached GLB under the same path (vercel.json marks ?v= as immutable).
+var MADE_V = "20261219a";
+function madUrl(e) { return "models/made/" + e.d + "/" + e.k + "/" + e.k + ".glb?v=" + MADE_V; }
 function madGet(e) {
   var id = e.d + "/" + e.k;
   if (!MAD.cache[id]) {

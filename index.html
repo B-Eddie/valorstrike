@@ -12714,6 +12714,9 @@ function bcWallSpot(max) { const o = pEye(), d = jAim(); ray.set(o, d); ray.far 
   if (l < 1e-6) return { near, far: null }; const ux = d.x / l, uz = d.z / l;
   if (!blocked(p.x + ux * 0.1, p.z + uz * 0.1, 0.05, fy)) return { near, far: null }; // not a wall at his floor (the floor in front, a ledge above)
   for (let i = 0; i < XBRW.depth / 0.25; i++) { p.x += ux * 0.25; p.z += uz * 0.25; if (!blocked(p.x, p.z, 0.3, fy)) { const x = p.x + ux * 1.2, z = p.z + uz * 1.2; let g = fy; try { const q = xFy(x, z, fy + 1); if (Number.isFinite(q)) g = q; } catch (e) {} return { near, far: { x, y: g, z } }; } }
+  // Ability Preview map: its room walls are solid past XBRW.depth (no far opening), so the wall-piercing casts (Breach Aftershock / Flashpoint)
+  // found no spot and were refused. Use a point just on the near side of the wall there; every real map keeps the far-side rule.
+  try { if (typeof NM !== "undefined" && NM && NM.current && NM.current.key === "preview") { const x = near.x - ux * 0.45, z = near.z - uz * 0.45; let g = fy; try { const q = xFy(x, z, fy + 1); if (Number.isFinite(q)) g = q; } catch (e) {} return { near, far: { x, y: g, z } }; } } catch (e) {}
   return { near, far: null }; }
 function bcWall(max) { const s = bcWallSpot(max), f = s && s.far; return f ? Object.assign(new RV(f.x, f.y + 1.2, f.z), { f: f.y }) : null; } // the far side (y 1.2 m above its floor .f), or null
 // One concuss for every offline source: the player gets the shared screen effect (xConStart / xConTick), a bot or teammate b.cnc
@@ -39427,7 +39430,7 @@ function a18Key(code) {
       else if (k === "e") { A.gate = xBpOn() || J.abAlt ? new THREE.Vector3(P.x, P.y || 0, P.z) : (() => { const o = pEye(), gd = jAim(), hl = Math.hypot(gd.x, gd.z) || 1, dx = gd.x / hl, dz = gd.z / hl; let last = new THREE.Vector3(P.x, P.y || 0, P.z); for (let s = 1; s <= C.gcrash.range; s += 0.5) { const x = P.x + dx * s, z = P.z + dz * s; if (blocked(x, z, 0.3, P.y || 0)) break; let gy = NaN; try { gy = xFy(x, z, (P.y || 0) + 1); } catch (er) {} if (!Number.isFinite(gy)) gy = P.y || 0; last = new THREE.Vector3(x, Math.max(0.05, gy), z); } return last; })(); /* FIRE: forward along the ground (30 m); ALT FIRE: at the feet */ try { A.gateH = yoxGatecrashAnchor(A.gate, 30); } catch (e) {} }
       else { A.driftWind = 0.4; fireHeld = false; say("Dimensional Drift", 900); }
       return true; }
-    case "Fade": { if (k === "c" && !a18BotsIn(new THREE.Vector3(P.x, 0, P.z), 30).length) return no(); spend(); /* Prowler: no charge if no enemy within 30 m */
+    case "Fade": { if (k === "c" && !a18BotsIn(new THREE.Vector3(P.x, 0, P.z), 30).length && !(function () { try { return !!(typeof NM !== "undefined" && NM && NM.current && NM.current.key === "preview"); } catch (e) { return false; } })()) return no(); spend(); /* Prowler: no charge if no enemy within 30 m (Ability Preview has no bots: cast toward the aim point there) */
       if (k === "c") { const t = a18Seen(P, 30)[0]; const aimC = a18Aim(12), fq = jAim(); let tx, tz, ty; if (t) { tx = t.g.position.x; tz = t.g.position.z; ty = (t.g.position.y || 0); } else { tx = aimC.x; tz = aimC.z; ty = P.y || 0; } const sx0 = P.x + fq.x * 2.2 - fq.z * 0.75, sz0 = P.z + fq.z * 2.2 + fq.x * 0.75, sy0 = P.y || 0; const tg = t || { alive: true, g: { position: new THREE.Vector3(tx, ty, tz) } }; let jx = null; try { jx = b12Prowler(sx0, sy0, sz0, Math.atan2(tx - sx0, tz - sz0)); } catch (e) {} a18Fx({ kind: "seeker", p: new THREE.Vector3(sx0, sy0 + 1, sz0), jy: sy0, jx, tg, t: t ? C.prowler.life : 5.5, sp: C.prowler.speed, near: C.prowler.near, jxEnd: (fe) => { try { b12ProwlerBurst({ x: fe.p.x, y: (fe.jy || 0) + 0.5, z: fe.p.z }); } catch (e) {} } }); }
       else if (k === "q") { let jo = null; try { jo = b12SeizeOrb(P.x, (P.y || 0) + 1.4, P.z); } catch (e) {} a18Orb(p, 0.5, () => { try { if (jo) jo.end(); b12SeizePool({ x: p.x, y: p.y, z: p.z }, C.seize.r, C.seize.tether + 1); } catch (e) {} for (const b of a18BotsIn(p, C.seize.r)) { b.hp -= 0; b.teth = C.seize.tether; a18DecayB(b, C.seize.decay); } SFX.ab("cbPop", p); }, !!jo, jo || undefined); }
       else if (k === "e") { let jo = null; try { jo = b12HauntOrb(P.x, (P.y || 0) + 1.4, P.z); } catch (e) {} a18Orb(p, 0.4, () => { try { if (jo) jo.end(); b12HauntBurst({ x: p.x, y: p.y, z: p.z }); } catch (e) {} for (const b of a18BotsIn(p, C.haunt.r)) b.mark = C.haunt.reveal; SFX.ab("cbPop", p); }, !!jo, jo || undefined); }
@@ -42280,7 +42283,10 @@ function madPrepMat(m) {
 }
 
 // ---- lazy load + cache ----------------------------------------------------------------------
-function madUrl(e) { return "models/made/" + e.d + "/" + e.k + "/" + e.k + ".glb"; }
+// One build constant for every made-model URL: bump it when models/made or the made wiring changes so a
+// browser / CDN never serves an older cached GLB under the same path (vercel.json marks ?v= as immutable).
+var MADE_V = "20261219a";
+function madUrl(e) { return "models/made/" + e.d + "/" + e.k + "/" + e.k + ".glb?v=" + MADE_V; }
 function madGet(e) {
   var id = e.d + "/" + e.k;
   if (!MAD.cache[id]) {
@@ -42747,6 +42753,10 @@ MAD.add([
       try { gy = dfxGY(p.x, p.z, p.y); } catch (e) {}
       return { x: p.x, y: gy, z: p.z };
     } },
+  // Jett Cloudburst is drawn by the B14 look pass (b14JettCloudBody) when it is present: xCbCloud returns it before jfxCbCloud runs.
+  // Signature: (x, y, z, dur) with y at the cloud centre (gy + R * 0.82); the model sits on the ground under it.
+  { a: "Jett", d: "jett", k: "cloudburst", fn: "b14JettCloudBody", world: true, ttl: 2.5, o: { size: 6.4 },
+    at: function (args) { var a = args || []; return { x: a[0] || 0, y: (a[1] || 0) - 2.7, z: a[2] || 0 }; } },
   // Tailwind: wind streak at the middle of the dash.
   { a: "Jett", d: "jett", k: "tailwind", fn: "jfxTailwindDash", world: true, ttl: 0.55, o: { size: 3.0 },
     at: function (args) {
@@ -42942,6 +42952,8 @@ var HOOKS = [
 })();
 })();
 // ---- END MADE MODELS ----
+
+
 
 xReady = true; // every mode is initialised; lobby launches may now start them
 { let rb = null; try { rb = sessionStorage.getItem("vs.retry"); sessionStorage.removeItem("vs.retry"); } catch (e) {} // Retry on the engine error reloaded the page: relaunch the same mode

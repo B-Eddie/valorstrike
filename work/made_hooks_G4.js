@@ -48,6 +48,10 @@ MAD.add([
       try { gy = dfxGY(p.x, p.z, p.y); } catch (e) {}
       return { x: p.x, y: gy, z: p.z };
     } },
+  // Jett Cloudburst is drawn by the B14 look pass (b14JettCloudBody) when it is present: xCbCloud returns it before jfxCbCloud runs.
+  // Signature: (x, y, z, dur) with y at the cloud centre (gy + R * 0.82); the model sits on the ground under it.
+  { a: "Jett", d: "jett", k: "cloudburst", fn: "b14JettCloudBody", world: true, ttl: 2.5, o: { size: 6.4 },
+    at: function (args) { var a = args || []; return { x: a[0] || 0, y: (a[1] || 0) - 2.7, z: a[2] || 0 }; } },
   // Tailwind: wind streak at the middle of the dash.
   { a: "Jett", d: "jett", k: "tailwind", fn: "jfxTailwindDash", world: true, ttl: 0.55, o: { size: 3.0 },
     at: function (args) {
