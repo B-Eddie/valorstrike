@@ -261,7 +261,11 @@ button{font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer
 #hint{left:50%;bottom:24px;transform:translateX(-50%);font-size:12px;opacity:.7;text-align:center}
 #game #hint{bottom:112px;width:min(860px,92vw)} /* QA: sat under the HP / ability / ammo panels */
 #game:has(.x-kb.on) #hint{opacity:0} /* the ELIMINATED banner (bottom:110px) owns the bottom-center band while it shows; the hint sits at bottom:112px. No transition: a fade would freeze mid-value under starved frame clocks and leave the hint half-visible behind the banner */
-#dmg{inset:0;background:radial-gradient(ellipse at center,rgba(255,70,85,0) 52%,rgba(255,70,85,.32) 78%,rgba(255,70,85,.72) 100%);opacity:0;will-change:opacity;contain:strict;pointer-events:none} /* perf: a static gradient on its own layer; the hurt flash uses JS opacity steps, not a CSS transition (an opacity transition re-composites the full-screen layer every frame) */
+.x-dg{visibility:hidden;opacity:0;will-change:opacity;contain:strict;background-image:radial-gradient(ellipse at center,rgba(255,70,85,0) 52%,rgba(255,70,85,.32) 78%,rgba(255,70,85,.72) 100%);background-size:100vw 100vh;background-repeat:no-repeat;pointer-events:none} /* perf: four fixed edge strips show the same viewport gradient; a hurt flash toggles only edge layers, not one full-screen layer */
+#dmg{left:0;right:0;top:0;height:22vh;background-position:0 0}
+#dmgB{left:0;right:0;bottom:0;height:22vh;background-position:0 -78vh}
+#dmgL{left:0;top:22vh;bottom:22vh;width:22vw;background-position:0 -22vh}
+#dmgR{right:0;top:22vh;bottom:22vh;width:22vw;background-position:-78vw -22vh}
 #scope{inset:0;display:none;--lens:radial-gradient(circle at 50% 50%,transparent 0,transparent 38vmin,rgba(4,10,16,.22) 43.5vmin,rgba(0,0,0,.82) 45.6vmin,#000 46vmin)} /* sniper lens: 92vmin circle centred on any aspect ratio, glass falloff into the black housing; reticle per gun (o/m/l class, set in setScope); first in #game so the HUD paints over it */
 #scope,#scope.o{background:linear-gradient(#000,#000) 50% 50%/1px 92vmin no-repeat,linear-gradient(#000,#000) 50% 50%/92vmin 1px no-repeat,linear-gradient(#000,#000) 50% calc(50% - 31vmin)/3px 30vmin no-repeat,linear-gradient(#000,#000) 50% calc(50% + 31vmin)/3px 30vmin no-repeat,linear-gradient(#000,#000) calc(50% - 31vmin) 50%/30vmin 3px no-repeat,linear-gradient(#000,#000) calc(50% + 31vmin) 50%/30vmin 3px no-repeat,var(--lens)} /* Operator: hairline cross, heavy outer posts */
 #scope.m{background:linear-gradient(#000,#000) 50% 50%/1px 92vmin no-repeat,linear-gradient(#000,#000) 50% 50%/92vmin 1px no-repeat,repeating-linear-gradient(to bottom,transparent 0 calc(6vmin - 1px),#000 calc(6vmin - 1px) 6vmin) 50% calc(50% + 12vmin)/2.4vmin 24vmin no-repeat,repeating-linear-gradient(to right,transparent 0 calc(6vmin - 1px),#000 calc(6vmin - 1px) 6vmin) calc(50% + 12vmin) 50%/24vmin 1.6vmin no-repeat,repeating-linear-gradient(to left,transparent 0 calc(6vmin - 1px),#000 calc(6vmin - 1px) 6vmin) calc(50% - 12vmin) 50%/24vmin 1.6vmin no-repeat,linear-gradient(#000,#000) 50% calc(50% + 38vmin)/2px 16vmin no-repeat,linear-gradient(#000,#000) calc(50% - 38vmin) 50%/16vmin 2px no-repeat,linear-gradient(#000,#000) calc(50% + 38vmin) 50%/16vmin 2px no-repeat,var(--lens)} /* Marshal: hairline cross, range ticks below and to the sides */
@@ -3627,7 +3631,10 @@ body:has(#game[style*="display: block"]) #xMicBtn.on::before{filter:brightness(0
   <div class="hud" id="defuse">Defusing<div class="bar"><i></i></div></div>
   <div class="hud" id="hint">WASD move · Space jump · Ctrl crouch · Shift walk · Click shoot · 1 primary · 2 Classic · 3 knife · R reload · Hold 4 at spike to defuse · C smoke · Q Updraft · E dash · X ult</div>
   <div class="hud x-ab" id="xAb" aria-label="Jett abilities"><div class="x-as" id="jC"><i></i><b>C</b><span>Cloudburst</span><em></em></div><div class="x-as" id="jQ"><i></i><b>Q</b><span>Updraft</span><em></em></div><div class="x-as" id="jE"><i></i><b>E</b><span>Tailwind</span><em></em></div><div class="x-as" id="jX"><i></i><b>X</b><span>Blade Storm</span><em></em></div></div>
-  <div class="hud" id="dmg"></div>
+  <div class="hud x-dg" id="dmg" aria-hidden="true"></div>
+  <div class="hud x-dg" id="dmgB" aria-hidden="true"></div>
+  <div class="hud x-dg" id="dmgL" aria-hidden="true"></div>
+  <div class="hud x-dg" id="dmgR" aria-hidden="true"></div>
   <div class="hud" id="xWh"></div>
   <div class="hud" id="xEmp"></div>
   <div class="hud" id="xDr" aria-hidden="true"></div>
@@ -6468,14 +6475,15 @@ function xDeathFlash(b) {
   ms.forEach((m) => { if (m.userData.e0 === undefined) m.userData.e0 = m.emissive.getHex(); m.emissive.setHex(0xff1a2a); });
   clearTimeout(b.xfT); b.xfT = setTimeout(() => ms.forEach((m) => m.emissive.setHex(m.userData.e0)), 160);
 }
-function xDmgFlash() { // hurt overlay: on for 150 ms after the last hit, then two fixed opacity steps (no CSS transition: it re-composited the full-screen layer every frame)
-  const g = xDmgFlash.el || (xDmgFlash.el = $("dmg")); if (!g) return;
-  clearTimeout(xDmgFlash.t); clearTimeout(xDmgFlash.t2);
-  if (g.style.opacity !== "0.8") g.style.opacity = 0.8; // inline-style read: no layout
-  xDmgFlash.t = setTimeout(() => {
-    if (g.style.opacity !== "0.35") g.style.opacity = 0.35;
-    xDmgFlash.t2 = setTimeout(() => { g.style.opacity = 0; }, 60);
-  }, 150);
+function xDmgSet(v) { // hurt overlay: four edge strips, shown or hidden together; writes only on change
+  const a = xDmgSet.e || (xDmgSet.e = ["dmg", "dmgB", "dmgL", "dmgR"].map((id) => $(id)).filter(Boolean));
+  const on = v > 0, s = on ? String(v) : "0", d = on ? "visible" : "hidden";
+  for (const g of a) { if (g.style.visibility !== d) g.style.visibility = d; if (g.style.opacity !== s) g.style.opacity = s; }
+}
+function xDmgFlash() { // hurt overlay: on for 150 ms after the last hit (edge strips only; no full-screen layer or CSS opacity transition)
+  clearTimeout(xDmgFlash.t);
+  xDmgSet(0.8);
+  xDmgFlash.t = setTimeout(() => { xDmgSet(0); }, 150);
 }
 // perf2: each arc owns one persistent Web Animation = `.x-da.on` (@keyframes x-dafade 0% opacity 1 -> 100% 0, .6s ease-out, forwards);
 // a hit rewinds and plays it. The class restart took xRestart's getAnimations() branch on every hit after the 4th of a match, and
@@ -8028,7 +8036,7 @@ function duelKill(youWon, how) {
   if (du.wait > 0 || !running) return;
   if (youWon) sbKill("You", duelBot.name, how.indexOf("Headshot") >= 0); else sbKill(duelBot.name, "You", false);
   if (youWon) { du.you++; stats.k++; duelBot.alive = false; duelBot.hp = 0; xDie(duelBot); scene.remove(duelBot.g); blip(1200, 0.15, "sine", 0.2); feed("You ▸ " + duelBot.name + how); }
-  else { du.them++; stats.d++; player.hp = 0; blip(140, 0.3, "sawtooth", 0.2); feed(duelBot.name + " ▸ You" + how); $("dmg").style.opacity = 1; setTimeout(() => $("dmg").style.opacity = 0, 300); }
+  else { du.them++; stats.d++; player.hp = 0; blip(140, 0.3, "sawtooth", 0.2); feed(duelBot.name + " ▸ You" + how); xDmgSet(1); setTimeout(() => xDmgSet(0), 300); }
   du.wait = 1.6; setScope(false); showStats(); duelHud();
   if (du.you >= DUEL_WIN || du.them >= DUEL_WIN) {
     const win = du.you >= DUEL_WIN; if (win) stats.w++; showStats();
