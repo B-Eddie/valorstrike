@@ -23,7 +23,7 @@ export const TYPES18={Astra:['pull','concuss','smoke'],Brimstone:['stim','fire',
 // Wiki stats per ability (fetched 2026-11-03), project-lightweight where noted:
 export const A18={
  star:{max:5,cost:150,wellPull:2,wellVuln:2.5,wellR:4.75,novaDelay:1,novaConcuss:2.5,novaR:4.5,nebulaLife:14.25,nebulaR:4.1,divideLife:21,placeR:2.5,selectR:6,dissipateDelay:25,fakeNebula:.75},/* wiki Gravity_Well/Nova_Pulse/Nebula/Cosmic_Divide/Stars: stars place from Astral Form and persist; C/Q/E activate a placed star (consumed); Dissipate (click a placed star) returns it after 1.25 s past a brief fake Nebula */
- stim:{life:12,r:4,k:1.1},/* Stim Beacon: +10 % speed + rapidfire zone 12 s (wiki) */
+ stim:{life:12,r:6,k:1.1},/* Stim Beacon: +10 % speed + rapidfire zone 12 s (wiki) */
  incend:{life:7,r:4.5,rate:60},/* wiki Incendiary 60/s */
  skysmoke:{life:19.25,r:4.15,max:3},/* wiki Sky_Smoke */
  orbital:{delay:2,life:3,r:9,dps:133},/* wiki Orbital_Strike: 20/tick x 7.5/s */
@@ -35,10 +35,10 @@ export const A18={
  tide:{dist:60,life:15,slow:2,w:2,speed:25},/* High Tide: vision wall that travels and slows on touch */
  cove:{life:19.25,r:4.6,shieldHp:680},/* Cove: smoke, then destructible shield (wiki 680 HP); 30 s recharge */
  reckon:{dist:34,near:3,slow:2,speed:8,stop:7},/* Reckoning (wiki v12.02): 21 m wide, travels 34 m at 8 m/s, 3 s nearsight + 2 s slow to ALL players; REACTIVATE stops it in place for 7 s */
- mpulse:{life:6,pulse:2,r:6,concuss:2,heal:40},/* M-pulse: concuss OR heal pulses */
+ mpulse:{life:6,pulse:2,r:6,concuss:2,heal:50},/* M-pulse: concuss OR heal pulses */
  harmon:{life:8,k:1.15},/* Harmonize: stim+haste on a targeted ally and self */
  waveform:{life:16.75,r:4.15,max:2},/* Waveform smokes */
- bassq:{dist:40,w:46,slow:8,knock:5,deafen:8},/* Bassquake (wiki): 40 m 60 deg cone, 5 m knockback, 8 s deafen + slow */
+ bassq:{dist:40,w:46,slow:8,knock:5,deafen:8,wind:1.6},/* Bassquake (wiki): 40 m 60 deg cone, 5 m knockback, 8 s deafen + slow */
  snake:{life:6.5,r:4,rate:12.5,vuln:2},/* Snake Bite: 20/s + vulnerable */
  fuel:{max:100,drain:8,regen:100/30},/* Viper/Neon fuel */
  pcloud:{r:4.15,max:60},tscreen:{len:30,max:60},/* Poison Cloud / Toxic Screen emitters, fuel while up */
