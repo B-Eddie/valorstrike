@@ -40,7 +40,7 @@ export const A18={
  waveform:{life:16.75,r:4.15,max:2},/* Waveform smokes */
  bassq:{dist:40,w:46,slow:8,knock:5,deafen:8},/* Bassquake (wiki): 40 m 60 deg cone, 5 m knockback, 8 s deafen + slow */
  snake:{life:6.5,r:4,rate:12.5,vuln:2},/* Snake Bite: 20/s + vulnerable */
- fuel:{max:100,drain:8,regen:20},/* Viper/Neon fuel */
+ fuel:{max:100,drain:8,regen:100/30},/* Viper/Neon fuel */
  pcloud:{r:4.15,max:60},tscreen:{len:30,max:60},/* Poison Cloud / Toxic Screen emitters, fuel while up */
  pit:{r:9,decay:30,max:15},/* Viper's Pit */
  flow:{delay:.75,speed:22.5,dist:17},/* Hush Flow: anchor, then propel */

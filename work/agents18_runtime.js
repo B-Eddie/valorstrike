@@ -8,7 +8,7 @@ const A18C = { star: { wellPull: 2, wellVuln: 2.5, wellR: 4.75, novaDelay: 1, no
  pmu: { haste: 10, overheal: 50, window: 12 }, meddle: { r: 4, decay: 90, wind: 0.75 }, ruse: { life: 14, r: 4, deadLife: 6, range: 60, deadRange: 42.5, wind: 1 }, ndy: { channel: 1.5, window: 12 },
  surge: { r: 6, near: 2, slow: 2, wind: 0.6 }, tide: { dist: 45, life: 15, slow: 2, w: 2, speed: 6 }, cove: { life: 19.25, r: 4.6 }, reckon: { dist: 30, near: 3, slow: 2, speed: 10 },
  mpulse: { life: 6, r: 6, concuss: 2, heal: 40 }, harmon: { life: 8 }, waveform: { life: 16.75, r: 4.15 }, bassq: { dist: 40, w: 46, slow: 8, knock: 5, deafen: 8 }, /* wiki: 40 m 60 deg cone, 5 m knock, 8 s deafen + slow */
- snake: { life: 6.5, r: 4, rate: 12.5 }, fuel: { max: 100, drain: 8, regen: 20 }, pcloud: { r: 4.15 }, tscreen: { len: 30 }, pit: { r: 9, decay: 30 },
+ snake: { life: 6.5, r: 4, rate: 12.5 }, fuel: { max: 100, drain: 8, regen: 100 / 30 }, pcloud: { r: 4.15 }, tscreen: { len: 30 }, pit: { r: 9, decay: 30 },
  flow: { delay: 0.75, speed: 22.5, dist: 17 }, flashb: { blind: 1.5, delay: 0.5 }, displ: { r: 5, pull: 6, delay: 1, concuss: 1.4 }, susp: { speed: 12, life: 2, lev: 4, r: 7 },
  conting: { dist: 30, speed: 6, w: 8, life: 8 }, undercut: { r: 3, range: 34.9, speed: 22.5, supp: 4, vuln: 4 }, dtap: { life: 12 }, kc: { range: 36, w: 4, duel: 13, supp: 4 },
  fastlane: { dist: 45, life: 4 }, relay: { r: 5, concuss: 2.5, wind: 1 }, gear: { drain: 6.25, regen: 1.67 }, od: { life: 20, dps: 150 },
@@ -760,7 +760,7 @@ function a18Tick(dt) {
   else if (J.pick === "Neon" && A.fuel < C.fuel.max) A.fuel = Math.min(C.fuel.max, A.fuel + C.gear.regen * dt);
   if (A.rcT > 0) { A.rcT -= dt; if (A.rcT <= 0) { const mx = (K().mx && K().mx.e) || 1; if (J.e < mx) { J.e++; say("Signature ready · E", 700); } A.rcT = J.e < mx ? (A18RC[J.pick] || 0) : 0; } } /* timed signature recharge (A18RC) */
   if (J.pick === "Viper" && !A.cloudOn && !A.toxOn && A.fuel < C.fuel.max) A.fuel = Math.min(C.fuel.max, A.fuel + C.fuel.regen * dt);
-  if ((A.cloudOn || A.toxOn) && A.fuel > 0) A.fuel = Math.max(0, A.fuel - C.fuel.drain * dt);
+  if ((A.cloudOn || A.toxOn) && A.fuel > 0) A.fuel = Math.max(0, A.fuel - C.fuel.drain * (A.cloudOn && A.toxOn ? 2 : 1) * dt); // both smokes drain twice as fast
   if (A.fuel <= 0 && (A.cloudOn || A.toxOn)) { A.cloudOn = A.toxOn = 0; if (A.cloudM) { a18SmokeEnd(A.cloudM); A.cloudM = 0; } if (A.screenM) { a18ToxEnd(A.screenM); A.screenM = 0; } say("Out of fuel", 700); }
   if (A.pit) { A.pitAge = (A.pitAge || 0) + dt; const pg = Math.max(0, Math.min(1, (A.pitAge - 1) / 5)), pr = C.pit.r * (0.2 + 0.8 * pg), pc = A.pitP || P; /* Viper's Pit: 1 s channel, then 5 s of spreading from the caster; the cloud stays where it was cast */
     if (A.pitM && pg < 1 || A.pitM && A.pitM.scale.x * 4 < C.pit.r - 0.01) { A.pitM.scale.setScalar(pr / 4); a18VipFix(A.pitM); const rec = J.smokes.find((q) => q.m === A.pitM); if (rec) rec.r = pr; }
