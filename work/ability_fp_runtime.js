@@ -127,12 +127,12 @@ var XAF_K = {
   Omen: { c: { s: "shrouded", orb: 0x6a4cff }, q: { s: "paranoia", orb: 0x6a4cff }, e: { s: "darkcover", orb: 0x6a4cff }, x: { s: "shadows", orb: 0x6a4cff } },
   Killjoy: { c: { s: "nade", prop: "nanoswarm", sz: 0.11 }, q: { s: "alarmbot", prop: "alarmbot", sz: 0.16 }, e: { s: "turret", prop: "turret", sz: 0.2 }, x: { s: "bomb", prop: "lockdown", sz: 0.24 } },
   Raze: { c: { s: "boom", prop: "boom-bot", sz: 0.22 }, q: { s: "satchel", prop: "blast-pack", sz: 0.12 }, e: { s: "paint", prop: "paintshell", sz: 0.13 }, x: { s: "gaunt", orb: 0xff8a1f } },
-  Skye: { c: { s: "regrowth", orb: 0x8aff5a }, q: { s: "wolf", orb: 0x8aff5a }, e: { s: "flick", orb: 0xc8ff8a }, x: { s: "seekers", orb: 0x8aff5a } },
+  Skye: { c: { s: "regrowth", orb: 0x8aff5a }, q: { s: "wolf", orb: 0x8aff5a, prop: "trailblazer-trinket", sz: 0.22 }, e: { s: "flick", orb: 0xc8ff8a, prop: "guiding-light-trinket", sz: 0.24 }, x: { s: "seekers", orb: 0x8aff5a } },
   Breach: { c: { s: "aftershock", orb: 0xff8a3a }, q: { s: "flashpoint", orb: 0xffd36a }, e: { s: "faultline", orb: 0xff8a3a }, x: { s: "rollingthunder", orb: 0xff8a3a } },
   Cypher: { c: { s: "place", prop: "trapwire", sz: 0.12 }, q: { s: "cybercage", prop: "cyber-cage", sz: 0.12 }, e: { s: "spycam", prop: "spycam", sz: 0.12 }, x: { s: "neuraltheft", prop: "neural-theft", sz: 0.3 } },
   Chamber: { c: { s: "trade", prop: "chamber-cards", coff: [0.52, 0.0025] }, q: { s: "flick", orb: 0xd8b04a }, e: { s: "rdv", prop: "chamber-cards", coff: [0, 0.6025] }, e2: { s: "rdvtp", prop: "chamber-cards", coff: [0, 0] }, x: { s: "gaunt", orb: 0xd8b04a } },
   Astra: { c: { s: "gravwell", orb: 0xb26bff }, q: { s: "novapulse", orb: 0xb26bff }, e: { s: "nebula", orb: 0xb26bff }, x: { s: "cosmicdivide", orb: 0xb26bff } },
-  Brimstone: { c: { s: "stimbeacon", prop: "stim-beacon", sz: 0.3 }, q: { s: "incendiary", orb: 0xff5a1f }, e: { s: "skysmoke", orb: 0xff8c42 }, x: { s: "orbitalstrike", orb: 0xff5a1f } },
+  Brimstone: { c: { s: "stimbeacon", prop: "stim-beacon", sz: 0.3 }, q: { s: "incendiary", orb: 0xff5a1f, prop: "incendiary", sz: 0.4 }, e: { s: "skysmoke", orb: 0xff8c42 }, x: { s: "orbitalstrike", orb: 0xff5a1f } },
   Gekko: { c: { s: "moshpit", orb: 0xb8f53d }, q: { s: "wingman", orb: 0xb8f53d }, e: { s: "dizzy", orb: 0xd4ff6a }, x: { s: "thrash", prop: "baby-thrash", sz: 0.42 } }, // ult: the baby Thrash held in hand (gekko-fp.json HeldItem for the ult clips)
   Yoru: { c: { s: "nade", orb: 0x4f7cff }, q: { s: "nade", orb: 0x4f7cff }, e: { s: "gatecrash", orb: 0x4f7cff }, x: { s: "drift", prop: "dimensional-drift", sz: 0.25, off: [0, 0.04, 0.05], em: 0x3f6cff } },
   // Agents with own clips in their <agent>-fp.glb (KAY/O, Deadlock, Viper) play those. The 11 agents with no own ability clip play
