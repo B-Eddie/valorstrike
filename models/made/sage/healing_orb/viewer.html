@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Healing Orb (Sage E) - made model viewer</title>
+<style>
+html,body{margin:0;height:100%;background:#06090e;color:#cfd8e3;font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden}
+#bg{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,#16202c 0%,#0a0f16 55%,#05070b 100%)}
+canvas{display:block;position:fixed;inset:0}
+#hud{position:fixed;left:18px;top:14px;pointer-events:none;text-shadow:0 1px 3px #000}
+#hud b{font-size:18px;letter-spacing:.04em;color:#fff}
+#hud span{opacity:.65}
+#hint{position:fixed;left:18px;bottom:12px;font-size:12px;opacity:.5;pointer-events:none}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:#ff9c9c;font-size:15px}
+</style></head>
+<body><div id="bg"></div>
+<div id="hud"><b>Healing Orb</b> &nbsp;<span>Sage &middot; E &middot; built GLB</span></div>
+<div id="hint">drag = orbit &middot; wheel = zoom &middot; auto-rotates</div>
+<div id="err"></div>
+<script src="../../../../vendor/three/three.min.js"></script>
+<script src="../../../../vendor/three/GLTFLoader.js"></script>
+<script>
+(function(){
+  const FILE='healing_orb.glb';
+  const err=document.getElementById('err');
+  function fail(m){err.style.display='flex';err.textContent=m;}
+  if(!window.THREE||!THREE.GLTFLoader){return fail('three.js or GLTFLoader did not load (check vendor/three).');}
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.0;
+  document.body.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(36,window.innerWidth/window.innerHeight,0.01,200);
+  scene.add(new THREE.HemisphereLight(0xbfd8ff,0x16202c,0.55));
+  const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(3,5,4);scene.add(key);
+  const rim=new THREE.DirectionalLight(0x7fd8ff,0.65);rim.position.set(-4,2.5,-3);scene.add(rim);
+  const fill=new THREE.DirectionalLight(0x9fb6ff,0.28);fill.position.set(-2,1,4);scene.add(fill);
+  const pivot=new THREE.Group();scene.add(pivot);
+  // state
+  let yaw=0.35,pitch=0.16,dist=4,baseDist=4,target=new THREE.Vector3(),auto=true;
+  const loader=new THREE.GLTFLoader();
+  loader.load(FILE,function(gltf){
+    const root=gltf.scene;pivot.add(root);
+    root.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
+    root.position.sub(c); // centre the model on the pivot
+    target.set(0,0,0);
+    const maxDim=Math.max(size.x,size.y,size.z)||1;
+    baseDist=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.32;
+    dist=baseDist;
+    // soft ground glow disc
+    const disc=new THREE.Mesh(new THREE.CircleGeometry(maxDim*0.85,48),new THREE.MeshBasicMaterial({map:(function(){const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');const rg=g.createRadialGradient(128,128,4,128,128,126);rg.addColorStop(0,'rgba(120,190,255,0.22)');rg.addColorStop(1,'rgba(120,190,255,0)');g.fillStyle=rg;g.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;})(),transparent:true,depthWrite:false}));
+    disc.rotation.x=-Math.PI/2;disc.position.set(0,-size.y/2-0.02,0);pivot.add(disc);
+    window.__diag={size:size.toArray(),center:c.toArray(),tris:countTris(root),meshes:0};
+    window.__ready=true;
+  },undefined,function(e){fail('Could not load '+FILE+'. Serve this folder over http (e.g. python3 -m http.server) so the browser can fetch the GLB.');console.error(e);});
+  function countTris(o){let t=0;o.traverse(function(m){if(m.isMesh){const g=m.geometry;t+=(g.index?g.index.count:g.attributes.position.count)/3;}});return Math.round(t);}
+  // controls
+  let drag=false,lx=0,ly=0;
+  renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;auto=false;});
+  window.addEventListener('pointerup',()=>drag=false);
+  window.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lx)*0.008;pitch=Math.max(-1.45,Math.min(1.45,pitch+(e.clientY-ly)*0.006));lx=e.clientX;ly=e.clientY;});
+  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(baseDist*0.35,Math.min(baseDist*3,dist*(1+Math.sign(e.deltaY)*0.09)));},{passive:false});
+  window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+  // hooks for screenshots
+  window.__view=function(o){if(!o)return;if(o.yaw!==undefined)yaw=o.yaw;if(o.pitch!==undefined)pitch=o.pitch;if(o.zoom!==undefined)dist=baseDist*o.zoom;if(o.auto!==undefined)auto=o.auto;};
+  let last=performance.now();
+  function frame(now){
+    const dt=Math.min(0.05,(now-last)/1000);last=now;
+    if(auto)yaw+=dt*0.45;
+    pivot.rotation.y=yaw;
+    camera.position.set(Math.sin(0)*0,Math.sin(pitch)*dist,Math.cos(pitch)*dist*Math.cos(0));
+    camera.position.set(0,Math.sin(pitch)*dist+target.y,Math.cos(pitch)*dist);
+    camera.lookAt(target);
+    renderer.render(scene,camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script></body></html>
